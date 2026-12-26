@@ -1,5 +1,6 @@
 class_name TalkLayer
 extends Control
+const BPX116 := preload("res://src/core/bench_prof.gd")
 ## Town Talk on screen: a small mark over each talking group (TalkMarks), and its words in a bubble when the player zooms
 ## in or rests the mouse on the mark. It reads TownTalk and the camera, asks a talk for its words (open()) when they are to
 ## be shown, and lies under the HUD. It covers no plate and no tag, no two of its boxes lie on each other, it takes no
@@ -248,6 +249,12 @@ func drawn() -> Array:
 
 
 func _process(delta: float) -> void:
+	var t__ := BPX116.begin()
+	_process__raw(delta)
+	BPX116.add(&"p:talk_layer", t__)
+
+
+func _process__raw(delta: float) -> void:
 	advance(delta / maxf(Engine.time_scale, 0.001))  # the mouse and the fades keep real time through slow motion
 
 
@@ -883,6 +890,13 @@ static func words_font() -> FontVariation:
 
 ## Marks and boxes first, all from the one atlas, then every word: two batches however many there are.
 func _draw() -> void:
+	var t__ := BPX116.begin()
+	_draw__raw()
+	BPX116.add(&"d:talk_layer", t__)
+	BPX116.count(&"nd:talk_layer")
+
+
+func _draw__raw() -> void:
 	var items := drawn()
 	var atlas := TalkMarks.atlas()
 	for item: Item in items:

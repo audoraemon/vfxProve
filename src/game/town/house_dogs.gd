@@ -1,5 +1,6 @@
 class_name HouseDogs
 extends Node2D
+const BPX123 := preload("res://src/core/bench_prof.gd")
 ## House Life (docs/superpowers/specs/2026-12-01-kak-house-life-design.md): the dog at the door (section 9), a visual-only dog per
 ## hashed dwelling (1 in 3, ArtKit.hash01) that follows its family's story. It draws from the town dogs' painted sheets
 ## (Animal.sheet(), one of Animal.DOGS by hash) but is no Animal: it never enters the crowd, the field or any mission count.
@@ -66,6 +67,13 @@ class DogNode extends Node2D:
 	var dog: Dog
 
 	func _draw() -> void:
+		var t__ := BPX123.begin()
+		_draw__raw()
+		BPX123.add(&"d:house_dogs/in", t__)
+		BPX123.count(&"nd:house_dogs/in")
+
+
+	func _draw__raw() -> void:
 		dogs._draw_dog(self, dog)
 
 
@@ -123,6 +131,12 @@ func present_count() -> int:
 
 
 func _process(delta: float) -> void:
+	var t__ := BPX123.begin()
+	_process__raw(delta)
+	BPX123.add(&"p:house_dogs", t__)
+
+
+func _process__raw(delta: float) -> void:
 	step(delta)
 
 

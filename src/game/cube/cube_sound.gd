@@ -1,5 +1,6 @@
 class_name CubeSound
 extends Node
+const BPX113 := preload("res://src/core/bench_prof.gd")
 ## The Cube's sound (art round F; look and listen only, the rite never reads it): a low hum at the tree that fills out with every
 ## kneeling believer while it grows, a chanted phrase now and then, a cold wind under the fog that follows the camera with gusts, the
 ## Lantern stone's flare and its fire while it burns, gate stones grinding up out of the floor or sinking into it, a chime when the tree
@@ -81,6 +82,12 @@ func cue(name_: StringName, at: Vector2, db: float) -> void:
 
 
 func _process(delta: float) -> void:
+	var t__ := BPX113.begin()
+	_process__raw(delta)
+	BPX113.add(&"p:cube_sound", t__)
+
+
+func _process__raw(delta: float) -> void:
 	var d := _director()
 	if d == null or _ctx == null or _ctx.sfx == null or d.maze == null:
 		return

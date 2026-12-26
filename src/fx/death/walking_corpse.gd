@@ -1,5 +1,6 @@
 class_name WalkingCorpseFx
 extends FxTimeline
+const BPX41 := preload("res://src/core/bench_prof.gd")
 ## Walking Corpse (Death, Tier III, quiet; spec 5.4): two clicks -- a body (the remain within Remains.PICK_R of `origin`, a
 ## hidden one too: Rules refuses a first click with none, "NO DEAD THERE", before any cooldown), then where it should go
 ## (extra["to"]). The remain is taken off the ground (Remains.take()) and the body gets up: a ZOMBIE-breed Visitor wearing the
@@ -462,12 +463,25 @@ class Sigil extends Node2D:
 			position = Iso.ground_to_screen(walker.ground_pos) + Vector2(0.0, -WalkingCorpseFx.SIGIL_UP)
 
 	func _process(_delta: float) -> void:
+		var t__ := BPX41.begin()
+		_process__raw(_delta)
+		BPX41.add(&"p:walking_corpse/in", t__)
+
+
+	func _process__raw(_delta: float) -> void:
 		if not is_instance_valid(walker):
 			queue_free()
 			return
 		sync()
 
 	func _draw() -> void:
+		var t__ := BPX41.begin()
+		_draw__raw()
+		BPX41.add(&"d:walking_corpse/in", t__)
+		BPX41.count(&"nd:walking_corpse/in")
+
+
+	func _draw__raw() -> void:
 		draw_circle(Vector2(0.5, 0.5), GLOW_R, Color(DeathParts.GRAVE_GREEN, GLOW_A))
 		for y in SKULL.size():
 			var row: String = SKULL[y]

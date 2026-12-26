@@ -1,5 +1,6 @@
 class_name SigilRune
 extends Node2D
+const BPX79 := preload("res://src/core/bench_prof.gd")
 ## Magic warning circle on the ground plane (ground units): double ring with rune ticks, counter-rotating
 ## inner ring, spokes and a glyph per skill. Glyphs: storm, magma, spiral, earth, dragon.
 
@@ -12,11 +13,24 @@ var _time := 0.0
 
 
 func _process(delta: float) -> void:
+	var t__ := BPX79.begin()
+	_process__raw(delta)
+	BPX79.add(&"p:sigil_rune", t__)
+
+
+func _process__raw(delta: float) -> void:
 	_time += delta
 	queue_redraw()
 
 
 func _draw() -> void:
+	var t__ := BPX79.begin()
+	_draw__raw()
+	BPX79.add(&"d:sigil_rune", t__)
+	BPX79.count(&"nd:sigil_rune")
+
+
+func _draw__raw() -> void:
 	if reveal <= 0.0 or alpha <= 0.0:
 		return
 	var pulse := 0.75 + 0.25 * sin(_time * 7.0)

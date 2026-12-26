@@ -1,5 +1,6 @@
 class_name WarFx
 extends Node2D
+const BPX164 := preload("res://src/core/bench_prof.gd")
 ## The War Field's living feedback (polish lane M): blade sparks and arrow-landing sparks that fly in arcs with shadows on the ground, the dust plume that
 ## telegraphs a wave, the gate's dust burst, a priest ring's chant pulse and the militia's cheer motes. Every effect is a slot in ONE ring buffer of at
 ## most CAP, drawn in one pass a frame (a few multiline and circle calls, never a node per effect); a frame accepts at most FRAME_BUDGET new sparks, so a
@@ -132,6 +133,12 @@ func live() -> int:
 
 
 func _process(delta: float) -> void:
+	var t__ := BPX164.begin()
+	_process__raw(delta)
+	BPX164.add(&"p:war_fx", t__)
+
+
+func _process__raw(delta: float) -> void:
 	step(delta)
 
 
@@ -155,6 +162,13 @@ func _state(i: int) -> Dictionary:
 
 
 func _draw() -> void:
+	var t__ := BPX164.begin()
+	_draw__raw()
+	BPX164.add(&"d:war_fx", t__)
+	BPX164.count(&"nd:war_fx")
+
+
+func _draw__raw() -> void:
 	if _count == 0:
 		return
 	draws += 1

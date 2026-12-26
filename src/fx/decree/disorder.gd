@@ -1,5 +1,6 @@
 class_name DisorderFx
 extends FxTimeline
+const BPX47 := preload("res://src/core/bench_prof.gd")
 ## Disorder (Decree, Tier III; spec 5.6): for HOLD_TIME, in a circle of RADIUS round the click, every choice goes wrong.
 ## Nobody is pushed or controlled: each one decides, and decides wrongly. The effect only lays the law (a LawZone of kind
 ## DISORDER on the crowd, T_LAND after the cast, stepped on the effect's own clock) and shows where it holds; the town's
@@ -228,12 +229,25 @@ class Askew extends Node2D:
 			_lean.append(lean)
 
 	func _process(_delta: float) -> void:
+		var t__ := BPX47.begin()
+		_process__raw(_delta)
+		BPX47.add(&"p:disorder/in", t__)
+
+
+	func _process__raw(_delta: float) -> void:
 		if fx.t > fx.duration:
 			queue_free()
 			return
 		queue_redraw()
 
 	func _draw() -> void:
+		var t__ := BPX47.begin()
+		_draw__raw()
+		BPX47.add(&"d:disorder/in", t__)
+		BPX47.count(&"nd:disorder/in")
+
+
+	func _draw__raw() -> void:
 		var a := fx.shown()
 		if a <= 0.0:
 			return

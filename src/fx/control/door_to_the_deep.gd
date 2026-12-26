@@ -1,5 +1,6 @@
 class_name DoorToTheDeepFx
 extends FxTimeline
+const BPX23 := preload("res://src/core/bench_prof.gd")
 ## Door to the Deep (Passage, Tier II): a door opens in the ground and a whirlpool turns round it, drawing people in
 ## until the door takes them. The click is the door (`mouth`; a Mirrorfold way in carries it to its way out,
 ## EnemyField.through()). It takes T_OPEN to open; then black water runs out over a circle that grows from the mouth
@@ -612,6 +613,12 @@ class Pool extends Node2D:
 		visible = false
 
 	func _process(_delta: float) -> void:
+		var t__ := BPX23.begin()
+		_process__raw(_delta)
+		BPX23.add(&"p:door_to_the_deep/in", t__)
+
+
+	func _process__raw(_delta: float) -> void:
 		if not is_instance_valid(fx) or fx.t > fx.visuals_end():
 			queue_free()  # done with, or its effect torn down first
 			return
@@ -620,6 +627,13 @@ class Pool extends Node2D:
 		queue_redraw()
 
 	func _draw() -> void:
+		var t__ := BPX23.begin()
+		_draw__raw()
+		BPX23.add(&"d:door_to_the_deep/in", t__)
+		BPX23.count(&"nd:door_to_the_deep/in")
+
+
+	func _draw__raw() -> void:
 		if not is_instance_valid(fx):
 			return
 		var r := fx.reach(fx.t)
@@ -633,12 +647,25 @@ class Shore extends Node2D:
 	var fx: DoorToTheDeepFx
 
 	func _process(_delta: float) -> void:
+		var t__ := BPX23.begin()
+		_process__raw(_delta)
+		BPX23.add(&"p:door_to_the_deep/in", t__)
+
+
+	func _process__raw(_delta: float) -> void:
 		if not is_instance_valid(fx) or fx.t > fx.visuals_end():
 			queue_free()  # done with, or its effect torn down first
 			return
 		queue_redraw()
 
 	func _draw() -> void:
+		var t__ := BPX23.begin()
+		_draw__raw()
+		BPX23.add(&"d:door_to_the_deep/in", t__)
+		BPX23.count(&"nd:door_to_the_deep/in")
+
+
+	func _draw__raw() -> void:
 		if not is_instance_valid(fx):
 			return
 		var r := fx.reach(fx.t)
@@ -666,12 +693,25 @@ class Arms extends Node2D:
 	var fx: DoorToTheDeepFx
 
 	func _process(_delta: float) -> void:
+		var t__ := BPX23.begin()
+		_process__raw(_delta)
+		BPX23.add(&"p:door_to_the_deep/in", t__)
+
+
+	func _process__raw(_delta: float) -> void:
 		if not is_instance_valid(fx) or fx.t > fx.visuals_end():
 			queue_free()  # done with, or its effect torn down first
 			return
 		queue_redraw()
 
 	func _draw() -> void:
+		var t__ := BPX23.begin()
+		_draw__raw()
+		BPX23.add(&"d:door_to_the_deep/in", t__)
+		BPX23.count(&"nd:door_to_the_deep/in")
+
+
+	func _draw__raw() -> void:
 		if not is_instance_valid(fx):
 			return
 		var outer := fx.reach(fx.t) - 0.08
@@ -730,6 +770,12 @@ class Flecks extends Node2D:
 			_age.append(1.0)
 
 	func _process(delta: float) -> void:
+		var t__ := BPX23.begin()
+		_process__raw(delta)
+		BPX23.add(&"p:door_to_the_deep/in", t__)
+
+
+	func _process__raw(delta: float) -> void:
 		if not is_instance_valid(fx) or fx.t > fx.visuals_end():
 			queue_free()  # done with, or its effect torn down first
 			return
@@ -754,6 +800,13 @@ class Flecks extends Node2D:
 		return TURN * fx.lv_radius / maxf(r, 0.45)
 
 	func _draw() -> void:
+		var t__ := BPX23.begin()
+		_draw__raw()
+		BPX23.add(&"d:door_to_the_deep/in", t__)
+		BPX23.count(&"nd:door_to_the_deep/in")
+
+
+	func _draw__raw() -> void:
 		if not is_instance_valid(fx):
 			return
 		var reach := fx.reach(fx.t) - 0.1
@@ -785,12 +838,25 @@ class Mouth extends Node2D:
 	var fx: DoorToTheDeepFx
 
 	func _process(_delta: float) -> void:
+		var t__ := BPX23.begin()
+		_process__raw(_delta)
+		BPX23.add(&"p:door_to_the_deep/in", t__)
+
+
+	func _process__raw(_delta: float) -> void:
 		if not is_instance_valid(fx) or fx.t > fx.visuals_end():
 			queue_free()  # done with, or its effect torn down first
 			return
 		queue_redraw()
 
 	func _draw() -> void:
+		var t__ := BPX23.begin()
+		_draw__raw()
+		BPX23.add(&"d:door_to_the_deep/in", t__)
+		BPX23.count(&"nd:door_to_the_deep/in")
+
+
+	func _draw__raw() -> void:
 		if not is_instance_valid(fx):
 			return
 		var o := fx.opening()

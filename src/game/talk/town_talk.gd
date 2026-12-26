@@ -1,5 +1,6 @@
 class_name TownTalk
 extends Node
+const BPX117 := preload("res://src/core/bench_prof.gd")
 ## Town Talk's brain: finds citizens standing together, gives each group a topic and a mark, plays its lines once it is
 ## opened, and lets people shout at a danger. It draws nothing (TalkLayer reads `talks` and `shouts`) beyond how a talking
 ## person is drawn (Person.talk_on()). Decoration only: it moves nobody, changes no mind, and draws every random number
@@ -232,6 +233,12 @@ func clear() -> void:
 
 
 func _process(delta: float) -> void:
+	var t__ := BPX117.begin()
+	_process__raw(delta)
+	BPX117.add(&"p:town_talk", t__)
+
+
+func _process__raw(delta: float) -> void:
 	_ease(delta)  # every frame, or the few on the move would jerk
 	_owed += delta
 	_frames += 1

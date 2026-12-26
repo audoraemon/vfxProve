@@ -1,5 +1,6 @@
 class_name Remains
 extends Node2D
+const BPX108 := preload("res://src/core/bench_prof.gd")
 ## The town's whole dead (Death authority, spec §4). A death that leaves the body whole is written down here as a value
 ## copy -- where, when, who, what killed them -- so the body stays usable for LIFE seconds (its soul for SOUL) after the
 ## Person node has freed. Death's powers pick a remain, raise it or move it. Always on in a mission (Rules turns it on for every
@@ -274,6 +275,13 @@ static func _body_node(r: Remain) -> DummyEnemy:
 
 ## Each remain lies as its person's own death pose, last frame. Drawn only on a stage (a headless test has none).
 func _draw() -> void:
+	var t__ := BPX108.begin()
+	_draw__raw()
+	BPX108.add(&"d:remains", t__)
+	BPX108.count(&"nd:remains")
+
+
+func _draw__raw() -> void:
 	if not enabled or not is_inside_tree() or not SpriteArt.on() or not PeopleArt.ready():
 		return
 	_shown = 0

@@ -1,5 +1,6 @@
 class_name EarthshatterFx
 extends FxTimeline
+const BPX66 := preload("res://src/core/bench_prof.gd")
 ## Earthshatter (Ruin, Tier V): the ground is torn open from one point to another. Two clicks: where it starts and
 ## where it ends (extra "to"; the run clamped to MIN_LENGTH..MAX_LENGTH). The ground groans and cracks for T_CRACK, then
 ## the fissure opens at the start and crawls toward the end at SPEED, the earth shaking the whole way, dust and rock
@@ -317,6 +318,12 @@ class Fissure extends Node2D:
 		return self
 
 	func _process(delta: float) -> void:
+		var t__ := BPX66.begin()
+		_process__raw(delta)
+		BPX66.add(&"p:earthshatter/in", t__)
+
+
+	func _process__raw(delta: float) -> void:
 		advance(delta)
 		queue_redraw()
 
@@ -437,6 +444,13 @@ class Fissure extends Node2D:
 			"alt_speed": Vector2(3, 12), "life": Vector2(0.3, 0.6), "size": Vector2(1, 3), "size_end_mul": 1.5})
 
 	func _draw() -> void:
+		var t__ := BPX66.begin()
+		_draw__raw()
+		BPX66.add(&"d:earthshatter/in", t__)
+		BPX66.count(&"nd:earthshatter/in")
+
+
+	func _draw__raw() -> void:
 		if reach <= 0.05 or _spine.size() < 2:
 			return
 		var dir := (b - a).normalized()

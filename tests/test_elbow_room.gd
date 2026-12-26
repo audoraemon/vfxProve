@@ -15,6 +15,8 @@ static func run(t) -> void:
 	_arrives(t)
 	_in_the_press(t)
 	_no_shaking(t)
+	_walks_evenly(t)
+	_straight_off(t)
 	_own_places(t)
 	_open_ground(t)
 	_alone(t)
@@ -381,3 +383,61 @@ static func _no_shaking(t) -> void:
 		Person.frame_no = -1
 		t.check(aside > 3.0 and shakes <= 1, "going %s round somebody he does not shake (%d times; %.1f px aside)" % [way, shakes, aside])
 		_end(w)
+
+
+## A calm walker in the picture (Person.smooth): he moves in every frame, never back, also over the bends where he misses a step; and the rules
+## step him exactly as they do without it.
+static func _walks_evenly(t) -> void:
+	var routes := []
+	for smooth in [false, true]:
+		var w := _town(1, GREEN)
+		var p: Person = w[3][0]
+		var way := Vector2(1.0, 0.0)
+		Person.smooth = smooth
+		DummyEnemy.screen_px = 6.0 if smooth else 1.0
+		_stand(p, w[4] - way * 1.5, 0.0)
+		p._goal = w[4] + way * 1.5
+		p._path = PackedVector2Array([w[4] - way, w[4] - way * 0.5, w[4], w[4] + way * 0.5, w[4] + way, w[4] + way * 1.5])
+		p._leg = 0
+		p._idle = 0.0
+		p._pick_target()
+		var route := []
+		var stops := 0
+		var least := INF
+		var most := 0.0
+		var beside := 0.0
+		var x := p.position.x
+		for f in 150:
+			Person.frame_no = f
+			p.frame(1.0 / 60.0)
+			route.append(p.ground_pos)
+			if f > 5 and f < 120:
+				var went := p.position.x - x
+				stops += int(went <= 0.0)
+				least = minf(least, went)
+				most = maxf(most, went)
+				beside = maxf(beside, p.position.distance_to(Vector2(p.stand_px.x, p.position.y)))
+			x = p.position.x
+		Person.frame_no = -1
+		Person.smooth = false
+		DummyEnemy.screen_px = 1.0
+		routes.append(route)
+		if smooth:
+			t.check(stops == 0 and least > 0.0, "he moves on in every frame, over the bends too (%d stops)" % stops)
+			t.check(most - least < 0.4, "in even steps (%.2f to %.2f px)" % [least, most])
+			t.check(beside <= Person.MOST_LEAD + 1.0, "and is drawn where he is (%.1f px beside)" % beside)
+		else:
+			t.check(stops > 40, "without it he moves by whole pixels, with stops (%d)" % stops)
+		_end(w)
+	t.check(routes[0] == routes[1], "the rules step him the same, drawn smoothly or not")
+
+
+## A new route begins in the middle of the cell one stands in. Nobody turns back to it: he walks straight off.
+static func _straight_off(t) -> void:
+	var w := _town(1, GREEN)
+	var p: Person = w[3][0]
+	var cell: Vector2 = w[1]._grid.id_to_world(w[1]._grid.world_to_id(GREEN))
+	_stand(p, cell + Vector2(0.2, 0.0), 0.0)
+	p.set_goal(cell + Vector2(3.0, 0.0))
+	t.check(p._path.size() > 2 and p._target.x > p.ground_pos.x, "a new route leads straight on (%s from %s)" % [p._target, p.ground_pos])
+	_end(w)

@@ -695,6 +695,29 @@ static var frame_base := 0
 ## halves most of the crowd's cost there. Anyone frightened, fleeing, knocked, pulled, stumbling or held at a gate
 ## is updated every frame.
 const CALM_EVERY := 2
+## Whether people walk smoothly on the screen: placed on its own pixels, and moved in every frame. Drawing only. Off where nobody watches.
+static var smooth := false
+
+
+## Whether this run draws people walking smoothly: one that is seen, or --smooth-walk asks for it; never with --no-smooth-walk.
+static func smooth_allowed(args: PackedStringArray) -> bool:
+	return not "--no-smooth-walk" in args and ("--smooth-walk" in args or DisplayServer.get_name() != "headless")
+
+
+## A longer step than this (world pixels) is no step: he is there at once.
+const MOST_LAG := 6.0
+## How far beside himself he is drawn at most (world pixels), how fast his picture takes a new way, and how fast it comes back to him (seconds).
+static var MOST_LEAD := 5.0
+static var EASE := 0.25
+static var PULL := 0.5
+## How far (as a share of his pace) he has to go up or down, left or right, before he turns his face that way.
+static var FACE_EDGE := 0.25
+## How far beside his feet he is drawn, and how his picture moves (world pixels a second): _walk_evenly().
+var _lead := Vector2.ZERO
+var _run := Vector2.ZERO
+## The way his picture faces as he walks (PeopleArt.Facing; -1: as the rules have it), and how the rules had it then.
+var _walk_face := -1
+var _own_face := 0
 ## DummyEnemy._art_signature()'s multipliers for its walk step and its state, when every term between is zero.
 const SIG_WALK := 1024 * 97 * 97 * 97 * 97 * 131 * 7
 const SIG_STATE := 131 * 7
@@ -766,6 +789,9 @@ func frame(delta: float) -> void:
 	if every > 1:
 		_offscreen_delta += delta
 		if ((frame_no if frame_no >= 0 else Engine.get_process_frames() - frame_base) + stagger_key()) % every != 0:
+			if lag != _lead:
+				lag = _lead
+				_sync_drawn()
 			return
 		delta = _offscreen_delta
 		_offscreen_delta = 0.0
@@ -774,10 +800,59 @@ func frame(delta: float) -> void:
 		_offscreen_delta = 0.0
 	if BenchProf.on:
 		BenchProf.count(&"people_ticked")
-	tick(delta)
-	if elbow_moving:
-		ElbowRoom.glide(self, delta)
+	if smooth and _seen:
+		var was := ground_pos
+		var aside := elbow
+		_placing = true  # he is placed once, when it is known where
+		tick(delta)
+		if elbow_moving:
+			ElbowRoom.glide(self, delta)
+		_placing = false
+		if ground_pos != was or elbow != aside or _run != Vector2.ZERO or _lead != Vector2.ZERO:
+			var d := ground_pos - was
+			_walk_evenly(Vector2((d.x - d.y) * 32.0, (d.x + d.y) * 16.0) + elbow - aside, delta, every == CALM_EVERY)
+		_sync_drawn()
+	else:
+		tick(delta)
+		if elbow_moving:
+			ElbowRoom.glide(self, delta)
 	_refresh(delta)
+
+
+## Has him drawn walking evenly, though the rules step him unevenly: in this tick of `delta` seconds he went `step` (world pixels). His route
+## goes by half cells, now this way and now that, and he misses a step at each bend: in the picture he keeps his pace, takes the bends in a
+## curve, and is never more than MOST_LEAD beside himself. One who is stepped every second frame (`halves`) is drawn half-way first.
+func _walk_evenly(step: Vector2, delta: float, halves: bool) -> void:
+	var from := _lead - step  # where he was drawn, seen from where he is now
+	if step.length_squared() > MOST_LAG * MOST_LAG:  # thrown, set down, carried: he is there at once
+		_lead = Vector2.ZERO
+		_run = Vector2.ZERO
+		from = Vector2.ZERO
+	elif step != Vector2.ZERO or (_run != Vector2.ZERO and _goal != Vector2.INF and _idle <= 0.0 and state == State.WANDER and _still_t < 0.1):
+		if step != Vector2.ZERO:
+			_run = step / delta if _run == Vector2.ZERO else _run + (step / delta - _run) * minf(delta / EASE, 1.0)
+		_lead = (from + _run * delta) * maxf(1.0 - delta / PULL, 0.0)
+		if _lead.length_squared() > MOST_LEAD * MOST_LEAD:
+			_lead = _lead.normalized() * MOST_LEAD
+	else:
+		_run = Vector2.ZERO
+		_lead = _lead.move_toward(Vector2.ZERO, delta * 12.0)
+	lag = (from + _lead) * 0.5 if halves else _lead
+	# The way he faces: where the picture goes, and not over the shoulder and back for a hair's breadth. When he halts he keeps it until the
+	# rules turn him; after a step aside he looks the way he took it.
+	var own := (2 if _back else 0) + (1 if _facing > 0 else 0)
+	if elbow_face >= 0:
+		_walk_face = elbow_face
+	elif _run == Vector2.ZERO or _still_t > 0.0 or state != State.WANDER:
+		if own != _own_face:
+			_walk_face = -1
+		return
+	else:
+		var edge := _run.length_squared() * FACE_EDGE * FACE_EDGE if _walk_face >= 0 else -1.0
+		var right := _run.x > 0.0 if _run.x * _run.x > edge else _walk_face % 2 == 0
+		var up := _run.y < 0.0 if _run.y * _run.y > edge else _walk_face >= 2
+		_walk_face = (0 if right else 1) + (2 if up else 0)  # (PeopleArt.Facing)
+	_own_face = own
 
 
 ## Calm or at a post, wandering, and nothing holding or tripping it (a soldier hurrying to its post is not): updated at
@@ -1188,7 +1263,19 @@ func set_goal(g: Vector2) -> void:
 	_path = grid.path(ground_pos, g if _bend_to == Vector2.INF else _bend_to) if grid != null else PackedVector2Array()
 	_repath_in = REPATH
 	_idle = 0.0
+	if straight_off and _path.size() > 1 and _clear_to(_path[1]):
+		_leg = 1  # a route begins in the middle of the cell he stands in: he does not turn back to it first
 	_pick_target()
+
+
+## Whether every new route is walked straight off, from where he stands to its second waypoint.
+static var straight_off := true
+
+
+## Whether nothing stands between him and `to`, a waypoint in the next cell.
+func _clear_to(to: Vector2) -> bool:
+	return ground_pos.distance_to(to) < WalkGrid.CELL * 2.2 and grid.walkable(ground_pos) and grid.walkable(ground_pos.lerp(to, 0.33)) \
+		and grid.walkable(ground_pos.lerp(to, 0.66))
 
 
 ## Let a waiting person go: leave its spot and pick its route up again from where it stands (the waypoint it
@@ -4015,6 +4102,8 @@ func _sprite_pose_code() -> int:
 		facing = PeopleArt.Facing.NE if _facing > 0 else PeopleArt.Facing.NW
 	else:
 		facing = PeopleArt.Facing.SE if _facing > 0 else PeopleArt.Facing.SW
+	if _walk_face >= 0:
+		facing = _walk_face
 	if crew_face != 0 and crew_show_left > 0.0 and crew_anim >= 0:
 		facing = PeopleArt.Facing.SE if crew_face > 0 else PeopleArt.Facing.SW
 	if elbow_face >= 0:

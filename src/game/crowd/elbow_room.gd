@@ -49,6 +49,8 @@ const PASSING := 0.9
 const STAYING := 2.0
 ## A step aside of less than this many pixels needs no legs.
 const LEGS := 1.5
+## A longer step than this (pixels) he turns to; a shorter one he takes as he stands.
+const TURNS := 7.0
 ## Where a free place is looked for, in bodies: this many ways round, at these distances.
 const WAYS := 12
 const RINGS: Array[float] = [1.02, 1.3, 1.5, 0.7]
@@ -169,14 +171,15 @@ static func glide(p: Person, delta: float) -> void:
 	else:
 		var rest := p.elbow_to - p.elbow
 		pace = _over(rest, STEP)
-		if p.elbow_face >= 0 or rest.length_squared() > LEGS * LEGS:
+		if p.elbow_face >= 0 or p._life_t < p.walk_anim_until or rest.length_squared() > LEGS * LEGS:
 			p.show_walk(0.1)
-			if p.elbow_face < 0:
+			if p.elbow_face < 0 and rest.length_squared() > TURNS * TURNS:
 				var right := rest.x > 0.0 if absf(rest.x) > 1.0 else p._facing > 0
 				p.elbow_face = (PeopleArt.Facing.NE if right else PeopleArt.Facing.NW) if rest.y < -1.0 \
 					else (PeopleArt.Facing.SE if right else PeopleArt.Facing.SW)
 	p.elbow = p.elbow.move_toward(p.elbow_to, pace * delta)
-	p._sync_drawn()
+	if not p._placing:
+		p._sync_drawn()
 
 
 ## `speed` cells a second over the ground is so many pixels a second on the screen when one goes `way`: the ground is seen at a slant.

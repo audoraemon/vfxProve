@@ -2,6 +2,7 @@ extends "res://tools/dev/people_apart.gd"
 ## Dev: a film of people passing each other: where the most walkers met in the first `--calm` seconds, close up, as numbered pictures 1/30 s
 ## apart. Two runs with the same seed film the same people at the same moment, with and without a change to how they are drawn.
 ## Usage: godot --path . --fixed-fps 60 --audio-driver Dummy -s tools/dev/people_pass_film.gd -- --elbow-room --window=960x540 --out=<dir>
+##        [--every=2 (frames to a picture)] [--cut=800x600]
 ##        [--id=tax_collector] [--calm=12] [--film=10] [--zoom=2] [--nth=0 (the next busiest spot)] [--fright=0]
 
 const CELL := 2.0
@@ -31,11 +32,17 @@ func _look(m: Mission, what: String, _seconds: float) -> void:
 	m._bf.camera.reset_smoothing()
 	for f in 60:
 		await process_frame
-	for i in int(float(_arg("--film", "10")) * 30.0):
-		for f in 2:
+	var every := int(_arg("--every", "2"))
+	var cut := _arg("--cut", "").split("x")  # only the middle of the window, so many pixels wide and high
+	for i in int(float(_arg("--film", "10")) * 60.0 / every):
+		for f in every:
 			await process_frame
 		await RenderingServer.frame_post_draw
-		get_root().get_texture().get_image().save_jpg("%s/%04d.jpg" % [out, i], 0.92)
+		var img := get_root().get_texture().get_image()
+		if cut.size() == 2:
+			var size := Vector2i(int(cut[0]), int(cut[1]))
+			img = img.get_region(Rect2i((img.get_size() - size) / 2, size))
+		img.save_jpg("%s/%04d.jpg" % [out, i], 0.92)
 
 
 ## Where two who walk truly are within a body of each other: asked of ground_pos alone, so that it does not hang on how they are drawn.

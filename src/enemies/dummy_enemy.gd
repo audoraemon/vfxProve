@@ -121,6 +121,12 @@ const TAG_HEAD := 18.0
 var sort_bias := 0.0
 ## Where drawing starts relative to the node: the sort bias drawn back out, so the body stays on its feet.
 var _draw_origin := Vector2.ZERO
+## How many pixels of the screen a pixel of the world is (Battlefield, every frame); 1 where nobody sees it.
+static var screen_px := 1.0
+## How far from his feet he is drawn so that he walks smoothly, in world pixels (Person._walk_evenly()).
+var lag := Vector2.ZERO
+## Whether he is in the middle of a step, at the end of which he is placed (Person.frame()).
+var _placing := false
 ## Town Talk: pixels the unit is drawn aside from where it stands, so two on one spot are seen side by side. Drawing
 ## only; _sync_position() adds it.
 var draw_shift := Vector2.ZERO
@@ -584,13 +590,18 @@ func seen_ground() -> Vector2:
 
 func _sync_position() -> void:
 	stand_px = Iso.ground_to_screen(ground_pos).round() + Vector2(0.0, roundf(stand_bias))
-	_sync_drawn()
+	if not _placing:
+		_sync_drawn()
 
 
-## Only where he is drawn (ElbowRoom moved him): the rules hear nothing of it.
+## Only where he is drawn (ElbowRoom moved him): the rules hear nothing of it. On a whole pixel of the screen, not of the art: at whole
+## pixels of the art he goes in jerks of several screen pixels, now sideways, now down, and trembles as he walks. (Between the screen's pixels
+## his own would change their width as he goes.)
 func _sync_drawn() -> void:
 	var bias := roundf(sort_bias)
-	var at := foot_px().round() + Vector2(0.0, bias)
+	var at := Vector2((ground_pos.x - ground_pos.y) * 32.0, (ground_pos.x + ground_pos.y) * 16.0) + elbow + lag  # (foot_px())
+	at = at.round() if screen_px == 1.0 else (at * screen_px).round() / screen_px
+	at.y += bias
 	# Setting position always re-sends the node's transform to the renderer, even unchanged; most units stand
 	# still most frames.
 	if at != position:

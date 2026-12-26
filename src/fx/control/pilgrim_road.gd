@@ -1,5 +1,6 @@
 class_name PilgrimRoadFx
 extends FxTimeline
+const BPX29 := preload("res://src/core/bench_prof.gd")
 ## Pilgrim Road (Passage, Tier II): the road itself travels. Aimed by a drag: a lane LENGTH long and HALF to either
 ## side runs from the press along the drag. The road wakes at the cast and T_FLOW later its paving begins to flow,
 ## for SPAN seconds, at SPEED along the drag: everyone standing on it -- walking, standing, fighting, lying knocked
@@ -208,9 +209,22 @@ class Belt extends Node2D:
 	var fx: PilgrimRoadFx
 
 	func _process(_delta: float) -> void:
+		var t__ := BPX29.begin()
+		_process__raw(_delta)
+		BPX29.add(&"p:pilgrim_road/in", t__)
+
+
+	func _process__raw(_delta: float) -> void:
 		queue_redraw()
 
 	func _draw() -> void:
+		var t__ := BPX29.begin()
+		_draw__raw()
+		BPX29.add(&"d:pilgrim_road/in", t__)
+		BPX29.count(&"nd:pilgrim_road/in")
+
+
+	func _draw__raw() -> void:
 		var a := fx.belt_alpha()
 		if a <= 0.0:
 			return
@@ -239,11 +253,24 @@ class Arch extends Node2D:
 	var glow: QuadFx
 
 	func _process(_delta: float) -> void:
+		var t__ := BPX29.begin()
+		_process__raw(_delta)
+		BPX29.add(&"p:pilgrim_road/in", t__)
+
+
+	func _process__raw(_delta: float) -> void:
 		queue_redraw()
 		if glow != null and is_instance_valid(glow):
 			glow.set_param("intensity", fx.arch_alpha() * (0.55 + 0.25 * sin(fx.t * 5.0)))
 
 	func _draw() -> void:
+		var t__ := BPX29.begin()
+		_draw__raw()
+		BPX29.add(&"d:pilgrim_road/in", t__)
+		BPX29.count(&"nd:pilgrim_road/in")
+
+
+	func _draw__raw() -> void:
 		var a := fx.arch_alpha()
 		if a <= 0.0:
 			return

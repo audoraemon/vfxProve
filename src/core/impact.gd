@@ -1,5 +1,6 @@
 class_name Impact
 extends Node
+const BPX7 := preload("res://src/core/bench_prof.gd")
 ## Impact feel controller: hit-stop, impact frames, RGB split and world dimming.
 ## Works in real time so hit-stop never stretches its own recovery.
 
@@ -94,6 +95,12 @@ func focus_of(screen_world_pos: Vector2) -> Vector2:
 
 
 func _process(_delta: float) -> void:
+	var t__ := BPX7.begin()
+	_process__raw(_delta)
+	BPX7.add(&"p:impact", t__)
+
+
+func _process__raw(_delta: float) -> void:
 	var real_delta := get_process_delta_time() / maxf(Engine.time_scale, 0.0001)
 	var now := Time.get_ticks_msec()
 	if _hitstop_until > 0 and now >= _hitstop_until:

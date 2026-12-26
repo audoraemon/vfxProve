@@ -1,5 +1,6 @@
 class_name DreadOfTheDarkFx
 extends FxTimeline
+const BPX85 := preload("res://src/core/bench_prof.gd")
 ## Dread of the Dark (Veil, Tier 4; spec 5.7): T_FALL after the click, and for HOLD seconds, every piece of dark ground
 ## (Crowd.in_dark(): dusk, Unseen Hour's veil, a NIGHT mission, Evernight) within REACH of the click (6 in the light, 12 in the
 ## dark: VeilRules.SIZES) is dreaded (Crowd.dread()). Nobody outside steps into it (Person._step_blocked() reads the dread), so the
@@ -475,6 +476,12 @@ class DreadShade extends Node2D:
 
 	## Its cast freed without finishing (outside the tree): it goes too.
 	func _process(_delta: float) -> void:
+		var t__ := BPX85.begin()
+		_process__raw(_delta)
+		BPX85.add(&"p:dread_of_the_dark/in", t__)
+
+
+	func _process__raw(_delta: float) -> void:
 		if instance_from_id(fx_id) == null:
 			queue_free()
 
@@ -731,6 +738,13 @@ class DreadShade extends Node2D:
 		return _p_cap[i] if i < _p_cap.size() else _p_high[i]
 
 	func _draw() -> void:
+		var t__ := BPX85.begin()
+		_draw__raw()
+		BPX85.add(&"d:dread_of_the_dark/in", t__)
+		BPX85.count(&"nd:dread_of_the_dark/in")
+
+
+	func _draw__raw() -> void:
 		var k := _shown()
 		if k <= 0.0:
 			return
@@ -855,10 +869,23 @@ class WallBack extends Node2D:
 		shade._rebuild_wall()
 
 	func _process(_delta: float) -> void:
+		var t__ := BPX85.begin()
+		_process__raw(_delta)
+		BPX85.add(&"p:dread_of_the_dark/in", t__)
+
+
+	func _process__raw(_delta: float) -> void:
 		if not is_instance_valid(shade) or shade.is_queued_for_deletion():
 			queue_free()
 
 	func _draw() -> void:
+		var t__ := BPX85.begin()
+		_draw__raw()
+		BPX85.add(&"d:dread_of_the_dark/in", t__)
+		BPX85.count(&"nd:dread_of_the_dark/in")
+
+
+	func _draw__raw() -> void:
 		if is_instance_valid(shade):
 			var k := shade._shown()
 			if k > 0.0:
@@ -870,6 +897,13 @@ class WallTop extends Node2D:
 	var shade: DreadShade
 
 	func _draw() -> void:
+		var t__ := BPX85.begin()
+		_draw__raw()
+		BPX85.add(&"d:dread_of_the_dark/in", t__)
+		BPX85.count(&"nd:dread_of_the_dark/in")
+
+
+	func _draw__raw() -> void:
 		if is_instance_valid(shade):
 			var k := shade._shown()
 			if k > 0.0:

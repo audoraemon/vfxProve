@@ -1,5 +1,6 @@
 class_name ThunderstormTrait
 extends CivTrait
+const BPX114 := preload("res://src/core/bench_prof.gd")
 ## Thunderstorm (Civilization Traits §5.4): rain all night, with a distant flash now and then (light and sound only: no strike, no
 ## death, no sign). A lightning or storm look seen in the rain counts half (use it); a sign only heard counts nothing (use it); fires
 ## drown (lose to it: spread x0.25, growth x0.5, ground patches never spread). The crowd does not run for shelter (the Tempest's
@@ -123,9 +124,22 @@ class StormDim extends Node2D:
 	var trait_: ThunderstormTrait
 
 	func _process(_delta: float) -> void:
+		var t__ := BPX114.begin()
+		_process__raw(_delta)
+		BPX114.add(&"p:thunderstorm_trait/in", t__)
+
+
+	func _process__raw(_delta: float) -> void:
 		queue_redraw()
 
 	func _draw() -> void:
+		var t__ := BPX114.begin()
+		_draw__raw()
+		BPX114.add(&"d:thunderstorm_trait/in", t__)
+		BPX114.count(&"nd:thunderstorm_trait/in")
+
+
+	func _draw__raw() -> void:
 		if trait_ == null:
 			return
 		draw_rect(Rect2(-6000, -6000, 12000, 12000), TempestFx.dim_color(1.0, trait_.flash()))

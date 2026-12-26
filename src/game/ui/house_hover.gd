@@ -1,5 +1,6 @@
 class_name HouseHover
 extends Node2D
+const BPX139 := preload("res://src/core/bench_prof.gd")
 ## House Life (docs/superpowers/specs/2026-12-01-kak-house-life-design.md): hover a dwelling (section 9). When the mouse has rested
 ## HOLD seconds on a dwelling (its footprint, or the house as drawn: its outline on screen) and no power is being aimed, the house's
 ## outline glows softly and each living resident out in the town gets a soft ring at their feet in the same colour. Residents inside
@@ -50,6 +51,13 @@ class Glow extends Node2D:
 	var pulse := 1.0
 
 	func _draw() -> void:
+		var t__ := BPX139.begin()
+		_draw__raw()
+		BPX139.add(&"d:house_hover/in", t__)
+		BPX139.count(&"nd:house_hover/in")
+
+
+	func _draw__raw() -> void:
 		var pts := poly
 		var a: Array = HouseHover.OUTLINE_ALPHA
 		draw_polyline(pts, Color(ArtKit.GLOW, float(a[0]) * pulse), HouseHover.OUTLINE_WIDE)
@@ -62,6 +70,13 @@ class Ring extends Node2D:
 	var person: Person
 
 	func _draw() -> void:
+		var t__ := BPX139.begin()
+		_draw__raw()
+		BPX139.add(&"d:house_hover/in", t__)
+		BPX139.count(&"nd:house_hover/in")
+
+
+	func _draw__raw() -> void:
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.5))
 		draw_arc(Vector2.ZERO, HouseHover.RING_R, 0.0, TAU, 20, Color(ArtKit.GLOW, 0.18), 4.0)
 		draw_arc(Vector2.ZERO, HouseHover.RING_R, 0.0, TAU, 20, Color(ArtKit.GLOW, 0.65), 1.5)
@@ -84,6 +99,12 @@ func setup(reg: HouseRegistry, town_: Town) -> HouseHover:
 
 
 func _process(delta: float) -> void:
+	var t__ := BPX139.begin()
+	_process__raw(delta)
+	BPX139.add(&"p:house_hover", t__)
+
+
+func _process__raw(delta: float) -> void:
 	step(delta)
 
 

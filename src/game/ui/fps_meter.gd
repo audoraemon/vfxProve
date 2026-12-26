@@ -1,5 +1,6 @@
 class_name FpsMeter
 extends CanvasLayer
+const BPX136 := preload("res://src/core/bench_prof.gd")
 ## F3 shows or hides the frame rate over the battlefield, top right under the status line: frames a second and the
 ## average frame time over the last half second, the slowest frame in it, and the draw calls (the town's main
 ## cost: about 3.5 us each on the CPU). Hidden until asked for, so captures and benches never show it; once shown it
@@ -46,6 +47,13 @@ class Readout extends Control:
 	var meter: FpsMeter
 
 	func _draw() -> void:
+		var t__ := BPX136.begin()
+		_draw__raw()
+		BPX136.add(&"d:fps_meter/in", t__)
+		BPX136.count(&"nd:fps_meter/in")
+
+
+	func _draw__raw() -> void:
 		if meter.text == "":
 			return
 		var w := size.x if size.x > 1.0 else UiScale.area().x
@@ -86,6 +94,12 @@ func toggle() -> void:
 
 
 func _process(_delta: float) -> void:
+	var t__ := BPX136.begin()
+	_process__raw(_delta)
+	BPX136.add(&"p:fps_meter", t__)
+
+
+func _process__raw(_delta: float) -> void:
 	if not visible:
 		return
 	var now := Time.get_ticks_usec()

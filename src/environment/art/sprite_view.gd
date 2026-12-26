@@ -1,5 +1,6 @@
 class_name SpriteView
 extends Node2D
+const BPX13 := preload("res://src/core/bench_prof.gd")
 ## One building sprite (SpriteArt) on a Structure: a still, or a frame of its idle strip, drawn with the footprint's
 ## front corner at this node's origin through structure_sprite.gdshader, which lights, chars and frosts it like the
 ## procedural art and clips it along the footprint's ground line for a collapse or a laser cut. A deep footprint shows a
@@ -285,6 +286,13 @@ func set_light(light: Color, ambient: float, scorch: float, frost: float, tint: 
 
 
 func _draw() -> void:
+	var t__ := BPX13.begin()
+	_draw__raw()
+	BPX13.add(&"d:sprite_view", t__)
+	BPX13.count(&"nd:sprite_view")
+
+
+func _draw__raw() -> void:
 	var size: Vector2 = sprite.size
 	var at: Vector2 = sprite.anchor
 	var tex: Texture2D

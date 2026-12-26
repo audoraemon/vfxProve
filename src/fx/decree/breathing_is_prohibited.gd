@@ -1,5 +1,6 @@
 class_name BreathFx
 extends FxTimeline
+const BPX44 := preload("res://src/core/bench_prof.gd")
 ## Breathing Is Prohibited (Decree, Tier I; spec 5.2): the air goes out of a circle of RADIUS round the click for
 ## HOLD_TIME, T_LAND after the cast. It shimmers grey-gold and sound dies inside it. Whoever stands inside, or walks in,
 ## chokes: clutches his throat (Person.scream()) and runs for the nearest edge (Person.panic() from the middle: the run
@@ -271,12 +272,25 @@ class Hush extends Node2D:
 			_rim_px.append(v * h)
 
 	func _process(_delta: float) -> void:
+		var t__ := BPX44.begin()
+		_process__raw(_delta)
+		BPX44.add(&"p:breathing_is_prohibited/in", t__)
+
+
+	func _process__raw(_delta: float) -> void:
 		if fx.t > fx.duration:
 			queue_free()
 			return
 		queue_redraw()
 
 	func _draw() -> void:
+		var t__ := BPX44.begin()
+		_draw__raw()
+		BPX44.add(&"d:breathing_is_prohibited/in", t__)
+		BPX44.count(&"nd:breathing_is_prohibited/in")
+
+
+	func _draw__raw() -> void:
 		var a := fx.shown()
 		if a <= 0.0:
 			return

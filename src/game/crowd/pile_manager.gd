@@ -1,5 +1,6 @@
 class_name PileManager
 extends RefCounted
+const BPX107 := preload("res://src/core/bench_prof.gd")
 ## Street piles (soldier jobs): when a building falls (Structure.leaves_ruin()) its rubble spills onto the street beside
 ## it as a pile of one to three cells that closes the way until the guards dig it out. This file chooses the cells,
 ## places and clears the piles, draws them, and digs them out: ordinary guards until the rally, idle rescue squads after
@@ -45,6 +46,13 @@ class PileLayer extends Node2D:
 		queue_redraw()
 
 	func _draw() -> void:
+		var t__ := BPX107.begin()
+		_draw__raw()
+		BPX107.add(&"d:pile_manager/in", t__)
+		BPX107.count(&"nd:pile_manager/in")
+
+
+	func _draw__raw() -> void:
 		if mgr == null:
 			return
 		for p: Pile in mgr.piles:

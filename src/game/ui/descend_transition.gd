@@ -1,5 +1,6 @@
 class_name DescendTransition
 extends CanvasLayer
+const BPX134 := preload("res://src/core/bench_prof.gd")
 ## The way into a night (descend transition spec, 2026-12-05): the room is pulled up through a vortex (beat 1, PULL), the sky full of painted
 ## clouds is the loading screen with the night's title (beat 2, SKY), and when the town is ready the cloud cover draws aside from the centre
 ## and the camera falls through the cloud layers onto the town (beat 3, DIVE). The town under the clouds is the real one, seen through the
@@ -571,6 +572,12 @@ func _set_visible(on: bool) -> void:
 # --- frames ------------------------------------------------------------------------------------------------------------------------------
 
 func _process(delta: float) -> void:
+	var t__ := BPX134.begin()
+	_process__raw(delta)
+	BPX134.add(&"p:descend_transition", t__)
+
+
+func _process__raw(delta: float) -> void:
 	if manual_clock or _phase == Phase.IDLE:
 		return
 	# The delta without the time scale: hit-stop and the slow-motion ending must not stretch the transition.

@@ -1,5 +1,6 @@
 class_name DecreeParts
 extends RefCounted
+const BPX46 := preload("res://src/core/bench_prof.gd")
 ## Shared pieces of the Decree powers (Leaving Is Prohibited, The Bell Lies, Magnify, Abolition): the Authority's
 ## black and gilt, its signs, the proclamation that opens a cast, and the Seal -- a sign on a black plate hung over a
 ## place, which a decree can strike through. Nothing here knows any one power.
@@ -94,6 +95,12 @@ class Seal extends Node2D:
 		_struck_at = _age
 
 	func _process(delta: float) -> void:
+		var t__ := BPX46.begin()
+		_process__raw(delta)
+		BPX46.add(&"p:decree_parts/in", t__)
+
+
+	func _process__raw(delta: float) -> void:
 		_age += delta
 		if _age >= life:
 			queue_free()
@@ -101,6 +108,13 @@ class Seal extends Node2D:
 		queue_redraw()
 
 	func _draw() -> void:
+		var t__ := BPX46.begin()
+		_draw__raw()
+		BPX46.add(&"d:decree_parts/in", t__)
+		BPX46.count(&"nd:decree_parts/in")
+
+
+	func _draw__raw() -> void:
 		var a := clampf(minf(_age / 0.35, (life - _age) / 0.7), 0.0, 1.0)
 		var size := float(shrink_px if _age >= shrink_at else px)
 		# It comes down into place, then hangs.

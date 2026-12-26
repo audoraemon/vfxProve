@@ -1,5 +1,6 @@
 class_name ChamberSound
 extends Node
+const BPX2 := preload("res://src/core/bench_prof.gd")
 ## The God's Chamber's own sound (step 7, design section 9): a quiet room loop on the Ambience bus while the room is shown -- the
 ## brazier's crackle over a soft room tone -- fading in with the room and out when a page opens; now and then, one every GAP seconds,
 ## a room sound panned to where it happens (a candle sputters, a log settles in the brazier, wind against the window or, under the
@@ -188,6 +189,12 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	var t__ := BPX2.begin()
+	_process__raw(delta)
+	BPX2.add(&"p:chamber_sound", t__)
+
+
+func _process__raw(delta: float) -> void:
 	_gain = move_toward(_gain, _target, delta / (FADE_IN if _target > _gain else FADE_OUT))
 	if _bed != null:
 		_bed.volume_db = float(Sfx.CATALOG[BED].get("db", 0.0)) + linear_to_db(maxf(_gain, 0.0001))

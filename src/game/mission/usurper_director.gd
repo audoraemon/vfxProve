@@ -1260,14 +1260,14 @@ func _talk_council(cast: TalkCast) -> void:
 
 
 ## The wardens who come for Oren or march him, and those who march a councillor off. When both are going on, the one nearest the eye is told:
-## its wardens are the only ones, so its words are never another's.
+## its wardens are the only ones, so its words are never another's. A night lost at the cells is told by Oren's.
 func _talk_wardens(cast: TalkCast) -> void:
 	var events: Array[Dictionary] = []  # {"at", "wardens", "who"}; `who` null is Oren's
 	var mine := _talk_able(wardens)
 	if _march != &"" and not mine.is_empty() and _talk_there(oren):
 		events.append({"at": oren.ground_pos, "wardens": mine, "who": null})
 	for a: Dictionary in arrests:
-		if a.state != &"march" or not _talk_there(a.who):
+		if _lost.has(&"cells") or a.state != &"march" or not _talk_there(a.who):
 			continue
 		var theirs := _talk_able(a.wardens)
 		if not theirs.is_empty():
@@ -1297,13 +1297,15 @@ func _talk_able(list: Array) -> Array:
 	return out
 
 
-## Vey shut in the Watch House: gone in once (he shows at its door now and then), a voice behind it only while he is inside.
+## Vey himself shut in the Watch House: gone in once (he shows at its door now and then); a voice behind it, and people who say he hides,
+## only while he is inside.
 func _talk_house(cast: TalkCast) -> void:
-	if not _shut or ledger.out(&"vey") or not _alive(vey) or not _house_stands() or not (vey.inside or _shown):
+	if not _shut or replaced(&"vey") or ledger.out(&"vey") or not _alive(vey) or not _house_stands() or not (vey.inside or _shown):
 		return
 	cast.now[&"shut"] = true
-	if vey.inside and not replaced(&"vey"):
-		cast.voices[&"veyinside"] = _cells_at
+	if not vey.inside:
+		return
+	cast.voices[&"veyinside"] = _cells_at
 	# Who says of him that he hides: people at the Watch House's door, on the market or at the Temple, whichever the player is near.
 	var temple := Places.rect(&"temple")
 	var spots: Array[Vector2] = [_cells_at, _walkable(Places.rect(&"market_square").get_center()),

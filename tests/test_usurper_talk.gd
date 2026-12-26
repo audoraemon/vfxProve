@@ -205,6 +205,7 @@ static func _shut_in(t) -> void:
 		if not d.vey.inside:
 			break
 	c = _cast(d)
+	t.check(not c.near.has(&"bystander"), "while he shows himself nobody says he hides")
 	t.check(c.now.get(&"shut", false) and not c.voices.has(&"veyinside") and c.people.get(&"vey", []) == [d.vey]
 		and not c.now.get(&"street", false), "at the door: still shut in, no voice from inside")
 	d.watch_house.destroy(d.watch_house.center(), &"blast")
@@ -228,6 +229,20 @@ static func _replaced(t) -> void:
 	d.vey.inside = false
 	d.ledger.fall(&"vey", &"disgrace", &"trance", true)
 	t.check(not _is(d, &"replaced") and _is(d, &"vey_out") and not _cast(d).people.has(&"standin"), "out too: nobody holds it")
+	ClarityKit.done(s)
+	# The stand-in shut in after Brask's fall is not the Captain: no word of him hiding.
+	s = _world(true)
+	d = Usurper._d(s)
+	_kill(s, d.vey)
+	Tier2Kit.walk(s, 1.0)
+	d.ledger.fall(&"brask", &"disgrace", &"trance", true)
+	for i in 120:
+		Tier2Kit.walk(s, 0.5)
+		if d.vey.inside:
+			break
+	c = _cast(d)
+	t.check(d.replaced(&"vey") and d.vey.inside and not c.now.get(&"shut", false) and not c.voices.has(&"veyinside")
+		and not c.near.has(&"bystander"), "the stand-in indoors: not shut, no voice, nobody says it")
 	ClarityKit.done(s)
 
 
@@ -275,6 +290,10 @@ static func _arrest(t) -> void:
 		"the eye on Oren: his wardens")
 	t.check(theirs.now.get(&"arrest", false) and not theirs.now.get(&"wardens", false) and theirs.people.get(&"warden", []) != d.wardens,
 		"the eye on the arrest: its wardens")
+	d._lose(&"cells", "x")
+	var last := _cast(d, who.ground_pos)
+	t.check(last.people.get(&"warden", []) == d.wardens and not last.people.has(&"arrested"),
+		"the night lost at the cells: Oren's wardens, whatever the eye is on")
 	ClarityKit.done(s)
 	# And into the cells, in a night where nobody comes for Oren.
 	s = _world()

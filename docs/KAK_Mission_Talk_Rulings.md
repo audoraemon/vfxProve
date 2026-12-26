@@ -115,5 +115,6 @@ the wishes' nights also with the story log.
 - Ruling M-R59 (Task 16, from photos of played nights): in The Usurper an undecided councillor chats only with the stranger beside him (within 3.0), as the roles `undecided` and `asker`; before, he could be paired with the other councillor's
   stranger across the market.
 - Ruling M-R60 (Task 16): the speakers of a scene stand within 4.5 units of each other when it begins (was 8), and one who has walked since still answers within 6. In 228 recorded nights 13 percent of the answers came from farther off than 4, a third of
-  the screen's width. A row marked `"wide": true` keeps 8: The Trial's carpenters, who call to each other across the platform they build.
+  the screen's width. A row marked `"wide": true` keeps 8: The Trial's carpenters, who call to each other across the platform they build. The same nights played again:
+  3894 lines said instead of 3931, every checksum the same.
 - Ruling M-R61 (Task 16): a line whose words find no place free of the name tags shows its mark only. Counted over the first 75 seconds of sixteen missions, that is 8 of 289 lines, spread over the whole time.

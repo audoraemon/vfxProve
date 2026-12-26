@@ -358,10 +358,11 @@ func _line(entry: Array, c: float) -> void:
 	if _wish_night and _m._mission_talk._casts.has(1):
 		var cast: TalkCast = _m._mission_talk._casts[1]
 		mine = " %s %s" % [cast.now.keys().filter(func(m: StringName) -> bool: return m in Wish.TALK_MOMENTS), cast.people.keys()]
-	print("  %s   %s%s" % [_watch.scene_line(c, entry), _watch.truth(), mine])
+	print("  %s%s   %s%s" % [_watch.scene_line(c, entry), TalkWatch._apart(_m._mission_talk.loud), _watch.truth(), mine])
 	if _out == "":
 		return
-	for i in 14:  # the bubble has come up
+	var up := Time.get_ticks_msec() + 500  # the bubble has come up
+	while Time.get_ticks_msec() < up:
 		await process_frame
 		_look()
 	await RenderingServer.frame_post_draw

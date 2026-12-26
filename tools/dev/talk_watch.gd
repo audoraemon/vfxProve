@@ -102,7 +102,7 @@ func step(clock: float) -> PackedStringArray:
 		_silence(clock, out)
 		_heard = clock
 	while _logged < talk.log.size():
-		out.append(scene_line(clock, talk.log[_logged]))
+		out.append(scene_line(clock, talk.log[_logged]) + _apart(talk.loud))
 		_logged += 1
 	if not running and _heard < INF:
 		_silence(clock, out)
@@ -113,6 +113,19 @@ func step(clock: float) -> PackedStringArray:
 		if not s.lines.is_empty():
 			_note_said(s)
 	return out
+
+
+## How far the one who answers stands from the one answered, in units: " apart=1.4"; "" for a first line or one's own next.
+static func _apart(s: MissionTalk.Scene) -> String:
+	if s == null or not s._answers():
+		return ""
+	var spots: Array[Vector2] = []
+	for slot: int in [s.by[s.line - 1], s.by[s.line]]:
+		if s.places[slot] != Vector2.INF:
+			spots.append(s.places[slot])
+		elif is_instance_valid(s.people[slot]):
+			spots.append((s.people[slot] as Person).ground_pos)
+	return " apart=%.1f" % spots[0].distance_to(spots[1]) if spots.size() == 2 else ""
 
 
 ## The end's summary.

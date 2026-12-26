@@ -7,6 +7,7 @@ extends SceneTree
 ## its deed done at WISH_DEED; "wishes" is all of the first sixteen's. --wish=<id> --end=good|bad is one such night for any wish, played
 ## on the wish's own mission (the town wishes on The Trial): the opening, the middle (what makes its `act`, then half the night gone)
 ## and the end. Only the wishes speak on it: the mission's own scenes would leave theirs no turn. --look=day|night chooses the light. --whole never jumps the first minutes.
+## --mission=<id> [--city=capital] [--until=120] plays the first seconds of another mission with nothing done, for --cost and the pictures.
 ## --cost prints the microseconds a frame of the missions' talk, the town's talk and their picture takes over each story.
 ## --ab=12 (with --disable-vsync before the "--"): from 2:05 of the night, frame time and draw calls with all talk and with none, in that many
 ## pairs of one second each, in one run, so that other work on the computer weighs on both alike. --calls (with --ab): first the draw
@@ -64,6 +65,7 @@ var _shots := 0
 var _late: Array = []  # [clock, kind, who]: signs the log hears a moment after the deaths they explain
 var _eye := Vector2.INF  # the ground point the camera is held on, or INF: it follows the talk
 var _wish_night := false
+var _until := WISH_ENDS  # the last second of a wish's night, or of a night with --mission
 var _wishes_alone := false  # --wish: the mission's rows are left out
 var _total := 0.0  # the night's seconds at its start
 var _seconds := 0.0  # of a wish's night, since it began
@@ -89,14 +91,16 @@ func _init() -> void:
 	TownTalk.forced = true
 	for f in 10:
 		await process_frame
-	City.use(&"aldermere")
+	var city := StringName(_arg("--city", "aldermere"))
+	City.use(city)
 	var wish := _arg("--wish", "")
+	var other := _arg("--mission", "")
 	_wishes_alone = wish != ""
 	var home := WishPool.find(wish).mission_id if wish != "" else ""
 	_m = load("res://scenes/mission.tscn").instantiate()
 	_m.autostart = false
-	_m.mission_id = MissionBook.TRIAL if home == "" else home
-	_m.city = &"aldermere"
+	_m.mission_id = other if other != "" else MissionBook.TRIAL if home == "" else home
+	_m.city = city
 	_m.board = true
 	if _arg("--look", "") != "":
 		_m.look_override = Town.Look.NIGHT if _arg("--look", "") == "night" else Town.Look.DAY
@@ -144,7 +148,9 @@ func _play(story: String, seed_value: int) -> void:
 	_said = 0
 	_us.clear()
 	_late.clear()
-	_wish_night = wish_id != ""
+	_wish_night = wish_id != "" or not _m._director is TrialDirector
+	if _wish_night and wish_id == "":
+		_until = float(_arg("--until", "120"))
 	_eye = Vector2.INF
 	_seconds = 0.0
 	var cost := "--cost" in OS.get_cmdline_user_args()
@@ -159,7 +165,7 @@ func _play(story: String, seed_value: int) -> void:
 		_m.descent().wishes.map(func(w: Wish) -> String: return w.def.id) if _m.descent() != null else []])
 	_m._bf.camera.zoom_to(_zoom)
 	var quiet_at := 0.0
-	var jump := wish_id == "" and (acts.is_empty() or float(acts[0][0]) > JUMP_TO + 20.0) and not "--whole" in OS.get_cmdline_user_args()
+	var jump := not _wish_night and (acts.is_empty() or float(acts[0][0]) > JUMP_TO + 20.0) and not "--whole" in OS.get_cmdline_user_args()
 	var ending := 0.0
 	while true:
 		await process_frame
@@ -208,8 +214,8 @@ func _play(story: String, seed_value: int) -> void:
 			ending += 1.0
 			if ending > 130.0:
 				break
-		elif wish_id != "" and (c >= WISH_ENDS or _m._rules.finished):
-			if (_m.descent().wishes[0] as Wish).held() and not _m._rules.finished:
+		elif _wish_night and (c >= _until or _m._rules.finished):
+			if wish_id != "" and (_m.descent().wishes[0] as Wish).held() and not _m._rules.finished:
 				_win()  # a keep wish is granted by the ascent alone
 				continue
 			break
@@ -333,7 +339,7 @@ func _look() -> void:
 	var at := _m._bf.camera.position
 	if _m._director is TrialDirector:
 		at = Iso.ground_to_screen((_m._director as TrialDirector).platform_at)
-	if _wish_night and MissionDirector._alive(_m.descent().wishes[0].wisher):
+	if _wish_night and _m.descent() != null and not _m.descent().wishes.is_empty() and MissionDirector._alive(_m.descent().wishes[0].wisher):
 		at = (_m.descent().wishes[0].wisher as Person).position
 	_m._bf.camera.position = at
 	_watch.only = 1 if _wish_night else -1

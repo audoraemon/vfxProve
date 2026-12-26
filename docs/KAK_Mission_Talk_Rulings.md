@@ -101,3 +101,11 @@ the wishes' nights also with the story log.
 - Ruling M-R50 (Tasks 4, 8, 13, 14): Mira's House, Broken Lanterns, The Bell-Ringers, Market Panic and The Informer are off the World Map (`TierBook.RETIRED`) and are met in the Capital's god nights only. They speak
   all the same. Their words after the win are proven by unit tests, not by a played night: such a night ends at the win when no god is playing it.
 - Ruling M-R51 (Tasks 4, 12): silences of 42 to 53 s are left where the town is indoors, or where the danger is felt, or after the win.
+- Ruling M-R52 (Task 6): in The Harvest each event has a role of its own (the sooty watch, the watch in the smoke, the watch and the carter at rotten grain, the lonely watchman, the one who waits for a cart). One shared `keeper` role that followed the newest news
+  put "Fire!" into the mouth of a watch whose granary did not burn.
+- Ruling M-R53 (Task 6): nobody in The Harvest names a cart, because none is drawn: the carters carry sacks.
+- Ruling M-R54 (Task 13): "Knights. For a lamp." may be said away from the Knights (they came through the town), and in Market Panic the dead count among those who ran: "Where did they all go?" is a question.
+- Ruling M-R55 (final review): every ending of every mission, The Trial's too, has a witness's last word marked `anywhere`, so that no lost night ends silent; a test asks for it. Some of these endings are hardly met
+  (in The Three Omens, The Feud and The Mask another event decides the night before its clock runs out): their row costs nothing.
+- Ruling M-R56 (Task 16): the talk of the sixteen missions costs a frame no more than The Trial's (microseconds a frame, mean, the mission's own talk / the town's / the picture; headless, 30 frames a second): The Trial 176 / 130 / 237,
+  Market Panic 178 / 95 / 261, The Three Omens 155 / 112 / 199, Broken Lanterns in the Capital 68 / 113 / 228.

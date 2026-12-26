@@ -176,6 +176,17 @@ static func _talk_put(cast: TalkCast, role: StringName, v: Variant) -> void:
 		cast.put(role, v)
 
 
+## Mission Talk: `v` is there to speak and to be spoken of: living, out of doors and inside the walls.
+static func _talk_there(v: Variant) -> bool:
+	return MissionDirector._alive(v) and not (v as Person).inside and not Walls.outside((v as Person).ground_pos)
+
+
+## `v` takes `role` while he is there (_talk_there()).
+static func _talk_put_there(cast: TalkCast, role: StringName, v: Variant) -> void:
+	if _talk_there(v):
+		cast.put(role, v)
+
+
 ## The map's tags while open (spec §5.1-§5.2): the act's targets first, then the wisher, WISH.
 func tags() -> Array[MapTag]:
 	var out: Array[MapTag] = []

@@ -116,6 +116,22 @@ func _eye() -> Status:
 	return Status.PENDING
 
 
+## Mission Talk: the watchman while he is there -- of Eyes of the Crown only while his warning waits at his post; `act` while the
+## father, let go by the director, walks home.
+func talk_cast(cast: TalkCast) -> void:
+	super(cast)
+	if _dir == null or not _talk_there(person):
+		return
+	if mode() == "at_post":
+		if bool(_dir.call("at_post", index)):
+			cast.put(&"watchman", person)
+		return
+	cast.put(&"watchman", person)
+	if status == Status.PENDING and _home != Vector2.INF and person.mind == Person.Mind.DUTY and person.has_goal() \
+			and person.goal().distance_to(_home) <= AIM_SLACK and bool(_dir.call("released", person)):
+		cast.now[&"act"] = true
+
+
 ## The man's tag, edge-arrowed; the father's door once the warning is out of his hands.
 func _target_tags() -> Array[MapTag]:
 	var out: Array[MapTag] = []

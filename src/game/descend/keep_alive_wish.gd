@@ -63,11 +63,16 @@ func held() -> bool:
 	return not _ids.is_empty() and not _dead and (won or not bool(def.params.get("after_win", false)))
 
 
-## Mission Talk: those of the group still living in the town (by id: a man who left is freed).
+## Mission Talk: those of the group still living in the town (by id: a man who left is freed), as soldiers -- the collectors, while
+## they are there, as collectors.
 func talk_cast(cast: TalkCast) -> void:
 	super(cast)
+	var collectors := def != null and String(def.params.get("group", "")) == "collectors"
 	for id in _ids:
-		_talk_put(cast, &"soldier", instance_from_id(id))
+		if collectors:
+			_talk_put_there(cast, &"collector", instance_from_id(id))
+		else:
+			_talk_put(cast, &"soldier", instance_from_id(id))
 
 
 func _talk_held() -> bool:

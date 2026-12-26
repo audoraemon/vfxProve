@@ -187,11 +187,35 @@ func people() -> Array[Person]:
 	return out
 
 
-## Mission Talk: the brother of the wish `brother`, while he is still in the town. The family and the friend have no words.
+## Mission Talk: the brother of the wish `brother` while he is still in the town; of Get my family out, those not yet out; of the
+## friend's wish, the friend and the acolyte, and `act` while the friend follows him.
 func talk_cast(cast: TalkCast) -> void:
 	super(cast)
-	if def != null and def.id == "brother" and not _out:
-		_talk_put(cast, &"brother", target)
+	if def == null:
+		return
+	match def.id:
+		"brother":
+			if not _out:
+				_talk_put(cast, &"brother", target)
+		"family_out":
+			for k in family.size():
+				if not _escaped.has(_ids[k]):
+					_talk_put_there(cast, &"family", family[k])
+		"lamb_friend":
+			_talk_friend(cast)
+
+
+## The friend and the acolyte while they are there; `act` while the acolyte walks and the friend is free to come after him.
+func _talk_friend(cast: TalkCast) -> void:
+	var friend_there := not _ids.is_empty() and not _escaped.has(_ids[0]) and _talk_there(target)
+	if friend_there:
+		cast.put(&"friend", target)
+	var man: Variant = instance_from_id(_acolyte_id)
+	if _acolyte_out or not _talk_there(man):
+		return
+	cast.put(&"acolyte", man)
+	if status == Status.PENDING and friend_there and (man as Person).has_goal() and not frightened(target) and not target.held_by_god():
+		cast.now[&"act"] = true
 
 
 ## `p` stands within EXIT_REACH of a way out (v0.11 M5, the old step's test).

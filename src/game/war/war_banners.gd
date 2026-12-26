@@ -55,7 +55,7 @@ func _draw() -> void:
 			if p == null:
 				continue
 			drawn += 1
-			_banner(p, sq.facing, sq.side == WarSquad.SIDE_HALCYON, sq.index, 1.0)
+			_banner(p, sq.facing, sq.side == WarSquad.SIDE_HALCYON, sq.index, BATTALION_BANNER_SCALE if sq.in_company() else 1.0)  # (P19: a company shows one, as a block does)
 
 
 func _banner(p: Person, facing: Vector2, halcyon: bool, index: int, scale: float) -> void:

@@ -293,6 +293,7 @@ func bench(label: String, seconds := 9.0) -> void:
 		RenderingServer.viewport_set_measure_render_time(vp, true)
 		BenchProf.reset()
 		BenchProf.on = true
+	_micro()
 	var last := Time.get_ticks_usec()
 	var start := last
 	while Time.get_ticks_usec() - start < int(seconds * 1_000_000.0):
@@ -360,3 +361,52 @@ static func key_pan_dir() -> Vector2:
 	if Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN):
 		pan.y += 1
 	return pan
+
+
+func _micro() -> void:
+	var d: Variant = get_parent()._director
+	var groups := {}
+	for k: Variant in d._fig.keys():
+		if is_instance_valid(k) and (k as Person).is_alive() and not k.parked:
+			var g := "%s_%s_%s" % ["seen" if k._seen else "off", Person.Mind.keys()[k.mind], "walk" if k._stride else "stand"]
+			if not groups.has(g):
+				groups[g] = []
+			groups[g].append(k)
+	var mk: Variant = d.marks
+	if mk != null:
+		mk._collect()
+		print("MICRO rings=%d pennants=%d" % [mk.ring_count(), mk.pennant_count()])
+		for w in ["_collect"]:
+			var t := Time.get_ticks_usec()
+			for i in 50:
+				mk.call(w)
+			print("MICRO marks.%s %.1f us" % [w, (Time.get_ticks_usec() - t) / 50.0])
+	var dt := 0.0166667
+	var tests := [["nothing", []], ["_sync_position", []], ["_art_signature", []], ["_sprite_pose_code", []], ["take_light", []], ["_refresh", [dt]], ["_mind_speed", []], ["_watch_stuck", [dt]], ["_track_stride", [Vector2(0.01, 0.0), dt]],
+		["unhurried", []], ["_step_blocked", [Vector2(0.01, 0.0)]], ["_move", [Vector2(0.0001, 0.0)]], ["_think", [dt]], ["_fight_step", [dt]], ["tick", [dt]], ["frame", [dt]], ["_draw_nothing", []]]
+	for g: String in groups:
+		var men: Array = groups[g]
+		if men.size() < 4:
+			continue
+		var out := "MICRO %s n=%d" % [g, men.size()]
+		var base := 0.0
+		for t: Array in tests:
+			if t[0] == "_fight_step" and not "FIGHT" in g:
+				continue
+			var n := 0
+			var us := 0
+			for r in 12:
+				var t0 := Time.get_ticks_usec()
+				for m: Variant in men:
+					if t[0] == "nothing":
+						m.callv("is_alive", t[1])
+					elif m.has_method(t[0]):
+						m.callv(t[0], t[1])
+				us += Time.get_ticks_usec() - t0
+				n += men.size()
+			var c := float(us) / n
+			if t[0] == "nothing":
+				base = c
+			else:
+				out += " %s=%.2f" % [t[0], c - base]
+		print(out)

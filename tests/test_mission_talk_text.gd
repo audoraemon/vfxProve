@@ -25,6 +25,8 @@ const MISSIONS := [
 	[preload("res://src/game/mission/feud_director.gd"), preload("res://src/game/talk/feud_scenes.gd"), {}],
 	[preload("res://src/game/mission/usurper_director.gd"), preload("res://src/game/talk/usurper_scenes.gd"), {}],
 	[preload("res://src/game/mission/tribute_director.gd"), preload("res://src/game/talk/tribute_scenes.gd"), {}],
+	[preload("res://src/game/mission/broken_lanterns_director.gd"), preload("res://src/game/talk/lanterns_scenes.gd"), {}],
+	[preload("res://src/game/mission/market_panic_director.gd"), preload("res://src/game/talk/panic_scenes.gd"), {}],
 ]
 
 
@@ -186,6 +188,8 @@ static func _def(director) -> MissionDef:
 		BellRingersDirector: return MissionBook.bell_ringers()
 		SilenceWitnessDirector: return MissionBook.silence_witness()
 		TributeDirector: return TierBook.board("tax_collector")
+		BrokenLanternsDirector: return MissionBook.broken_lanterns()
+		MarketPanicDirector: return MissionBook.market_panic()
 	return director.make_def()
 
 

@@ -1792,18 +1792,20 @@ func talk_cast(cast: TalkCast) -> void:
 			continue
 		var p := v as Person
 		there[group_of(p)] = true
-		if warned_eye(p):
+		if _filed and is_same(p, _talk_reporter):
+			cast.put(&"eye", p)
+		elif warned_eye(p):
 			cast.now[&"running"] = true
-			cast.put(&"eye", p)
+			if not _filed:  # the report is the one Eye's who reached the door
+				cast.put(&"eye", p)
 			_talk_put(cast, &"warden", escort_of(p))
-		elif _filed and is_same(p, _talk_reporter):
-			cast.put(&"eye", p)
 		elif ledger.cleared(p):
 			cast.now[&"cleared"] = true
 			cast.put(&"honest", p)
 		elif masked(p):
 			open.append(p)
 	var reacting: Array[int] = []
+	var talking: Array[int] = []
 	if departed():
 		for p: Person in open:
 			cast.put(&"suspect", p)
@@ -1815,15 +1817,23 @@ func talk_cast(cast: TalkCast) -> void:
 		for g: int in there:
 			if _phase[g] == &"react":
 				reacting.append(g)
-				cast.now[&"startled"] = true
 			elif chatting(g):
-				cast.now[&"chat"] = true
+				talking.append(g)
+		# A reaction goes first: while one group reacts there is no `chat`, so no stranger beside it speaks of talkers.
+		if not reacting.is_empty():
+			cast.now[&"startled"] = true
+		elif not talking.is_empty():
+			cast.now[&"chat"] = true
 		_talk_group(cast, open)
-	# The keepers and onlookers of both stops; while a group reacts, of that group only.
+	# Strangers: the keepers and onlookers of the reacting groups; else of the stop where a group chats; else of both stops of all.
 	for g in groups.size():
-		if reacting.is_empty() or reacting.has(g):
-			for k in 2:
-				_talk_put(cast, &"stranger", [keeper_of(g, k), onlooker_of(g, k)])
+		var stops: Array = [0, 1]
+		if not reacting.is_empty():
+			stops = [0, 1] if reacting.has(g) else []
+		elif not talking.is_empty():
+			stops = [stop_of(g)] if talking.has(g) else []
+		for k: int in stops:
+			_talk_put(cast, &"stranger", [keeper_of(g, k), onlooker_of(g, k)])
 
 
 ## Of the chatting groups with one of `open`, the one nearest the eye (the first when nobody knows where that is) gives the suspects.

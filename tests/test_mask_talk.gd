@@ -17,12 +17,15 @@ static func run(t) -> void:
 	_lists(t)
 	_start(t)
 	_eye(t)
+	_strangers(t)
 	_tested(t)
 	_one_gone(t)
 	_walk(t)
 	_running(t)
 	_report(t)
+	_report_of_runners(t)
 	_holders(t)
+	_run_holders(t)
 	_read_only(t)
 	Person.frame_no = -1
 
@@ -72,8 +75,11 @@ static func _shapes(d: MaskDirector) -> Array:
 	return out
 
 
-## Makes the suspects `roles` says (by place in d.suspects) who they are, as setup would have.
-static func _recast(d: MaskDirector, roles: Array) -> void:
+## Makes the suspects `roles` says (by place in d.suspects) who they are, as setup and the signs seen would have: the plans (-1: none fits),
+## the Eyes, the ledger's roles and what each reacted with. What everybody saw (cleared, tested, where all stand) stays.
+static func _recast(d: MaskDirector, roles: Array, eye_plan := -1, role_plan := -1) -> void:
+	d.eye_plan = eye_plan
+	d.role_plan = role_plan
 	d.eyes.clear()
 	d._eye_ids.clear()
 	for i in d.suspects.size():
@@ -84,6 +90,11 @@ static func _recast(d: MaskDirector, roles: Array) -> void:
 		if roles[i] == MaskLedger.Role.EYE:
 			d.eyes.append(p)
 			d._eye_ids[id] = true
+		if d._last.has(id):
+			var test := 0 if d.ledger.tested(d.group_of(p), &"fear") else 1
+			d._last[id] = MaskLedger.REACT[roles[i]][test]
+			if d._moves.has(id):
+				d._moves[id].r = d._last[id]
 
 
 ## The role of each suspect under `eye_plan` and `role_plan` (as _begin() gives them out).
@@ -101,11 +112,12 @@ static func _roles(d: MaskDirector, eye_plan: int, role_plan: int) -> Array:
 ## Every plan of Eyes and characters, and every single swap of an Eye and an innocent: the cast is the same.
 static func _same_for_all(t, d: MaskDirector, state: String) -> void:
 	var real := _roles(d, d.eye_plan, d.role_plan)
+	var kept := [d.eye_plan, d.role_plan, d._last.duplicate(), d._moves.duplicate(true)]
 	var want := _shapes(d)
 	var bad := 0
 	for e in MaskDirector.EYE_PLANS.size():
 		for r in MaskDirector.ROLE_PLANS.size():
-			_recast(d, _roles(d, e, r))
+			_recast(d, _roles(d, e, r), e, r)
 			bad += 1 if _shapes(d) != want else 0
 	for i in real.size():
 		for k in real.size():
@@ -115,8 +127,14 @@ static func _same_for_all(t, d: MaskDirector, state: String) -> void:
 				swapped[k] = real[i]
 				_recast(d, swapped)
 				bad += 1 if _shapes(d) != want else 0
-	_recast(d, real)
+	_recast(d, real, kept[0], kept[1])
+	d._last = kept[2]
+	d._moves = kept[3]
 	t.check(bad == 0, "%s: an Eye and an innocent may change places and the talk is the same (%d differ)" % [state, bad])
+
+
+static func _cleared_of(d: MaskDirector, g: int) -> int:
+	return (d.groups[g] as Array).filter(func(p: Variant) -> bool: return Mask._alive(p) and d.ledger.cleared(p)).size()
 
 
 static func _secret(t) -> void:
@@ -125,12 +143,18 @@ static func _secret(t) -> void:
 	t.check(d.eyes.size() == 2 and _roles(d, d.eye_plan, d.role_plan) == d.suspects.map(func(p: Variant) -> int:
 		return d._role[(p as Person).get_instance_id()]), "the test's roles are the director's (precondition)")
 	_same_for_all(t, d, "the first chats")
+	# Real signs on the two groups that hide an Eye: a body before one (stare, pass), a wall round the other (temple, home).
+	Tier2Kit.cast(s, "doom", Mask._keeper(d, 0).ground_pos)
+	Tier2Kit.walk(s, 3.0)
+	t.check(d._phase[0] == &"react" and _cleared_of(d, 0) == 1 and not d._moves.is_empty(), "a body: one of the group cleared, the others moving (precondition)")
+	_same_for_all(t, d, "reacting to a body")
+	Tier2Kit.cast(s, "noleave", d.stop_point(1))
+	Tier2Kit.walk(s, 3.0)
+	t.check(d._phase[1] == &"react" and _cleared_of(d, 1) == 1 and d._last.values().has(&"temple")
+		and d.eyes.all(func(p: Person) -> bool: return d.masked(p)), "a wall: one cleared, one runs for the Temple, nobody unmasked (precondition)")
+	_same_for_all(t, d, "reacting to a wall")
 	Mask._until_chat(s, 0)
-	_same_for_all(t, d, "a later chat")
-	d._phase[1] = &"react"
-	_same_for_all(t, d, "a group reacting")
-	d._phase[1] = &"chat"
-	(s.crowd as Crowd)._field.remove(d.suspects[4])
+	_same_for_all(t, d, "a chat of a tested group")
 	(d.suspects[4] as Person).inside = true
 	_same_for_all(t, d, "one gone")
 	d._leave()
@@ -172,7 +196,7 @@ static func _start(t) -> void:
 	t.check(c.people.keys() == [&"suspect", &"stranger"] and c.voices.is_empty() and c.places.is_empty(),
 		"suspects and strangers, no voice, no danger (%s)" % [c.people.keys()])
 	t.check(c.near == {&"witness": d.lantern_door()}, "a witness is sought at the Temple's door")
-	t.check(_got(d, &"suspect").size() == 3 and _got(d, &"stranger").size() == 16, "one group's three, all keepers and onlookers")
+	t.check(_got(d, &"suspect").size() == 3 and _same(_got(d, &"stranger"), _at_chats(d)), "one group's three, the strangers where a group chats")
 	ClarityKit.done(s)
 
 
@@ -187,6 +211,38 @@ static func _eye(t) -> void:
 	for g in 4:
 		d._phase[g] = &"walk"
 	t.check(not _is(d, &"chat") and _got(d, &"suspect").is_empty(), "nobody chats: no chat, no suspects")
+	ClarityKit.done(s)
+
+
+## The keepers and onlookers of the stop of every group that chats.
+static func _at_chats(d: MaskDirector) -> Array:
+	var out := []
+	for g in 4:
+		if d.chatting(g):
+			out.append_array([d.keeper_of(g, d.stop_of(g)), d.onlooker_of(g, d.stop_of(g))])
+	return out
+
+
+static func _same(got: Array, want: Array) -> bool:
+	return got.size() == want.size() and want.all(got.has)
+
+
+static func _strangers(t) -> void:
+	var s := _world()
+	var d := Mask._d(s)
+	t.check(d.chatting(0) and d.chatting(1) and not d.chatting(3), "two groups chat, one walks (precondition)")
+	var got := _got(d, &"stranger")
+	t.check(_same(got, _at_chats(d)), "strangers: of the stops where a group chats (%d)" % got.size())
+	t.check(not got.has(d.keeper_of(0, 1 - d.stop_of(0))), "nobody of a stop left empty")
+	t.check(not got.has(d.keeper_of(3, 0)) and not got.has(d.onlooker_of(3, 1)), "nobody of a group that walks")
+	d._phase[0] = &"react"
+	var c := _cast(d)
+	t.check(c.now.get(&"startled", false) and not c.now.get(&"chat", false) and d.chatting(1), "one reacts beside one chatting: no chat")
+	t.check(_same(c.people[&"stranger"], [d.keeper_of(0, 0), d.keeper_of(0, 1), d.onlooker_of(0, 0), d.onlooker_of(0, 1)]),
+		"and the strangers are the reacting group's")
+	for g in 4:
+		d._phase[g] = &"walk"
+	t.check(_got(d, &"stranger").size() == 16 and not _is(d, &"chat"), "nobody chats or reacts: every stranger, no chat")
 	ClarityKit.done(s)
 
 
@@ -286,6 +342,38 @@ static func _report(t) -> void:
 	var talk := MissionTalk.new()
 	t.check(talk._able(eye), "who can speak the last line himself")
 	talk.free()
+	ClarityKit.done(s)
+
+
+## With both Eyes running, the report is the one's who reached the door.
+static func _report_of_runners(t) -> void:
+	var s := _world()
+	var d := Mask._d(s)
+	Mask._escorted(s)
+	var eye := d.eyes[0]
+	t.check(_got(d, &"eye").size() == 2, "both run (precondition)")
+	d._arrive(eye, d.lantern_door())
+	t.check(d._filed and _got(d, &"eye") == [eye] and d.warned_eye(d.eyes[1]), "the report filed: only he who reached the door")
+	ClarityKit.done(s)
+
+
+## A warden and a running Eye who go indoors or die hold their role no longer (the wardens first: they shield the Eye).
+static func _run_holders(t) -> void:
+	var s := _world()
+	var d := Mask._d(s)
+	Mask._escorted(s)
+	for role: StringName in [&"warden", &"eye"]:
+		var held := _got(d, role)
+		var p := held[0] as Person
+		p.inside = true
+		t.check(not _got(d, role).has(p), "%s: not indoors" % role)
+		p.inside = false
+		t.check(_got(d, role).has(p), "%s: back" % role)
+		if role == &"eye":
+			for w in d.escort_of(p):
+				(s.crowd as Crowd)._field.kill(w, &"fire")
+		(s.crowd as Crowd)._field.kill(p, &"fire")
+		t.check(not p.is_alive() and not _got(d, role).has(p), "%s: not dead" % role)
 	ClarityKit.done(s)
 
 

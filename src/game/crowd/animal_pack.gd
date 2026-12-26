@@ -1,5 +1,6 @@
 class_name AnimalPack
 extends Node
+const BPX102 := preload("res://src/core/bench_prof.gd")
 ## The town's dogs and cats (Animal): spawned by Crowd.spawn() round the citizens' homes and haunts, about one for
 ## every PER_CITIZENS citizens (MIN..MAX), dogs and cats in five breeds each (Animal.DOGS, Animal.CATS), and stepped
 ## here every frame. Wherever they go (an errand, a flight, a gathering, after someone) they go the streets' way round
@@ -183,6 +184,12 @@ func _say(a: Animal, act: AnimalVoices.Act) -> void:
 
 
 func _process(delta: float) -> void:
+	var t__ := BPX102.begin()
+	_process__raw(delta)
+	BPX102.add(&"p:animal_pack", t__)
+
+
+func _process__raw(delta: float) -> void:
 	if _crowd == null or _crowd.is_frozen():
 		return
 	step(delta)

@@ -1,5 +1,6 @@
 class_name BlightFx
 extends FxTimeline
+const BPX64 := preload("res://src/core/bench_prof.gd")
 ## Blight (Veil authority powers spec §5.2, reworked from v0.05): a quiet rot that takes a building or a person. What a click takes,
 ## in order (pick()): a mission director's own thing within REACH (an unguarded standard, a mirror -- MissionDirector.blight_target();
 ## the director is told, blighted(), and the banner is its own words); the building whose footprint is under the click; the nearest
@@ -380,6 +381,12 @@ class RotWatch extends Node:
 		queue_free()
 
 	func _process(delta: float) -> void:
+		var t__ := BPX64.begin()
+		_process__raw(delta)
+		BPX64.add(&"p:blight/in", t__)
+
+
+	func _process__raw(delta: float) -> void:
 		if stopped:
 			return
 		if (crowd == null or not is_instance_valid(crowd) or not is_instance_valid(building) or building.destroyed or building.taken

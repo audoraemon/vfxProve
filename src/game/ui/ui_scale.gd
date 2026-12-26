@@ -1,5 +1,6 @@
 class_name UiScale
 extends RefCounted
+const BPX151 := preload("res://src/core/bench_prof.gd")
 ## The UI's size model (UI resolution spec §4, §5). One integer scale k for world and UI: k = max(1, floor(min(W/640, H/360))).
 ## A "UI unit" is k device px; the UI area is floor(window / k) units, 640x360 in headless runs and until the root is expanded.
 ## Menus keep their 640x360 layout constants in a "design frame" centred in the area; the HUD anchors to the area's edges.
@@ -118,6 +119,12 @@ static func needs_follow(root: Window) -> bool:
 ## Re-follows the root's size each frame it differs from the last followed one (a missed size_changed).
 class RootWatcher extends Node:
 	func _process(_delta: float) -> void:
+		var t__ := BPX151.begin()
+		_process__raw(_delta)
+		BPX151.add(&"p:ui_scale/in", t__)
+
+
+	func _process__raw(_delta: float) -> void:
 		var root := get_tree().root
 		if UiScale.needs_follow(root):
 			UiScale._follow_root(root)

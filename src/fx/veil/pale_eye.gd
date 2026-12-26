@@ -1,5 +1,6 @@
 class_name PaleEye
 extends Node2D
+const BPX90 := preload("res://src/core/bench_prof.gd")
 ## The Pale Eye (Veil ability levels, VS 6, VL5-VL7): the dark watches back. Whoever notices a level-5 Veil power is shown to the player
 ## with a pale almond eye over his head, and the power answers him. One node per crowd (Crowd.pale_eye), made by the first mark(): it
 ## holds the ledger (one entry per person and cast, VL5), draws every open eye in one _draw(), and asks for the cue once a CUE_GAP.
@@ -171,6 +172,12 @@ func edge_marks() -> int:
 
 
 func _process(delta: float) -> void:
+	var t__ := BPX90.begin()
+	_process__raw(delta)
+	BPX90.add(&"p:pale_eye", t__)
+
+
+func _process__raw(delta: float) -> void:
 	step(delta)
 
 
@@ -277,6 +284,13 @@ func drawn() -> Array[Dictionary]:
 
 
 func _draw() -> void:
+	var t__ := BPX90.begin()
+	_draw__raw()
+	BPX90.add(&"d:pale_eye", t__)
+	BPX90.count(&"nd:pale_eye")
+
+
+func _draw__raw() -> void:
 	_edges = 0
 	if _headless or (_open.is_empty() and _fading.is_empty()) or not is_inside_tree():
 		return

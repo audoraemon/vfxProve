@@ -1,5 +1,6 @@
 class_name InfoPanel
 extends Control
+const BPX141 := preload("res://src/core/bench_prof.gd")
 ## The Mission Info Panel (spec 4, layout C): I or the HUD's "?" opens it over a night, the pause menu's "Mission info" row too. A header (the
 ## mission's name, its purpose, Goal, Lose in red, and "Now" with the last why-not under it), a row of up to four picture cards (Left/Right
 ## turn to the next four), and a footer (this night's wishes and the keys). The night waits while it is open (Mission freezes itself, as it
@@ -305,6 +306,13 @@ func _area() -> Vector2:
 
 
 func _draw() -> void:
+	var t__ := BPX141.begin()
+	_draw__raw()
+	BPX141.add(&"d:info_panel", t__)
+	BPX141.count(&"nd:info_panel")
+
+
+func _draw__raw() -> void:
 	if not _open or data.is_empty():
 		return
 	var area := _area()

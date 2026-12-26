@@ -1,5 +1,6 @@
 class_name UpgradesScreen
 extends Node
+const BPX152 := preload("res://src/core/bench_prof.gd")
 ## The Upgrades (v0.11 M1, spec §3.4): believers spent on the tier board's god -- +1 Might (the n-th for 25 x n, six
 ## at most), +1 slot (150, once) and each locked power (15 x its DP). Board missions only: the campaign keeps its own DP. A
 ## click buys what it can afford; one it cannot buzzes and says why. Esc or Board goes back to the tier board.
@@ -138,6 +139,12 @@ func _redraw() -> void:
 
 
 func _process(delta: float) -> void:
+	var t__ := BPX152.begin()
+	_process__raw(delta)
+	BPX152.add(&"p:upgrades_screen", t__)
+
+
+func _process__raw(delta: float) -> void:
 	if _refuse_left > 0.0:
 		_refuse_left -= delta
 		if _refuse_left <= 0.0:

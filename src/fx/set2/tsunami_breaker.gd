@@ -1,4 +1,5 @@
 extends FxTimeline
+const BPX81 := preload("res://src/core/bench_prof.gd")
 ## Tsunami Breaker: water path telegraph -> a wave wall rises and curls across the lane -> the wall sweeps
 ## forward, engulfing and carrying enemies -> it crashes in a terminal splash and shockwave ->
 ## flooded ground with foam, puddles, mist and broken debris.
@@ -46,9 +47,22 @@ class SplashBurst:
 		_spikes.sort_custom(func(a, b): return a.len > b.len)
 
 	func _process(_delta: float) -> void:
+		var t__ := BPX81.begin()
+		_process__raw(_delta)
+		BPX81.add(&"p:tsunami_breaker/in", t__)
+
+
+	func _process__raw(_delta: float) -> void:
 		queue_redraw()
 
 	func _draw() -> void:
+		var t__ := BPX81.begin()
+		_draw__raw()
+		BPX81.add(&"d:tsunami_breaker/in", t__)
+		BPX81.count(&"nd:tsunami_breaker/in")
+
+
+	func _draw__raw() -> void:
 		for sp in _spikes:
 			var g := clampf((grow - sp.delay) / (1.0 - sp.delay), 0.0, 1.0)
 			if g <= 0.0:
@@ -91,6 +105,12 @@ class Flotsam:
 				"frame": frame, "phase": rng.randf() * TAU, "spin": rng.randf_range(-0.25, 0.25)})
 
 	func _process(delta: float) -> void:
+		var t__ := BPX81.begin()
+		_process__raw(delta)
+		BPX81.add(&"p:tsunami_breaker/in", t__)
+
+
+	func _process__raw(delta: float) -> void:
 		_time += delta
 		position += drift * delta
 		drift = drift.lerp(Vector2.ZERO, minf(0.6 * delta, 1.0))
@@ -114,6 +134,13 @@ class Flotsam:
 		draw_colored_polygon(PackedVector2Array([top[0], top[1], top[1].lerp(top[2], 0.35), top[0].lerp(top[3], 0.35)]), WOOD_LIT)
 
 	func _draw() -> void:
+		var t__ := BPX81.begin()
+		_draw__raw()
+		BPX81.add(&"d:tsunami_breaker/in", t__)
+		BPX81.count(&"nd:tsunami_breaker/in")
+
+
+	func _draw__raw() -> void:
 		for pc in _pieces:
 			var bob := sin(_time * 2.2 + pc.phase) * 0.04
 			# Screen-up in ground units is (-1, -1).

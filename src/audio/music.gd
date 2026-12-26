@@ -1,5 +1,6 @@
 class_name Music
 extends Node
+const BPX4 := preload("res://src/core/bench_prof.gd")
 ## Background music, played by orchestral samples (tools/audio/music/, tools/audio/music_render.py): a dark choral theme on
 ## the title and the draft, its own piece on God's Paths (the god select: a base and, over it, the picked god's school), and in the
 ## mission a calm piece for the town as it is (CALM: by day, by night, the Capital's own), a tension stem as it starts to
@@ -261,6 +262,12 @@ func _switch(track: StringName) -> void:
 
 
 func _process(delta: float) -> void:
+	var t__ := BPX4.begin()
+	_process__raw(delta)
+	BPX4.add(&"p:music", t__)
+
+
+func _process__raw(delta: float) -> void:
 	if _theme == null or _stopped:
 		return
 	if _want == &"battle" and not _stems[0].playing:

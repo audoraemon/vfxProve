@@ -4,6 +4,7 @@ extends RefCounted
 ## Gaze or dawn lose. Task 6 adds the Faithful praying at the standing shrines, the Lantern Knights at 1:30, the
 ## kneelers at the last shrine, and the bonus.
 
+const FreedLog := preload("res://tests/freed_log.gd")
 const DT := 0.05
 ## Somewhere far from every shrine, where the tests park the Vigil so the flame relights nothing it is not meant to.
 const AWAY := Vector2(14.0, -14.0)
@@ -101,6 +102,7 @@ static func run(t) -> void:
 	_focus(t)
 	_lines(t)
 	_freed(t)
+	_freed_prayers(t)
 	_lantern(t)
 
 
@@ -624,6 +626,97 @@ static func _freed(t) -> void:
 	t.check(d.living_knights() == 0 and _tag(d, "KNIGHT") == null and d.hint_phase() == "" and d.tags().size() == 6,
 		"every Knight's body freed: no Knight tags, no hint phase, and the six shrines still tagged")
 	_done(s)
+
+
+## Faithful at prayer whose bodies are freed before the director looks again (Crowd frees one who leaves the town, a body fades): a shrine that
+## breaks then lets them go with no error, and so does all else that walks those at prayer and the kneelers.
+static func _freed_prayers(t) -> void:
+	var s := _setup()
+	var d: BrokenLanternsDirector = s.d
+	_away(d)
+	_break(d.shrines[0])
+	for k: Variant in d.praying.keys():
+		_arrive(k as Person, d.praying[k][1])
+	_run(s, DT)
+	var gone := []
+	for i in [1, 2]:  # one at prayer at the shrine that breaks next, one at another
+		for k: Variant in d.praying.keys():
+			if d.praying[k][0] == d.shrines[i]:
+				gone.append(k)
+				break
+	for p: Person in gone:
+		_let_go(s, p)
+	var seen := FreedLog.new()
+	OS.add_logger(seen)
+	_break(d.shrines[1])
+	OS.remove_logger(seen)
+	t.check(seen.n == 0, "two at prayer freed, then a shrine breaks: no error (%d: %s)" % [seen.n, seen.first])
+	t.check(_all_valid(d.praying.keys()), "and nobody freed is kept at prayer")
+	t.check(_prayers_per(d) == [0, 0, 3, 3, 3, 3], "the standing shrines are topped up to three each (%s)" % [_prayers_per(d)])
+	_walk_all(t, d, "a shrine broken")
+	_done(s)
+	# The kneelers' shrine: three of them freed, then the shrine breaks.
+	s = _setup()
+	d = s.d
+	_away(d)
+	for i in 5:
+		_break(d.shrines[i])
+	_run(s, BrokenLanternsDirector.DRAIN_SECONDS + 0.5)
+	for p in d.kneelers:
+		_arrive(p, d.praying[p][1])
+	_run(s, DT)
+	var full := d.kneelers.size()
+	for p: Person in d.kneelers.slice(0, 3):
+		_let_go(s, p)
+	t.check(full == BrokenLanternsDirector.KNEELERS and d.praying_count() == full - 3 and d.kneeling_near() == full - 3,
+		"the kneelers left still count (%d, %d of %d)" % [d.praying_count(), d.kneeling_near(), full])
+	seen = FreedLog.new()
+	OS.add_logger(seen)
+	_break(d.shrines[5])
+	OS.remove_logger(seen)
+	t.check(seen.n == 0, "then the last shrine breaks: no error (%d: %s)" % [seen.n, seen.first])
+	t.check(_all_valid(d.praying.keys()) and d.praying.size() == full - 3, "its living kneelers stay by it, the freed are let go (%d)" % d.praying.size())
+	_walk_all(t, d, "the kneelers' shrine broken")
+	_done(s)
+
+
+## Everything else of the director that walks those at prayer or the kneelers, with no error.
+static func _walk_all(t, d: BrokenLanternsDirector, when: String) -> void:
+	var seen := FreedLog.new()
+	OS.add_logger(seen)
+	d.praying_count()
+	d.kneeling_near()
+	d.prayer_eta()
+	d.threats()
+	d._prayer_at()
+	d._talk_prayers(TalkCast.new())
+	d._call_prayers()
+	d._tend_prayers()
+	d._call_kneelers()
+	OS.remove_logger(seen)
+	t.check(seen.n == 0, "%s: the director's other looks at them bring no error (%d: %s)" % [when, seen.n, seen.first])
+
+
+## `p` is gone from the town, his body freed (as Crowd._escapes() does, but at once).
+static func _let_go(s: Dictionary, p: Person) -> void:
+	(s.crowd as Crowd).citizens.erase(p)
+	(s.field as EnemyField).remove(p)
+	p.free()
+
+
+static func _all_valid(people: Array) -> bool:
+	return people.all(func(k) -> bool: return is_instance_valid(k))
+
+
+## How many living Faithful are sent to each of the six shrines.
+static func _prayers_per(d: BrokenLanternsDirector) -> Array:
+	var out := []
+	for sh in d.shrines:
+		var n := 0
+		for k: Variant in d.praying.keys():
+			n += 1 if _alive(k) and d.praying[k][0] == sh else 0
+		out.append(n)
+	return out
 
 
 ## v0.11.1 (spec §7.2 row 7, proved first): the Dragonfire Parade breaks a lantern with what it does -- its eruption's 'cinder' blow within

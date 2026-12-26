@@ -7,21 +7,21 @@
    "embeds": [
     {
      "title": "KAK project board",
-     "description": "**v0.12** is the latest release (`kak-sight-calm`)\n**12** in progress · **41** to do · **237** done\n**132** active branches besides Develop-Main\n\n**Since the last update** (<t:1798273271:f>)\n• Done: Mission Talk: the people of a mission and of a wish speak",
+     "description": "**v0.12** is the latest release (`kak-sight-calm`)\n**12** in progress · **41** to do · **238** done\n**131** active branches besides Develop-Main\n\n**Since the last update** (<t:1798278783:f>)\n• New: Two old errors in the night logs are gone",
      "color": 15249483,
      "footer": {
       "text": "Updated"
      },
-     "timestamp": "2026-12-26T15:21:11+07:00"
+     "timestamp": "2026-12-26T16:53:03+07:00"
     },
     {
      "title": "feat/crusade-battle-line",
-     "description": "212 commits not in Develop-Main · last commit today · local only\n> perf(war): the marks ask less of each man, and lay a squad's ranks on their places once\n\n**In progress** (1)\n• Crusade War 4 (round 2 of 4): the Battle Line",
+     "description": "215 commits not in Develop-Main · last commit today · local only\n> test(hud): what makes the tag layer draw again; the plates in its signature have named places\n\n**In progress** (1)\n• Crusade War 4 (round 2 of 4): the Battle Line",
      "color": 5016537
     },
     {
-     "title": "feat/bl-screen",
-     "description": "115 commits not in Develop-Main · last commit today · local only\n> test(hud): what makes the tag layer draw again; the plates in its signature have named places\n\n_No Ledger task points at this branch._",
+     "title": "feat/staging",
+     "description": "100 commits not in Develop-Main · last commit today\n> test(mission): Broken Lanterns' prayers with freed people in the lists\n\n**To do** (4)\n• Play test: sharper people in the town — **needs you**\n• Play test: the new UI font — **needs you**\n• Play test: Tarot Mission Cards (oil paintings) — **needs you**\n• Staging: wishes_t1.tsv rows stale (14 bad, 4 flips)",
      "color": 5016537
     },
     {
@@ -32,11 +32,6 @@
     {
      "title": "ci/battle-line-lab-bl-14",
      "description": "98 commits not in Develop-Main · last commit today\n> ci: battle lab bl-14\n\n_No Ledger task points at this branch._",
-     "color": 5016537
-    },
-    {
-     "title": "feat/staging",
-     "description": "97 commits not in Develop-Main · last commit today\n> docs(talk): the nights played again with the shorter distance\n\n**To do** (4)\n• Play test: sharper people in the town — **needs you**\n• Play test: the new UI font — **needs you**\n• Play test: Tarot Mission Cards (oil paintings) — **needs you**\n• Staging: wishes_t1.tsv rows stale (14 bad, 4 flips)",
      "color": 5016537
     },
     {
@@ -58,6 +53,11 @@
      "title": "ci/battle-line-lab-bank",
      "description": "1 commit not in Develop-Main · last commit today\n> ci: battle lab bank\n\n_No Ledger task points at this branch._",
      "color": 5016537
+    },
+    {
+     "title": "ci/battle-line-lab-bank2",
+     "description": "1 commit not in Develop-Main · last commit today\n> ci: battle lab bank2\n\n_No Ledger task points at this branch._",
+     "color": 5016537
     }
    ]
   },
@@ -66,11 +66,6 @@
     "parse": []
    },
    "embeds": [
-    {
-     "title": "ci/battle-line-lab-bank2",
-     "description": "1 commit not in Develop-Main · last commit today\n> ci: battle lab bank2\n\n_No Ledger task points at this branch._",
-     "color": 5016537
-    },
     {
      "title": "ci/battle-line-lab-before",
      "description": "1 commit not in Develop-Main · last commit today\n> ci: battle lab before\n\n_No Ledger task points at this branch._",
@@ -115,6 +110,11 @@
      "title": "ci/battle-line-lab-dt-new",
      "description": "1 commit not in Develop-Main · last commit today\n> ci: battle lab dt-new\n\n_No Ledger task points at this branch._",
      "color": 5016537
+    },
+    {
+     "title": "ci/battle-line-lab-dt-old",
+     "description": "1 commit not in Develop-Main · last commit today\n> ci: battle lab dt-old\n\n_No Ledger task points at this branch._",
+     "color": 5016537
     }
    ]
   },
@@ -123,11 +123,6 @@
     "parse": []
    },
    "embeds": [
-    {
-     "title": "ci/battle-line-lab-dt-old",
-     "description": "1 commit not in Develop-Main · last commit today\n> ci: battle lab dt-old\n\n_No Ledger task points at this branch._",
-     "color": 5016537
-    },
     {
      "title": "ci/battle-line-lab-f3-old",
      "description": "1 commit not in Develop-Main · last commit today\n> ci: battle lab f3-old\n\n_No Ledger task points at this branch._",
@@ -172,6 +167,11 @@
      "title": "ci/battle-line-lab-frames6",
      "description": "1 commit not in Develop-Main · last commit today\n> ci: battle lab frames6\n\n_No Ledger task points at this branch._",
      "color": 5016537
+    },
+    {
+     "title": "ci/battle-line-lab-micro1",
+     "description": "1 commit not in Develop-Main · last commit today\n> ci: battle lab micro1\n\n_No Ledger task points at this branch._",
+     "color": 5016537
     }
    ]
   },
@@ -180,11 +180,6 @@
     "parse": []
    },
    "embeds": [
-    {
-     "title": "ci/battle-line-lab-micro1",
-     "description": "1 commit not in Develop-Main · last commit today\n> ci: battle lab micro1\n\n_No Ledger task points at this branch._",
-     "color": 5016537
-    },
     {
      "title": "ci/battle-line-lab-pl-new",
      "description": "1 commit not in Develop-Main · last commit today\n> ci: battle lab pl-new\n\n_No Ledger task points at this branch._",
@@ -229,6 +224,11 @@
      "title": "ci/battle-line-lab-plain7",
      "description": "1 commit not in Develop-Main · last commit today\n> ci: battle lab plain7\n\n_No Ledger task points at this branch._",
      "color": 5016537
+    },
+    {
+     "title": "ci/battle-line-lab-plain8",
+     "description": "1 commit not in Develop-Main · last commit today\n> ci: battle lab plain8\n\n_No Ledger task points at this branch._",
+     "color": 5016537
     }
    ]
   },
@@ -237,11 +237,6 @@
     "parse": []
    },
    "embeds": [
-    {
-     "title": "ci/battle-line-lab-plain8",
-     "description": "1 commit not in Develop-Main · last commit today\n> ci: battle lab plain8\n\n_No Ledger task points at this branch._",
-     "color": 5016537
-    },
     {
      "title": "ci/battle-line-lab-pr-fin",
      "description": "1 commit not in Develop-Main · last commit today\n> ci: battle lab pr-fin\n\n_No Ledger task points at this branch._",
@@ -286,6 +281,11 @@
      "title": "ci/battle-line-lab-prof-m",
      "description": "1 commit not in Develop-Main · last commit today\n> ci: battle lab prof-m\n\n_No Ledger task points at this branch._",
      "color": 5016537
+    },
+    {
+     "title": "ci/battle-line-lab-prof-q",
+     "description": "1 commit not in Develop-Main · last commit today\n> ci: battle lab prof-q\n\n_No Ledger task points at this branch._",
+     "color": 5016537
     }
    ]
   },
@@ -294,11 +294,6 @@
     "parse": []
    },
    "embeds": [
-    {
-     "title": "ci/battle-line-lab-prof-q",
-     "description": "1 commit not in Develop-Main · last commit today\n> ci: battle lab prof-q\n\n_No Ledger task points at this branch._",
-     "color": 5016537
-    },
     {
      "title": "ci/battle-line-lab-prof-r",
      "description": "1 commit not in Develop-Main · last commit today\n> ci: battle lab prof-r\n\n_No Ledger task points at this branch._",
@@ -343,6 +338,11 @@
      "title": "ci/battle-line-lab-screen-k",
      "description": "1 commit not in Develop-Main · last commit today\n> ci: battle lab screen-k\n\n_No Ledger task points at this branch._",
      "color": 5016537
+    },
+    {
+     "title": "ci/battle-line-lab-screen-new",
+     "description": "1 commit not in Develop-Main · last commit today\n> ci: battle lab screen-new\n\n_No Ledger task points at this branch._",
+     "color": 5016537
     }
    ]
   },
@@ -351,11 +351,6 @@
     "parse": []
    },
    "embeds": [
-    {
-     "title": "ci/battle-line-lab-screen-new",
-     "description": "1 commit not in Develop-Main · last commit today\n> ci: battle lab screen-new\n\n_No Ledger task points at this branch._",
-     "color": 5016537
-    },
     {
      "title": "ci/battle-line-lab-screen-old",
      "description": "1 commit not in Develop-Main · last commit today\n> ci: battle lab screen-old\n\n_No Ledger task points at this branch._",
@@ -400,6 +395,11 @@
      "title": "ci/battle-line-lab-why1",
      "description": "1 commit not in Develop-Main · last commit today\n> ci: battle lab why1\n\n_No Ledger task points at this branch._",
      "color": 5016537
+    },
+    {
+     "title": "ci/battle-line-lab-why2",
+     "description": "1 commit not in Develop-Main · last commit today\n> ci: battle lab why2\n\n_No Ledger task points at this branch._",
+     "color": 5016537
     }
    ]
   },
@@ -408,11 +408,6 @@
     "parse": []
    },
    "embeds": [
-    {
-     "title": "ci/battle-line-lab-why2",
-     "description": "1 commit not in Develop-Main · last commit today\n> ci: battle lab why2\n\n_No Ledger task points at this branch._",
-     "color": 5016537
-    },
     {
      "title": "ci/mission-talk-lab-apart",
      "description": "1 commit not in Develop-Main · last commit today\n> ci: battle lab apart\n\n_No Ledger task points at this branch._",
@@ -457,6 +452,11 @@
      "title": "ci/mission-talk-lab-t3",
      "description": "1 commit not in Develop-Main · last commit today\n> ci: battle lab t3\n\n_No Ledger task points at this branch._",
      "color": 5016537
+    },
+    {
+     "title": "ci/mission-talk-lab-t4",
+     "description": "1 commit not in Develop-Main · last commit today\n> ci: battle lab t4\n\n_No Ledger task points at this branch._",
+     "color": 5016537
     }
    ]
   },
@@ -465,11 +465,6 @@
     "parse": []
    },
    "embeds": [
-    {
-     "title": "ci/mission-talk-lab-t4",
-     "description": "1 commit not in Develop-Main · last commit today\n> ci: battle lab t4\n\n_No Ledger task points at this branch._",
-     "color": 5016537
-    },
     {
      "title": "ci/mission-talk-lab-t5",
      "description": "1 commit not in Develop-Main · last commit today\n> ci: battle lab t5\n\n_No Ledger task points at this branch._",
@@ -514,6 +509,11 @@
      "title": "ci/battle-line-lab-b60",
      "description": "1 commit not in Develop-Main · last commit yesterday\n> ci: battle lab b60\n\n_No Ledger task points at this branch._",
      "color": 5016537
+    },
+    {
+     "title": "ci/battle-line-lab-b70",
+     "description": "1 commit not in Develop-Main · last commit yesterday\n> ci: battle lab b70\n\n_No Ledger task points at this branch._",
+     "color": 5016537
     }
    ]
   },
@@ -522,11 +522,6 @@
     "parse": []
    },
    "embeds": [
-    {
-     "title": "ci/battle-line-lab-b70",
-     "description": "1 commit not in Develop-Main · last commit yesterday\n> ci: battle lab b70\n\n_No Ledger task points at this branch._",
-     "color": 5016537
-    },
     {
      "title": "ci/battle-line-lab-b85",
      "description": "1 commit not in Develop-Main · last commit yesterday\n> ci: battle lab b85\n\n_No Ledger task points at this branch._",
@@ -571,6 +566,11 @@
      "title": "ci/battle-line-lab-bl-7",
      "description": "1 commit not in Develop-Main · last commit yesterday\n> ci: battle lab bl-7\n\n_No Ledger task points at this branch._",
      "color": 5016537
+    },
+    {
+     "title": "ci/battle-line-lab-bl-8",
+     "description": "1 commit not in Develop-Main · last commit yesterday\n> ci: battle lab bl-8\n\n_No Ledger task points at this branch._",
+     "color": 5016537
     }
    ]
   },
@@ -579,11 +579,6 @@
     "parse": []
    },
    "embeds": [
-    {
-     "title": "ci/battle-line-lab-bl-8",
-     "description": "1 commit not in Develop-Main · last commit yesterday\n> ci: battle lab bl-8\n\n_No Ledger task points at this branch._",
-     "color": 5016537
-    },
     {
      "title": "ci/battle-line-lab-bl-9",
      "description": "1 commit not in Develop-Main · last commit yesterday\n> ci: battle lab bl-9\n\n_No Ledger task points at this branch._",
@@ -628,6 +623,11 @@
      "title": "ci/battle-line-lab-kn-5",
      "description": "1 commit not in Develop-Main · last commit yesterday\n> ci: battle lab kn-5\n\n_No Ledger task points at this branch._",
      "color": 5016537
+    },
+    {
+     "title": "ci/battle-line-lab-kn-6",
+     "description": "1 commit not in Develop-Main · last commit yesterday\n> ci: battle lab kn-6\n\n_No Ledger task points at this branch._",
+     "color": 5016537
     }
    ]
   },
@@ -636,11 +636,6 @@
     "parse": []
    },
    "embeds": [
-    {
-     "title": "ci/battle-line-lab-kn-6",
-     "description": "1 commit not in Develop-Main · last commit yesterday\n> ci: battle lab kn-6\n\n_No Ledger task points at this branch._",
-     "color": 5016537
-    },
     {
      "title": "ci/battle-line-lab-kn-7",
      "description": "1 commit not in Develop-Main · last commit yesterday\n> ci: battle lab kn-7\n\n_No Ledger task points at this branch._",
@@ -685,6 +680,11 @@
      "title": "ci/battle-line-lab-pace-time2",
      "description": "1 commit not in Develop-Main · last commit yesterday\n> ci: battle lab pace-time2\n\n_No Ledger task points at this branch._",
      "color": 5016537
+    },
+    {
+     "title": "ci/battle-line-lab-pace-time3",
+     "description": "1 commit not in Develop-Main · last commit yesterday\n> ci: battle lab pace-time3\n\n_No Ledger task points at this branch._",
+     "color": 5016537
     }
    ]
   },
@@ -693,11 +693,6 @@
     "parse": []
    },
    "embeds": [
-    {
-     "title": "ci/battle-line-lab-pace-time3",
-     "description": "1 commit not in Develop-Main · last commit yesterday\n> ci: battle lab pace-time3\n\n_No Ledger task points at this branch._",
-     "color": 5016537
-    },
     {
      "title": "ci/battle-line-lab-tr-1",
      "description": "1 commit not in Develop-Main · last commit yesterday\n> ci: battle lab tr-1\n\n_No Ledger task points at this branch._",
@@ -742,6 +737,11 @@
      "title": "feat/wish-clarity",
      "description": "3 commits not in Develop-Main · last commit 29 days ago · local only\n> test: re-record the 70 references the fair-life merge moves on the Veil landing\n\n_No Ledger task points at this branch._",
      "color": 7041664
+    },
+    {
+     "title": "feat/god-progression",
+     "description": "merged into Develop-Main · last commit 39 days ago\n> test: the walker also credits Borrowed Life's kills\n\n**To do** (5)\n• First Prayers x Passage and x Decree idle over the bar — **needs you**\n• Play the new Tier 1 routes by hand — **needs you**\n• Short Tier 1 wins reported: are these too quick? — **needs you**\n• Capital per-type Tier 1 rows: 22 of 30 pass — **needs you**\n• Level tables, batch 1: five levels and the level-5 twist — **needs you**",
+     "color": 7041664
     }
    ]
   },
@@ -750,11 +750,6 @@
     "parse": []
    },
    "embeds": [
-    {
-     "title": "feat/god-progression",
-     "description": "merged into Develop-Main · last commit 39 days ago\n> test: the walker also credits Borrowed Life's kills\n\n**To do** (5)\n• First Prayers x Passage and x Decree idle over the bar — **needs you**\n• Play the new Tier 1 routes by hand — **needs you**\n• Short Tier 1 wins reported: are these too quick? — **needs you**\n• Capital per-type Tier 1 rows: 22 of 30 pass — **needs you**\n• Level tables, batch 1: five levels and the level-5 twist — **needs you**",
-     "color": 7041664
-    },
     {
      "title": "fix/evac-recalm",
      "description": "1 commit not in Develop-Main · last commit 78 days ago · local only\n> fix: citizens who drop back to calm during an evacuation flee again\n\n**In progress** (1)\n• Fix: citizens who drop back to calm during an evacuation flee again — **needs you** _(quiet since 10-09)_",
@@ -772,7 +767,7 @@
     },
     {
      "title": "Recently done",
-     "description": "• Ten clothes colors for the townspeople _(12-26)_\n• People make room for each other _(12-26)_\n• Mission Talk: the people of a mission and of a wish speak _(12-26)_\n• Sharper people, dogs and cats (whole town) _(12-25)_\n• Mission Cards repainted in oil and gold leaf _(12-25)_\n• FLOW tests a Tier 2 mission again, and a stopped step is a failure _(12-25)_\n• Sharper Crusade soldiers _(12-25)_\n• Storybook lettering, with Alegreya Sans for the UI text _(12-25)_",
+     "description": "• Ten clothes colors for the townspeople _(12-26)_\n• People make room for each other _(12-26)_\n• Two old errors in the night logs are gone _(12-26)_\n• Mission Talk: the people of a mission and of a wish speak _(12-26)_\n• Sharper people, dogs and cats (whole town) _(12-25)_\n• Mission Cards repainted in oil and gold leaf _(12-25)_\n• FLOW tests a Tier 2 mission again, and a stopped step is a failure _(12-25)_\n• Sharper Crusade soldiers _(12-25)_",
      "color": 10185686
     }
    ]

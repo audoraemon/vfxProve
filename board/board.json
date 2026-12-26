@@ -1,10 +1,10 @@
 {
- "hash": "d41c48c4456eb953",
- "updated": "2026-12-26T15:21:11+07:00",
+ "hash": "e05ad9b82c44c895",
+ "updated": "2026-12-26T16:53:03+07:00",
  "changes": {
-  "date": "<t:1798273271:f>",
+  "date": "<t:1798278783:f>",
   "items": [
-   "Done: Mission Talk: the people of a mission and of a wish speak"
+   "New: Two old errors in the night logs are gone"
   ]
  },
  "snapshot": {
@@ -566,6 +566,15 @@
     "branch": "feat/Develop-Main 33ea9511",
     "updated": "2026-12-22",
     "order": 948
+   },
+   "freed-object-errors": {
+    "title": "Two old errors in the night logs are gone",
+    "status": "done",
+    "area": "Powers",
+    "needs_you": false,
+    "branch": "feat/staging",
+    "updated": "2026-12-26",
+    "order": 1
    },
    "gaze-banner-multi-death": {
     "title": "Gaze banner understates rise from multi-death strikes",
@@ -2685,19 +2694,19 @@
   "branches": [
    {
     "name": "feat/crusade-battle-line",
-    "ahead": 212,
-    "behind": 0,
-    "date": "2026-12-26",
-    "subject": "perf(war): the marks ask less of each man, and lay a squad's ranks on their places once",
-    "pushed": false
-   },
-   {
-    "name": "feat/bl-screen",
-    "ahead": 115,
+    "ahead": 215,
     "behind": 0,
     "date": "2026-12-26",
     "subject": "test(hud): what makes the tag layer draw again; the plates in its signature have named places",
     "pushed": false
+   },
+   {
+    "name": "feat/staging",
+    "ahead": 100,
+    "behind": 0,
+    "date": "2026-12-26",
+    "subject": "test(mission): Broken Lanterns' prayers with freed people in the lists",
+    "pushed": true
    },
    {
     "name": "ci/battle-line",
@@ -2713,14 +2722,6 @@
     "behind": 0,
     "date": "2026-12-26",
     "subject": "ci: battle lab bl-14",
-    "pushed": true
-   },
-   {
-    "name": "feat/staging",
-    "ahead": 97,
-    "behind": 0,
-    "date": "2026-12-26",
-    "subject": "docs(talk): the nights played again with the shorter distance",
     "pushed": true
    },
    {

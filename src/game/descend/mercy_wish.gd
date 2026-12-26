@@ -205,7 +205,7 @@ func talk_cast(cast: TalkCast) -> void:
 			_talk_friend(cast)
 
 
-## The friend and the acolyte while they are there; `act` while the acolyte walks and the friend is free to come after him.
+## The friend and the acolyte while they are there; `act` while the acolyte walks, nobody holding him, and the friend is free to come after him.
 func _talk_friend(cast: TalkCast) -> void:
 	var friend_there := not _ids.is_empty() and not _escaped.has(_ids[0]) and _talk_there(target)
 	if friend_there:
@@ -214,7 +214,8 @@ func _talk_friend(cast: TalkCast) -> void:
 	if _acolyte_out or not _talk_there(man):
 		return
 	cast.put(&"acolyte", man)
-	if status == Status.PENDING and friend_there and (man as Person).has_goal() and not frightened(target) and not target.held_by_god():
+	var seized := _director != null and _director.has_method("seized") and bool(_director.call("seized"))  # marched back: no walk of his own
+	if status == Status.PENDING and friend_there and (man as Person).has_goal() and not seized and not frightened(target) and not target.held_by_god():
 		cast.now[&"act"] = true
 
 

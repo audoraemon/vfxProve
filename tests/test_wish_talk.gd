@@ -528,6 +528,11 @@ static func _lamb(t) -> void:
 	_there(t, friend, &"acolyte", [boy])
 	boy._goal = boy.ground_pos + Vector2(4.0, 0.0)
 	_moments(t, friend, [&"open", &"act"], "he walks")
+	d.held = true
+	d.seizer = d.investigator
+	_moments(t, friend, [&"open"], "he is marched back")
+	d.held = false
+	d.seizer = null
 	friend._acolyte_out = true
 	_moments(t, friend, [&"open"], "he is gone on")
 	t.check(not _cast(friend).people.has(&"acolyte"), "gone: no acolyte")

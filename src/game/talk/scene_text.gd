@@ -5,8 +5,8 @@ extends RefCounted
 ##
 ## {"when": &"preach", "kind": &"stage", "needs": [&"night"], "not": [&"deputy"], "say": [[&"accuser", "Words."],
 ## [&"bystander", "Words.", {"mood": &"worry", "pose": &"talk"}]]}
-## Also "wish" (a wish's id, or "any"), "set" (stage, react and run: one row a night from each set), "won" (true: a mission's row
-## may also be said after the win), "anywhere" (true: a `last` row of `witness` alone whose words hold from any street; see
+## Also "wish" (a wish's id, or "any"), "set" (react and run: one row a night from each set; stage: another only after a long silence),
+## "won" (true: a mission's row may also be said after the win), "anywhere" (true: a `last` row of `witness` alone whose words hold from any street; see
 ## MissionTalk.finish()) and "keep" (run: the places in "say" in the order they are given up last).
 
 const KINDS: Array[StringName] = [&"run", &"react", &"stage", &"quiet", &"last"]

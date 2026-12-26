@@ -38,14 +38,21 @@ func put(role: StringName, who: Variant) -> void:
 	people[role].append(who)
 
 
-## Gives `role` a voice at the one of `spots` nearest the eye (the first when nobody knows where that is) and returns it; INF for no spots.
-func voice_near(role: StringName, spots: Array[Vector2]) -> Vector2:
+## The one of `spots` nearest the eye (the first when nobody knows where that is); INF for no spots.
+func nearest(spots: Array[Vector2]) -> Vector2:
 	if spots.is_empty():
 		return Vector2.INF
 	var best := spots[0]
 	if eye != Vector2.INF:
-		for spot: Vector2 in spots:
+		for spot in spots:
 			if spot.distance_squared_to(eye) < best.distance_squared_to(eye):
 				best = spot
-	voices[role] = best
+	return best
+
+
+## Gives `role` a voice at the one of `spots` nearest the eye and returns that spot; INF, and no voice, for no spots.
+func voice_near(role: StringName, spots: Array[Vector2]) -> Vector2:
+	var best := nearest(spots)
+	if best != Vector2.INF:
+		voices[role] = best
 	return best

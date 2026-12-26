@@ -822,12 +822,9 @@ func _talk_street(cast: TalkCast) -> void:
 		if not heard.is_empty():
 			cast.near[&"bystander"] = heard.back().at
 		return
-	var best := safe_at
-	if cast.eye != Vector2.INF:
-		for door: Vector2 in _door_of.values():
-			if door.distance_squared_to(cast.eye) < best.distance_squared_to(cast.eye):
-				best = door
-	cast.near[&"bystander"] = best
+	var spots: Array[Vector2] = [safe_at]
+	spots.append_array(_door_of.values())
+	cast.near[&"bystander"] = cast.nearest(spots)
 
 
 func _talk_note(moment: StringName, at: Vector2, who: int) -> void:

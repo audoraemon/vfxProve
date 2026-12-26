@@ -645,12 +645,7 @@ func _talk_street(cast: TalkCast) -> void:
 			spots.append(doors[s])
 		var temple := Places.rect(&"temple")
 		spots.append(Vector2(temple.get_center().x, temple.end.y + 0.6))
-	var best := spots[0]
-	if cast.eye != Vector2.INF:
-		for spot in spots:
-			if spot.distance_squared_to(cast.eye) < best.distance_squared_to(cast.eye):
-				best = spot
-	cast.near[&"bystander"] = best
+	cast.near[&"bystander"] = cast.nearest(spots)
 
 
 func _talk_fresh(at: float) -> bool:

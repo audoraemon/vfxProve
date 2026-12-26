@@ -254,7 +254,7 @@ func clear() -> void:
 
 
 ## The night ends for `reason`: everything stops, and one `last` line is said by one the player sees, if there is one:
-## the mission's before the wishes', a wish's only on a night that was won. When no row is found at its place and on the
+## the mission's before the wishes', a wish's only on a night that was won. When neither has a row at its place and on the
 ## screen, those marked "anywhere" are sought where the player looks.
 func finish(reason: String, ascended: bool) -> void:
 	clear()
@@ -536,7 +536,7 @@ func _index() -> void:
 			entry.kind = row.kind
 			entry.when = row.when
 			entry.key = "%s|%d" % [wish, row.hash()]
-			# The rows of one kind with the same moment, wish and set: of the `stage` and `react` ones, one is said a night.
+			# The rows of one kind with the same moment, wish and set: of the `react` ones one is said a night, of the `stage` ones see _spent().
 			entry.group = "%s|%s|%s|%s" % [wish, row.kind, row.when, row.get("set", "")]
 			mine.append(entry)
 		_entries[wish] = mine

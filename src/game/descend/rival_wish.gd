@@ -49,6 +49,12 @@ func _act(rules: Rules) -> Status:
 	return super(rules)
 
 
+## Mission Talk: the other miller while he is there.
+func talk_cast(cast: TalkCast) -> void:
+	super(cast)
+	_talk_put_there(cast, &"miller", target)
+
+
 func _target_tags() -> Array[MapTag]:
 	var out := super()
 	if not _struck and is_instance_valid(mill) and not mill.destroyed:

@@ -319,6 +319,150 @@ func why_not(key: String, at: Vector2) -> String:
 	return text
 
 
+## Mission Talk: the moments and the roles this director fills.
+const TALK_MOMENTS: Array[StringName] = [&"waiting", &"set_out", &"run", &"alone", &"relay", &"queue", &"climb", &"called", &"keeper", &"tolled",
+	&"herald", &"one_stopped", &"two_stopped"]
+const TALK_ROLES: Array[StringName] = [&"post", &"ringer", &"mate", &"keeper", &"herald", &"offduty", &"witness"]
+## The states of a warning out of doors that the talk tells apart, the most pressing first.
+const TALK_STATES: Array[StringName] = [&"queue", &"relay", &"alone", &"set_out", &"run"]
+
+
+func talk_rows() -> Array:
+	return RingersScenes.ROWS
+
+
+## Mission Talk (only reads): the posts still waiting, the ringers and their mates, the town's keeper and the toll.
+func talk_cast(cast: TalkCast) -> void:
+	cast.near[&"witness"] = lantern_door()
+	if ringers.is_empty():
+		return
+	var door := _talk_waiting(cast, &"post")
+	if rules.lantern != null and rules.lantern.tolled:
+		# The bell has rung: the words behind the doors are all of ringing it, so the posts keep quiet.
+		cast.now.erase(&"waiting")
+		cast.voices.erase(&"post")
+		door = Vector2.INF
+	if door != Vector2.INF:
+		var n := stopped()
+		if n >= 1:
+			cast.now[&"one_stopped"] = true
+		if n >= 2:
+			cast.now[&"two_stopped"] = true
+	_talk_off_duty(cast)
+	_talk_crews(cast)
+	_talk_keeper(cast)
+	WarningDirector.talk_toll(self, cast, ringers)
+	if crowd.bell != null:
+		cast.places.append(crowd.bell.foot)
+	# A scene of bystanders alone: at the tower's foot while a ringer climbs it, by a waiting post while nobody is out, else as The Warning.
+	if cast.now.has(&"climb") and crowd.bell != null:
+		cast.near[&"bystander"] = crowd.bell.foot
+	elif door != Vector2.INF and not cast.people.has(&"ringer"):
+		cast.near[&"bystander"] = door
+	else:
+		WarningDirector.talk_bystanders(cast, &"ringer", crowd.bell)
+
+
+## Mission Talk: the doors still waiting, as the voice `role`, the moment `waiting` and places a danger near is feared for. Returns the voice's
+## door, INF when none waits.
+func _talk_waiting(cast: TalkCast, role: StringName) -> Vector2:
+	var spots: Array[Vector2] = []
+	for i in ringers.size():
+		if ringers[i].waiting and not ringers[i].warning_dead:
+			spots.append(doors[i])
+	cast.places.append_array(spots)
+	var at := cast.voice_near(role, spots)
+	if at != Vector2.INF:
+		cast.now[&"waiting"] = true
+	return at
+
+
+## Mission Talk: the living crews of the warnings stopped, who are off duty now.
+func _talk_off_duty(cast: TalkCast) -> void:
+	var seen: Array = []
+	for r in ringers:
+		if not r.warning_dead:
+			continue
+		for v: Variant in r.crew():
+			if _talk_there(v) and not seen.has(v):
+				seen.append(v)
+				cast.put(&"offduty", v)
+
+
+## Mission Talk: who runs for the bell. The ringers' words are of one state at a time (TALK_STATES), so no line of a runner is said to one who
+## waits or a relay's of a first ringer, and the mates are the mates of those; a climb has the mates to itself. After the toll every ringer is a
+## Herald or about to be one, so only the mates are left.
+func _talk_crews(cast: TalkCast) -> void:
+	if rules.lantern != null and rules.lantern.tolled:
+		for r in ringers:
+			if not r.waiting and not r.warning_dead:
+				_talk_put(cast, &"mate", r.mates)
+		return
+	var by_state := {}
+	var climbers: Array[RingerDirector] = []
+	for r in ringers:
+		if r.waiting or r.warning_dead or r.rules == null:
+			continue
+		var state := _talk_state(r)
+		if state == &"climb":
+			climbers.append(r)
+		elif state != &"":
+			if not by_state.has(state):
+				by_state[state] = []
+			by_state[state].append(r)
+	if not climbers.is_empty():
+		cast.now[&"climb"] = true
+		for r in climbers:
+			_talk_put(cast, &"mate", r.mates)
+	for state in TALK_STATES:
+		# While a ringer climbs, only the words that need no mate go on beside it.
+		if not climbers.is_empty() and (state == &"set_out" or state == &"run"):
+			break
+		var found := false
+		for r: RingerDirector in by_state.get(state, []):
+			var there := _talk_there(r.messenger)
+			if there:
+				cast.put(&"ringer", r.messenger)
+				found = true
+			if climbers.is_empty() and (there or state == &"set_out"):
+				for v: Variant in r.mates:
+					if v != r.messenger and _talk_there(v):
+						cast.put(&"mate", v)
+						found = found or state == &"set_out"
+		if found:
+			cast.now[state] = true
+			return
+
+
+## Mission Talk: what the warning `r` out of doors is doing, "" for nothing the talk speaks of.
+func _talk_state(r: RingerDirector) -> StringName:
+	if r.phase == WarningDirector.Phase.STARE:
+		return &"set_out"
+	if r.phase == WarningDirector.Phase.DELIVERED:
+		return &"climb" if r._on_rope() else &""
+	if r.phase != WarningDirector.Phase.RUN:
+		return &""
+	var bell := crowd.bell
+	if bell != null and bell.state == BellNetwork.State.CLIMBING and bell.keeper != r.messenger and _alive(r.messenger) \
+			and r.messenger.ground_pos.distance_to(bell.foot) <= BellNetwork.FOOT_REACH:
+		return &"queue"
+	if r.relays > 0:
+		return &"relay"
+	return &"alone" if r.tune_mates > 0 and r.mates_with().is_empty() else &"run"
+
+
+## Mission Talk: the town's own keeper until the toll, unless he carries a warning himself.
+func _talk_keeper(cast: TalkCast) -> void:
+	var keeper: Variant = ringers[0].own_keeper
+	if (rules.lantern != null and rules.lantern.tolled) or not _talk_there(keeper):
+		return
+	for r in ringers:
+		if not r.waiting and not r.warning_dead and r.messenger == keeper:
+			return
+	cast.put(&"keeper", keeper)
+	cast.now[&"called" if called() else &"keeper"] = true
+
+
 ## The tour (mission spec §1): the three posts with their times (the later ones "by": the chain can bring them sooner), then the
 ## bell tower (v0.11 M3).
 func tour() -> Array:

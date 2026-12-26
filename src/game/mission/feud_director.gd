@@ -89,6 +89,14 @@ const NO_ONE_BANNER := "NO ONE TO BLAME"
 ## The strip's words while the Concord is due and a captain is not at the Hall.
 const WAITS_ROW := "The Concord waits for its captains"
 
+## Mission Talk: the moments and roles talk_cast() answers with (FeudScenes' words use them).
+const TALK_MOMENTS: Array[StringName] = [&"truce", &"hall", &"signing_soon", &"waiting", &"blame", &"grudge", &"fight", &"shame",
+	&"errand", &"calming", &"brawl", &"bruised", &"captain_lost", &"abbot_lost", &"captain_new", &"abbot_new", &"tolled"]
+const TALK_ROLES: Array[StringName] = [&"watch", &"warden", &"accuser", &"blamed", &"angrywatch", &"angrywarden", &"brawlwatch",
+	&"brawlwarden", &"captain", &"abbot", &"witness"]
+## Mission seconds before the Concord from which the captains say it is nearly time.
+const TALK_SOON := 45.0
+
 ## The tag colours: the watch blue, the wardens red, the captains gold, the Hall orange.
 const MARK_WATCH := LegendPanel.CHARGE
 const MARK_WARD := LegendPanel.DANGER
@@ -126,6 +134,10 @@ var _pending := {}
 var _shown := {}
 ## BLAMED plates: instance id -> the clock they show until. Event ids already read for the posts.
 var _blamed := {}
+## Those of `_blamed` whose plate is for a building struck, by instance id -> the same clock: only the talk reads it.
+var _talk_post := {}
+## The men whose harm raised a plate: instance id -> the clock it shows until. Only the talk reads it: the man hurt accuses nobody.
+var _talk_hurt := {}
 var _post_done := {}
 var _raised_done := {}
 ## The Hall (a house by the market) and its front; each captain's errand: -1 at the Hall, else the district he walks to.
@@ -428,6 +440,7 @@ func _try(x: Dictionary) -> Dictionary:
 		var other := _blame(e, at, side, m)
 		if _saw_by_partner(e, m, side) and other != null:
 			_mark_blamed(other)
+			_talk_hurt[m.get_instance_id()] = _blamed[other.get_instance_id()]
 			return {"district": int(info[0]), "act": &"blamed", "kind": e.kind, "id": e.id}
 		return {}
 	# shame: flee, sleep or held, with a man of the other side among the event's witnesses
@@ -509,6 +522,7 @@ func _read_posts(acts: Array[Dictionary]) -> void:
 		if other == null:
 			continue
 		_mark_blamed(other)
+		_talk_post[other.get_instance_id()] = _blamed[other.get_instance_id()]
 		acts.append({"district": int((_of[seen.get_instance_id()] as Array)[0]), "act": &"blamed", "kind": e.kind, "id": e.id})
 
 
@@ -739,6 +753,189 @@ func teardown() -> void:
 			if (pair[0] as Signal).is_connected(pair[1]):
 				(pair[0] as Signal).disconnect(pair[1])
 		witness_log.teardown()
+
+
+# --- Mission Talk (read only; MissionTalk adds its own moments) ---
+
+func talk_rows() -> Array:
+	return FeudScenes.ROWS
+
+
+## Who is who and which of TALK_MOMENTS are true now.
+func talk_cast(cast: TalkCast) -> void:
+	if ledger == null:
+		return
+	if rules.lantern != null and rules.lantern.tolled:
+		cast.now[&"tolled"] = true
+	if hall != null:
+		cast.places.append(hall_front)
+	_talk_captains(cast)
+	_talk_patrols(cast)
+	_talk_blame(cast)
+
+
+## The living men of district `i`'s patrol and `side` who are there.
+func _talk_men(i: int, side: int) -> Array:
+	var out: Array = []
+	var list: Array = patrols[i].watch if side == WATCH else patrols[i].wardens
+	for v: Variant in list:
+		if _talk_there(v):
+			out.append(v)
+	return out
+
+
+## Puts district `i`'s men who are there into `watch_role` and `warden_role`.
+func _talk_pair(cast: TalkCast, i: int, watch_role: StringName, warden_role: StringName) -> void:
+	_talk_put(cast, watch_role, _talk_men(i, WATCH))
+	_talk_put(cast, warden_role, _talk_men(i, WARDENS))
+
+
+## The patrols' moments: truce, grudge, a fight, a shaming, a brawl and after it.
+func _talk_patrols(cast: TalkCast) -> void:
+	var truce: Array[int] = []
+	var grudged: Array[int] = []
+	var brawling: Array[int] = []
+	var brawled: Array[int] = []
+	var shamed: Array = []
+	# Where a passer-by may cry out from: a brawling patrol, else a fight between two patrol men.
+	var brawls: Array[Vector2] = []
+	var fights: Array[Vector2] = []
+	for i in patrols.size():
+		var p: Dictionary = patrols[i]
+		var watch := _talk_men(i, WATCH)
+		var wardens := _talk_men(i, WARDENS)
+		var men := watch + wardens
+		if not men.is_empty():
+			cast.places.append((men[0] as Person).ground_pos)
+		if float(p.brawl) > 0.0:
+			brawling.append(i)
+			if not men.is_empty():
+				brawls.append((men[0] as Person).ground_pos)
+			continue
+		if ledger.brawled(i):
+			brawled.append(i)
+		elif not watch.is_empty() and not wardens.is_empty():
+			(grudged if ledger.grudge(i) > 0.0 else truce).append(i)
+		for v: Variant in men:
+			var m := v as Person
+			if m.mind == Person.Mind.FIGHT and not _brawlers.has(m.get_instance_id()) and is_instance_valid(m.fight_target) \
+					and _fought(m) != null:
+				cast.now[&"fight"] = true
+				fights.append(m.ground_pos)
+		if wardens.any(func(v: Variant) -> bool: return (v as Person).mind in [Person.Mind.PANIC, Person.Mind.FLEE]):
+			shamed.append_array(watch.filter(func(v: Variant) -> bool: return _talk_sees_running(v as Person, wardens)))
+	var cries := brawls if not brawls.is_empty() else fights
+	if not cries.is_empty():
+		cast.near[&"bystander"] = cast.nearest(cries)
+	if not truce.is_empty():
+		cast.now[&"truce"] = true
+	if not grudged.is_empty():
+		cast.now[&"grudge"] = true
+	if not brawling.is_empty():
+		cast.now[&"brawl"] = true
+	if not brawled.is_empty():
+		cast.now[&"bruised"] = true
+	# A shaming is told by the watchman who sees it, and no warden is offered beside him: no pair is made up across two patrols.
+	if not shamed.is_empty():
+		cast.now[&"shame"] = true
+		_talk_put(cast, &"watch", shamed)
+	else:
+		for i in truce:
+			_talk_pair(cast, i, &"watch", &"warden")
+	# While the captains calm a street, the angry ones are that street's.
+	for i in grudged:
+		if not cast.now.has(&"calming") or i == _errand:
+			_talk_pair(cast, i, &"angrywatch", &"angrywarden")
+	for i in (brawling if not brawling.is_empty() else brawled):
+		_talk_pair(cast, i, &"brawlwatch", &"brawlwarden")
+
+
+## A calm man with one of `others` running in fright within earshot.
+func _talk_sees_running(m: Person, others: Array) -> bool:
+	return m.mind in HarvestDirector.GUARD_MINDS and not m.held_by_god() and others.any(func(v: Variant) -> bool:
+		return (v as Person).mind in [Person.Mind.PANIC, Person.Mind.FLEE] \
+			and (v as Person).ground_pos.distance_to(m.ground_pos) <= MissionTalk.APART)
+
+
+## A brawl runs and `p` stands too far from all of it to shout at anybody there.
+func _talk_far_from_brawl(p: Person) -> bool:
+	var runs := false
+	for i in patrols.size():
+		if float(patrols[i].brawl) <= 0.0:
+			continue
+		runs = true
+		for v: Variant in _talk_men(i, WATCH) + _talk_men(i, WARDENS):
+			if (v as Person).ground_pos.distance_to(p.ground_pos) <= MissionTalk.APART:
+				return false
+	return runs
+
+
+## Captain `k` is awake (one asleep stands nowhere and goes nowhere).
+func _talk_awake(k: int) -> bool:
+	var v: Variant = captains[k]
+	return _talk_there(v) and (v as Person).mind != Person.Mind.ASLEEP
+
+
+## Captain `k` stands at the Hall, his own man.
+func _talk_at_hall(k: int) -> bool:
+	if not _talk_awake(k):
+		return false
+	var p := captains[k]
+	return not p.held_by_god() and p.ground_pos.distance_to(hall_front) <= HALL_REACH
+
+
+## The captains' moments, and who of them speaks.
+func _talk_captains(cast: TalkCast) -> void:
+	if captains.size() < 2:
+		return
+	var at_hall: Array[bool] = [_talk_at_hall(0), _talk_at_hall(1)]
+	if not _concord and _errand < 0 and at_hall[0] and at_hall[1]:
+		cast.now[&"hall"] = true
+		if concord_left() <= TALK_SOON:
+			cast.now[&"signing_soon"] = true
+	# (the Temple's captain alone, the Watch's gone for good: "The Watch takes its time" would be a poor thing to say)
+	var waiting: bool = not _concord and timeline.pending("concord") and concord_left() <= 1.0 and at_hall[0] != at_hall[1] \
+		and (at_hall[0] or _alive(captains[0]) or captain_coming(0)) \
+		and not (_alive(captains[0]) and _alive(captains[1]) and captains_at_hall())
+	if waiting:
+		cast.now[&"waiting"] = true
+	if _errand >= 0 and _talk_awake(0) and _talk_awake(1) and _both_free():
+		var there := true
+		for k in 2:
+			there = there and captains[k].ground_pos.distance_to(heart(_errand)) <= CALM_REACH
+		cast.now[&"calming" if there else &"errand"] = true
+	for k in 2:
+		var p: Variant = captains[k]
+		if not _alive(p) and (_replaced[k] or typeof(p) == TYPE_OBJECT):
+			cast.now[&"captain_lost" if k == 0 else &"abbot_lost"] = true
+		elif _talk_there(p):
+			if _replaced[k]:
+				cast.now[&"captain_new" if k == 0 else &"abbot_new"] = true
+			# Waiting, only the one at the Hall speaks: he asks after the other. In a brawl the words are shouted at the
+			# fighters, so one far from it says nothing (unless the night is won).
+			if (not waiting or at_hall[k]) and (ledger.won() or not _talk_far_from_brawl(p)):
+				cast.put(&"captain" if k == 0 else &"abbot", p)
+
+
+## A man the town blames for a harm to another (not to a building), and the men of the other side beside him: the one nearest the eye.
+func _talk_blame(cast: TalkCast) -> void:
+	var blamed: Person = null
+	for i in patrols.size():
+		for side: int in [WATCH, WARDENS]:
+			for v: Variant in _talk_men(i, side):
+				var m := v as Person
+				if blamed_plate(m) == "" or _talk_post.get(m.get_instance_id(), -1.0) == _blamed[m.get_instance_id()]:
+					continue
+				if blamed == null or cast.eye != Vector2.INF \
+						and m.ground_pos.distance_squared_to(cast.eye) < blamed.ground_pos.distance_squared_to(cast.eye):
+					blamed = m
+	if blamed == null:
+		return
+	cast.now[&"blame"] = true
+	cast.put(&"blamed", blamed)
+	# The man hurt does not accuse (he may be ill or asleep, and the words speak of him): another of his side, or nobody.
+	_talk_put(cast, &"accuser", _talk_men(district_of(blamed), 3 - side_of(blamed)).filter(
+		func(v: Variant) -> bool: return _talk_hurt.get((v as Person).get_instance_id(), -1.0) <= _clock))
 
 
 # --- reads (they change nothing) ---

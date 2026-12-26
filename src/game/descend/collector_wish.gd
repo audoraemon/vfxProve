@@ -71,6 +71,13 @@ func _act(_rules: Rules) -> Status:
 	return Status.PENDING
 
 
+## Mission Talk: the marked collector while he is there and still on his round.
+func talk_cast(cast: TalkCast) -> void:
+	super(cast)
+	if quarry != null and _dir != null and _dir.on_round(quarry):
+		_talk_put_there(cast, &"collector", quarry.target)
+
+
 func _target_tags() -> Array[MapTag]:
 	var out: Array[MapTag] = []
 	if quarry != null:

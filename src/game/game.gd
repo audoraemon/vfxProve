@@ -463,12 +463,12 @@ static func file_branch(args: PackedStringArray) -> String:
 
 
 ## The mission id a `--play=<id> [--city=<city>]` starts: an Awaken rite id (RiteBook, Cube Awaken Task 11), a Tier 1 or Tier 2 board id (the Omen tab's five are MissionBook.TIER2_NEW), put in its city when given; "" for anything else.
-static func play_id(id: String, city: String) -> String:
+static func play_id(id: String, city: String, hidden := false) -> String:
 	if CrusadeBook.is_crusade(id):
 		return id  # Halcyon's crusade at the War Field (Crusade War Task 13): the dev muster (Aldermere, 198 believers) or play_muster()'s, no board, no city
 	if RiteBook.has(id):
 		return id  # an Awaken rite (the Cube's Sapling) plays at once from its id; it is no board mission, so no city
-	if id == "" or TierBook.tier_of(id) < 1 or TierBook.tier_of(id) > 2:
+	if not (hidden and (TierBook.RETIRED.has(id) or HuntBook.has(id))) and (id == "" or TierBook.tier_of(id) < 1 or TierBook.tier_of(id) > 2):
 		return ""
 	return MissionBook.city_id(id, StringName(city)) if city != "" else id
 
@@ -1604,9 +1604,10 @@ static func town_talk_past(mission: Mission, slot: GodSlot, town: String) -> voi
 ## --play=<id> [--god=<type>] [--city=<id>] (Tier 1 rework G7, P14; Tier 2 plan 1, S19; Cube Awaken Task 11): the night of that Tier 1 board mission,
 ## new Tier 2 mission, Awaken rite id (RiteBook: cube_t1) or the crusade (`crusade`) at once, on user://test_play.cfg (never kak_save.cfg). With --god the night opens with that god's keys of the mission's tier at level 1
 ## (play_tier()); without it the god select shows first and its pick starts the night. Any other id is refused with an error and the title opens.
+## With --hidden also the missions off the World Map: the retired ones (TierBook.RETIRED) and the Hunts (play tests only).
 func _play_begin(args: PackedStringArray) -> void:
 	var city := Battlefield.arg_value(args, "--city")
-	_play_id = play_id(Battlefield.arg_value(args, "--play"), city)
+	_play_id = play_id(Battlefield.arg_value(args, "--play"), city, "--hidden" in args)
 	if _play_id == "":
 		push_error("KAK --play=%s is not a Tier 1 board mission, a new Tier 2 mission or a rite (one of %s, %s)" % [Battlefield.arg_value(args, "--play"),
 			", ".join(TierBook.missions(1) + TierBook.missions(2)), RiteBook.SAPLING])

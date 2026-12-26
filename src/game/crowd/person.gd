@@ -1766,7 +1766,8 @@ func panic(from: Vector2, radius := 1.0, kind := &"", startle := true, may_shelt
 ## generator, so no random stream shifts.
 func startle_seconds() -> float:
 	var h := posmod(rng.seed * 2654435761, 1000)
-	return STARTLE.x + (STARTLE.y - STARTLE.x) * float(h) / 999.0
+	var wait := STARTLE.x + (STARTLE.y - STARTLE.x) * float(h) / 999.0
+	return wait / crowd.nerve_of(self) if crowd != null else wait
 
 
 ## Frozen in fright, before running (v0.11.2).

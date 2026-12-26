@@ -520,7 +520,7 @@ func _crack() -> void:
 		var rel := s.center() - origin
 		var from := s.center() - side * signf(rel.dot(side) if absf(rel.dot(side)) > 0.001 else 1.0)
 		if s.hp > keep:
-			s.damage(s.hp - keep, from, &"stone")
+			s.damage(s.hp - keep, from, &"stone", true)
 		s.crack()
 		s.shake(4.0)
 		cracked += 1

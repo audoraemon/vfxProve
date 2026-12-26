@@ -11,6 +11,16 @@ const SAPLING := CubeChamber.T1
 const WATCHFUL_BELL := "watchful_bell"
 ## What the Watchful Bell multiplies a bell's climb time by (MS §4, R12; *tunable*): 20% longer.
 const WATCHFUL_CLIMB := 1.2
+## The gifts of the higher Awakens (higher Awakens §5): their ids and what each multiplies by (*tunable*).
+const WALLS_THAT_HOLD := "walls_that_hold"
+const PLAGUES_STAY_AWAY := "plagues_stay_away"
+const HALCYONS_VOICE := "halcyons_voice"
+## Walls that Hold: buildings take this many times the damage.
+const WALLS_DAMAGE := 1.2
+## Plagues Stay Away: sickness, curses and madness spread this many times as often.
+const PLAGUES_SPREAD := 1.25
+## Halcyon's Voice: guards and clergy take fright from this many times as far, and freeze this many times shorter.
+const HALCYON_PANIC := 1.2
 
 ## The rites, by the god level that opens them (a god at the cap of its tier plays the rite for that level). `stage` is what the tree grows
 ## into, `gift` the gift id won, `plate` the Prepare briefing and `lose_line` how it is lost. P4 appends 20/30/40.
@@ -23,6 +33,12 @@ const RITES := [
 const GIFTS := {
 	WATCHFUL_BELL: {"name": "The Watchful Bell", "effect": "The bell takes 20% longer to ring",
 		"stolen": "a bell ringer takes 20% longer to start the toll", "climb": WATCHFUL_CLIMB},
+	WALLS_THAT_HOLD: {"name": "Walls that Hold", "effect": "Buildings take 20% more damage",
+		"stolen": "the town's walls crack 20% sooner", "damage": WALLS_DAMAGE},
+	PLAGUES_STAY_AWAY: {"name": "Plagues Stay Away", "effect": "Sickness, curses and madness spread 25% faster",
+		"stolen": "sickness, curses and madness spread 25% faster", "spread": PLAGUES_SPREAD},
+	HALCYONS_VOICE: {"name": "Halcyon's Voice", "effect": "Guards and clergy panic 20% sooner",
+		"stolen": "guards and clergy panic 20% sooner", "panic": HALCYON_PANIC},
 }
 
 
@@ -82,8 +98,14 @@ static func plate_lines(id: String) -> PackedStringArray:
 
 ## The product of the known gifts' climb scales: what Crowd.climb_scale becomes on a night (MS §4). Exactly 1.0 for no gifts or unknown ids.
 static func climb_scale(gifts: PackedStringArray) -> float:
-	var scale := 1.0
+	return scale(gifts, "climb")
+
+
+## The product of the known gifts' `what` numbers ("climb", "damage", "spread", "panic"). Exactly 1.0 for no gifts, unknown ids
+## or gifts that do not carry it.
+static func scale(gifts: PackedStringArray, what: String) -> float:
+	var out := 1.0
 	for g in gifts:
-		if GIFTS.has(g) and GIFTS[g].has("climb"):
-			scale *= float(GIFTS[g].climb)
-	return scale
+		if GIFTS.has(g) and GIFTS[g].has(what):
+			out *= float(GIFTS[g][what])
+	return out

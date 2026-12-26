@@ -1,8 +1,8 @@
 {
- "hash": "4013c17ab3254177",
- "updated": "2026-12-27T05:09:16+07:00",
+ "hash": "c00055440ed8fec3",
+ "updated": "2026-12-27T06:45:45+07:00",
  "changes": {
-  "date": "<t:1798322956:f>",
+  "date": "<t:1798328745:f>",
   "items": []
  },
  "snapshot": {
@@ -2775,6 +2775,22 @@
     "pushed": false
    },
    {
+    "name": "ci/feat-shoppers-seen",
+    "ahead": 2,
+    "behind": 0,
+    "date": "2026-12-27",
+    "subject": "feat: Day light with linen highlights",
+    "pushed": true
+   },
+   {
+    "name": "feat/shoppers-seen",
+    "ahead": 2,
+    "behind": 0,
+    "date": "2026-12-27",
+    "subject": "feat: Day light with linen highlights",
+    "pushed": false
+   },
+   {
     "name": "ci/battle-line",
     "ahead": 1,
     "behind": 8,
@@ -2783,20 +2799,28 @@
     "pushed": true
    },
    {
+    "name": "ci/feat-people-tidy",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-27",
+    "subject": "feat: pets stay in sight, groups face each other, fighters keep their footing",
+    "pushed": true
+   },
+   {
+    "name": "feat/people-tidy",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-27",
+    "subject": "feat: pets stay in sight, groups face each other, fighters keep their footing",
+    "pushed": false
+   },
+   {
     "name": "feat/staging",
     "ahead": 0,
     "behind": 0,
     "date": "2026-12-27",
     "subject": "feat: Crusade War 4, round 2: the Battle Line",
     "pushed": true
-   },
-   {
-    "name": "feat/people-tidy",
-    "ahead": 0,
-    "behind": 0,
-    "date": "2026-12-27",
-    "subject": "feat: Crusade War 4, round 2: the Battle Line",
-    "pushed": false
    },
    {
     "name": "ci/battle-line-lab-ab1",

@@ -112,6 +112,17 @@ var _lost_why := {}
 var _secured_by := {}
 
 
+## Mission Talk: the moments and roles of the written words (TributeScenes).
+const TALK_MOMENTS: Array[StringName] = [&"round", &"escorted", &"knock", &"carry", &"homeward", &"secured", &"one_down", &"last_one", &"murder",
+	&"deputy", &"dropped", &"shut", &"sealed", &"ruined"]
+const TALK_ROLES: Array[StringName] = [&"collector", &"knocker", &"debtor", &"homeward", &"escort", &"deputy", &"home", &"witness"]
+## How near a soldier stands to the collector he walks with (g), and the real seconds an event stays news: the reaction to it is that old at most.
+const TALK_ESCORT := 5.0
+const TALK_NEWS := MissionTalk.REACT_WAIT
+## Only the talk reads this: what happened, as {"moment", "at", "who" (the index of the collector it happened to, or -1), "clock"}.
+var _talk_news: Array[Dictionary] = []
+
+
 func _init() -> void:
 	super()
 	visit_outdoors = true
@@ -486,6 +497,12 @@ func _lose_house(id: Variant, banner: String) -> void:
 	if ledger.lose_source(id) > 0:
 		lost_houses += 1
 		_lost_why[id] = banner
+		var s: Variant = _house_of[id]
+		var owner := -1
+		for q in collectors():
+			if is_instance_valid(s) and q.stops.find(s, q.leg) >= 0:
+				owner = q.index
+		_talk_note({B_SHUT: &"shut", B_SEALED: &"sealed", B_LOST: &"ruined"}[banner], _door_of[id], owner)
 		rules.banner.emit(banner)
 
 
@@ -497,6 +514,8 @@ func _reach_safe(q: Quarry) -> void:
 	_done[q.index] = true
 	var n := ledger.secure(q.index)
 	_secured_by[q.index] = n
+	if n > 0:
+		_talk_note(&"secured", safe_at, -1)
 	rules.banner.emit(B_IN if n > 0 else B_EMPTY)
 
 
@@ -566,6 +585,7 @@ func _guard_takes_over(q: Quarry) -> bool:
 		return false  # nothing left to carry on
 	_removed[q.index] = true
 	_replaced[q.index] = true
+	_talk_note(&"one_down", at, -1)
 	var nq := _add_quarry("DEPUTY", 0.0, stops, 0)
 	nq.scheduled = false
 	nq.stop_doors = doors
@@ -584,6 +604,7 @@ func _remove(q: Quarry, sick := false) -> void:
 	_removed[q.index] = true
 	ledger.lose_carried(q.index)
 	var from: Vector2 = q.target.ground_pos if is_instance_valid(q.target) else _where.get(q.index, safe_at)
+	_talk_note(&"one_down", from, -1)
 	var passed: Array[Array] = []
 	for i in range(q.leg, q.stops.size()):
 		var s := q.stops[i]
@@ -608,6 +629,7 @@ func _remove(q: Quarry, sick := false) -> void:
 		taker.stops.append(row[0] as Structure)
 		taker.stop_doors.append(row[1] as Vector2)
 	if not passed.is_empty():
+		_talk_news.back()["who"] = taker.index
 		rules.banner.emit(B_TAKEN)
 	elif sick:
 		rules.banner.emit(B_SICK)
@@ -655,6 +677,7 @@ func _watch_walkers() -> void:
 func _drop(q: Quarry) -> void:
 	if ledger.lose_carried(q.index) > 0:
 		dropped += 1
+		_talk_note(&"dropped", q.target.ground_pos if is_instance_valid(q.target) else _where.get(q.index, safe_at), -1)
 		rules.banner.emit(B_DROP)
 
 
@@ -678,6 +701,141 @@ func teardown() -> void:
 ## Blight sends a board collector home sick, which removes him (TR-5): he is no quarry that is only ill.
 func quarry(_p: Person) -> bool:
 	return false
+
+
+func _judge(q: Quarry) -> void:
+	var at := q.fell_at
+	super(q)
+	if not q.unseen:
+		_talk_note(&"murder", at, -1)
+
+
+# ---------------------------------------------------------------- Mission Talk
+
+func talk_rows() -> Array:
+	return TributeScenes.ROWS
+
+
+## Mission Talk: who is who tonight and which of TALK_MOMENTS are true now. Read only; MissionTalk adds its own moments.
+func talk_cast(cast: TalkCast) -> void:
+	if quarries.is_empty():
+		return
+	cast.near[&"witness"] = safe_at
+	var live := collectors()
+	var there: Array[Quarry] = []
+	for q in live:
+		cast.places.append(q.target.ground_pos)
+		if _talk_there(q.target):
+			there.append(q)
+	var knocks: Array[Quarry] = []
+	for q in there:
+		if q.state == State.WALKING and q.leg >= q.stops.size() and satchel(q) > 0:
+			cast.now[&"homeward"] = true
+			cast.put(&"homeward", q.target)
+		if knocking(q) and is_instance_valid(q.stops[q.leg]) and not q.stops[q.leg].destroyed:
+			knocks.append(q)
+		if q.label == "DEPUTY":
+			cast.now[&"deputy"] = true
+			cast.put(&"deputy", q.target)
+		_talk_escort(cast, q)
+	_talk_collectors(cast, there)
+	_talk_knock(cast, knocks)
+	_talk_home(cast)
+	_talk_events(cast, live)
+	_talk_street(cast)
+
+
+## The soldier who walks with `q` (Tier 2): not one who has taken up a satchel himself.
+func _talk_escort(cast: TalkCast, q: Quarry) -> void:
+	for g: Variant in q.guards:
+		if _talk_there(g) and not _is_collector(g as Person) and (g as Person).ground_pos.distance_to(q.target.ground_pos) <= TALK_ESCORT:
+			cast.now[&"escorted"] = true
+			cast.put(&"escort", g)
+
+
+## Who says a collector's line, and whether the lines of the round and of the bag are true of him. While a loss is news, only the one it
+## happened to (his door, or the fallen man's doors), of the newest such news. Else those with a door left, while any has one (the others
+## are bound for the Treasury); of them, while anybody carries coin, those who do.
+func _talk_collectors(cast: TalkCast, there: Array[Quarry]) -> void:
+	var owner := -1
+	for news: Dictionary in _talk_news:
+		if int(news.who) >= 0 and _talk_fresh(news):
+			owner = int(news.who)
+	var doors := there.filter(func(q: Quarry) -> bool: return q.leg < q.stops.size())
+	var pool: Array = there.filter(func(q: Quarry) -> bool: return q.index == owner) if owner >= 0 else (doors if not doors.is_empty() else there)
+	var carriers := pool.filter(func(q: Quarry) -> bool: return satchel(q) > 0)
+	if not carriers.is_empty():
+		cast.now[&"carry"] = true
+	if (pool if owner >= 0 else there).any(func(q: Quarry) -> bool: return q.state == State.WALKING and q.leg < q.stops.size()):
+		cast.now[&"round"] = true
+	# (once the night is lost any of them may have the last word: the one the player sees)
+	for q: Quarry in (there if ledger.lost() else (carriers if not carriers.is_empty() else pool)):
+		cast.put(&"collector", q.target)
+
+
+## The knock nearest the eye: the collector at the door and the voice behind it.
+func _talk_knock(cast: TalkCast, knocks: Array[Quarry]) -> void:
+	if knocks.is_empty():
+		return
+	var doors: Array[Vector2] = []
+	for q in knocks:
+		doors.append(q.stop_doors[q.leg])
+	var door := cast.voice_near(&"debtor", doors)
+	cast.now[&"knock"] = true
+	cast.put(&"knocker", knocks[doors.find(door)].target)
+
+
+## A voice behind a debtor's door nobody knocks at now: a door still to come; after the win, any that still has its coin at home.
+func _talk_home(cast: TalkCast) -> void:
+	var over := rules.main_done or rules.won
+	var knocked: Array[Structure] = []
+	for q in quarries:
+		if knocking(q):
+			knocked.append(q.stops[q.leg])
+	var doors: Array[Vector2] = []
+	for id: Variant in ledger.sources():
+		var s: Variant = _house_of[id]
+		if not is_instance_valid(s) or (s as Structure).destroyed or _burning(s as Structure) or knocked.has(s):
+			continue
+		if (not collected(s) and not harmed_lost(s)) if over else due(s):
+			doors.append(_door_of[id])
+	cast.voice_near(&"home", doors)
+
+
+func _talk_events(cast: TalkCast, live: Array[Quarry]) -> void:
+	if not _removed.is_empty():
+		cast.now[&"one_down"] = true
+		if live.size() == 1 and _done.is_empty():
+			cast.now[&"last_one"] = true
+	for why: String in _lost_why.values():
+		if why != B_LOST:
+			cast.now[{B_SHUT: &"shut", B_SEALED: &"sealed"}[why]] = true
+
+
+## The town has one street for a scene of bystanders alone, so of what they speak of (the coin in, a death seen, a satchel dropped, a house
+## lost) only the newest is true, and they are sought where it happened; after the win, by the Treasury or a debtor's door nearest the eye.
+func _talk_street(cast: TalkCast) -> void:
+	var heard := _talk_news.filter(func(n: Dictionary) -> bool: return n.moment in [&"secured", &"murder", &"dropped", &"ruined"])
+	if not heard.is_empty():
+		cast.now[heard.back().moment] = true
+	if not (rules.main_done or rules.won):
+		if not heard.is_empty():
+			cast.near[&"bystander"] = heard.back().at
+		return
+	var best := safe_at
+	if cast.eye != Vector2.INF:
+		for door: Vector2 in _door_of.values():
+			if door.distance_squared_to(cast.eye) < best.distance_squared_to(cast.eye):
+				best = door
+	cast.near[&"bystander"] = best
+
+
+func _talk_note(moment: StringName, at: Vector2, who: int) -> void:
+	_talk_news.append({"moment": moment, "at": at, "who": who, "clock": _clock})
+
+
+func _talk_fresh(news: Dictionary) -> bool:
+	return _clock - float(news.clock) <= mission_delta(TALK_NEWS)
 
 
 # ---------------------------------------------------------------- tags and phases

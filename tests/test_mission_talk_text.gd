@@ -13,8 +13,19 @@ const STAGES := {&"cell": 2, &"before": 2, &"building": 2, &"preach": 2, &"crowd
 ## Every mission with words: its director, its words, and the moments it needs words for with the least number of rows out loud ({} for any but
 ## The Trial: there each of its roles and moments is used by some row). A director that is a subclass of another mission's names its two lists
 ## as a fourth and fifth element (moments, roles): it cannot have TALK_MOMENTS and TALK_ROLES of its own.
-const MISSIONS := [[preload("res://src/game/mission/trial_director.gd"), preload("res://src/game/talk/trial_scenes.gd"), STAGES],
-	[preload("res://src/game/mission/mask_director.gd"), preload("res://src/game/talk/mask_scenes.gd"), {}]]
+const MISSIONS := [
+	[preload("res://src/game/mission/trial_director.gd"), preload("res://src/game/talk/trial_scenes.gd"), STAGES],
+	[preload("res://src/game/mission/starfall_director.gd"), preload("res://src/game/talk/warning_scenes.gd"), {}],
+	[preload("res://src/game/mission/omens_director.gd"), preload("res://src/game/talk/omens_scenes.gd"), {}],
+	[preload("res://src/game/mission/lamb_board_director.gd"), preload("res://src/game/talk/lamb_scenes.gd"), {}],
+	[preload("res://src/game/mission/hide_faithful_director.gd"), preload("res://src/game/talk/faithful_scenes.gd"), {}],
+	[preload("res://src/game/mission/bell_ringers_director.gd"), preload("res://src/game/talk/ringers_scenes.gd"), {}],
+	[preload("res://src/game/mission/silence_witness_director.gd"), preload("res://src/game/talk/witness_scenes.gd"), {},
+		SilenceWitnessDirector.WITNESS_MOMENTS, SilenceWitnessDirector.WITNESS_ROLES],
+	[preload("res://src/game/mission/feud_director.gd"), preload("res://src/game/talk/feud_scenes.gd"), {}],
+	[preload("res://src/game/mission/tribute_director.gd"), preload("res://src/game/talk/tribute_scenes.gd"), {}],
+	[preload("res://src/game/mission/mask_director.gd"), preload("res://src/game/talk/mask_scenes.gd"), {}],
+]
 
 
 static func run(t) -> void:
@@ -105,6 +116,9 @@ static func _wishes(t) -> void:
 static func _lines(t) -> void:
 	var seen := {}
 	for row: Dictionary in _all_rows():
+		if row.get("anywhere", false):
+			t.check(row.kind == &"last" and (row.say as Array).all(func(said: Array) -> bool: return said[0] == &"witness"),
+				"from anywhere: a witness's last row only: %s" % row.say[0][1])
 		var name := ""
 		for said: Array in row.say:
 			var line: String = said[1]
@@ -156,13 +170,26 @@ static func _with(words: String) -> Dictionary:
 
 ## Every reason a mission's night can end with may be asked for by a row.
 static func _ends(t, director) -> void:
-	var def: MissionDef = director.make_def()
+	var def := _def(director)
 	var reasons: Array = def.lose_titles.keys()
 	for o: Objective in def.make_objectives.call():
 		if o.reason != "":
 			reasons.append(o.reason)
 	for reason: String in reasons:
 		t.check(StringName(reason) in SceneText.END_REASONS, "a reason the night ends with: %s" % reason)
+
+
+## The def a mission's night is played with: its director's own, or, of a director with no make_def(), the book's.
+static func _def(director) -> MissionDef:
+	match director:
+		StarfallDirector: return TierBook.board("warning")
+		OmensDirector: return MissionBook.three_omens()
+		LambBoardDirector: return TierBook.board("lost_lamb")
+		HideFaithfulDirector: return HuntBook.def(MissionBook.HIDE_FAITHFUL)
+		BellRingersDirector: return MissionBook.bell_ringers()
+		SilenceWitnessDirector: return MissionBook.silence_witness()
+		TributeDirector: return TierBook.board("tax_collector")
+	return director.make_def()
 
 
 static func _count(rows: Array, when: StringName) -> int:

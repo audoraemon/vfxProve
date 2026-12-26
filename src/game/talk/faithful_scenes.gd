@@ -30,7 +30,7 @@ const ROWS: Array = [
 	{"when": &"slip_out", "kind": &"react", "say": [[&"believer", "I forgot to lock the door."], [&"lamp", "Leave it."]]},
 	{"when": &"walking", "kind": &"stage", "say": [[&"believer", "What do we say if they stop us?"], [&"lamp", "That we're lost."], [&"believer", "We are."]]},
 	{"when": &"walking", "kind": &"stage", "say": [[&"believer", "Is it with us?"], [&"lamp", "It must be. We're still walking."]]},
-	{"when": &"walking", "kind": &"stage", "set": &"b", "say": [[&"lamp", "Don't look at the soldiers."], [&"believer", "They're looking at me."], [&"lamp", "Then smile."]]},
+	{"when": &"walking", "kind": &"stage", "set": &"b", "needs": [&"watch"], "not": [&"broken"], "say": [[&"lamp", "Don't look at the soldiers."], [&"believer", "They're looking at me."], [&"lamp", "Then smile."]]},
 	{"when": &"walking", "kind": &"stage", "set": &"b", "say": [[&"believer", "I've never been outside the walls."], [&"lamp", "It's the same. With more grass."]]},
 	{"when": &"walking", "kind": &"stage", "set": &"street", "say": [[&"bystander", "A walk? Now?"], [&"lamp", "Fresh air. For the cousins."]]},
 	{"when": &"walking", "kind": &"stage", "set": &"street", "say": [[&"bystander", "Go. I never saw you."], [&"believer", "Bless you."], [&"bystander", "Please don't."]]},
@@ -41,33 +41,33 @@ const ROWS: Array = [
 
 	# --- Seized, freed, taken --------------------------------------------------------------------------------------------------------------------------------
 	{"when": &"seized", "kind": &"react", "say": [[&"captor", "You. Whose name do you whisper?"], [&"caught", "Not yours.", {"mood": &"fear"}]]},
-	{"when": &"seized", "kind": &"react", "say": [[&"caught", "Go on! Don't stop for me!", {"mood": &"fear"}]]},
+	{"when": &"seized", "kind": &"react", "say": [[&"caught", "Tell them I was brave!", {"mood": &"fear"}]]},
 	{"when": &"seized", "kind": &"stage", "set": &"march", "say": [[&"captor", "Say you're sorry and it goes faster."], [&"caught", "I'm sorry for you."]]},
 	{"when": &"seized", "kind": &"stage", "set": &"march", "say": [[&"caught", "Are you listening? Please be listening.", {"mood": &"faith"}]]},
 	{"when": &"after_seized", "kind": &"react", "not": [&"seized", &"taken", &"dead"], "say": [[&"freed", "They let go of me. Why?"]]},
 	{"when": &"after_seized", "kind": &"react", "not": [&"seized", &"taken", &"dead"], "say": [[&"freed", "I prayed and it worked. It worked!"]]},
 	{"when": &"taken", "kind": &"react", "say": [[&"believer", "They have one of us.", {"mood": &"sorrow"}], [&"lamp", "Keep walking. Cry later."]]},
 	{"when": &"dead", "kind": &"react", "say": [[&"believer", "We can't just leave them there.", {"mood": &"sorrow"}], [&"lamp", "We have to.", {"mood": &"sorrow"}]]},
-	{"when": &"one_out", "kind": &"react", "say": [[&"believer", "Somebody is through the gate!"], [&"lamp", "Don't cheer. Walk."]]},
+	{"when": &"one_out", "kind": &"react", "say": [[&"believer", "Somebody got out!"], [&"lamp", "Don't cheer. Walk."]]},
 
 	# --- The other side ------------------------------------------------------------------------------------------------------------------------------------------
 	{"when": &"one_inquisitor", "kind": &"react", "say": [[&"inquisitor", "Where is my partner?", {"mood": &"worry"}]]},
 	{"when": &"one_inquisitor", "kind": &"react", "say": [[&"inquisitor", "I'll search alone. It's fine. It's fine.", {"mood": &"fear"}]]},
 	{"when": &"relief", "kind": &"react", "say": [[&"newcomer", "The Temple sent me. What did I miss?"]]},
-	{"when": &"broken", "kind": &"react", "say": [[&"bystander", "The soldiers have left the gates."], [&"bystander2", "Who watches us now?"]]},
+	{"when": &"broken", "kind": &"react", "say": [[&"bystander", "Nobody stands at the gates now."], [&"bystander2", "Who watches us now?"]]},
 	{"when": &"danger", "kind": &"react", "say": [[&"inquisitor", "Witchcraft! I knew it!", {"mood": &"fear"}]]},
 	{"when": &"danger", "kind": &"react", "say": [[&"home", "Was that for us, or at us?", {"mood": &"fear"}]]},
 	{"when": &"known", "kind": &"react", "say": [[&"home", "They know its name now."], [&"home", "We knew it first.", {"mood": &"faith"}]]},
 	{"when": &"known", "kind": &"react", "say": [[&"inquisitor", "It's real. Oh no. It's real.", {"mood": &"fear"}]]},
 
 	# --- After the win --------------------------------------------------------------------------------------------------------------------------------------------------
-	{"when": &"won", "kind": &"stage", "say": [[&"inquisitor", "Empty beds. Empty plates."], [&"bystander", "Nice plates."]]},
+	{"when": &"won", "kind": &"stage", "say": [[&"bystander", "Somebody left in a hurry."], [&"bystander2", "They left nice plates."]]},
 	{"when": &"won", "kind": &"stage", "say": [[&"bystander", "The cousins moved out."], [&"bystander2", "I never believed they were cousins."]]},
 
 	# --- The last line ----------------------------------------------------------------------------------------------------------------------------------------------------
-	{"when": &"end_faithful_lost", "kind": &"last", "say": [[&"witness", "They only wanted to pray.", {"mood": &"sorrow"}]]},
+	{"when": &"end_faithful_lost", "kind": &"last", "say": [[&"witness", "They only wanted to pray.", {"mood": &"sorrow"}]], "anywhere": true},
 	{"when": &"end_faithful_lost", "kind": &"last", "say": [[&"inquisitor", "That's enough. The rest will talk."]]},
-	{"when": &"end_dawn", "kind": &"last", "say": [[&"inquisitor", "Morning. We begin again at breakfast."]]},
+	{"when": &"end_dawn", "kind": &"last", "say": [[&"inquisitor", "Enough. We begin again after breakfast."]]},
 
 	# --- Between the moments --------------------------------------------------------------------------------------------------------------------------------------------------
 	{"when": &"inside", "kind": &"quiet", "say": [[&"home", "Shh. Boots."]]},

@@ -83,6 +83,8 @@ static func run(t) -> void:
 	_one_run(t)
 	_newest_first(t)
 	_last_near(t)
+	_last_anywhere(t)
+	_ties(t)
 	_danger_hush(t)
 	_seldom(t)
 	_within_a_look(t)
@@ -291,8 +293,12 @@ static func _gap(t) -> void:
 	w.talk.rows = [_row(&"stage", &"preach", [_a("s1")]), _row(&"stage", &"square", [_a("s2")]),
 		_row(&"react", &"fell", [_h("r1")]), _row(&"react", &"raised", [_h("r2")])]
 	_begin(w)
-	w.cast.now[&"preach"] = true
+	w.talk.folded = true
 	w.cast.now[&"square"] = true
+	_run(w, 0.5)
+	w.cast.now[&"preach"] = true  # the newer of the two, so it goes first
+	_run(w, 0.5)
+	w.talk.folded = false
 	_until(w, func() -> bool: return _say(w) == "s1")
 	_until(w, func() -> bool: return w.talk.loud == null)
 	_run(w, MissionTalk.GAP - 0.3)
@@ -658,15 +664,20 @@ static func _one_run(t) -> void:
 	w.cast.now[&"trial"] = true
 	w.cast.left = 12.0
 	_run(w, 20.0)
-	t.check(_said(w) == ["first", "pray"], "one run row while the trial runs: %s" % [_said(w)])
-	t.check(_say(w) == "pray", "its last line stands, however few seconds are left: '%s'" % _say(w))
+	var one := ["first", "pray"]
+	var other := ["second", "pray again"]
+	if _said(w) == other:
+		other = one
+		one = _said(w)
+	t.check(_said(w) == one, "one run row while the trial runs: %s" % [_said(w)])
+	t.check(_say(w) == one[1], "its last line stands, however few seconds are left: '%s'" % _say(w))
 	w.cast.now.erase(&"trial")
 	_run(w, 1.0)
 	t.check(w.talk.loud == null, "and goes when the moment ends")
 	w.cast.now[&"trial"] = true
 	w.cast.left = 30.0
 	_run(w, 20.0)
-	t.check(_said(w) == ["first", "pray", "second", "pray again"], "a new start takes another row: %s" % [_said(w)])
+	t.check(_said(w) == one + other, "a new start takes another row: %s" % [_said(w)])
 	_end(w)
 
 
@@ -708,12 +719,13 @@ static func _was_after(t) -> void:
 	_begin(w)
 	w.cast.now[&"trial"] = true
 	_run(w, 6.0)
-	t.check(_said(w) == ["first"], "the first start: %s" % [_said(w)])
+	var opened := _said(w)
+	t.check(opened == ["first"] or opened == ["never"], "the first start: %s" % [opened])
 	w.cast.now.erase(&"trial")
 	_run(w, 6.0)
 	w.cast.now[&"trial"] = true
 	_run(w, 6.0)
-	t.check(_said(w) == ["first", "again"], "the second start has its own words: %s" % [_said(w)])
+	t.check(_said(w) == opened + ["again"], "the second start has its own words: %s" % [_said(w)])
 	var now: Dictionary = (w.talk._casts[0] as TalkCast).now
 	t.check(now.has(&"was_after_trial") and not now.has(&"after_after_trial") and not now.has(&"was_was_trial")
 		and not now.has(&"after_trial"), "was_after stays, and nothing is made of the made moments: %s" % [now.keys()])
@@ -892,6 +904,46 @@ static func _bystander(t) -> void:
 	_run(w, 0.5)
 	t.check(_say(w) == "w1", "one near says it")
 	_end(w)
+	# A scene of bystanders alone is sought where the cast says; one who answers is sought by the speaker, wherever that is.
+	w = _world(2, 0.5)
+	w.cast.near[&"bystander"] = w.at
+	w.talk.rows = [_row(&"stage", &"preach", [[&"bystander", "b1"], [&"bystander2", "b2"]])]
+	_begin(w)
+	w.cast.now[&"preach"] = true
+	_until(w, func() -> bool: return _say(w) == "b2")
+	t.check(_say(w) == "b2", "two bystanders talk")
+	_end(w)
+	w = _world(2, 0.5)
+	w.cast.put(&"accuser", w.p[0])
+	w.cast.near[&"bystander"] = w.at + Vector2(30.0, 0.0)
+	w.talk.rows = [_row(&"stage", &"preach", [[&"bystander", "b1"], _a("s1")])]
+	_begin(w)
+	w.cast.now[&"preach"] = true
+	_until(w, func() -> bool: return _say(w) == "b1")
+	t.check(_say(w) == "b1", "the far place keeps no answer from the speaker's side")
+	_end(w)
+	# A scene found is the same scene at the next look: its bystanders are measured from where they were sought.
+	w = _world(2, 0.5)
+	w.cast.put(&"accuser", w.p[0])
+	w.cast.near[&"bystander"] = w.at + Vector2(30.0, 0.0)
+	w.talk.rows = [_row(&"stage", &"preach", [[&"bystander", "b1"], _a("s1")])]
+	t.check(_keeps(w), "a mixed scene stands, the cast's place far from its speaker")
+	_end(w)
+	w = _world(2, 4.0)
+	w.cast.near[&"bystander"] = w.at - Vector2(3.0, 0.0)
+	w.talk.rows = [_row(&"stage", &"preach", [[&"bystander", "b1"], [&"bystander2", "b2"]])]
+	t.check(_keeps(w), "two bystanders' scene stands, the second far from the cast's place")
+	_end(w)
+
+
+## Whether the scene ready before the first words is still the same one some looks later.
+static func _keeps(w: Dictionary) -> bool:
+	w.cast.now[&"preach"] = true
+	_run(w, 1.0)
+	var found: Array = w.talk._ready_scenes.get(0, []).duplicate()
+	_run(w, 1.0)
+	var later: Array = w.talk._ready_scenes.get(0, [])
+	return found.size() == 1 and later.size() == 1 and later[0] == found[0]
 
 
 static func _clear(t) -> void:
@@ -1023,6 +1075,73 @@ static func _last_near(t) -> void:
 	by.ground_pos = w.at + Vector2(6.0, 0.0)
 	_run(w, 3.0)
 	t.check(w.talk.played == 0, "nor anybody 6 off")
+	_end(w)
+
+
+## A last row marked "anywhere": when none is found at its place and on the screen, it is sought where the player looks.
+static func _last_anywhere(t) -> void:
+	var w := _world(3, 0.6)
+	for guard: Person in (w.crowd as Crowd).soldiers:
+		guard.inside = true
+	var looked: Vector2 = w.at
+	var place: Vector2 = looked + Vector2(20.0, -20.0)
+	var here: Person = w.p[0]
+	var there: Person = w.p[1]
+	(w.p[2] as Person).inside = true
+	there.inside = true
+	var narrow := Rect2(Iso.ground_to_screen(looked) - Vector2(100, 60), Vector2(200, 120))
+	w.cast.near[&"witness"] = place
+	var marked := _row(&"last", &"end_hesta", [[&"witness", "From any street."]], {"anywhere": true})
+	var bound := _row(&"last", &"end_hesta", [[&"witness", "In that house."]])
+	w.talk.rows = [bound, marked]
+	_begin(w)
+	w.talk.screen = narrow
+	w.talk.finish("hesta", false)
+	t.check(_say(w) == "From any street." and w.talk.loud.speaker() == here, "nobody at the place: the marked row, where the player looks (%s)" % _say(w))
+	# Somebody at the place, and on the screen, goes first.
+	_stand(there, looked + Vector2(3.0, -3.0))
+	w.cast.near[&"witness"] = there.ground_pos
+	w.talk.screen = SEEN
+	w.talk.finish("hesta", false)
+	t.check(w.talk.loud != null and w.talk.loud.speaker() == there, "at its place a row goes first")
+	w.cast.near[&"witness"] = place
+	there.inside = true
+	w.talk.rows = [bound]
+	w.talk.screen = narrow
+	w.talk.finish("hesta", false)
+	t.check(w.talk.loud == null, "an unmarked row stays silent (%s)" % _say(w))
+	# A won night: a wish's row at its place goes before the mission's from anywhere.
+	var wish := _prayer(w, "child", here)
+	wish.stub.now[&"granted"] = true
+	w.talk.rows = [_row(&"last", &"end_hesta", [[&"witness", "From any street."]], {"anywhere": true, "won": true}), _ask("child", &"granted", "thanks", &"last")]
+	w.talk.screen = narrow
+	w.talk.finish("hesta", true)
+	t.check(_say(w) == "thanks", "a wished night's own rows are untouched (%s)" % _say(w))
+	for bad: Dictionary in [_row(&"stage", &"preach", [[&"witness", "No."]], {"anywhere": true}),
+			_row(&"last", &"end_hesta", [_a("No.")], {"anywhere": true}), _row(&"last", &"end_hesta", [[&"witness", "No."]], {"anywhere": 1})]:
+		t.check(not SceneText.problems(bad, [&"accuser", &"witness"], [&"preach"]).is_empty(), "anywhere is true or false, on a witness's last row: %s" % bad)
+	t.check(SceneText.problems(marked, [&"witness"], []).is_empty(), "a marked row is in order")
+	_end(w)
+
+
+## Of equal scenes (urgency, source and the clock their moment began) the talk's own generator draws the one that opens.
+static func _ties(t) -> void:
+	var w := _world()
+	_two(w)
+	var rows := [_row(&"stage", &"preach", [_a("a")], {"set": &"a"}), _row(&"stage", &"preach", [_a("b")], {"set": &"b"}),
+		_row(&"stage", &"preach", [_a("c")], {"set": &"c"})]
+	var before: Array = [(w.crowd as Crowd)._rng.state, (w.p[0] as Person).rng.state, (w.p[1] as Person).rng.state]
+	var opened := {}
+	for night in 40:
+		w.talk.setup(w.town, w.crowd, night)
+		w.talk.rows = rows
+		w.talk.keep_log = true
+		w.talk.attach(w.rules)
+		w.cast.now[&"preach"] = true
+		_until(w, func() -> bool: return w.talk.loud != null)
+		opened[_say(w)] = true
+	t.check(opened.size() == 3, "each of three equal sets opens some night (%s)" % [opened.keys()])
+	t.check(before == [(w.crowd as Crowd)._rng.state, (w.p[0] as Person).rng.state, (w.p[1] as Person).rng.state], "and draws no number of the game's")
 	_end(w)
 
 

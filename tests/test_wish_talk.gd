@@ -1,7 +1,7 @@
 extends RefCounted
 ## The wishes' answer to Mission Talk (Task 3): who is who (Wish.talk_cast() and its kinds), which moments are true and when,
-## the places a danger is feared for, that the answer only reads, and that dead or freed people are skipped. All sixteen wishes
-## with words are chosen and bound by their own choose()/bind() in a Trial world.
+## the places a danger is feared for, that the answer only reads, and that dead or freed people are skipped. The first sixteen wishes
+## with words are chosen and bound by their own choose()/bind() in a Trial world, the rest in a world of their own mission.
 
 const ClarityKit := preload("res://tests/clarity_kit.gd")
 const Kit := preload("res://tests/test_tier2_groundwork.gd")
@@ -33,6 +33,12 @@ static func run(t) -> void:
 	for w: Wish in wishes.values():
 		w.release()
 	ClarityKit.done(s)
+	_town(t)
+	_warning(t)
+	_tribute(t)
+	_harvest(t)
+	_lamb(t)
+	_prayers(t)
 	Person.frame_no = -1
 
 
@@ -274,3 +280,288 @@ static func _gone(t, s: Dictionary, wishes: Dictionary) -> void:
 	for w: Wish in wishes.values():
 		named += _cast(w).people.size()
 	t.check(named == 0, "nor anybody freed (%d roles)" % named)
+
+
+# --- the other wishes, each on its own mission ----------------------------------------------------------------------------------
+
+## A board night of `mission` ("trial": the Trial) with `ids` chosen and bound after setup(): {s, w: id -> wish}.
+static func _night(t, mission: String, ids: Array) -> Dictionary:
+	var def := MissionBook.trial() if mission == "trial" else TierBook.board(mission)
+	var variety := LambBoardDirector.variety
+	if variety == null:
+		LambBoardDirector.variety = NightVariety.fixed([0, 0, 0])
+	var s := ClarityKit.world(def)
+	LambBoardDirector.variety = variety
+	var taken: Array = []  # untyped: a wish takes buildings too
+	taken.append_array((s.d as MissionDirector).appointed())
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 3
+	var wishes := {}
+	for id: String in ids:
+		var w: Wish = WishPool.find(id).instance()
+		w.heard_as(7, mission)
+		var ok := w.choose(s.crowd, s.town, rng, taken)
+		if ok and w is MissionWish:
+			ok = (w as MissionWish).bind(s.d, [])
+		t.check(ok, "%s is chosen and bound" % id)
+		wishes[id] = w
+	return {"s": s, "w": wishes}
+
+
+## The world, then each wish, for `seconds`.
+static func _step(n: Dictionary, seconds: float) -> void:
+	var s: Dictionary = n.s
+	for i in roundi(seconds / Kit.DT):
+		(s.crowd as Crowd).advance(Kit.DT)
+		(s.rules as Rules).advance(Kit.DT)
+		for w: Wish in n.w.values():
+			w.step(s.rules, Kit.DT)
+
+
+## Who `role` names now is exactly `want`, and one who goes indoors no longer holds it, nor, unless `outside`, one outside the walls.
+static func _there(t, w: Wish, role: StringName, want: Array, outside := false) -> void:
+	t.check(_holds(w, role, want) and not want.is_empty(), "%s: `%s` holds %d (%s)" % [w.def.id, role, want.size(), _cast(w).people.keys()])
+	var p := want[0] as Person
+	var at := p.ground_pos
+	var rest := want.slice(1)
+	p.inside = true
+	var indoors := _holds(w, role, rest)
+	p.inside = false
+	p.ground_pos = ClarityKit.outside_point(at)
+	var beyond := _holds(w, role, want if outside else rest)
+	p.ground_pos = at
+	t.check(indoors and beyond and _holds(w, role, want), "%s: not indoors (%s), outside the walls as meant (%s)" % [w.def.id, indoors, beyond])
+
+
+static func _moments(t, w: Wish, want: Array, what: String) -> void:
+	var got := _cast(w).now.keys()
+	got.sort()
+	want = want.duplicate()
+	want.sort()
+	t.check(got == want, "%s %s: %s (%s)" % [w.def.id, what, want, got])
+
+
+## 200 asks change nothing; then everyone named dies, then is freed, and nobody dead or freed is named. Ends the night.
+static func _end(t, n: Dictionary) -> void:
+	var s: Dictionary = n.s
+	var before := _state(s, n.w)
+	for k in 200:
+		for w: Wish in n.w.values():
+			w.talk_cast(TalkCast.new())
+	t.check(_state(s, n.w) == before, "%s: 200 asks change nothing" % [n.w.keys()])
+	var all: Array = []
+	for w: Wish in n.w.values():
+		for there: Array in _cast(w).people.values():
+			for p: Variant in there:
+				if not all.has(p):
+					all.append(p)
+	for p: Person in all:
+		(s.crowd as Crowd)._field.kill(p, &"doom")
+	var named := 0
+	for w: Wish in n.w.values():
+		named += _cast(w).people.size()
+	t.check(named == 0, "%s: nobody dead is named (%d roles)" % [n.w.keys(), named])
+	for p: Variant in all:
+		if is_instance_valid(p):
+			Kit.free_body(s, p)
+	named = 0
+	for w: Wish in n.w.values():
+		named += _cast(w).people.size()
+	t.check(named == 0, "%s: nor anybody freed (%d roles)" % [n.w.keys(), named])
+	for w: Wish in n.w.values():
+		w.release()
+	ClarityKit.done(s)
+
+
+static func _town(t) -> void:
+	var n := _night(t, "trial", ["barn", "sergeant", "zealot", "heretic", "family_out", "priest", "rival_miller"])
+	for w: Wish in n.w.values():
+		_moments(t, w, [&"open"], "at the start")
+		t.check(_cast(w).places.is_empty(), "%s: no place" % w.def.id)
+	t.check(_cast(n.w.barn).people.keys() == [&"wisher"], "barn names the wisher alone")
+	for id: String in ["sergeant", "zealot"]:
+		var w: PunishWish = n.w[id]
+		_there(t, w, StringName(id), [w.target], id == "sergeant")
+		t.check(not _cast(w).people.has(&"collector"), "%s: not as the collector" % id)
+	var heretic: PressedWish = n.w.heretic
+	t.check(_holds(heretic, &"son", [heretic.child]) and _holds(heretic, &"soldier", [heretic.soldier, heretic.mate]), "the heretic and his guards")
+
+	var family: MercyWish = n.w.family_out
+	_there(t, family, &"family", family.family.duplicate())
+	family._escaped.append(family._ids[0])
+	t.check(_holds(family, &"family", family.family.slice(1)), "one of the family out of the town says nothing more")
+	family._escaped.assign(family._ids)
+	family.status = Objective.Status.DONE
+	t.check(not _cast(family).people.has(&"family"), "all out: nobody of the family")
+	family.status = Objective.Status.PENDING
+	family._escaped.clear()
+
+	var priest: NeighboursWish = n.w.priest
+	var man: Person = priest.neighbours[0]
+	_there(t, priest, &"priest", [man])
+	t.check(not _cast(priest).people.has(&"neighbour"), "the priest is no neighbour")
+	priest._seen[man] = [1.0, 100.0]
+	t.check(_holds(priest, &"priest", []), "not while he is being shown")
+	priest._seen.clear()
+	priest.believing.append(man)
+	priest.status = Objective.Status.DONE
+	t.check(_holds(priest, &"priest", [man]), "granted: still `priest`")
+	priest.status = Objective.Status.PENDING
+	priest.believing.clear()
+
+	var rival: RivalWish = n.w.rival_miller
+	_there(t, rival, &"miller", [rival.target])
+	_end(t, n)
+
+
+static func _warning(t) -> void:
+	var n := _night(t, "warning", ["eyes_of_the_crown", "fathers_return"])
+	var d: StarfallDirector = n.s.d
+	var eyes: WatchmanWish = n.w.eyes_of_the_crown
+	var father: WatchmanWish = n.w.fathers_return
+	eyes.index = 0
+	father.index = 1
+	_step(n, 0.2)
+	_moments(t, eyes, [&"open"], "at the start")
+	_moments(t, father, [&"open"], "at his post")
+	_there(t, eyes, &"watchman", [d.watchman(0)])
+	_there(t, father, &"watchman", [d.watchman(1)])
+	d.stars[0].holds_post = false
+	t.check(not _cast(eyes).people.has(&"watchman"), "off his post: no watchman")
+	d.stars[0].holds_post = true
+	d.watchman(1).ground_pos = father._home + Vector2(0.0, -6.0)  # his post may be beside his door
+	d.stars[1].warning_dead = true
+	_step(n, 0.6)
+	_moments(t, father, [&"open", &"act"], "let go, walking home")
+	var man := d.watchman(1)
+	man.confuse(3.0)
+	_moments(t, father, [&"open"], "confused on the way")
+	man.mind = Person.Mind.CALM
+	man._goal = Vector2.INF
+	_moments(t, father, [&"open"], "stopped")
+	father.status = Objective.Status.DONE
+	_moments(t, father, [&"granted"], "home")
+	t.check(_holds(father, &"watchman", [man]), "granted: he still speaks")
+	father.status = Objective.Status.PENDING
+	_end(t, n)
+
+
+static func _tribute(t) -> void:
+	var n := _night(t, "tax_collector", ["poor_fortune", "merchant_plea", "corrupt_collector", "broken_authority", "bloodless_rebellion"])
+	var d: TributeDirector = n.s.d
+	for id: String in ["poor_fortune", "merchant_plea"]:
+		var w: DebtorWish = n.w[id]
+		_moments(t, w, [&"open"], "a collector still due")
+		t.check(_cast(w).places == ([w.target.center()] as Array[Vector2]), "%s: its house is the place" % id)
+		for q: AssassinateDirector.Quarry in d.collectors():
+			var k := q.stops.find(w.target, q.leg)
+			if k < 0:
+				continue
+			var leg := q.leg
+			var state := q.state
+			q.leg = k
+			q.state = AssassinateDirector.State.VISITING
+			_moments(t, w, [&"open", &"act"], "a collector knocks")
+			q.leg = leg
+			q.state = state
+			_moments(t, w, [&"open"], "he has gone on")
+		var dead: Array = []
+		for q: AssassinateDirector.Quarry in d.quarries:
+			if not q.dead and q.stops.find(w.target, q.leg) >= 0:
+				q.dead = true
+				dead.append(q)
+		_moments(t, w, [&"open", &"held"], "none left to come")
+		var whole := w.target.hp
+		w.target.hp -= 1.0
+		_moments(t, w, [&"open"], "the house harmed")
+		t.check(not w._failed, "%s: the talk notes no harm" % id)
+		w.target.hp = whole
+		for q: AssassinateDirector.Quarry in dead:
+			q.dead = false
+	for id: String in ["corrupt_collector", "broken_authority"]:
+		var w: CollectorWish = n.w[id]
+		_moments(t, w, [&"open"], "at the start")
+		_there(t, w, &"collector", [w.quarry.target])
+		var state := w.quarry.state
+		w.quarry.state = AssassinateDirector.State.SAFE
+		t.check(not _cast(w).people.has(&"collector"), "%s: off his round, no collector" % id)
+		w.quarry.state = state
+	var bloodless: KeepAliveWish = n.w.bloodless_rebellion
+	_step(n, 0.1)
+	_moments(t, bloodless, [&"open"], "before the win")
+	_there(t, bloodless, &"collector", bloodless.group.duplicate())
+	t.check(not _cast(bloodless).people.has(&"soldier"), "collectors are no soldiers")
+	(n.s.rules as Rules).main_done = true
+	_moments(t, bloodless, [&"open", &"held"], "after the win")
+	(n.s.rules as Rules).main_done = false
+	_end(t, n)
+
+
+static func _harvest(t) -> void:
+	var n := _night(t, "spoiled_harvest", ["crown_shall_starve", "farmers_prayer"])
+	var d: HarvestBoardDirector = n.s.d
+	var w: ReserveWish = n.w.crown_shall_starve
+	_moments(t, w, [&"open", &"held"], "nothing reached them")
+	var g := d.granaries()[0]
+	var carter := d.carter_of(g)
+	d._haul_by[g] = carter
+	_moments(t, w, [&"open", &"held", &"act"], "a load on the road")
+	d._haul_by.erase(g)
+	_moments(t, w, [&"open", &"held"], "the road empty")
+	d.ledger.carry(d.sacks_key(0), d.cart_key(0), 1)
+	d.ledger.secure(d.cart_key(0))
+	_moments(t, w, [&"open"], "a load in")
+	t.check(not w._failed, "the talk latches nothing")
+	_end(t, n)
+
+
+static func _lamb(t) -> void:
+	var n := _night(t, "lost_lamb", ["lamb_friend", "lamb_fearless"])
+	var d: LambBoardDirector = n.s.d
+	var friend: MercyWish = n.w.lamb_friend
+	var fear: AtWinWish = n.w.lamb_fearless
+	_step(n, 0.1)
+	var boy := d.acolyte()
+	boy._goal = Vector2.INF
+	_moments(t, friend, [&"open"], "the acolyte hides")
+	_there(t, friend, &"friend", [friend.target])
+	_there(t, friend, &"acolyte", [boy])
+	boy._goal = boy.ground_pos + Vector2(4.0, 0.0)
+	_moments(t, friend, [&"open", &"act"], "he walks")
+	friend._acolyte_out = true
+	_moments(t, friend, [&"open"], "he is gone on")
+	t.check(not _cast(friend).people.has(&"acolyte"), "gone: no acolyte")
+	friend._acolyte_out = false
+	boy._goal = Vector2.INF
+	var man := d.investigator as Person
+	_moments(t, fear, [&"open"], "he searches")
+	_there(t, fear, &"investigator", [man])
+	var at := man.ground_pos
+	man.ground_pos = boy.ground_pos + Vector2(2.0, 0.0)
+	d._inv_pursuing = true
+	_moments(t, fear, [&"open", &"act"], "on his heels")
+	man.ground_pos = boy.ground_pos + Vector2(LambBoardDirector.TALK_CHASE + 2.0, 0.0)
+	_moments(t, fear, [&"open"], "far behind")
+	man.ground_pos = at
+	d._inv_pursuing = false
+	_end(t, n)
+
+
+static func _prayers(t) -> void:
+	var n := _night(t, "first_prayers", ["answer_my_prayer", "abandoned_soul", "divine_proof"])
+	var d: PrayersBoardDirector = n.s.d
+	for id: String in ["answer_my_prayer", "abandoned_soul"]:
+		var w: CandidateWish = n.w[id]
+		var role: StringName = &"afraid" if id == "answer_my_prayer" else &"doubter"
+		_moments(t, w, [&"open"], "at the start")
+		_there(t, w, role, [w.target])
+		d._ready_set[w.target] = true
+		_moments(t, w, [&"open", &"act"], "walking to the door")
+		d._ready_set.erase(w.target)
+		d._waiting[w.target] = true
+		_moments(t, w, [&"open", &"act"], "waiting there")
+		d._waiting.erase(w.target)
+		_moments(t, w, [&"open"], "held again")
+	var proof: CandidateWish = n.w.divine_proof
+	_there(t, proof, &"doubter", d.doubters.duplicate())
+	_end(t, n)

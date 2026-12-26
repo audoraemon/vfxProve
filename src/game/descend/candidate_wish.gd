@@ -139,6 +139,23 @@ func why_not() -> String:
 	return ""
 
 
+## Mission Talk: the one it is about -- the frightened man or the lost doubter -- and `act` while he walks to the well's door or
+## waits there; of the group wish, the doubters who are there.
+func talk_cast(cast: TalkCast) -> void:
+	super(cast)
+	if _director == null:
+		return
+	if mode() == "group":
+		for d: Variant in _director.doubters:
+			_talk_put_there(cast, &"doubter", d)
+		return
+	if mode() != "one" or not _talk_there(target):
+		return
+	cast.put(&"afraid" if String(def.params.get("who", "afraid")) == "afraid" else &"doubter", target)
+	if status == Status.PENDING and _director.state_of(target) in [Need.READY, Need.WAITING]:
+		cast.now[&"act"] = true
+
+
 func _target_tags() -> Array[MapTag]:
 	var out: Array[MapTag] = []
 	if _director == null:

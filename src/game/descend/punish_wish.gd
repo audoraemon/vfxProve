@@ -104,10 +104,17 @@ func people() -> Array[Person]:
 	return out
 
 
-## Mission Talk: the marked one, by the tax collector's role: of this kind only that wish has words.
+## Mission Talk: the marked one. The zealot by his own role while he is there, the sergeant by his while he is out of doors (a soldier's
+## post may lie outside the walls); else by the tax collector's.
 func talk_cast(cast: TalkCast) -> void:
 	super(cast)
-	_talk_put(cast, &"collector", target)
+	if def != null and def.id == "sergeant":
+		if MissionDirector._alive(target) and not target.inside:
+			cast.put(&"sergeant", target)
+	elif def != null and def.id == "zealot":
+		_talk_put_there(cast, &"zealot", target)
+	else:
+		_talk_put(cast, &"collector", target)
 
 
 func _on_killed(e: DummyEnemy, _kind: StringName) -> void:

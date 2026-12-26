@@ -6,7 +6,7 @@ extends SceneTree
 ## Stories: the keys of STORIES; "all" is every one of them; "wish:<id>:granted" and "wish:<id>:failed" play a night with that wish forced and
 ## its deed done at WISH_DEED; "wishes" is all of the first sixteen's. --wish=<id> --end=good|bad is one such night for any wish, played
 ## on the wish's own mission (the town wishes on The Trial): the opening, the middle (what makes its `act`, then half the night gone)
-## and the end. --look=day|night chooses the light. --whole never jumps the first minutes.
+## and the end. Only the wishes speak on it: the mission's own scenes would leave theirs no turn. --look=day|night chooses the light. --whole never jumps the first minutes.
 ## --cost prints the microseconds a frame of the missions' talk, the town's talk and their picture takes over each story.
 ## --ab=12 (with --disable-vsync before the "--"): from 2:05 of the night, frame time and draw calls with all talk and with none, in that many
 ## pairs of one second each, in one run, so that other work on the computer weighs on both alike. --calls (with --ab): first the draw
@@ -52,6 +52,7 @@ const PAN_TURN := 2.0
 const WISH_ACT := 16.0
 const WISH_HALF := 24.0
 const WISH_DEED := 36.0
+const MARCH_DEED := 28.0  # the press gang's: before the march is over
 const WISH_ENDS := 54.0
 
 var _m: Mission
@@ -63,6 +64,7 @@ var _shots := 0
 var _late: Array = []  # [clock, kind, who]: signs the log hears a moment after the deaths they explain
 var _eye := Vector2.INF  # the ground point the camera is held on, or INF: it follows the talk
 var _wish_night := false
+var _wishes_alone := false  # --wish: the mission's rows are left out
 var _total := 0.0  # the night's seconds at its start
 var _seconds := 0.0  # of a wish's night, since it began
 var _us := {}  # with --cost: the part of the talk -> its microseconds, a number a frame
@@ -89,6 +91,7 @@ func _init() -> void:
 		await process_frame
 	City.use(&"aldermere")
 	var wish := _arg("--wish", "")
+	_wishes_alone = wish != ""
 	var home := WishPool.find(wish).mission_id if wish != "" else ""
 	_m = load("res://scenes/mission.tscn").instantiate()
 	_m.autostart = false
@@ -128,12 +131,14 @@ func _play(story: String, seed_value: int) -> void:
 		_m.forced_mission_wishes.append(WishPool.find(wish_id))
 		if wish_id in ENGAGED:
 			acts.append([14.0, "engage"])
-		acts.append_array([[WISH_ACT, "middle"], [WISH_HALF, "half"], [WISH_DEED, story.get_slice(":", 2)]])
+		acts.append_array([[WISH_ACT, "middle"], [WISH_HALF, "half"], [MARCH_DEED if WishPool.find(wish_id).id in ["pressed", "heretic"] else WISH_DEED, story.get_slice(":", 2)]])
 	_m.start(PackedStringArray(["ember", "smite", "tsunami", "nova"]), seed_value)
 	while not _m.started() or _m.in_intro():
 		_m.skip_intro()
 		await process_frame
 	var talk := _m._mission_talk
+	if _wishes_alone:
+		talk.rows = WishScenes.ROWS
 	_total = _m._rules.time_left
 	_watch = TalkWatch.new(_m)
 	_said = 0
@@ -358,10 +363,11 @@ func _line(entry: Array, c: float) -> void:
 
 ## Kills him; the town's log notes a death nobody can explain, and then (_late) the sign that explains it, as after a power's own cast.
 func _kill(p: Variant, key := &"fire") -> void:
-	if is_instance_valid(p) and (p as Person).is_alive():
-		_m._crowd._field.kill(p, key)
-		if _m._director is TrialDirector:
-			_late.append([_clock() + 0.3, key, p])
+	if not _can(p, "kill"):
+		return
+	_m._crowd._field.kill(p, key)
+	if _m._director is TrialDirector:
+		_late.append([_clock() + 0.3, key, p])
 
 
 func _fell(s: Structure) -> void:
@@ -415,11 +421,21 @@ func _do(what: String) -> void:
 			_deed(_m.descent().wishes[0], what == "granted")
 
 
+## Whether `v` is still there for a deed; else one line says what cannot be done, and the night goes on.
+func _can(v: Variant, what: String) -> bool:
+	if MissionDirector._alive(v):
+		return true
+	print("  (cannot %s: gone)" % what)
+	return false
+
+
 ## Does what makes the wish's `act`, where something does.
 func _middle(w: Wish) -> void:
 	var d: MissionDirector = _m._director
 	if w is WatchmanWish and w.mode() == "home":
-		(w.person as Person).confuse(3.0)  # he thinks he dreamt it: let go, he walks home
+		var man: Variant = w.person
+		if _can(man, "confuse the watchman"):
+			man.confuse(3.0)  # he thinks he dreamt it: let go, he walks home
 	elif w is DebtorWish:
 		var tribute := d as TributeDirector
 		for q in tribute.collectors():
@@ -440,19 +456,26 @@ func _middle(w: Wish) -> void:
 			_set_down(lamb.investigator, lamb.acolyte().ground_pos + Vector2(3.0, 0.0))
 			lamb._inv_pursuing = true
 	elif w is CandidateWish and w.mode() == "one":
-		(d as PrayersBoardDirector)._ready_set[w.target] = true
+		var one: Variant = w.target
+		if _can(one, "send him to the door"):
+			(d as PrayersBoardDirector)._ready_set[one] = true
 
 
-func _set_down(p: Person, at: Vector2) -> void:
+func _set_down(v: Variant, at: Vector2) -> void:
+	if not _can(v, "set him down"):
+		return
+	var p: Person = v
 	p.ground_pos = at
 	p._goal = Vector2.INF
 	p._path = PackedVector2Array()
 
 
 ## Leaves the town alive, as the wishes' own way out does.
-func _leave(p: Person) -> void:
-	_m._crowd._field.remove(p)
-	_m._crowd.escape(p)
+func _leave(v: Variant) -> void:
+	if not _can(v, "see him out"):
+		return
+	_m._crowd._field.remove(v)
+	_m._crowd.escape(v)
 
 
 ## Does what grants, or what fails, the wish; a kind with no quick deed has its status set, and says so.
@@ -462,7 +485,9 @@ func _deed(w: Wish, good: bool) -> void:
 	elif w.def.id == "sergeant" and not good:
 		_leave(w.target)
 	elif w.def.id == "zealot":
-		if good:  # everyone else is moved away first, so that nobody sees
+		if not _can(w.target, "be rid of the zealot"):
+			pass
+		elif good:  # everyone else is moved away first, so that nobody sees
 			var spot: Vector2 = w.target.ground_pos
 			for list: Array in [_m._crowd.citizens, _m._crowd.soldiers]:
 				for p: Variant in list:
@@ -473,20 +498,26 @@ func _deed(w: Wish, good: bool) -> void:
 			_leave(w.target)
 	elif w.def.id == "family_out":
 		if good:
-			for p: Variant in w.family.duplicate():
-				_leave(p)
+			for k in w.family.size():
+				if not w._escaped.has(w._ids[k]):  # (one who left by himself is out already)
+					_leave(w.family[k])
 		else:
 			_kill(w.family[0])
 	elif w.def.id == "priest":
-		if good:
-			w.on_cast("", w.neighbours[0].ground_pos)
-		else:
-			_kill(w.neighbours[0])
+		var priest: Variant = w.neighbours[0]
+		if not good:
+			_kill(priest)
+		elif _can(priest, "show the priest a wonder"):
+			if priest.inside:
+				print("  (cannot show the priest a wonder: indoors)")
+			w.on_cast("", priest.ground_pos)
 	elif w is WatchmanWish:
 		var stars := _m._director as StarfallDirector
 		if w.mode() == "at_post":
 			if good:
-				stars.watchman(w.index).confuse(3.0)
+				var man: Variant = stars.watchman(w.index)
+				if _can(man, "confuse the watchman"):
+					man.confuse(3.0)
 			else:
 				stars.stars[w.index].set_off()
 		elif good:
@@ -503,7 +534,9 @@ func _deed(w: Wish, good: bool) -> void:
 	elif w is CollectorWish:
 		var abandon := String(w.def.params.get("mode", "")) == "abandon"
 		if good and abandon:
-			w.quarry.target.send_home_sick()
+			var collector: Variant = w.quarry.target
+			if _can(collector, "send the collector home"):
+				collector.send_home_sick()
 		elif good or abandon:
 			_kill(w.quarry.target)
 		else:
@@ -535,12 +568,22 @@ func _deed(w: Wish, good: bool) -> void:
 		var prayers := _m._director as PrayersBoardDirector
 		if w.mode() == "group":
 			if good:
-				prayers.signed.emit([prayers.doubters[0], prayers.doubters[1]], prayers.doubters[0].ground_pos)
+				var seen: Array = []
+				for k in prayers.doubters.size():
+					var one: Variant = prayers.doubters[k]
+					if MissionDirector._alive(one):
+						seen.append(one)
+				if seen.size() < 2:
+					print("  (cannot show two doubters a wonder: gone)")
+				else:
+					prayers.signed.emit([seen[0], seen[1]], (seen[0] as Person).ground_pos)
 			else:
-				for p: Variant in prayers.doubters.slice(1):
-					_kill(p)
+				for k in range(1, prayers.doubters.size()):
+					_kill(prayers.doubters[k])
 		elif good:
-			prayers.believers.append(w.target)
+			var one: Variant = w.target
+			if _can(one, "answer his prayer"):
+				prayers.believers.append(one)
 		else:
 			_kill(w.target)
 	elif w is KeepAliveWish and good and bool(w.def.params.get("after_win", false)):
@@ -561,7 +604,8 @@ func _deed(w: Wish, good: bool) -> void:
 		_kill(w.target)
 	elif w is MercyWish:
 		if good:
-			_m._crowd.escape(w.target)
+			if _can(w.target, "see him out"):
+				_m._crowd.escape(w.target)
 		else:
 			_kill(w.target)
 	elif w is FrightWish and not good:

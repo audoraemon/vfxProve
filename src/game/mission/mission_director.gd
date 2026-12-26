@@ -170,6 +170,18 @@ func talk_rows() -> Array:
 	return []
 
 
+## `v` lives, is out of doors, has not left the town and is within the walls (`outside`: beyond them too): somebody who can be seen speaking.
+func _talk_there(v: Variant, outside := false) -> bool:
+	return _alive(v) and not (v as Person).inside and not is_leaving(v) and (outside or not Walls.outside((v as Person).ground_pos))
+
+
+## Puts every one of `list` who is there into `role`.
+func _talk_put(cast: TalkCast, role: StringName, list: Array, outside := false) -> void:
+	for v: Variant in list:
+		if _talk_there(v, outside):
+			cast.put(role, v)
+
+
 ## What the HUD points out on the map (v0.10 M6, spec §2.2): MapTags, the most important first -- a label that would
 ## overlap one before it is left out. None by default. Only reads: it changes nothing and draws no random numbers.
 func tags() -> Array[MapTag]:

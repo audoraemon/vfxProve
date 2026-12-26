@@ -130,12 +130,16 @@ func people() -> Array[Person]:
 
 
 ## Mission Talk: while the wish is open, the neighbours still to be brought -- not one who believes, nor one being shown a
-## wonder just now; once it ends, every living one.
+## wonder just now; once it ends, every living one. The doubting priest is `priest`, and only while he is there.
 func talk_cast(cast: TalkCast) -> void:
 	super(cast)
+	var priest := def != null and def.id == "priest"
 	for p: Variant in neighbours:
 		if MissionDirector._alive(p) and (status != Status.PENDING or not (believing.has(p) or _seen.has(p))):
-			cast.put(&"neighbour", p)
+			if not priest:
+				cast.put(&"neighbour", p)
+			else:
+				_talk_put_there(cast, &"priest", p)
 
 
 ## A cast of any power landing within SEE of a neighbour out of doors is a wonder he has seen (Wish Rework spec §4, as Show yourself to my

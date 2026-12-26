@@ -7,6 +7,10 @@ extends SceneTree
 ##   --talk (Town Talk, Mission Talk): the citizens talk, every talk opened; prints `BEHAVIOUR talks=<n>` and `BEHAVIOUR scenes=<n>`
 ##          (written scenes said out loud: only a speaker on the screen starts one). Without it there is no talk.
 ##          Either way the checksum is the same: talk is decoration.
+##   --talk-log (only with --talk): the talk is heard as by a player who looks at whoever speaks, and the night is printed (tools/dev/talk_watch.gd): `MOMENT` the moments
+##          that began or ended, `SCENE` each line said, `SILENCE` 40 s or more without one; at the end `UNSAID` rows, `QUIET` (how many quiet rows had their moment) and `NEVER` moments.
+##          The talk layer does not run here, so Town Talk's count (`BEHAVIOUR talks=<n>`) can differ from plain `--talk`.
+##   --talk-won=<s>: after the main win the night is watched for s seconds more without a deed, then the god ascends (what people say of a won night). Another checksum.
 ##   --dev-tree, --god=<type>:<tier>, --level=<n> (god P1, C6; spec §5.2's per-type win check): --dev-tree turns GodTree.dev_fill on for
 ##          the run; --god restricts the drafted loadout to GodTree.keys_for(type, tier) (tier 1 when omitted) -- a key outside it prints
 ##          `BEHAVIOUR refused scenario=<s> god=<type>:<tier> outside=<k1,k2>` and quits 1 (gate.sh reads that as a FAIL), else the run
@@ -525,6 +529,8 @@ var route := ""
 ## The pace the scripted nights keep (Rules.pace): they were written and recorded when Blight cooled for 36 s; the game's is 20 s since
 ## the Veil's second review pass (2026-11-22). A play that waits longer than it must is still a play.
 const BOT_PACE := {"blight": 36.0}
+const TalkWatch := preload("res://tools/dev/talk_watch.gd")
+var _watch: TalkWatch
 
 
 func _initialize() -> void:
@@ -540,8 +546,38 @@ func _initialize() -> void:
 	_run.call_deferred()
 
 
+## --talk-log, once a frame: the talk is told what a player looking at whoever speaks would see, and what is new of the night is printed. The
+## camera goes back at once: who is stepped off screen (Person.view) is decided by it, and the log must not change the night.
+func _talk_tick() -> void:
+	var camera := mission._bf.camera
+	var at := camera.position
+	_watch.look()
+	var layer := mission._talk_layer
+	if is_instance_valid(layer):
+		layer.set_process(false)  # it would tell the talk what the camera shows where the night has it
+		layer.look()
+	if camera.position != at:
+		camera.position = at
+		camera.reset_smoothing()
+	for line in _watch.step(_talk_clock()):
+		print(line)
+
+
+## The night's clock: the director's own where it has one, else the mission seconds gone by.
+func _talk_clock() -> float:
+	var d: Variant = mission._director
+	if is_instance_valid(d) and d.has_method(&"clock"):
+		return d.call(&"clock")
+	var talk := mission._mission_talk
+	return talk._total - mission._rules.time_left if is_instance_valid(talk) and is_instance_valid(mission._rules) else 0.0
+
+
 func _run() -> void:
 	var args := OS.get_cmdline_user_args()
+	if "--talk-log" in args and not "--talk" in args:
+		print("BEHAVIOUR refused --talk-log needs --talk")
+		quit(1)
+		return
 	var scenario := Battlefield.arg_value(args, "--scenario")
 	var seconds := float(Battlefield.arg_value(args, "--seconds")) if Battlefield.arg_value(args, "--seconds") != "" \
 		else 60.0
@@ -837,6 +873,9 @@ func _run() -> void:
 		mission._bf.ctx.impact.hitstop_enabled = false  # v0.11 M3-M6: Smite's and Heaven Splitter's hit-stop is wall clock; an exact replay needs none
 	mission._intro_left = 0.0
 	mission._rules.set_process(true)
+	if "--talk-log" in args:
+		_watch = TalkWatch.new(mission)
+		process_frame.connect(_talk_tick)
 	_arm_toll_light(scenario, Battlefield.arg_value(args, "--case"))
 	if Battlefield.arg_value(args, "--case") == "toll" and scenario in TOLL_CALLED:
 		_toll_caller.call_deferred(TOLL_CALLED[scenario])
@@ -948,6 +987,11 @@ func _run() -> void:
 		for tr in mission._descent.traits:
 			# Civilization Traits (step 1): what each trait did, for the win table (tools/dev/civ_traits_table.sh); not in any checksum.
 			print("BEHAVIOUR trait=%s gain=%d cost=%d" % [tr.def.id, tr.gain, tr.cost])
+	if _watch != null:
+		process_frame.disconnect(_talk_tick)
+		_talk_tick()
+		for line in _watch.report():
+			print(line)
 	if TownTalk.enabled:
 		print("BEHAVIOUR talks=%d" % (mission._talk.started if mission._talk != null else 0))  # not in any checksum
 		print("BEHAVIOUR scenes=%d" % (mission._mission_talk.played if mission._mission_talk != null else 0))  # nor this
@@ -2954,9 +2998,11 @@ func _scripted(label: String, which: String, act: Callable, state: Callable) -> 
 	var report_at := 10.0
 	var acts := {"last": 0.0, "longest": 0.0}
 	var after := _ascend_after()
+	var watched := float("0" + Battlefield.arg_value(OS.get_cmdline_user_args(), "--talk-won"))  # (Mission Talk) s
 	var won_at := -1.0
 	var extras_memo := {}  # the extras' pursuit keeps its own notes (WishPursuit.extras_step())
-	while not rules.finished and frames < max_frames and (not rules.main_done or (after > 0.0 and won_at >= 0.0 and t - won_at < after and _deed_open())):
+	while not rules.finished and frames < max_frames and (not rules.main_done or (after > 0.0 and won_at >= 0.0 and t - won_at < after and _deed_open()) \
+			or (watched > 0.0 and (won_at < 0.0 or t - won_at < watched))):
 		await process_frame
 		frames += 1
 		t += mission.get_process_delta_time()
@@ -2965,7 +3011,7 @@ func _scripted(label: String, which: String, act: Callable, state: Callable) -> 
 		if t >= report_at:
 			report_at += 10.0
 			print("BEHAVIOUR %s t=%d %s" % [label, roundi(t), String(state.call())])
-		if not _acts(which, rules) or frames % LOOK_FRAMES != 0:
+		if not _acts(which, rules) or frames % LOOK_FRAMES != 0 or (watched > 0.0 and rules.main_done):
 			continue
 		var did := _toll_hunt(rules) if which == "toll" else ""
 		if did == "":
@@ -2980,7 +3026,7 @@ func _scripted(label: String, which: String, act: Callable, state: Callable) -> 
 			print("BEHAVIOUR %s t=%.1f %s" % [label, t, did])
 			GOD_T1.note_cast(acts, t, did)  # (god T1R, D38) a filler ("fill: ...") is printed but does not end an idle stretch
 	acts.longest = maxf(float(acts.longest), t - float(acts.last))
-	if after > 0.0 and rules.main_done and not rules.finished:
+	if maxf(after, watched) > 0.0 and rules.main_done and not rules.finished:
 		mission.ascend()  # (WR-4) the god ascends: Mission._on_over() closes the Descent, so held keep wishes are granted
 	print("BEHAVIOUR %s result %s %s idle=%.0f%s" % [label, _outcome(rules), String(state.call()), float(acts.longest), _wishes_tail()])
 

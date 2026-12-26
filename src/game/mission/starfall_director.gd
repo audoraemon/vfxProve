@@ -19,6 +19,11 @@ const STARS := [
 const QUIET_R := QuietRings.QUIET_R
 const QUIET_MARGIN := QuietRings.QUIET_MARGIN
 
+## Mission Talk: the moments talk_cast() reports and the roles it fills (&"witness" is not filled: a bystander is sought at the Temple's door).
+const TALK_MOMENTS: Array[StringName] = [&"star", &"post", &"escorted", &"keeper", &"run", &"relay", &"told", &"tolled", &"herald",
+	&"dreamt", &"one_stopped"]
+const TALK_ROLES: Array[StringName] = [&"watchman", &"escort", &"keeper", &"runner", &"teller", &"herald", &"dreamer", &"witness"]
+
 ## Night-to-night variety in Aldermere (T1-R14, W-R17..W-R21), drawn once from NightVariety.of(crowd, "warning") in this order: the set-off schedule, the
 ## Main Gate's post, the Side Gate's post, where the bellkeeper starts. The postern's post never moves (its watchman holds the key: KEY_REACH of the postern).
 ## Every choice is vetted fair (tests/test_warning_variety.gd measures and prints it): the schedules keep the far-to-near order and the 20 s spacing; every
@@ -611,6 +616,89 @@ func teardown() -> void:
 	for w in stars:
 		if w.rules != null:
 			w.teardown()
+
+
+func talk_rows() -> Array:
+	return WarningScenes.ROWS
+
+
+## Mission Talk: who is who tonight and which of TALK_MOMENTS are true now. Read only; MissionTalk adds its own moments.
+func talk_cast(cast: TalkCast) -> void:
+	cast.near[&"witness"] = lantern_door()
+	if not _set_up:
+		return
+	if _omen_done:
+		cast.now[&"star"] = true
+	for i in posts_held():
+		var w := stars[i]
+		cast.places.append(w.gate_spot)
+		if _omen_done and _talk_there(w.watchman):
+			cast.put(&"watchman", w.watchman)
+			_talk_put(cast, &"escort", w.escorts)
+	if cast.people.has(&"watchman"):
+		cast.now[&"post"] = true
+	if cast.people.has(&"escort"):
+		cast.now[&"escorted"] = true
+	_talk_stopped(cast)
+	_talk_bell(cast)
+	_talk_runners(cast)
+	WarningDirector.talk_toll(self, cast, stars)
+	WarningDirector.talk_bystanders(cast, &"runner", crowd.bell)
+
+
+## The warnings stopped: a watchman who dreamt his, and the others still at their posts.
+func _talk_stopped(cast: TalkCast) -> void:
+	for w in stars:
+		if not w.warning_dead:
+			continue
+		if cast.people.has(&"watchman"):
+			cast.now[&"one_stopped"] = true
+		if w.stopped_how == "dreamt" and _talk_there(w.watchman):
+			cast.put(&"dreamer", w.watchman)
+			cast.now[&"dreamt"] = true
+
+
+## The town's own bellkeeper until the toll, and whoever told him. After the win a keeper who was told has no words: the one said then is
+## that nobody came.
+func _talk_bell(cast: TalkCast) -> void:
+	if crowd.bell != null:
+		cast.places.append(crowd.bell.foot)
+	var told := false
+	for w in stars:
+		told = told or w.talk_told
+		if w.phase == WarningDirector.Phase.DELIVERED and not w.heralding():
+			cast.now[&"told"] = true
+			if _talk_there(w.talk_teller):
+				cast.put(&"teller", w.talk_teller)
+	var keeper: Variant = stars[0]._town_keeper
+	if (rules.lantern != null and rules.lantern.tolled) or not _talk_there(keeper):
+		return
+	if not (told and rules.main_done):
+		cast.put(&"keeper", keeper)
+	if not told:
+		cast.now[&"keeper"] = true
+
+
+## Whoever runs for the bell: not the keeper, not a Herald. Beside one who took the warning up from a man seen to fall, only such are
+## runners, so no first watchman's words are said of a relay, or a relay's of him. An escort who took over from a man led away is neither.
+func _talk_runners(cast: TalkCast) -> void:
+	var first: Array = []
+	var passed: Array = []
+	var keeper: Variant = stars[0]._town_keeper
+	for w in stars:
+		if w.rules == null or w.phase != WarningDirector.Phase.RUN or w.herald_open() or w._drawn_to != Vector2.INF \
+				or not _talk_there(w.messenger) or w.messenger == keeper:
+			continue
+		if w.relays == 0:
+			first.append(w.messenger)
+		elif w.relays > int(w.escort_replaced):
+			passed.append(w.messenger)
+	if not passed.is_empty():
+		cast.now[&"relay"] = true
+	elif not first.is_empty():
+		cast.now[&"run"] = true
+	for p: Person in (first if passed.is_empty() else passed):
+		cast.put(&"runner", p)
 
 
 ## Where an info card's picture looks (Mission Info Panel): "watchman" (the first live warning's carrier, gold), "keeper" (blue), "tower" (red),

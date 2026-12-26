@@ -78,16 +78,36 @@ func _others(d: TributeDirector) -> Array[Structure]:
 
 ## Failed, latched: a coin taken or a house harmed stays so, whatever is mended or cooled.
 func _failed_now() -> bool:
-	if _failed:
-		return true
-	if target != null and _dir != null and (_dir.collected(target) or _dir.harmed_lost(target) or (is_instance_valid(target) and target.blighted)
-			or Wish.harmed(null, _crowd, target, _blighted)):
-		_failed = true
+	_failed = _failed or _lost_now()
 	return _failed
+
+
+## Whether the door has just been collected from or the house harmed; notes nothing.
+func _lost_now() -> bool:
+	return target != null and _dir != null and (_dir.collected(target) or _dir.harmed_lost(target) or (is_instance_valid(target) and target.blighted)
+			or Wish.harmed(null, _crowd, target, _blighted))
 
 
 func held() -> bool:
 	return target != null and not _failed_now() and not _dir.due(target)
+
+
+## Mission Talk: the house is what a danger near is feared for; `act` while a collector knocks at its door.
+func talk_cast(cast: TalkCast) -> void:
+	super(cast)
+	if _dir == null or not is_instance_valid(target):
+		return
+	cast.places.append(target.center())
+	if status != Status.PENDING:
+		return
+	for q in _dir.collectors():
+		if _dir.knocking(q) and q.stops[q.leg] == target:
+			cast.now[&"act"] = true
+
+
+## held() without its latch: a coin just taken or a harm just done counts, and nothing is noted.
+func _talk_held() -> bool:
+	return target != null and _dir != null and not _failed and not _lost_now() and not _dir.due(target)
 
 
 ## One plain line for a failed or unanswered wish (C15); "" while it is held or granted. params "who" ("poor man's") and "thing" ("house").

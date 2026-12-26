@@ -46,6 +46,28 @@ static func _kill(s: Dictionary, p: Person) -> void:
 	(s.crowd as Crowd)._field.kill(p, &"doom")
 
 
+## Each way out of `role` takes `p` alone out of it; one that can be undone puts him back. Then he dies, then his body is freed. `more` adds
+## ways, or replaces one: name -> [do, undo].
+static func _ways_out(t, s: Dictionary, role: StringName, p: Person, more := {}) -> void:
+	var d: MarketPanicDirector = s.d
+	var was := p.ground_pos
+	var ways := {
+		"indoors": [func() -> void: p.inside = true, func() -> void: p.inside = false],
+		"past the walls": [func() -> void: Kit.arrive(p, ClarityKit.outside_point(was)), func() -> void: Kit.arrive(p, was)],
+	}
+	ways.merge(more, true)
+	var all := _size(d, role)
+	for way: String in ways:
+		t.check(_has(d, role, p), "%s: holds it before (%s)" % [role, way])
+		(ways[way][0] as Callable).call()
+		t.check(not _has(d, role, p) and _size(d, role) == all - 1, "%s %s: not" % [role, way])
+		(ways[way][1] as Callable).call()
+	_kill(s, p)
+	t.check(not _has(d, role, p) and _size(d, role) == all - 1, "%s dead: not" % role)
+	Kit.free_body(s, p)
+	t.check(_size(d, role) == all - 1, "%s freed: skipped, no error" % role)
+
+
 ## The first crowd stands at its spots and talks.
 static func _arrive(s: Dictionary) -> void:
 	var d: MarketPanicDirector = s.d
@@ -78,6 +100,15 @@ static func _start(t) -> void:
 static func _goers(t) -> void:
 	var s := Panic._world()
 	var d: MarketPanicDirector = s.d
+	Kit.run_for(s, 1.0)
+	var comer := _cast(d).people[&"fairgoer"][0] as Person
+	var duty := comer.mind
+	_ways_out(t, s, &"fairgoer", comer, {
+		"broken": [func() -> void: d._broke[comer] = true, func() -> void: d._broke.erase(comer)],
+		"not on duty": [func() -> void: comer.mind = Person.Mind.CALM, func() -> void: comer.mind = duty]})
+	Kit.done(s)
+	s = Panic._world()
+	d = s.d
 	_arrive(s)
 	t.check(_is(d, &"fair") and not _is(d, &"on_way") and _size(d, &"goer") == 11 and _size(d, &"fairgoer") == 0, "arrived: the fair")
 	var p := d.waves[0][0] as Person
@@ -167,8 +198,20 @@ static func _wardens(t) -> void:
 	Kit.run_for(s, MarketPanicDirector.TICK * 2.0)
 	t.check(_is(d, &"relief") and _has(d, &"newwarden", fresh) and _has(d, &"warden", fresh) and _size(d, &"newwarden") == 1,
 		"at the post: the new warden")
+	t.check(_is(d, &"warden_gone"), "the first one is still gone")
+	var post := w.post
+	var beyond := ClarityKit.outside_point(post)
+	# (the post goes past the walls with him, so that the walls shut him out, not the distance from it)
+	_ways_out(t, s, &"newwarden", fresh, {"past the walls": [
+		func() -> void:
+			w.post = beyond
+			Kit.arrive(fresh, beyond),
+		func() -> void:
+			w.post = post
+			Kit.arrive(fresh, post)]})
 	for ward in d.wards:
-		_kill(s, ward.man as Person)
+		if is_instance_valid(ward.man):  # (the new warden's body is freed)
+			_kill(s, ward.man as Person)
 	t.check(_is(d, &"no_warden") and not _is(d, &"warden") and not _is(d, &"relief") and not _cast(d).people.has(&"warden"), "none on guard")
 	Kit.done(s)
 

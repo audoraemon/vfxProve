@@ -54,6 +54,31 @@ static func _kill(s: Dictionary, p: Person) -> void:
 	(s.crowd as Crowd)._field.kill(p, &"doom")
 
 
+static func _size(d: BrokenLanternsDirector, role: StringName) -> int:
+	return (_cast(d).people.get(role, []) as Array).size()
+
+
+## Each way out of `role` takes `p` alone out of it; one that can be undone puts him back. Then he dies, then his body is freed. `more` adds
+## ways, or replaces one: name -> [do, undo].
+static func _ways_out(t, s: Dictionary, d: BrokenLanternsDirector, role: StringName, p: Person, more := {}) -> void:
+	var was := p.ground_pos
+	var ways := {
+		"indoors": [func() -> void: p.inside = true, func() -> void: p.inside = false],
+		"past the walls": [func() -> void: Kit.arrive(p, ClarityKit.outside_point(was)), func() -> void: Kit.arrive(p, was)],
+	}
+	ways.merge(more, true)
+	var all := _size(d, role)
+	for way: String in ways:
+		t.check(_has(d, role, p), "%s: holds it before (%s)" % [role, way])
+		(ways[way][0] as Callable).call()
+		t.check(not _has(d, role, p) and _size(d, role) == all - 1, "%s %s: not" % [role, way])
+		(ways[way][1] as Callable).call()
+	_kill(s, p)
+	t.check(not _has(d, role, p) and _size(d, role) == all - 1, "%s dead: not" % role)
+	Kit.free_body(s, p)
+	t.check(_size(d, role) == all - 1, "%s freed: skipped, no error" % role)
+
+
 static func _start(t) -> void:
 	var s := Lanterns._setup()
 	var d: BrokenLanternsDirector = s.d
@@ -80,10 +105,7 @@ static func _start(t) -> void:
 	b.mind = Person.Mind.PANIC
 	t.check(not _is(d, &"round"), "running: he walks no round")
 	b.mind = mind
-	var a: Person = d.vigil.acolytes[0]
-	var other: Person = d.vigil.acolytes[1]
-	Kit.free_body(s, a)
-	t.check(_holds(d, &"acolyte", [other]), "a freed acolyte is skipped")
+	_ways_out(t, s, d, &"acolyte", d.vigil.acolytes[0])
 	Lanterns._done(s)
 
 
@@ -116,6 +138,8 @@ static func _shrines(t) -> void:
 		Lanterns._break(other)
 	c = _cast(d)
 	t.check(not c.near.has(&"witness") and c.places.is_empty(), "no shrine stands: no witness sought")
+	Kit.arrive(d.vigil.bearer, d.temple_door)
+	t.check(_cast(d).people.has(&"bearer"), "with time left the bearer is cast, none standing or not")
 	(s.rules as Rules).time_left = 0.0
 	t.check(not _cast(d).people.has(&"bearer"), "at dawn with none standing the bearer says nothing of a light")
 	Lanterns._done(s)
@@ -155,8 +179,11 @@ static func _prayers(t) -> void:
 	p.inside = true
 	t.check(not _has(d, &"praying", p), "indoors: not")
 	p.inside = false
-	Kit.arrive(p, ClarityKit.outside_point(p.ground_pos))
+	var place: Vector2 = d.praying[p][1]
+	d.praying[p][1] = ClarityKit.outside_point(place)  # his place goes with him: it is the walls that shut him out, not the distance
+	Kit.arrive(p, d.praying[p][1])
 	t.check(not _has(d, &"praying", p), "past the walls: not")
+	d.praying[p][1] = place
 	Kit.arrive(p, d.praying[p][1])
 	var mind := p.mind
 	p.mind = Person.Mind.PANIC
@@ -190,6 +217,10 @@ static func _knights(t) -> void:
 	k.inside = true
 	t.check(not _has(d, &"knight", k), "indoors: not")
 	k.inside = false
+	var post := k.mind
+	k.mind = Person.Mind.CALM
+	t.check(not _has(d, &"knight", k), "no longer on post: not")
+	k.mind = post
 	var rest: Array = d.knights.slice(1)
 	Kit.free_body(s, k)
 	t.check(_holds(d, &"knight", rest), "a freed Knight is skipped")
@@ -216,9 +247,16 @@ static func _last(t) -> void:
 	t.check(_holds(d, &"kneeler", d.kneelers) and _holds(d, &"praying", d.kneelers), "there, they are kneelers and pray")
 	t.check(_cast(d).near.get(&"witness") == d.relight_point(last), "a witness is sought by the last shrine")
 	var gone: Person = d.kneelers[0]
-	var rest: Array = d.kneelers.slice(1)
-	Kit.free_body(s, gone)
-	t.check(_holds(d, &"kneeler", rest), "a freed kneeler is skipped")
+	var place: Vector2 = d.praying[gone][1]
+	var beyond := ClarityKit.outside_point(place)
+	# (his place in `praying` goes past the walls with him, so that the walls shut him out, not the distance)
+	_ways_out(t, s, d, &"kneeler", gone, {"past the walls": [
+		func() -> void:
+			d.praying[gone][1] = beyond
+			Kit.arrive(gone, beyond),
+		func() -> void:
+			d.praying[gone][1] = place
+			Kit.arrive(gone, place)]})
 	Lanterns._run(s, BrokenLanternsDirector.TICK * 2.0)
 	Lanterns._break(last)
 	t.check(not _is(d, &"last_light") and not _cast(d).people.has(&"kneeler"), "broken: no last light")

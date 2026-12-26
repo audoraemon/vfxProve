@@ -763,11 +763,8 @@ func _talk_spots(cast: TalkCast, standing: Array[Structure]) -> void:
 	if near != Vector2.INF:
 		cast.near[&"bystander"] = near
 	var lit: Array[Vector2] = []
-	if kneel_shrine != null and not kneel_shrine.destroyed:
-		lit.append(relight_point(kneel_shrine))
-	else:
-		for s in standing:
-			lit.append(relight_point(s))
+	for s in standing:
+		lit.append(relight_point(s))
 	var witness := _talk_nearest(cast, lit)
 	if witness != Vector2.INF:
 		cast.near[&"witness"] = witness

@@ -433,6 +433,16 @@ func near_box(box: Rect2, grow: float) -> Array[Dictionary]:
 	return out
 
 
+## The box round the hazards of `near`, each grown by `margin`: whoever stands outside it is open_at() for certain.
+func reach_of(near: Array[Dictionary], margin: float) -> Rect2:
+	var out := Rect2()
+	for area in near:
+		var c := _core(area)
+		var one := Rect2(c[0], Vector2.ZERO).expand(c[1]).grow(_edge(area) + margin + 0.01)
+		out = one if not out.has_area() else out.merge(one)
+	return out
+
+
 ## Whether `p` is at least `margin` clear of every hazard in `near`, or on the strip of a bridge.
 func open_at(p: Vector2, margin: float, near: Array[Dictionary]) -> bool:
 	for area in near:

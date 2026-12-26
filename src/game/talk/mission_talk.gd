@@ -970,7 +970,7 @@ func _best() -> Scene:
 
 
 ## The most urgent of the ready scenes that may begin now, a set not yet heard before one that speaks again; of one
-## source's equals, the one whose moment began last.
+## source's equals, the one whose moment began last, and of those one drawn by lot (the talk's own generator).
 func _search() -> Scene:
 	bests += 1
 	_due = FIRST_WORDS if _clock < FIRST_WORDS else (_quiet_until if _clock < _quiet_until else INF)
@@ -978,24 +978,24 @@ func _search() -> Scene:
 		_due = minf(_due, _silent_since + SET_AGAIN)
 	if folded or not readable or _clock < FIRST_WORDS:
 		return null
-	var best: Scene = null
-	var best_again := false
+	var best: Array[Scene] = []
+	var best_rank := []
 	for source: int in _ready_scenes:
 		for s: Scene in _ready_scenes[source]:
 			if _spent(s) or _dropped(s) or _hushed(s.row, source) or not _holds(s) or not _seen(s):
 				continue
 			if s.row.kind == &"stage" and _clock < _quiet_until:
 				continue
-			var again: bool = s.row.kind == &"stage" and _said.has(s.key)
-			if best != null and again != best_again:
-				if again:
-					continue
-			elif best != null and (s.urgency < best.urgency or (s.urgency == best.urgency
-					and (source > best.source or (source == best.source and _began_at(s) <= _began_at(best))))):
-				continue
-			best = s
-			best_again = again
-	return best
+			# The greater goes first: unsaid before said, then the urgency, the mission before a wish, the newer moment.
+			var rank := [0 if s.row.kind == &"stage" and _said.has(s.key) else 1, s.urgency, -source, _began_at(s)]
+			if best.is_empty() or rank > best_rank:
+				best = [s]
+				best_rank = rank
+			elif rank == best_rank:
+				best.append(s)
+	if best.is_empty():
+		return null
+	return best[0] if best.size() == 1 else best[_rng.randi_range(0, best.size() - 1)]
 
 
 func _start(s: Scene) -> void:

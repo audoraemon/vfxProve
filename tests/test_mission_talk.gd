@@ -293,8 +293,12 @@ static func _gap(t) -> void:
 	w.talk.rows = [_row(&"stage", &"preach", [_a("s1")]), _row(&"stage", &"square", [_a("s2")]),
 		_row(&"react", &"fell", [_h("r1")]), _row(&"react", &"raised", [_h("r2")])]
 	_begin(w)
-	w.cast.now[&"preach"] = true
+	w.talk.folded = true
 	w.cast.now[&"square"] = true
+	_run(w, 0.5)
+	w.cast.now[&"preach"] = true  # the newer of the two, so it goes first
+	_run(w, 0.5)
+	w.talk.folded = false
 	_until(w, func() -> bool: return _say(w) == "s1")
 	_until(w, func() -> bool: return w.talk.loud == null)
 	_run(w, MissionTalk.GAP - 0.3)
@@ -660,15 +664,20 @@ static func _one_run(t) -> void:
 	w.cast.now[&"trial"] = true
 	w.cast.left = 12.0
 	_run(w, 20.0)
-	t.check(_said(w) == ["first", "pray"], "one run row while the trial runs: %s" % [_said(w)])
-	t.check(_say(w) == "pray", "its last line stands, however few seconds are left: '%s'" % _say(w))
+	var one := ["first", "pray"]
+	var other := ["second", "pray again"]
+	if _said(w) == other:
+		other = one
+		one = _said(w)
+	t.check(_said(w) == one, "one run row while the trial runs: %s" % [_said(w)])
+	t.check(_say(w) == one[1], "its last line stands, however few seconds are left: '%s'" % _say(w))
 	w.cast.now.erase(&"trial")
 	_run(w, 1.0)
 	t.check(w.talk.loud == null, "and goes when the moment ends")
 	w.cast.now[&"trial"] = true
 	w.cast.left = 30.0
 	_run(w, 20.0)
-	t.check(_said(w) == ["first", "pray", "second", "pray again"], "a new start takes another row: %s" % [_said(w)])
+	t.check(_said(w) == one + other, "a new start takes another row: %s" % [_said(w)])
 	_end(w)
 
 
@@ -710,12 +719,13 @@ static func _was_after(t) -> void:
 	_begin(w)
 	w.cast.now[&"trial"] = true
 	_run(w, 6.0)
-	t.check(_said(w) == ["first"], "the first start: %s" % [_said(w)])
+	var opened := _said(w)
+	t.check(opened == ["first"] or opened == ["never"], "the first start: %s" % [opened])
 	w.cast.now.erase(&"trial")
 	_run(w, 6.0)
 	w.cast.now[&"trial"] = true
 	_run(w, 6.0)
-	t.check(_said(w) == ["first", "again"], "the second start has its own words: %s" % [_said(w)])
+	t.check(_said(w) == opened + ["again"], "the second start has its own words: %s" % [_said(w)])
 	var now: Dictionary = (w.talk._casts[0] as TalkCast).now
 	t.check(now.has(&"was_after_trial") and not now.has(&"after_after_trial") and not now.has(&"was_was_trial")
 		and not now.has(&"after_trial"), "was_after stays, and nothing is made of the made moments: %s" % [now.keys()])
@@ -1111,6 +1121,27 @@ static func _last_anywhere(t) -> void:
 			_row(&"last", &"end_hesta", [_a("No.")], {"anywhere": true}), _row(&"last", &"end_hesta", [[&"witness", "No."]], {"anywhere": 1})]:
 		t.check(not SceneText.problems(bad, [&"accuser", &"witness"], [&"preach"]).is_empty(), "anywhere is true or false, on a witness's last row: %s" % bad)
 	t.check(SceneText.problems(marked, [&"witness"], []).is_empty(), "a marked row is in order")
+	_end(w)
+
+
+## Of equal scenes (urgency, source and the clock their moment began) the talk's own generator draws the one that opens.
+static func _ties(t) -> void:
+	var w := _world()
+	_two(w)
+	var rows := [_row(&"stage", &"preach", [_a("a")], {"set": &"a"}), _row(&"stage", &"preach", [_a("b")], {"set": &"b"}),
+		_row(&"stage", &"preach", [_a("c")], {"set": &"c"})]
+	var before: Array = [(w.crowd as Crowd)._rng.state, (w.p[0] as Person).rng.state, (w.p[1] as Person).rng.state]
+	var opened := {}
+	for night in 40:
+		w.talk.setup(w.town, w.crowd, night)
+		w.talk.rows = rows
+		w.talk.keep_log = true
+		w.talk.attach(w.rules)
+		w.cast.now[&"preach"] = true
+		_until(w, func() -> bool: return w.talk.loud != null)
+		opened[_say(w)] = true
+	t.check(opened.size() == 3, "each of three equal sets opens some night (%s)" % [opened.keys()])
+	t.check(before == [(w.crowd as Crowd)._rng.state, (w.p[0] as Person).rng.state, (w.p[1] as Person).rng.state], "and draws no number of the game's")
 	_end(w)
 
 

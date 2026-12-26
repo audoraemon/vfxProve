@@ -75,8 +75,7 @@ static func _start(t) -> void:
 	var d := Feud._d(s)
 	var c := _cast(d)
 	var now := c.now.keys()
-	now.sort()
-	t.check(now == [&"hall", &"truce"], "at the start: the truce, the captains at the Hall, nothing else (%s)" % [now])
+	t.check(now.size() == 2 and now.has(&"hall") and now.has(&"truce"), "at the start: the truce, the captains at the Hall, nothing else (%s)" % [now])
 	t.check(_holds(d, &"watch", _men(d, FeudDirector.WATCH)) and _holds(d, &"warden", _men(d, FeudDirector.WARDENS)),
 		"every patrol's watchmen and wardens")
 	t.check(_holds(d, &"captain", [d.captains[0]]) and _holds(d, &"abbot", [d.captains[1]]) and c.people.size() == 4 and c.voices.is_empty(),

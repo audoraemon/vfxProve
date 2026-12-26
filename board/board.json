@@ -1,9 +1,11 @@
 {
- "hash": "792032c5f3da0ec6",
- "updated": "2026-12-26T08:15:18+07:00",
+ "hash": "cc40b84d50af0b95",
+ "updated": "2026-12-26T08:23:04+07:00",
  "changes": {
-  "date": "<t:1798247718:f>",
-  "items": []
+  "date": "<t:1798248184:f>",
+  "items": [
+   "Done: Ten clothes colors for the townspeople"
+  ]
  },
  "snapshot": {
   "project": {
@@ -131,10 +133,10 @@
    },
    "clothes-colors": {
     "title": "Ten clothes colors for the townspeople",
-    "status": "doing",
+    "status": "done",
     "area": "Crowd",
     "needs_you": false,
-    "branch": "feat/clothes-colors",
+    "branch": "feat/staging",
     "updated": "2026-12-26",
     "order": 952
    },
@@ -1306,7 +1308,7 @@
     "status": "done",
     "area": "Crowd",
     "needs_you": false,
-    "branch": "feat/staging",
+    "branch": "feat/Develop-Main",
     "updated": "2026-12-26",
     "order": 951
    },
@@ -2707,10 +2709,10 @@
    },
    {
     "name": "feat/mission-talk",
-    "ahead": 40,
+    "ahead": 43,
     "behind": 2,
     "date": "2026-12-26",
-    "subject": "feat(talk): the shots tool plays any wish's night; a marched acolyte is not followed",
+    "subject": "fix(talk): a wish's first words are not said again once its moment has come",
     "pushed": false
    },
    {
@@ -2723,6 +2725,14 @@
    },
    {
     "name": "ci/feat-clothes-colors",
+    "ahead": 2,
+    "behind": 0,
+    "date": "2026-12-26",
+    "subject": "test(war): a recycled fighter's stand_px is his place, as his position is",
+    "pushed": true
+   },
+   {
+    "name": "feat/staging",
     "ahead": 2,
     "behind": 0,
     "date": "2026-12-26",
@@ -2978,11 +2988,11 @@
     "pushed": true
    },
    {
-    "name": "feat/staging",
-    "ahead": 0,
-    "behind": 0,
+    "name": "ci/mission-talk-lab-wishes",
+    "ahead": 1,
+    "behind": 2,
     "date": "2026-12-26",
-    "subject": "test(war): a recycled fighter's stand_px is his place, as his position is",
+    "subject": "ci: battle lab wishes",
     "pushed": true
    },
    {

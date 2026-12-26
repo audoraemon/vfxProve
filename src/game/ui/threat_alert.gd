@@ -1,5 +1,6 @@
 class_name ThreatAlert
 extends CanvasLayer
+const BPX148 := preload("res://src/core/bench_prof.gd")
 ## The loss warning (Discord idea "More Effect on Losing situation"): one big hit, then a reminder. When a thing that ends the night comes within
 ## WARN_AT seconds (Rules.threats(): a Herald nearing the Temple, the bell's climb that would fill the Gaze, a standard nearing its second house),
 ## a red card slams in at the screen's centre -- what happens, and what to do with the seconds counting down -- with an alarm and a small
@@ -102,6 +103,12 @@ func setup(rules: Rules, display: Control = null, allowed := Callable()) -> Thre
 
 
 func _process(delta: float) -> void:
+	var t__ := BPX148.begin()
+	_process__raw(delta)
+	BPX148.add(&"p:threat_alert", t__)
+
+
+func _process__raw(delta: float) -> void:
 	var real := delta / maxf(Engine.time_scale, 0.001)  # real seconds, through the hit-stop and the ending's slow motion
 	tick(real, _read(real), _shown())
 	_step_kick(real)

@@ -1,5 +1,6 @@
 class_name ForestLayer
 extends Node2D
+const BPX121 := preload("res://src/core/bench_prof.gd")
 ## The forest round the town, swaying in the wind. These are the trees the floor used to bake into its texture:
 ## nothing ever stands in front of or behind them on screen (that is what made them bakeable, see TownDecor), so they
 ## are drawn together under the world with the wind shader, and never redrawn: the shader moves them.
@@ -70,6 +71,13 @@ class Band extends Node2D:
 		queue_redraw()
 
 	func _draw() -> void:
+		var t__ := BPX121.begin()
+		_draw__raw()
+		BPX121.add(&"d:forest_layer/in", t__)
+		BPX121.count(&"nd:forest_layer/in")
+
+
+	func _draw__raw() -> void:
 		ArtKit.begin()
 		for d in trees:
 			# A tree painted over a live animated piece is drawn by a live stand-in instead (TownFloor.mark_live).

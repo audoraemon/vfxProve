@@ -1,5 +1,6 @@
 class_name TipOverlay
 extends CanvasLayer
+const BPX149 := preload("res://src/core/bench_prof.gd")
 ## The tutorial's spotlight (spec 5.3): a dim over everything but a hole round the card's target, a pulsing gold frame on the hole, and the card
 ## (title, text, Next / Got it, Skip tips) beside it. Tips decides what shows and when; this draws it and filters the input by the card's kind:
 ## an explain card takes every event; an action card with allow `target` lets through only the hole and the card's `keys`; allow `all` lets everything
@@ -95,6 +96,13 @@ class Surface extends Control:
 	var overlay: TipOverlay
 
 	func _draw() -> void:
+		var t__ := BPX149.begin()
+		_draw__raw()
+		BPX149.add(&"d:tip_overlay/in", t__)
+		BPX149.count(&"nd:tip_overlay/in")
+
+
+	func _draw__raw() -> void:
 		overlay._paint(self)
 
 	func _has_point(point: Vector2) -> bool:
@@ -106,6 +114,13 @@ class CardLayer extends Control:
 	var overlay: TipOverlay
 
 	func _draw() -> void:
+		var t__ := BPX149.begin()
+		_draw__raw()
+		BPX149.add(&"d:tip_overlay/in", t__)
+		BPX149.count(&"nd:tip_overlay/in")
+
+
+	func _draw__raw() -> void:
 		overlay._paint_card(self)
 
 
@@ -555,6 +570,12 @@ func _choice_rect() -> Rect2:
 ## --- drawing -------------------------------------------------------------------------------------------------------------------------
 
 func _process(_delta: float) -> void:
+	var t__ := BPX149.begin()
+	_process__raw(_delta)
+	BPX149.add(&"p:tip_overlay", t__)
+
+
+func _process__raw(_delta: float) -> void:
 	var now := Time.get_ticks_usec()
 	var dt := clampf(float(now - _last_us) / 1000000.0, 0.0, 0.1)  # real time: the night may be frozen under a card
 	_last_us = now

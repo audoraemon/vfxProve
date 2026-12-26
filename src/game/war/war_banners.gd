@@ -1,5 +1,6 @@
 class_name WarBanners
 extends Node2D
+const BPX155 := preload("res://src/core/bench_prof.gd")
 ## The banner at the front of every column (Crusade War polish round, lane F): a pole and a flag in the squad's colours (Halcyon's ivory and gold with
 ## the sun-cross, our god's colour), carried by the figure in the squad's first slot so it leads the column and stands at the middle of the front rank
 ## when the squad forms a line. One node, one `_draw` a frame, above the figures. The flag streams behind the march and ripples; nothing is allocated per frame.
@@ -34,11 +35,24 @@ func setup(d: CrusadeDirector) -> WarBanners:
 
 
 func _process(delta: float) -> void:
+	var t__ := BPX155.begin()
+	_process__raw(delta)
+	BPX155.add(&"p:war_banners", t__)
+
+
+func _process__raw(delta: float) -> void:
 	_t += delta
 	queue_redraw()
 
 
 func _draw() -> void:
+	var t__ := BPX155.begin()
+	_draw__raw()
+	BPX155.add(&"d:war_banners", t__)
+	BPX155.count(&"nd:war_banners")
+
+
+func _draw__raw() -> void:
 	drawn = 0
 	if _d == null:
 		return
@@ -55,7 +69,7 @@ func _draw() -> void:
 			if p == null:
 				continue
 			drawn += 1
-			_banner(p, sq.facing, sq.side == WarSquad.SIDE_HALCYON, sq.index, 1.0)
+			_banner(p, sq.facing, sq.side == WarSquad.SIDE_HALCYON, sq.index, BATTALION_BANNER_SCALE if sq.in_company() else 1.0)  # (P19: a company shows one, as a block does)
 
 
 func _banner(p: Person, facing: Vector2, halcyon: bool, index: int, scale: float) -> void:

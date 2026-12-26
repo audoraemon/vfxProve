@@ -1,5 +1,6 @@
 class_name Rules
 extends Node
+const BPX97 := preload("res://src/core/bench_prof.gd")
 ## One mission's numbers (spec §4): the slots' cooldowns, the one-power-at-a-time lock, the clock, City Stability,
 ## chains, win and lose, score and rank. No Divine Power is spent in a mission (v0.08): the loadout's price was
 ## paid in the draft, and the Temple's fall is a Divine Surge that resets every cooldown, once. It learns what
@@ -300,6 +301,12 @@ func setup(powers: PackedStringArray, ctx: FxContext, env: EnvironmentField, fie
 
 
 func _process(delta: float) -> void:
+	var t__ := BPX97.begin()
+	_process__raw(delta)
+	BPX97.add(&"p:rules", t__)
+
+
+func _process__raw(delta: float) -> void:
 	advance(delta)
 
 

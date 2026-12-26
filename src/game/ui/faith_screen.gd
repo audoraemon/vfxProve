@@ -1,5 +1,6 @@
 class_name FaithScreen
 extends Node
+const BPX135 := preload("res://src/core/bench_prof.gd")
 ## The Faith screen (god P1, spec §7, Ruling P12): the god's Faith, spent on the rows of GodSlot.FAITH -- +1 slot, +1 Might, +15 s
 ## of descent clock and the ability-point reset. A list, so a new upgrade is a new row in the data and nothing here. A click buys
 ## what it can afford; one it cannot buzzes and says why. Esc or Back goes back to the hub. It is modelled on UpgradesScreen, which
@@ -192,6 +193,12 @@ func _redraw() -> void:
 
 
 func _process(delta: float) -> void:
+	var t__ := BPX135.begin()
+	_process__raw(delta)
+	BPX135.add(&"p:faith_screen", t__)
+
+
+func _process__raw(delta: float) -> void:
 	if _refuse_left > 0.0:
 		_refuse_left -= delta
 		if _refuse_left <= 0.0:

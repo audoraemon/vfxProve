@@ -1,5 +1,6 @@
 class_name TownLookDecor
 extends Node2D
+const BPX129 := preload("res://src/core/bench_prof.gd")
 ## The DAY and NIGHT looks' extra lights (round 2), visual only: a torch every TORCH_STEP along every wall walk, a lantern
 ## by every house on its face toward the street, and street lamps along the roads and round the squares every LAMP_STEP
 ## where the ground is free. Drawn in code at the house art's scale (round 4: small posts, the engine's small flame and
@@ -116,6 +117,13 @@ class PropNode extends Node2D:
 	var rects: Array[Rect2] = []
 
 	func _draw() -> void:
+		var t__ := BPX129.begin()
+		_draw__raw()
+		BPX129.add(&"d:town_look_decor/in", t__)
+		BPX129.count(&"nd:town_look_decor/in")
+
+
+	func _draw__raw() -> void:
 		var tex := TownLookDecor.atlas()
 		for i in range(0, rects.size(), 2):
 			draw_texture_rect_region(tex, rects[i], rects[i + 1])
@@ -487,6 +495,12 @@ func prop_nodes() -> Array[Node]:
 
 
 func _process(_delta: float) -> void:
+	var t__ := BPX129.begin()
+	_process__raw(_delta)
+	BPX129.add(&"p:town_look_decor", t__)
+
+
+func _process__raw(_delta: float) -> void:
 	# Lit as the decor layer is (Town.DecorLayer): the ambient light and its tint.
 	var a := _lights.ambient if _lights else 1.0
 	var t := _lights.tint if _lights else Color.WHITE

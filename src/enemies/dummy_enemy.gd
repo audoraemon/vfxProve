@@ -1,5 +1,6 @@
 class_name DummyEnemy
 extends Node2D
+const BPX9 := preload("res://src/core/bench_prof.gd")
 ## Placeholder sci-fi trooper. Simulates in ground units, draws itself as pixel art.
 ## Death reads differently per damage type: blasts throw and char, gravity stretches into the core,
 ## lasers cut the body apart into embers.
@@ -147,6 +148,12 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	var t__ := BPX9.begin()
+	_process__raw(delta)
+	BPX9.add(&"p:dummy_enemy", t__)
+
+
+func _process__raw(delta: float) -> void:
 	tick(delta)
 	_refresh(delta)
 
@@ -628,6 +635,13 @@ func _px(x: int, y: int, w: int, h: int, c: Color) -> void:
 
 
 func _draw() -> void:
+	var t__ := BPX9.begin()
+	_draw__raw()
+	BPX9.add(&"d:dummy_enemy", t__)
+	BPX9.count(&"nd:dummy_enemy")
+
+
+func _draw__raw() -> void:
 	if BenchProf.on:
 		var t0 := BenchProf.begin()
 		_draw_all()

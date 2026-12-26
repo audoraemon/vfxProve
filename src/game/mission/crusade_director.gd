@@ -1,5 +1,6 @@
 class_name CrusadeDirector
 extends MissionDirector
+const BPFcrusade_director := preload("res://src/core/bench_prof.gd")
 ## Halcyon's crusade at our gate (Crusade War spec 6, 7.1, CW10, CW11, CW19, CW31, CW32): the battle on the War Field. The host Halcyon sends
 ## (CrusadeMuster) marches the road from its camp to the ford, the line and the gate with a ram and a Champion; our Faithful Host (the town's
 ## believer militia) holds the line, the hill and the gate; the god turns it with powers. Everything on the field is a director-owned WarSquad of
@@ -17,10 +18,12 @@ enum Phase { BATTLE, WON, LOST }
 
 const BenchProf := preload("res://src/core/bench_prof.gd")
 
+## The most a rank of either side goes to his place, units a second (WarRanks.run_max): a run.
+const RANK_RUN := 3.7
 # --- the stage table (spec 6.1), seconds on the battle clock -------------------------------------------------------------------------
 ## The host breaks camp and starts down the road (the first thing it does; the muster forms up before).
 const HOST_MOVES_AT := 0.0
-## (CW3-10: the brawlers no longer run out at 20 s; they are the flank guard and hold their posts.)
+## (CW3-10: the brawlers no longer run out at 20 s; they are the reserve: they hold their posts until the line needs them.)
 ## Halcyon comes in three waves (CW-P16): the foot and the ram at 0:00, the pikes, crossbows and flagellants at WAVE2_AT, the knights and the Champion with his
 ## priest and guard at WAVE3_AT. Every wave advances until it is engaged.
 const SECOND_WAVE_AT := 84.0
@@ -59,13 +62,8 @@ const DEV_BELIEVERS := 198
 const SEED := 20261214
 ## Every timed wait of the battle is at most this (the spec's rule: no wait over 60 s).
 const LONGEST_WAIT := 60.0
-## Where our spear line stands across the road (x): before the gate, far enough past the ford that the host meets it in the open.
-const LINE_X := 31.0
-## Our veterans stand this far before the spear line, the centre of the front rank (CW3-9; was a shield rank before the line).
-const VET_FRONT := WarDeploy.VET_FRONT
-## Crusade War 3 (CW3-8, CW3-10, CW3-7): where Halcyon's front rank halts before ours (one spear's reach), how far from its post a flank guard goes out, and the banner of a broken member.
+## Crusade War 3 (CW3-8, CW3-7): where Halcyon's front rank halts before ours (one spear's reach), and the banner of a broken member.
 const CONTACT_GAP := 0.9
-const FLANK_REACH := 5.0
 const BANNER_LINE_BREAKS := "THE LINE BREAKS %s"
 const BANNER_NAMED_FALLS := "%s FALLS"
 const LINE_PLACES := {"left": "ON THE LEFT", "centre": "IN THE CENTRE", "right": "ON THE RIGHT"}
@@ -74,8 +72,9 @@ const LINE_PLACES := {"left": "ON THE LEFT", "centre": "IN THE CENTRE", "right":
 const HOST_STANDS_SHORT := 3.5
 ## The brawlers run out only at a squad that has come this close to our line (alone in the open they are cut down for nothing).
 const BRAWL_REACH := 26.0
-## The militia are farmers with spears: their blows land this share as often as a crusader's (CW-P6; balance knob).
-const MILITIA_BLOW := 0.5
+## The share of its unit's blow our side strikes with (CW-P6; balance knob). It said 0.5 until the Battle Line and did nothing: the Prophet's aura, 1.0 for a man away from him, stood in for it. 1.0 is what was played.
+## Battle Line (Task 10): 0.55. With the three companies and the reserve all before the gate a third of them strike at once, and at 1.0 they broke Halcyon with no god at all in 11 battles of 36.
+const MILITIA_BLOW := 0.55
 ## Crusaders in plate: their health is this many times the unit table's, bearers and priests excepted (CW-P6; balance knob).
 const PLATE := 2.5
 ## Each War Priest walks this far to one side of his escort's middle, by turns, so the rings of three neighbours' squads never touch.
@@ -224,6 +223,7 @@ var _tags_cache: Array[MapTag] = []
 var _rows_cache := PackedStringArray()
 var _marks_cache := {}
 var _bar_cache := {}
+var _tags_due := false
 var _snd: WarSound
 var _moments: WarMoments
 ## The waves whose horn has sounded (1: the second, 2: the third), the squads that have routed, and when the militia last cheered.
@@ -232,12 +232,24 @@ var _routed := {}
 var _cheer_at := -99.0
 ## The priests whose ring lay at the last look (a new ring is a chant heard).
 var _ringed := {}
-## Crusade War 2 (Task 5): the position our host stands at now (WarDeploy.anchors), its perks, the works on the field (null for none), our squads' places
+## Crusade War 2 (Task 5): where our host stands (WarDeploy.anchors), the wall's perks, the works on the field (null for none), our squads' places
 ## in it (for placing them again), the fallen and the banners counted for the report, the oil's heat, what the Faith paid for the works, the pace-hold key.
 var _anchors := {}
 var _perks := {}
 var works: WarWorks
 var _ours_plan: Array[Dictionary] = []
+## Crusade War 4 (the Battle Line, BL-2): our line's companies, left, centre, right (one, the centre, for a small host): {"name", "squads" (Array[WarSquad]: the centre's veterans first, its spears behind them in
+## the same grid), "home" (the middle of its front row at home), "half" (from there to its outermost man)}. Every squad of a company has the company's lead.
+var _companies: Array[Dictionary] = []
+## The judgement that moves the companies (null before the deploy), its own companies in the order of `_companies`, and the banners it has had (once a battle each).
+var _battle: WarBattleLine
+var _battle_companies: Array[WarBattleLine.Company] = []
+var _battle_said := {}
+## The movers of Halcyon's that press at a point of our front (mover -> the point), and where the front was at the last look.
+var _pressing := {}
+var _front_was := Vector2.INF
+## The number each mover of Halcyon's goes by as a body, from 0 in the order they first came near (its instance id -> the number; a RefCounted's own id is negative, and WarBattleLine's "nobody" is -1).
+var _body_ids := {}
 ## Crusade War 3: a block or squad of Halcyon's foot on its way to the point where it presses our line (mover -> point; it takes the PRESS order on arriving), and our squads whose line has broken (squad -> true).
 var _press_to := {}
 var _line_broken := {}
@@ -346,8 +358,8 @@ func _begin() -> void:
 			_moments = WarMoments.new().setup(self, ctx)
 			_art.add_child(_moments)
 	_hold_key = get_instance_id()
-	_perks = WarDeploy.perks("gate")  # (the wall's reach and cover hold at every position)
-	_anchors = WarDeploy.anchors(field, "gate")  # the host stands at the gate until stand_at says otherwise
+	_perks = WarDeploy.perks()
+	_anchors = WarDeploy.anchors(field)
 	Person.blade_kills.clear()  # (a battle that ended with no teardown leaves no stale ids to the next)
 	_spawn_halcyon()
 	_spawn_ours()
@@ -421,8 +433,19 @@ func teardown() -> void:
 	_guarded.clear()
 	_oil_heat.clear()
 	_ours_plan.clear()
+	_companies.clear()
+	_battle = null
+	_battle_companies = []
+	_battle_said.clear()
+	_pressing.clear()
+	_front_was = Vector2.INF
+	_body_ids.clear()
 	_press_to.clear()
 	_wraps.clear()
+	_places.clear()
+	_waits.clear()
+	_at_prophet.clear()
+	_halves.clear()
 	_wrap_fit_hints.clear()
 	_wrap_told.clear()
 	_wrap_t = 0.0
@@ -495,31 +518,32 @@ static func _spec(unit: String, n: int, role: String, tint: Color) -> Dictionary
 	return {"tint": tint, "members": [{"unit": unit, "design": WarUnits.design(unit), "n": n, "role": role, "stats": WarUnits.stats(unit)}]}
 
 
-func _squad(side: int, unit: String, n: int, role: String, at: Vector2, kind: String, ranks := 0) -> WarSquad:
+## `wide`: its place in a company's grid, {"files", "row0", "seat0"} (WarSquad.wide_files); {}: a squad of its own shape.
+func _squad(side: int, unit: String, n: int, role: String, at: Vector2, kind: String, ranks := 0, wide := {}) -> WarSquad:
 	var tint := Color("e8d9a0") if side == WarSquad.SIDE_HALCYON else WarPalette.god_colour()
-	var sq := WarSquad.make(self, side, _spec(unit, n, role, tint), at, halcyon.size() + ours.size(), marks, _seeds)
+	var spec := _spec(unit, n, role, tint)
+	spec["wide"] = wide
+	var sq := WarSquad.make(self, side, spec, at, halcyon.size() + ours.size(), marks, _seeds)
 	_role[sq] = kind
 	(halcyon if side == WarSquad.SIDE_HALCYON else ours).append(sq)
 	for p in sq.members():
 		_dress_figure(sq, p, unit, side)
-	if side == WarSquad.SIDE_OURS:
-		sq.blow_cut = _crest_edge
 	if side == WarSquad.SIDE_HALCYON:
 		sq.extra_aura = _aura_halcyon
 		sq.blow_cut = _cut_halcyon
-		if unit == WarUnits.H3:
-			sq.prefer = _prefer_crossbow
+		sq.prefer = _prefer_crossbow if unit == WarUnits.H3 else _prefer_blade
 	else:
 		sq.extra_aura = _aura_ours
 		sq.blow_base = MILITIA_BLOW
 		sq.kill_ledger = _kill_ledger
 		sq.prefer = _prefer_wall_archer if unit == WarUnits.F2 else _prefer_fighter
 	sq.passive = kind == "crew" or kind == "tower_crew" or kind == "tower_load" or kind == "cat_crew"
-	# CW3-3, CW3-8: our spears and veterans and Halcyon's line footmen and pikes hold a shield line; the flagellants charge as a loose mob; our brawlers are the flank guard (loose, leashed to FLANK_REACH)
+	# CW3-3, CW3-8: our spears and veterans and Halcyon's line footmen and pikes hold a shield line; the flagellants charge as a loose mob; our brawlers are the reserve (loose, no farther from their places than the line's men)
 	sq.hold_line = (side == WarSquad.SIDE_OURS and (kind == "line" or kind == "gate")) or (side == WarSquad.SIDE_HALCYON and (kind == "line" or kind == "hold"))
 	sq.loose = kind == "vanguard" or (side == WarSquad.SIDE_OURS and kind == "charge")
 	if side == WarSquad.SIDE_OURS and kind == "charge":
-		sq.loose_leash = FLANK_REACH
+		sq.loose_leash = WarSquad.LEASH_FIGHT
+		sq.shape_from = func() -> int: return WarFormation.Shape.LINE  # (its ways are a few steps long: it goes them as it stands)
 	sq.rout_to = field.gate_front() if side == WarSquad.SIDE_OURS else field.road()[0]  # a broken squad runs home: ours to the gate, theirs back to the camp
 	if ranks > 0:
 		_host_ranks(sq, unit, side, ranks)
@@ -717,6 +741,10 @@ func _collect_left() -> void:
 				_routes[sq] = (_routes[b] as Dictionary).duplicate()
 			if _go_at.has(b):
 				_go_at[sq] = _go_at[b]
+			if _pressing.has(b):
+				_pressing[sq] = _pressing[b]
+			if _at_prophet.has(b):
+				_at_prophet[sq] = true
 
 
 ## The lead of the Champion's own squad (his priest stands with him and the ring settles the way he faces).
@@ -728,38 +756,17 @@ func _champion_squad() -> WarSquad:
 
 
 func _spawn_ours() -> void:
-	var line_total := 0
+	_lay_companies()
 	var entries := muster.squads(CrusadeMuster.OURS_SIDE)
+	var flank_i := 0  # CW3-10: the brawlers are the reserve, two halves behind the line, so they have no row
 	for e in entries:
-		if String(e.role) == "line":
-			line_total += 1
-	var line_k := 0
-	var flank_i := 0  # CW3-10: the brawlers are the flank guard, two halves behind the line's two ends, so they have no row
-	var ats := {}  # where each squad would stand alone, then where its block puts it
-	var rows := {}  # entry index -> {row, k, total}: its place in the position's rows (WarDeploy.place), kept to place it again
-	for i in entries.size():
-		match String(entries[i].role):
-			"line":
-				rows[i] = {"row": "line", "k": line_k, "total": line_total}
-				line_k += 1
-		if rows.has(i):
-			ats[i] = WarDeploy.place(_anchors, rows[i].row, int(rows[i].k), int(rows[i].total))
-	var groups := WarBattalion.plan(entries)
-	var block_at := _block_points(entries, groups, ats, Vector2.LEFT)
-	var made := {}
-	for i in entries.size():
-		var e: Dictionary = entries[i]
 		var unit := String(e.unit)
 		var n := int(e.count)
 		var kind := String(e.role)
 		var sq: WarSquad
 		match kind:
-			"line":
-				var at: Vector2 = block_at.get(i, ats[i])
-				sq = _squad(WarSquad.SIDE_OURS, unit, n, "", at, kind, int(e.get("ranks", 0)))
-				sq.order(WarSquad.Order.HOLD, at)
-			"shoot":
-				continue  # CW3-16: every archer stands on the wall walk, spawned together below
+			"line", "gate":
+				_company_squad(e)
 			"charge":
 				var halves: Array[int] = []
 				halves.append(n - n / 2 if n >= 4 else n)
@@ -773,33 +780,112 @@ func _spawn_ours() -> void:
 					var guard := _squad(WarSquad.SIDE_OURS, unit, half, "", post, kind, int(rank_halves[half_i]))
 					half_i += 1
 					guard.order(WarSquad.Order.HOLD, post)
-					_ours_plan.append({"sq": guard, "kind": kind, "row": "", "k": flank_i, "total": 0})
-					made[i] = guard
+					_ours_plan.append({"sq": guard, "kind": kind, "k": flank_i})
 					flank_i += 1
-				continue
-			"gate":
-				var at: Vector2 = _anchors.veterans  # the veterans are the centre of the line's front rank (CW3-9)
-				sq = _squad(WarSquad.SIDE_OURS, unit, n, "", at, kind, int(e.get("ranks", 0)))
-				sq.order(WarSquad.Order.HOLD, at)
-				_stand_named(sq)
 			"prophet":
-				var at: Vector2 = _anchors.prophet
-				sq = _squad(WarSquad.SIDE_OURS, unit, 1, "prophet", at, kind)
-				sq.order(WarSquad.Order.HOLD, at)
+				sq = _squad(WarSquad.SIDE_OURS, unit, 1, "prophet", _anchors.prophet, kind)
+				sq.order(WarSquad.Order.HOLD, _anchors.prophet)
 				prophet = sq.prophet
-		made[i] = sq
-		_ours_plan.append({"sq": sq, "kind": kind, "row": String(rows[i].row) if rows.has(i) else "", "k": int(rows[i].k) if rows.has(i) else 0,
-				"total": int(rows[i].total) if rows.has(i) else 0})
+				_ours_plan.append({"sq": sq, "kind": kind, "k": 0})
+			_:
+				pass  # CW3-16: every archer stands on the wall walk, spawned together below
 	_spawn_wall_archers(entries)
-	for g in groups:  # our blocks hold where their squads would have: the middle of their old points
-		var members: Array[WarSquad] = []
-		var sum := Vector2.ZERO
-		for i in g:
-			members.append(made[i])
-			sum += ats[i]
-		var block := WarBattalion.make(members)
-		battalions.append(block)
-		block.order(members[0].current_order, sum / float(g.size()))
+
+
+## The companies of our line as the muster makes them, at their homes along the line, their squads still to come; `line_span` is their real half width from now on (P16).
+func _lay_companies() -> void:
+	_companies.clear()
+	for c in muster.line_companies():
+		var squads: Array[WarSquad] = []
+		_companies.append({"name": String(c.name), "squads": squads, "home": Vector2.ZERO, "half": WarBattleLine.half_of(int(c.files))})
+	_home_companies()
+
+
+func _company_home(y: float) -> Vector2:
+	return _anchors.line + WarDeploy.side_of(_anchors.facing) * y
+
+
+## Every company's home along the line as it is now, `line_span` from them, and the line that moves them from there.
+func _home_companies() -> void:
+	var laid := muster.line_companies()
+	var span := 0.0
+	_battle_companies = []
+	_reserve = []
+	_ends_seen = []
+	for i in 2:
+		_reserve.append({"i": i, "busy": "", "at": _anchors.reserve[i], "face": _anchors.facing, "x": 0.0, "beside": false})
+	for i in _companies.size():
+		var y := float(laid[i].y)
+		_companies[i]["home"] = _company_home(y)
+		span = maxf(span, absf(y) + float(_companies[i].half))
+		var c := WarBattleLine.Company.new()
+		c.name = String(_companies[i].name)
+		c.home = _companies[i].home
+		c.half = float(_companies[i].half)
+		c.set_meta(WarBattleLine.FULL_META, int(laid[i].spears) + int(laid[i].vets))
+		_battle_companies.append(c)
+	if not _companies.is_empty():
+		_anchors.line_span = span
+	_battle = WarBattleLine.new().setup(_anchors.facing, _battle_companies)
+	_eng_still.clear()
+	_way_seen.clear()
+	_made_way = false
+	_prophet_by = _anchors.prophet
+	_prophet_off = INF
+	_battle.ground = _line_ground
+	_battle.burning = _line_burns
+	_battle.barred = _way_bars
+	_front_was = line_front()
+
+
+## The squad of muster row `e` in its company: the veterans hold the front of the centre's grid, its spears the places after them (P5), and all of them stand at the company's lead.
+func _company_squad(e: Dictionary) -> void:
+	for c in muster.line_companies():
+		if String(c.name) != String(e.company):
+			continue
+		var vets := int(c.vets) if String(e.role) == "line" else 0
+		var wide := {"files": int(c.files), "row0": vets / int(c.files), "seat0": vets % int(c.files)}
+		var at := _company_home(float(c.y))
+		var sq := _squad(WarSquad.SIDE_OURS, String(e.unit), int(e.count), "", at, String(e.role), int(e.get("ranks", 0)), wide)
+		sq.block_place = String(c.name)
+		sq.bears_banner = _company_bears.bind(String(c.name), sq.get_instance_id())
+		sq.order(WarSquad.Order.HOLD, at)
+		_ours_plan.append({"sq": sq, "kind": String(e.role), "k": 0, "y": float(c.y)})
+		for mine in _companies:
+			if String(mine.name) == String(c.name):
+				if String(e.role) == "gate":
+					(mine.squads as Array[WarSquad]).push_front(sq)
+				else:
+					(mine.squads as Array[WarSquad]).append(sq)
+		if String(e.role) == "gate":
+			_stand_named(sq)
+
+
+## The company `sq` is of ({}: none).
+func _company_of(sq: WarSquad) -> Dictionary:
+	for c in _companies:
+		if (c.squads as Array[WarSquad]).has(sq):
+			return c
+	return {}
+
+
+## Whether the squad `id` bears the banner of the company `name_` (P19): its first squad with a man on the field that has not broken.
+func _company_bears(name_: String, id: int) -> bool:
+	for c in _companies:
+		if String(c.name) != name_:
+			continue
+		for sq in (c.squads as Array[WarSquad]):
+			if sq.living() > 0 and not sq.broken():
+				return sq.get_instance_id() == id
+	return false
+
+
+## A company is one grid of two squads (P5): the squad behind closes up, file by file, over the places the one before it has empty for good. Each look.
+func _close_companies() -> void:
+	for c in _companies:
+		var squads: Array[WarSquad] = c.squads
+		for i in range(1, squads.size()):
+			squads[i].close_up(squads[i - 1].file_gaps())
 
 
 ## Crusade War 3 (CW3-9, spec 7.3): the town's named veterans are the first figures of the veterans' squad, whose first slots are the front rank's centre, highest rank in the middle. Each carries his
@@ -916,10 +1002,15 @@ func _spawn_wall_archers(entries: Array) -> void:
 		sq.set_reach_bonus(float(_perks.get("wall_reach", 0.0)))
 		wall_archers.append(sq)
 	if surplus > 0:
-		var at: Vector2 = _anchors.veterans
+		var at := _behind_line()
 		var rest := _squad(WarSquad.SIDE_OURS, unit, surplus, "", at, "line")
 		rest.order(WarSquad.Order.HOLD, at)
-		_ours_plan.append({"sq": rest, "kind": "line", "row": "", "k": 0, "total": 0})
+		_ours_plan.append({"sq": rest, "kind": "line", "k": 0})
+
+
+## Behind the centre company's last row: where the archers stand whom the wall has no place for.
+func _behind_line() -> Vector2:
+	return _anchors.line - _anchors.facing * WarFormation.BLOCK_GAP_Y * float(WarBattleLine.ROWS)
 
 
 ## Set `p` down on the wall walk at `slot`: no goal, no path, no pace (his squad holds it), drawn up on the walk, never shoved by a blow.
@@ -990,7 +1081,7 @@ func _wire_orders() -> void:
 ## A Callable giving the point `behind` units behind `host`'s lead (negative: in front), as a single figure's guard slot wants it.
 func _escort(host: WarSquad, behind: float, aside := 0.0) -> Callable:
 	return func() -> Vector2:
-		if host.alive_count() == 0:
+		if not host.any_alive():
 			return Vector2.INF
 		return host.lead() - host.facing * behind - Vector2(1.5, aside)
 
@@ -1003,8 +1094,8 @@ func _march_points(j: int) -> Array[Vector2]:
 	return out
 
 
-## Where Halcyon's route `r` ends: the position's front less HOST_STANDS_SHORT (and `back` more for the squads that hold), spread along the line by the lane shares `ts`
-## (the mean of the block's members' lanes); a shooter's route (`shoot_i`) ends 7 before the line, spread five ways. At the gate this is the numbers it always was.
+## Where Halcyon's route `r` ends: a reach before our front where it is now, or for a mover that halts (the Siege-master's) halt_short before our line's home, spread along the line by the lane shares `ts`
+## (the mean of the block's members' lanes); a shooter's route (`shoot_i`) ends 7 before the line's home, spread five ways.
 func _route_to(r: Dictionary) -> Vector2:
 	var a := _anchors
 	var side := WarDeploy.side_of(a.facing)
@@ -1014,16 +1105,14 @@ func _route_to(r: Dictionary) -> Vector2:
 	for t in (r.ts as Array):
 		y += lerpf(-float(a.line_span), float(a.line_span), float(t))
 	y /= float((r.ts as Array).size())
-	var short := float(_plan.halt_short) if bool(r.get("hold", false)) and not _siege_done else CONTACT_GAP
-	return a.line + a.facing * (_vet_front() + short) + side * y  # CW3-8: the foot's front rank ends one reach before ours (the veterans' rank at the centre)
+	if bool(r.get("hold", false)) and not _siege_done:
+		return a.line + a.facing * float(_plan.halt_short) + side * y
+	return line_front() + a.facing * CONTACT_GAP + side * y  # CW3-8: the foot's front rank ends one reach before ours
 
 
-## The waypoints of route `r` to its end: a block keeps to the road (_block_points_road), a plain squad to its lane of the ford; at the FORD position the host stops in the
-## water, so the east bank is no waypoint.
+## The waypoints of route `r` to its end: a block keeps to the road (_block_points_road), a plain squad to its lane of the ford.
 func _route_pts(r: Dictionary) -> Array[Vector2]:
 	var out: Array[Vector2] = _block_points_road(r.to) if bool(r.block) else _march_points(int(r.j))
-	if String(_anchors.at) == "ford" and out.size() > 1:
-		out.remove_at(1)
 	if r.has("in"):  # (CW4 A4: a body that comes on from beyond the map's edge walks in through the camp's gateway first)
 		var into: Array[Vector2] = []
 		into.assign(r["in"])
@@ -1098,7 +1187,7 @@ func _follow_routes() -> void:
 			_begin_route(sq)
 	for sq: Variant in _routes.keys():
 		var r: Dictionary = _routes[sq]
-		if not bool(r.live) or sq.alive_count() == 0:
+		if not bool(r.live) or not sq.any_alive():
 			continue
 		var pts: Array = r.pts
 		var i := int(r.i)
@@ -1109,8 +1198,8 @@ func _follow_routes() -> void:
 			r.i = i
 			if i < pts.size():
 				sq.order(WarSquad.Order.CHARGE if bool(r.get("gallop", false)) else WarSquad.Order.MARCH, pts[i])
-			elif r.has("shoot_i") and (String(_anchors.at) == "gate" or bool(_plan.crossbow_flanks)):
-				_split_to_stands(sq)  # CW3-22: at the gate (the Siege-master's at every position) the crossbows part to the two flank stands
+			elif r.has("shoot_i"):
+				_split_to_stands(sq)  # CW3-22: the crossbows part to the two flank stands
 			else:
 				sq.order(r["then"], r["to"])
 				if bool(r.get("hold", false)) and not _siege_done:
@@ -1121,7 +1210,7 @@ func _follow_routes() -> void:
 					_press_after(sq, "line", r["to"])
 
 
-## CW3-22: Halcyon's crossbow block (or the one squad of them) has reached its last waypoint at the gate: each squad walks to one of the two FLANK_SHOT stands, the first of the block to the
+## CW3-22: Halcyon's crossbow block (or the one squad of them) has reached its last waypoint: each squad walks to one of the two FLANK_SHOT stands, the first of the block to the
 ## north one, the last to the south one, a middle one to the nearer, a second at the same stand a pace behind the first; there it shoots.
 func _split_to_stands(mover: Variant) -> void:
 	var members: Array[WarSquad] = []
@@ -1148,11 +1237,9 @@ func _split_to_stands(mover: Variant) -> void:
 		m.order(WarSquad.Order.MARCH, at)
 
 
-## The crossbows' stand `i` (0 north, 1 south): FLANK_SHOT at the gate; elsewhere (only the Siege-master's crossbows go) a pace before the line's end, just past it.
+## The crossbows' stand `i` (0 north, 1 south).
 func _flank_stand(i: int) -> Vector2:
-	if String(_anchors.at) == "gate":
-		return WarDeploy.FLANK_SHOT[i]
-	return _anchors.line + _anchors.facing * 0.5 + WarDeploy.side_of(_anchors.facing) * ((-1.0 if i == 0 else 1.0) * (float(_anchors.line_span) + 1.0))
+	return WarDeploy.FLANK_SHOT[i]
 
 
 # --- Halcyon's commander (Crusade War 3, Task 9; CW3-31 to CW3-36) ----------------------------------------------------------------------
@@ -1226,7 +1313,7 @@ func _hunt_goal(fallback: Callable) -> Callable:
 
 func _front_goal(mover: Variant) -> Callable:
 	return func() -> Vector2:
-		return _front_point(CONTACT_GAP, mover.centre() if is_instance_valid(mover) and mover.alive_count() > 0 else Vector2(_anchors.line))
+		return _front_point(CONTACT_GAP, mover.centre() if is_instance_valid(mover) and mover.any_alive() else Vector2(_anchors.line))
 
 
 ## Where the late push sends `sq`: the hunting party at our leaders (a goal), every other at the front point nearest `c`.
@@ -1288,7 +1375,7 @@ func _escort_engine() -> void:
 func _escort_with(role: String, engine: DummyEnemy, _what: String) -> void:
 	var movers: Array = []
 	for sq in halcyon:
-		if String(_role[sq]) != role or sq.alive_count() == 0 or _escorts.has(sq):
+		if String(_role[sq]) != role or not sq.any_alive() or _escorts.has(sq):
 			continue
 		var mover: Variant = _mover(sq)
 		if mover is WarBattalion and (mover as WarBattalion).members()[0] != sq:
@@ -1331,16 +1418,45 @@ func _escort_point(engine: DummyEnemy, k: int) -> Callable:
 		return engine.ground_pos + Vector2(-back, side)
 
 
-## The escorts of an engine that is gone charge our line (looked at on the look tick).
+## The escorts of an engine that is gone charge our line (looked at on the look tick). So do those who have come to our line: their engine goes on alone, they fight there as any body of foot. The Champion, once the ram
+## is wrecked, charges our centre.
 func _escort_look() -> void:
 	for sq: WarSquad in _escorts.keys():
 		var engine: Variant = _escorts[sq]
-		if is_instance_valid(engine) and not (engine as DummyEnemy).wrecked():
+		if is_instance_valid(engine) and not (engine as DummyEnemy).wrecked() and not _line_stops(sq.lead(), engine):
 			continue
 		_escorts.erase(sq)
-		if sq.alive_count() > 0 and not _turned.has(sq):
+		if sq.any_alive() and not _turned.has(sq):
 			sq.order(WarSquad.Order.CHARGE, _front_point(CONTACT_GAP, sq.centre()))
 			_press_after(sq, String(_role[sq]), _front_point(CONTACT_GAP, sq.centre()))
+	var champ := _champion_squad()
+	if champ != null and champ.any_alive() and champ.current_order == WarSquad.Order.MARCH and (not is_instance_valid(ram) or ram.wrecked()):
+		var r: Dictionary = _routes.get(champ, {})
+		if not r.is_empty() and int(r.i) >= (r.pts as Array).size():
+			champ.order(WarSquad.Order.CHARGE, _champion_goal)
+
+
+## Whether our line stops whoever walks with an engine at `at`: he is a contact's gap before our front, or in our rows, where one of our companies stands (or anywhere between the line's ends while the centre does). It
+## stops him too where he walks past our end beside `engine`, whose own way goes through our front; the lane that is open for it lets nobody else through.
+func _line_stops(at: Vector2, engine: DummyEnemy = null) -> bool:
+	var v := (at - line_front()).dot(_anchors.facing)
+	if v > CONTACT_GAP + 0.05 or v < -WarFormation.BLOCK_GAP_Y * float(WarBattleLine.ROWS):
+		return false
+	var front := _front_now()
+	if front.is_empty():
+		return false
+	var u := (at - line_front()).dot(WarDeploy.side_of(_anchors.facing))
+	var way := _eng_crosses(engine, line_front(), _anchors.facing) if engine is WarRam else {}  # (the catapult stops far from our line)
+	if not way.is_empty():
+		u = -float(way.x)  # (_eng_crosses counts to our right)
+	if u < float(front.lo) - CONTACT_GAP or u > float(front.hi) + CONTACT_GAP:
+		return false
+	if float(front.centre) != INF:
+		return true
+	for gap: Vector2 in front.gaps:
+		if u >= gap.x and u <= gap.y:
+			return false
+	return true
 
 
 ## The Siege-master's wait ends (CW3-35): an engine struck, or SIEGE_WAIT passed since the first mover halted. Every halted mover goes on at our line and every later one goes straight to contact.
@@ -1377,7 +1493,7 @@ func _commander_tags(out: Array[MapTag]) -> void:
 	match commander():
 		WarCommander.ZEALOT:
 			for mover: Variant in _routes.keys():  # a block still in camp: its charge is its wave's hour until the wave starts, then its own place in it
-				if not is_instance_valid(mover) or mover.alive_count() == 0 or _offstage.has(mover):
+				if not is_instance_valid(mover) or not mover.any_alive() or _offstage.has(mover):
 					continue
 				var r: Dictionary = _routes[mover]
 				var coming := r.has("in")  # (Crusade War 4 A4: a block of a later wave walking in from the edge to its place: its charge is its hour)
@@ -1388,19 +1504,19 @@ func _commander_tags(out: Array[MapTag]) -> void:
 					out.append(MapTag.place(mover.lead(), LegendPanel.DANGER, TAG_EARLY % ceili(left), 0.0, true))
 		WarCommander.SIEGE:
 			for sq: WarSquad in _escorts.keys():
-				if sq.alive_count() > 0:
+				if sq.any_alive():
 					out.append(MapTag.place(sq.lead(), LegendPanel.DANGER, TAG_ESCORT, 0.0, true))
 			if _siege_clock >= 0.0 and not _siege_done:
 				var left := ceili(WarCommander.SIEGE_WAIT - (elapsed - _siege_clock))
 				for mover: Variant in _held.keys():
-					if is_instance_valid(mover) and mover.alive_count() > 0:
+					if is_instance_valid(mover) and mover.any_alive():
 						out.append(MapTag.place(mover.lead(), LegendPanel.DANGER, TAG_SIEGE_HOLDS % maxi(left, 1), 0.0, true))
 		WarCommander.HUNTER:
 			var words := _quarry_words()
 			if words == "":
 				return
 			for sq in halcyon:
-				if sq.alive_count() > 0 and _hunting(sq) and _on_the_field(sq):
+				if sq.any_alive() and _hunting(sq) and _on_the_field(sq):
 					out.append(MapTag.place(sq.lead(), LegendPanel.DANGER, TAG_HUNTERS % words, 0.0, true))
 
 
@@ -1551,12 +1667,17 @@ func _prefer_wall_archer(q: Person) -> int:
 	return 3 + r
 
 
-## Halcyon's crossbows at the gate (CW3-22): the wall archers first, then the figures at the ends of our line, then the rest; anywhere else as every blade (CW2).
+## Halcyon's blades: whoever is nearest, but no man who stands on our wall. He is out of their reach, and one who picked him stood at the wall's foot (the riders did, the whole battle).
+func _prefer_blade(q: Person) -> int:
+	return WarSquad.SKIP_RANK if q.ground_pos.x >= WALL_X and _wall_slot.has(q.get_instance_id()) else 0
+
+
+## Halcyon's crossbows (CW3-22): the wall archers first, then the figures at the ends of our line, then the rest.
 func _prefer_crossbow(q: Person) -> int:
 	var r := _rank_for(q, false)
 	if r < WarSquad.SKIP_RANK and not _plan.hunt.is_empty() and _is_quarry(q):
 		return -1  # the Hunter's crossbows take our Prophet and our named veterans before anyone (CW3-34)
-	if r >= WarSquad.SKIP_RANK or String(_anchors.at) != "gate":
+	if r >= WarSquad.SKIP_RANK:
 		return r
 	if _wall_slot.has(q.get_instance_id()):
 		return 0
@@ -1566,7 +1687,7 @@ func _prefer_crossbow(q: Person) -> int:
 
 
 func _rank_for(q: Person, archer: bool) -> int:
-	if _crew_squad != null and _crew_squad.members().has(q):
+	if _crew_squad != null and _crew_squad.has_living(q):
 		return WarSquad.SKIP_RANK
 	if not _guarded.is_empty() and _guarded.has(q):
 		var g: Dictionary = _guarded[q]
@@ -1730,7 +1851,9 @@ func _turn(sq: WarSquad) -> void:
 	_routes.erase(sq)
 	_go_at.erase(sq)
 	_press_to.erase(sq)
+	_pressing.erase(sq)
 	_fled.erase(sq)
+	sq.front_to = Vector2.ZERO
 	var block := block_of(sq)
 	if block != null:
 		block.release(sq)  # a turned squad leaves its block (CW2-2); the rest close up
@@ -1758,23 +1881,15 @@ func _turn(sq: WarSquad) -> void:
 		sq.order(WarSquad.Order.MARCH, _front_point(4.0, sq.centre()))  # they join our shieldwall where it stands and meet the next wave with it
 
 
-## The point `gap` before our front rank (the veterans' at the centre), level with `c` along the line (kept within its span): where a block that charges stands to press (CW3-8).
+## The point `gap` before our front rank where it stands now, level with `c` along the line (kept within its span): where a block that charges stands to press (CW3-8).
 func _front_point(gap: float, c: Vector2) -> Vector2:
 	var a := _anchors
 	var side := WarDeploy.side_of(a.facing)
 	var span := float(a.line_span)
-	return a.line + a.facing * (_vet_front() + gap) + side * clampf((c - a.line).dot(side), -span, span)
+	return line_front() + a.facing * gap + side * clampf((c - a.line).dot(side), -span, span)
 
 
-## How far the front rank's centre stands before the spear line: the veterans' half step when our host has veterans, else nothing (the spears are the front rank).
-func _vet_front() -> float:
-	for e in _ours_plan:
-		if String(e.kind) == "gate":
-			return VET_FRONT
-	return 0.0
-
-
-## The point behind the end of our line nearer to `c` (a turned squad stands there as a block, a rallied member of the line comes back to it).
+## The point behind the end of our line nearer to `c` (a turned squad stands there as a block, a rallied squad of ours that is of no company comes back to it).
 func _line_end(c: Vector2) -> Vector2:
 	var a := _anchors
 	var side := WarDeploy.side_of(a.facing)
@@ -1783,10 +1898,25 @@ func _line_end(c: Vector2) -> Vector2:
 	return a.line - a.facing * 1.5 + side * (out if out != 0.0 else 1.0) * span
 
 
+## Where the Champion goes: beside the ram, as its guard, but no farther than our front (the ram goes through our line alone); with the ram wrecked he goes for our centre, without one for the company nearest him, and
+## only when none stands for the gate.
 func _champion_goal() -> Vector2:
 	if ram != null and is_instance_valid(ram) and not ram.wrecked():
-		return ram.ground_pos + Vector2(-2.5, 0.0)  # he rides to the ram and stands guard over it (the line is not his errand)
-	return field.gate_front()
+		var at := ram.ground_pos + Vector2(-2.5, 0.0)
+		var f: Vector2 = _anchors.facing
+		var level := at + f * (CONTACT_GAP - (at - line_front()).dot(f))  # (the same place along our front, a contact's gap before it)
+		return level if (at - line_front()).dot(f) < CONTACT_GAP and _line_stops(level) else at
+	var sq := _champion_squad()
+	var best: WarBattleLine.Company = null
+	for c in _battle_companies:
+		if c.broken or c.alive <= 0:
+			continue
+		if c.name == "centre":
+			best = c
+			break
+		if best == null or (sq != null and c.at.distance_to(sq.lead()) < best.at.distance_to(sq.lead())):
+			best = c
+	return best.at + best.face * CONTACT_GAP if best != null else field.gate_front()
 
 
 ## Where a frightened figure runs: Halcyon's to the west edge, ours to the gate (CW28).
@@ -1849,6 +1979,8 @@ func _on_killed(e: DummyEnemy, kind: StringName) -> void:
 func step(delta: float) -> void:
 	if phase != Phase.BATTLE or field == null:
 		return
+	if _tags_due:
+		_make_tags()
 	elapsed += delta
 	_hold_stone_shadow()
 	_stages()
@@ -1870,7 +2002,7 @@ func step(delta: float) -> void:
 	_look_t += delta
 	if _look_t >= LOOK:
 		var t_look := BenchProf.begin()
-		_look(_look_t)
+		_look(_look_t, true)
 		BenchProf.add(&"war_look", t_look)
 		_look_t = 0.0
 	_leave_t += delta
@@ -1916,7 +2048,8 @@ func _book_fallen(sq: WarSquad, leaving := false) -> int:
 
 
 ## One look at the field a quarter second apart: the fallen into morale, the fled, the Champion's reach, whispers.
-func _look(dt: float) -> void:
+## `tags_wait`: the map tags are made anew at the next step and not in this one, which has enough to do (nothing in the battle reads them).
+func _look(dt: float, tags_wait := false) -> void:
 	_work_effects(dt)
 	var deaths := 0
 	var fighting := 0
@@ -1953,9 +2086,12 @@ func _look(dt: float) -> void:
 	_escort_look()
 	_siege_step()
 	_wall_look()
+	_battle_look(dt)
+	_follow_front()
 	_press_look()
 	_wrap_look(dt)
 	_line_look()
+	_close_companies()
 	_note_engagement(deaths, fighting)
 	_push()
 	if champion != null and not _champ_down and (not is_instance_valid(champion) or not champion.is_alive()):
@@ -1971,7 +2107,7 @@ func _look(dt: float) -> void:
 	_mark_whispers()
 	if _art != null and rules != null:
 		_art.set_progress(1.0 - rules.time_left / CrusadeBook.DAWN)  # polish B: the light comes up as the clock runs out
-	_refresh_views()
+	_refresh_views(tags_wait)
 
 
 ## Engagement (CW-P16): a fight begun or a figure fallen restarts the gap; the longest gap while Halcyon still has figures standing is kept for the gate's report.
@@ -1994,56 +2130,541 @@ func _press_look() -> void:
 	if _press_to.is_empty():
 		return
 	for mover: Variant in _press_to.keys():
-		if not is_instance_valid(mover) or mover.alive_count() == 0:
+		if not is_instance_valid(mover) or not mover.any_alive():
 			_press_to.erase(mover)
 			continue
 		var to: Vector2 = _press_to[mover]
 		if mover.lead().distance_to(to) <= 0.6:
 			mover.order(WarSquad.Order.PRESS, to)
 			_press_to.erase(mover)
+			_pressing[mover] = to
 
 
-# --- Crusade War 4 (Z1): the wrap -----------------------------------------------------------------------------------------------
-# The user's choice for cause C (2026-12-22): Halcyon's overhang walks round the ends of our line and attacks. Every WRAP_LOOK, a foot body that presses (WRAP_ROLES; never an
-# engine, a crew, an engine's escort, a priest, a bearer, the Champion's knights, a halted body or a hunt) and has at least WRAP_SHARE of its fighters past an end of our line
-# swings round that end: out to WRAP_BERTH past our outer man, back along our flank, and presses it from the side WRAP_GAP off, its front from WRAP_AHEAD before our front
-# corner backward. One body at each end (WRAP_PER_SIDE); a spent one (gone, broken, turned) frees its place. The first body that
-# presses before our line holds the front; another that comes to a held front goes round the nearer free end. A body past an end with no place left closes in on our front when
-# nobody presses it. A wrap goes only where the whole body, once formed, stands clear of a wall, the stream, a tent and a hazard, whichever way it wheels (its place slides along
-# our flank to find room, else no wrap this look), once every man of it can walk straight to its first point, on a way round any hazard. At its point it presses (wheels to
-# meet whoever is nearest); having fought nobody for WRAP_IDLE looks it steps in to the nearest of our men. Our line keeps its facing: its end men fight the wrap as it comes.
-# Told once an end (BANNER_WRAP).
+# --- Crusade War 4 (the Battle Line, Task 6): our line on the field ----------------------------------------------------------------
+# WarBattleLine judges, from Halcyon's bodies near our line, where each company stands now; here its squads are ordered there (they walk: nobody is ever placed) and Halcyon's foot follows our front.
+
+const BANNER_LINE_OUT := "THE LINE STEPS OUT"
+const BANNER_TURNS_IN := "THE %s COMPANY TURNS IN"
+const BANNER_LINE_HOME := "THE LINE COMES HOME"
+## The roles of Halcyon's that are bodies before our line (P18; CrusadeCensus reads the same list): its foot, shooters and riders. The engines' crews, the priests and the bearers are none.
+const BODY_ROLES: Array[String] = ["line", "hold", "vanguard", "shoot", "flank", "riders", "guard", "champion"]
+## A squad is measured as a body when its lead is no farther than this before our front or behind it, or past the ends of the line.
+const BODY_AHEAD := 14.0
+const BODY_BEHIND := 8.0
+const BODY_ASIDE := 10.0
+## A man of a formed body counts at his place while he stands this near it: a straggler is no part of the body's front.
+const BODY_PLACE := 2.0
+## A pressing body is ordered on once its point of our front has moved this far (or FRONT_SETTLE once the front stands still, so it ends a reach before it).
+const FRONT_MOVED := 0.3
+const FRONT_SETTLE := 0.05
+## How close together the men are that _line_ground looks after, and how far it steps back from a place that is shut.
+const GROUND_ACROSS := 0.9
+const GROUND_STEP := 0.25
+
+
+## The middle of our front as it stands now: the line's home, and as far before it as the line has stepped out.
+func line_front() -> Vector2:
+	var home: Vector2 = _anchors.get("line", Vector2(WarDeploy.GATE_LINE_X, 0.0))
+	return home if _battle == null or _anchors.is_empty() else home + _anchors.facing * _battle.out()
+
+
+## What moves our companies (null before the deploy).
+func battle_line() -> WarBattleLine:
+	return _battle
+
+
+## One look of the line: what each company has left, where it shall stand, what is told, and its squads' and the Prophet's orders.
+func _battle_look(dt: float) -> void:
+	if _battle == null or _battle_companies.is_empty():
+		return
+	for i in _battle_companies.size():
+		var c := _battle_companies[i]
+		c.alive = 0
+		c.broken = true
+		for sq in (_companies[i].squads as Array[WarSquad]):
+			var n := sq.alive_count()
+			c.alive += n
+			if n > 0 and not sq.broken() and c.broken:
+				c.broken = false
+				c.lead = sq.lead()
+	var bodies := _bodies_near()
+	for e in _battle.look(dt, bodies):
+		match String(e.kind):
+			"out":
+				_say_once(BANNER_LINE_OUT)
+			"turn":
+				_say_once(BANNER_TURNS_IN % String(e.company).to_upper())
+			"back":
+				_say_once(BANNER_LINE_HOME)
+	_make_way(dt, bodies)
+	for i in _battle_companies.size():
+		var c := _battle_companies[i]
+		for sq in (_companies[i].squads as Array[WarSquad]):
+			_send_to_place(sq, c.home, _company_at.bind(i), c)
+		if c.name == "centre":
+			for sq in ours:
+				if String(_role.get(sq, "")) == "prophet":
+					if c.state == WarBattleLine.State.STAND and sq.current_order == WarSquad.Order.HOLD and sq.lead().distance_to(_prophet_by) > WarSquad.SAME_SPOT:
+						sq.order(WarSquad.Order.HOLD, _prophet_by)  # (aside for an engine, and back: he is sent straight there)
+					_send_to_place(sq, _prophet_by, _prophet_at.bind(i), c)
+	_reserve_look(bodies)
+
+
+func _say_once(text: String) -> void:
+	if not _battle_said.has(text):
+		_battle_said[text] = true
+		_banner(text)
+
+
+## Where company `i` shall stand now, and the Prophet behind company `i` (the centre): their squads' orders point at these.
+func _company_at(i: int) -> Vector2:
+	return _battle_companies[i].at if i < _battle_companies.size() else Vector2.INF
+
+
+func _prophet_at(i: int) -> Vector2:
+	return _prophet_by + _battle_companies[i].at - _battle_companies[i].home if i < _battle_companies.size() and not _anchors.is_empty() else Vector2.INF
+
+
+## `sq` stands with company `c`, facing as it does: it walks after `at` (a press: its lead goes there, it is never set down), and holds at `home` once the line stands there and so does its lead. A broken squad
+## keeps its flight; rallied, it walks to its place in the line as it is then. A squad sent on another errand (a march, a charge) is left to it.
+func _send_to_place(sq: WarSquad, home: Vector2, at: Callable, c: WarBattleLine.Company) -> void:
+	if sq.broken() or not sq.any_alive() or sq.offstage or (sq.current_order != WarSquad.Order.HOLD and sq.current_order != WarSquad.Order.PRESS):
+		return
+	sq.face_to = c.face
+	if c.state == WarBattleLine.State.STAND and c.at.distance_to(c.home) <= WarSquad.SAME_SPOT and sq.lead().distance_to(home) <= WarSquad.SAME_SPOT:
+		if sq.current_order != WarSquad.Order.HOLD:
+			sq.order(WarSquad.Order.HOLD, home)
+	elif sq.current_order != WarSquad.Order.PRESS:
+		sq.order(WarSquad.Order.PRESS, at)
+
+
+## Halcyon's bodies near our line, for WarBattleLine: one for each block, and for each squad of no block ({"id" (_body_ids), "pts", "lead", "face", "hw", "deep"}), in the order of the host. The dead, the broken, the turned and
+## whoever is not yet on the field are left out.
+func _bodies_near() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var movers := []
+	var squads := []
+	var place := {}  # a mover's instance id -> its place in the two lists
+	var front := line_front()
+	var f: Vector2 = _anchors.facing
+	var side := WarDeploy.side_of(f)
+	var wide := float(_anchors.line_span) + BODY_ASIDE
+	for sq in halcyon:
+		if not BODY_ROLES.has(String(_role.get(sq, ""))) or sq.offstage or sq.broken() or _turned.has(sq) or not sq.any_alive():
+			continue
+		var off := (sq.lead() if sq.hold_line or sq.loose else sq.centre()) - front
+		if off.dot(f) > BODY_AHEAD or off.dot(f) < -BODY_BEHIND or absf(off.dot(side)) > wide:
+			continue
+		var mover: Variant = _mover(sq)
+		var id: int = mover.get_instance_id()
+		if not place.has(id):
+			place[id] = movers.size()
+			movers.append(mover)
+			squads.append([])
+		(squads[int(place[id])] as Array).append(sq)
+	for k in movers.size():
+		var mover: Variant = movers[k]
+		var pts := PackedVector2Array()
+		var tied := false
+		for sq: WarSquad in squads[k]:
+			tied = tied or sq.hold_line or sq.loose
+			pts.append_array(_body_points(sq))
+		if pts.is_empty():
+			continue
+		var shape := _wrap_shape(mover)
+		var key: int = mover.get_instance_id()
+		if not _body_ids.has(key):
+			_body_ids[key] = _body_ids.size()
+		out.append({"id": int(_body_ids[key]), "pts": pts, "lead": mover.lead() if tied else mover.centre(), "face": mover.facing, "hw": shape.x, "deep": shape.y})
+	return out
+
+
+## The points of `sq` as a part of its body: a formed squad's men at their places (they lean out of them to strike, and the body does not move with every blow), its ranks at theirs; of riders and shooters
+## whoever stands with the rest.
+func _body_points(sq: WarSquad) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	var tied := sq.hold_line or sq.loose
+	var men := sq.members()
+	for p in men:
+		if WarSquad.flees(p) or WarSquad.held(p):
+			continue
+		if sq.resting(p):
+			out.append(sq.slot_of(p))
+		elif tied:
+			var slot := sq.slot_of(p)
+			if slot != Vector2.INF and p.ground_pos.distance_to(slot) <= BODY_PLACE:
+				out.append(slot)
+	if not tied:
+		out.append_array(_loose_men(sq, men))
+	if sq.ranks != null and sq.ranks.count_alive() > 0:
+		sq.ranks_stand()
+		out.append_array(sq.ranks.near_points())
+	return out if not out.is_empty() else _loose_men(sq, men)
+
+
+## Where those of `men` (the living of `sq`) stand who are awake, their own masters and with the rest.
+func _loose_men(sq: WarSquad, men: Array[Person]) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	var mid := sq.centre()
+	for p in men:
+		if not (WarSquad.flees(p) or WarSquad.held(p) or sq.resting(p)) and p.ground_pos.distance_to(mid) <= WarSquad.STRAGGLE:
+			out.append(p.ground_pos)
+	return out
+
+
+## WarBattleLine's `ground`: the farthest a company of half width `half` can go from `from` toward `to`. Its front row and its rear row stay clear of every pit, crack and fire on the whole way (HAZARD_MARGIN off the
+## edge), and no man of them ends in what cannot be walked through; a stack or a fence on the way itself does not stop it, the men go round. A thing that stands among its men at home (a pot) does not hold the line, and nobody is held who walks away from a hazard he
+## stands at.
+func _line_ground(from: Vector2, to: Vector2, half: float) -> Vector2:
+	var way := to - from
+	var go := way.length()
+	if go < 0.01:
+		return to
+	var dir := way / go
+	var face: Vector2 = _anchors.facing
+	var at_home := false
+	for c in _battle_companies:
+		at_home = at_home or c.home == from
+		if c.at == from:
+			face = c.face
+	var across := Vector2(-face.y, face.x)
+	var n := maxi(ceili(half * 2.0 / GROUND_ACROSS), 1)
+	var spots := PackedVector2Array()
+	for back: float in [0.0, WarFormation.BLOCK_GAP_Y * float(WarBattleLine.ROWS - 1)]:
+		for k in n + 1:
+			spots.append(from + across * lerpf(-half, half, float(k) / float(n)) - face * back)
+	if hazards != null and hazards.count() > 0:
+		for a in spots:
+			var hit := _hazard_ahead(a, dir, go)
+			if not hit.is_empty():
+				go = minf(go, float(hit.s))
+			if go <= 0.0:
+				return from
+	var grid: WalkGrid = crowd._grid if crowd != null else null
+	if grid != null:
+		if at_home:
+			for k in range(spots.size() - 1, -1, -1):
+				if _wrap_blocked(grid, spots[k]):
+					spots.remove_at(k)
+		while go > 0.0:
+			var clear := true
+			for a in spots:
+				if _wrap_blocked(grid, a + dir * go):
+					clear = false
+					break
+			if clear:
+				break
+			go -= GROUND_STEP
+		if go <= 0.0:
+			return from
+	return from + dir * go if go < way.length() else to
+
+
+## The first hazard, grown by HAZARD_MARGIN, that a man at `a` meets in `go` along `dir` ({} for none): one he stands in or at does not count when the way leads out of it.
+func _hazard_ahead(a: Vector2, dir: Vector2, go: float) -> Dictionary:
+	var left := []
+	while true:
+		var hit := hazards.blocks(a, a + dir * go, WarHazards.HAZARD_MARGIN, true, left)
+		if hit.is_empty() or float(hit.s) > 0.0 or hazards.past_edge(int(hit.id), a + dir * 0.05) <= hazards.past_edge(int(hit.id), a):
+			return hit
+		left.append(int(hit.id))
+	return {}
+
+
+## WarBattleLine's `burning`: whether a fire is what a company of half width `half` meets first on the way `from` -> `to`.
+func _line_burns(from: Vector2, to: Vector2, half: float) -> bool:
+	if hazards == null or not hazards.burns() or from.distance_to(to) < 0.01:
+		return false
+	var dir := from.direction_to(to)
+	var across := Vector2(-_anchors.facing.y, _anchors.facing.x)
+	for back: float in [0.0, WarFormation.BLOCK_GAP_Y * float(WarBattleLine.ROWS - 1)]:
+		for x: float in [-half, -half * 0.5, 0.0, half * 0.5, half]:
+			var hit := _hazard_ahead(from + across * x - _anchors.facing * back, dir, from.distance_to(to))
+			if not hit.is_empty() and hit.kind == &"fire":
+				return true
+	return false
+
+
+## `to`, a point a reach before our front as it was, on our front as it stands now (level with the same place along the line).
+func _on_front(to: Vector2) -> Vector2:
+	var side := WarDeploy.side_of(_anchors.facing)
+	return line_front() + _anchors.facing * CONTACT_GAP + side * (to - _anchors.line).dot(side)
+
+
+## Our front has moved: whoever of Halcyon's foot presses it, walks to press it or has the road's end there goes on to where it stands now. The Siege-master's halted movers, the hunts and the bodies gone round our
+## end go their own way.
+func _follow_front() -> void:
+	if _anchors.is_empty():
+		return
+	var front := line_front()
+	var least := FRONT_SETTLE if front.distance_to(_front_was) < 0.001 else FRONT_MOVED
+	_front_was = front
+	for book: Dictionary in [_press_to, _pressing]:
+		for mover: Variant in book.keys():
+			if not is_instance_valid(mover) or not mover.any_alive():
+				book.erase(mover)
+				continue
+			if _wraps.has(mover):  # (gone round our end, it presses a point of its own)
+				if is_same(book, _pressing):
+					book.erase(mover)
+				continue
+			var block := mover is WarBattalion
+			if not block and (mover as WarSquad).broken():
+				continue  # (it takes the point once it has rallied)
+			var was: Vector2 = book[mover]
+			var aim: Variant = (mover as WarBattalion).target() if block else (mover as WarSquad).target
+			var there: bool = aim is Vector2 and (aim as Vector2).distance_to(was) < 0.01
+			if is_same(book, _pressing) and (not there or _wrap_order(mover) != WarSquad.Order.PRESS):
+				book.erase(mover)
+				continue
+			var to := _on_front(was)
+			if to.distance_to(was) <= least:
+				continue
+			book[mover] = to
+			if there:
+				mover.order(_wrap_order(mover), to)
+	for mover: Variant in _routes.keys():
+		var r: Dictionary = _routes[mover]
+		var pts: Array = r.pts
+		var halts := bool(r.get("hold", false))
+		if not is_instance_valid(mover) or not r.get("to") is Vector2 or (halts and not _siege_done) or r.has("shoot_i") or r.has("wrap") or r.has("wait") or int(r.i) >= pts.size():
+			continue
+		if not halts and not bool(r.get("press", false)) and int(r.get("then", -1)) != WarSquad.Order.PRESS:
+			continue
+		var was: Vector2 = r.to
+		var to := _on_front(was)
+		if to.distance_to(was) <= least:
+			continue
+		r.to = to
+		for k in range(int(r.i), pts.size()):  # (a way round a hazard ends on the point itself)
+			if (pts[k] as Vector2).distance_to(was) < 0.05:
+				pts[k] = to
+				if k == int(r.i) and bool(r.live) and mover.any_alive():
+					mover.order(_wrap_order(mover), to)
+
+
+# --- Crusade War 4 (the Battle Line, Task 7): our reserve ----------------------------------------------------------------------------
+# The brawlers' two halves wait at their posts behind the line. Each look WarBattleLine.reserve_calls says which half is needed, and for what; here it walks there (a march: it halts at a hazard's edge and goes round it as
+# any squad does), stands there while it is needed, and walks back to its post.
+
+const BANNER_RESERVE := "THE RESERVE GOES IN"
+## A half stands about this far to either side of its lead.
+const RESERVE_HALF := 1.6
+## Within this of its place, with nothing in between, a half goes the last of the way as a press does and follows the place; farther off it marches.
+const RESERVE_NEAR := 1.2
+## A half on its way round a hazard starts anew once its place has moved this far.
+const RESERVE_ANEW := 1.0
+## The halves: {"i" (0 the left post's, 1 the right's), "busy" (the errand, WarBattleLine.reserve_calls' own word; "" at its post), "at" and "face" (where it shall stand; ZERO: it faces whoever is nearest), "x" (where in a worn
+## company it stands), "beside" (it stands beside our end, WarBattleLine.end_place)}.
+var _reserve: Array[Dictionary] = []
+## The bodies at our ends at the last look (their ids): a new one calls a half only at its second look, since a block that swings is beside us for a moment now and then.
+var _ends_seen: Array[int] = []
+
+
+## The squads of half `i` that can go, the front one first: one behind another when a great muster gives it several.
+func _half_squads(i: int) -> Array[WarSquad]:
+	var out: Array[WarSquad] = []
+	for e in _ours_plan:
+		if String(e.kind) == "charge" and 1 - int(e.k) % 2 == i and e.sq.any_alive() and not e.sq.broken():  # (WarDeploy.flank_post numbers the ends the other way round)
+			out.append(e.sq)
+	return out
+
+
+## One look of the reserve, after the companies have theirs; `bodies` is _bodies_near().
+func _reserve_look(bodies: Array[Dictionary]) -> void:
+	var halves: Array[Dictionary] = []
+	var kept: Array[int] = []
+	for h in _reserve:
+		var n := 0
+		for sq in _half_squads(h.i):
+			n += sq.alive_count()
+		halves.append({"i": h.i, "alive": n, "busy": h.busy})
+		if String(h.busy).begins_with("end:"):
+			kept.append(int(String(h.busy).trim_prefix("end:")))
+	var at_ends := _battle.ends(bodies, kept)
+	var seen := _ends_seen
+	_ends_seen = []
+	for e in at_ends:
+		_ends_seen.append(int(e.id))
+	var sure := at_ends.filter(func(e: Dictionary) -> bool: return seen.has(int(e.id)) or kept.has(int(e.id)))
+	var errands := WarBattleLine.reserve_calls(_battle_companies, sure, halves)
+	for h in _reserve:
+		var post: Vector2 = _anchors.reserve[h.i]
+		var place := {"at": post - _anchors.facing * RESERVE_BACK if _made_way else post, "face": _anchors.facing}
+		var was := String(h.busy)
+		h.busy = ""
+		for e in errands:
+			if int(e.i) != int(h.i):
+				continue
+			h.busy = String(e.busy)
+			if h.busy != was:  # (what it remembers of its place belongs to the errand)
+				h.x = 0.0
+				h.beside = false
+			_say_once(BANNER_RESERVE)
+			place = _errand_place(h, e, post, bodies)
+		h.at = _this_side(h, _dry_ground(post, place.at))
+		h.face = place.face
+		for sq in _half_squads(h.i):
+			_send_half(sq, h)
+
+
+## Where half `h`, posted at `post`, stands on errand `e`: {"at", "face"}.
+func _errand_place(h: Dictionary, e: Dictionary, post: Vector2, bodies: Array[Dictionary]) -> Dictionary:
+	match String(e.why):
+		"end":
+			for b in bodies:
+				if String(e.busy) == "end:%d" % int(b.id):
+					var place := _battle.end_place(b, post, _half_squads(h.i)[0].lead(), RESERVE_HALF, bool(h.beside))
+					h.beside = bool(place.get("beside", false))
+					if not place.is_empty():
+						return place
+		"broke":
+			return {"at": _battle.hole_place(e.to, post, RESERVE_HALF, bodies), "face": _anchors.facing}
+		"worn":
+			for i in _battle_companies.size():
+				if String(e.busy) == "worn:" + _battle_companies[i].name:
+					if _battle_companies[i].state == WarBattleLine.State.TURN_IN:  # (it has left its place in the line open, and out there a half stands alone in the field)
+						return {"at": _battle.hole_place(_battle.place_in_line(_battle_companies[i]), post, RESERVE_HALF, bodies), "face": _anchors.facing}
+					return _worn_place(h, i)
+	return {"at": e.to, "face": _anchors.facing}
+
+
+## The place of half `h` in company `i`, which is worn: where the most of its men have fallen, behind those who still stand there.
+func _worn_place(h: Dictionary, i: int) -> Dictionary:
+	var c := _battle_companies[i]
+	var gaps := PackedInt32Array()
+	for sq in (_companies[i].squads as Array[WarSquad]):
+		var own := sq.file_gaps()
+		var across := WarFormation._centre_out(own.size())
+		gaps.resize(own.size())
+		for f in own.size():
+			gaps[across[f]] += own[f]
+	var w := WarBattleLine.worn_place(gaps, RESERVE_ABREAST, float(h.x))
+	h.x = w.x
+	return {"at": c.at + Vector2(-c.face.y, c.face.x) * float(w.x) - c.face * WarFormation.BLOCK_GAP_Y * float(w.rows), "face": c.face}
+
+
+## `to`, or when a pit, a crack or a fire lies there the last ground clear of it on the way from `from`.
+func _dry_ground(from: Vector2, to: Vector2) -> Vector2:
+	if hazards == null or hazards.count() == 0:
+		return to
+	var way := from - to
+	for k in ceili(way.length() / GROUND_STEP):
+		var at := to + way.normalized() * GROUND_STEP * float(k)
+		if hazards.blocks(at, at, WarHazards.HALT_GAP, true).is_empty():
+			return at
+	return from
+
+
+## Where the squad `id` (its instance id: a squad's own goal must not hold it) of half `i` shall stand now.
+func _half_at(i: int, id: int) -> Vector2:
+	var depth := 0
+	for sq in _half_squads(i):
+		if sq.get_instance_id() == id:
+			break
+		depth += 1
+	var h := _reserve[i]
+	var face: Vector2 = h.face if h.face != Vector2.ZERO else _anchors.facing
+	return h.at - face * WarDeploy.FLANK_DEEP * float(depth)
+
+
+## `sq` of half `h` goes to its place, or holds at its post once it is back.
+func _send_half(sq: WarSquad, h: Dictionary) -> void:
+	if sq.offstage or not [WarSquad.Order.HOLD, WarSquad.Order.PRESS, WarSquad.Order.MARCH].has(sq.current_order):
+		return
+	var to := _half_at(h.i, sq.get_instance_id())
+	var round_: Dictionary = _hz_detours.get(sq, {})
+	if bool(round_.get("bridge", false)):
+		return  # (on a bridge it goes on to its end)
+	var far := sq.lead().distance_to(to)
+	var pressing := sq.current_order != WarSquad.Order.MARCH
+	if far <= RESERVE_NEAR * (2.0 if pressing else 1.0) and (hazards == null or hazards.blocks(sq.lead(), to, WarHazards.HAZARD_MARGIN, true).is_empty()):
+		_leave_road(sq)
+		sq.rests = sq.ranks != null  # (as _host_ranks has it)
+		sq.face_to = h.face
+		var holds := sq.current_order == WarSquad.Order.HOLD
+		if h.busy == "" and (far <= WarSquad.SAME_SPOT or (holds and far <= RESERVE_BACK + WarSquad.SAME_SPOT)):  # (a step back for the lane: each man is sent straight to his place there, none stops short of it)
+			if not holds or far > WarSquad.SAME_SPOT:
+				sq.order(WarSquad.Order.HOLD, to)
+		elif sq.current_order != WarSquad.Order.PRESS:
+			sq.order(WarSquad.Order.PRESS, _half_at.bind(int(h.i), sq.get_instance_id()))
+		return
+	if not round_.is_empty() and _routes.has(sq) and (_routes[sq].to as Vector2).distance_to(to) <= RESERVE_ANEW:
+		return
+	_leave_road(sq)
+	sq.face_to = Vector2.ZERO
+	if pressing or (sq.target as Vector2).distance_to(to) > FRONT_MOVED:
+		sq.clear_halt()  # (from a hazard's edge it asks again for the way to its new place)
+		sq.rests = false  # (nobody rests on the way: a man at rest is drawn on his slot, and the wheel would swing him along faster than he runs)
+		sq.wake_all_rest()
+		sq.order(WarSquad.Order.MARCH, to)
+
+
+## `sq` is done with the way round a hazard that it walked.
+func _leave_road(sq: WarSquad) -> void:
+	_routes.erase(sq)
+	if _hz_detours.erase(sq):
+		_narrow(sq, 0)
+
+
+# --- Crusade War 4 (Z1; the Battle Line, Task 8): Halcyon's foot shares our front, goes round an end of our line, or waits ---------------
+# Every WRAP_LOOK each foot body that presses, or comes within FRONT_ASK of our front (WRAP_ROLES; never an engine, a crew, an engine's escort, a priest, a bearer, the Champion's knights, a halted body or a hunt),
+# has the first of these that it can:
+#  - a place on our front, on a stretch no other body holds (WarBattleLine.free_front). The first goes for our centre, the gate behind it, the next for the company nearest its lane that nobody has. It keeps its place
+#    while our companies stand there (when nobody is before our centre any more, the innermost closes up to it), and it stands square to our front (WarSquad.front_to). It reaches a place on the far side of others
+#    behind their last rows, never through them;
+#  - the way round a free end of our line (the user's choice for cause C, 2026-12-22; at the gate since the Battle Line): out to WRAP_BERTH past our outer man, back along our flank, and it presses the end from the
+#    side WRAP_GAP off, its front from WRAP_AHEAD before our front corner backward. One body round our line at a time (WRAPS_MOST), none at an end whose company is turned in. A spent one (gone, broken, turned) lets the next go.
+#    It goes only where the whole body, once formed, stands clear of a wall, the stream, a tent and a hazard, whichever way it wheels (its place slides along our flank to find room), once every man of it can walk
+#    straight to its first point, on a way round any hazard. At its point it wheels to meet whoever is nearest; having fought nobody for WRAP_IDLE looks it steps in to the nearest of our men. Our line keeps its
+#    facing: its end men fight the wrap as it comes. Told once an end (BANNER_WRAP);
+#  - a place in rows WAIT_GAP behind the last row of a body that has one. It asks again at every look, before whoever comes after it.
+# While no company and no half of ours holds the front there is none to share: every body that asks goes for our Prophet, until he has fallen or somebody of ours stands there again (Task 13, BL-44).
 
 const WRAP_ROLES := ["line", "hold", "vanguard"]
-const WRAP_SHARE := 0.5
 const WRAP_BERTH := 1.5
 const WRAP_GAP := CONTACT_GAP
 const WRAP_AHEAD := 1.0
-## (Z1 rebalance: 1, was 2. A second body behind the first took our line from the rear, and at the ford our host broke before the Champion's hour whatever the god did.)
-const WRAP_PER_SIDE := 1
+## (Task 10 of the Battle Line: 1 in all, was 1 at each end. The ram and its escort stand on the road before our line and keep a second body from the far end; a god who broke the ram opened that way, both halves of our reserve
+## fell to two bodies at once, and our line went ten seconds sooner than with no god at all.)
+const WRAPS_MOST := 1
 const WRAP_LOOK := 1.0
-## How far past the end of our line a fighter's place must lie to count as past it (half a body).
-const WRAP_PAST := 0.45
+## A body on the road asks for its place this far before our front: as it leaves the ford. A body with its columns stands up to 30 deep, so farther on it could not pass behind one.
+const FRONT_ASK := 34.0
+## Nearer than this it has come up: it stands beside whoever is beside it, and when it must give up its place it takes the free stretch nearest to where it stands, even when nobody is before our centre.
+const FRONT_COMES := 4.0
+## The orders of a body that walks its road (one that was halted, held or sent elsewhere asks for nothing there).
+const WALKS: Array[int] = [WarSquad.Order.MARCH, WarSquad.Order.CHARGE]
+## East of this a body is over the ford.
+const FORD_PAST := WarField.STREAM_X + WarField.STREAM_W + 3.0
+## How far apart the points lie that a body on its way to its place may turn at, straight before that place.
+const WAY_STEP := 3.0
+## Every stretch another body holds counts this much wider at either end (half the gap between two files): free_front lets a body overlap others by exactly the share that is the most two front rows may, and men
+## stand a little off their places.
+const FRONT_SPARE := 0.225
 ## A wrapper at its point that has fought nobody for WRAP_IDLE looks steps in to the nearest of our men within WRAP_REACH (to WRAP_GAP off him).
 const WRAP_IDLE := 2
 const WRAP_REACH := 10.0
 const BANNER_WRAP := "HALCYON GOES ROUND OUR LINE %s"
-## Our line standing with its back to our wall (its rear within WRAP_WALL of it: the gate stand) is never gone round: behind its ends stand the flank guard and the veterans under
-## the wall's bows, and a block sent in there is cut down (Z1: with the wrap there, doing nothing broke Halcyon at 171-208 s and the gate never fell). The user's decision
-## (2026-12-24): keep it, no wrap at the gate stand.
-const WRAP_WALL := 6.0
-## mover -> {"s": the end it went round (+1 along WarDeploy.side_of(facing), -1 the other, 0 our front), "to": the point it presses, "at": when, "idle": looks without a fight}.
+## mover -> {"s": the end it went round (+1 along WarDeploy.side_of(facing), -1 the other), "to": the point it presses, "at": when, "idle": looks without a fight}.
 var _wraps := {}  # (keyed by the mover itself: every loop over it is untyped and checks is_instance_valid first; never loop it typed)
+## mover -> its place on our front, along it from the line's middle (+ our left); and mover -> {"behind": the body it waits behind, "to": the point it stands at}. Keyed as _wraps is.
+var _places := {}
+var _waits := {}
+## The bodies sent after our Prophet while nobody of ours held the front (_go_for_prophet; mover -> true): they ask for a place from wherever they stand, until they stand before our front again. Keyed as _wraps is.
+var _at_prophet := {}
+## mover -> half the width of its front, as it was when it first asked for a place (_front_half): what it stands in does not change with who falls, nor with the book it is in.
+var _halves := {}
 ## For each of _wrap_begin's 17 places, the last sample _wrap_fits found blocked there: [its face's index, its t step, its r step] (see _wrap_fits).
 var _wrap_fit_hints: Array = []
 var _wrap_t := 0.0
 var _wrap_told := {}
-## Every wrap begun, in order ({"t", "s", "to", "role", "n"}): the tests and the captures read it.
+## Every wrap begun, in order ({"t", "s", "to", "role", "n", "who": its squads by instance id}): the tests and the captures read it.
 var wrap_log: Array[Dictionary] = []
 
 
 ## Our line's box from the line's centre, on its own axes: "lo"/"hi" across it (WarDeploy.side_of(facing)), "front"/"back" along the facing. Our line's and veterans' living men
-## at their places (resting men too) and their ranks. Empty when none stands.
+## at their places (resting men too) and their ranks; a company that is turned in or on its way back is no part of it, a half of the reserve in the place of one that is gone is. Empty when none stands.
 func _our_line_box() -> Dictionary:
 	var f: Vector2 = _anchors.facing
 	var side := WarDeploy.side_of(f)
@@ -2052,13 +2673,18 @@ func _our_line_box() -> Dictionary:
 	var hi := -INF
 	var fr := -INF
 	var bk := INF
+	var held: Array[WarSquad] = []
+	for c in _battle_companies:
+		held.append_array(_holders(c))
 	for sq in ours:
 		var r := String(_role.get(sq, ""))
-		if (r != "line" and r != "gate") or _turned.has(sq):
+		if not held.has(sq) and ((r != "line" and r != "gate") or _turned.has(sq) or not _in_line(sq)):
 			continue
 		var pts := PackedVector2Array()
 		for p in sq.members():
-			pts.append(sq.slot_of(p))
+			var slot := sq.slot_of(p)
+			if slot != Vector2.INF:  # (a man who has fled or is held has none)
+				pts.append(slot)
 		if sq.ranks != null and sq.ranks.count_alive() > 0:
 			var b := sq.ranks_bounds()
 			pts.append_array(PackedVector2Array([b.position, b.end, Vector2(b.position.x, b.end.y), Vector2(b.end.x, b.position.y)]))
@@ -2074,16 +2700,30 @@ func _our_line_box() -> Dictionary:
 	return {"lo": lo, "hi": hi, "front": fr, "back": bk}
 
 
-## Where our line stands now (its centre where the captains put it; LINE_X on the gate's road before they choose): the policies read it.
+## Whether `sq` stands in our line: its company is not turned in nor on its way back (a squad of no company always does).
+func _in_line(sq: WarSquad) -> bool:
+	for i in _companies.size():
+		if (_companies[i].squads as Array[WarSquad]).has(sq):
+			return _battle == null or _battle.in_line(i)
+	return true
+
+
+## Where our line stands (its centre): the policies read it.
 func line_at() -> Vector2:
-	return _anchors.get("line", Vector2(LINE_X, 0.0))
+	return line_front()
 
 
-## Whether our line's rear stands within WRAP_WALL of our wall (see WRAP_WALL).
-func _wrap_walled(box: Dictionary) -> bool:
-	var back: Vector2 = (_anchors.line as Vector2) + (_anchors.facing as Vector2) * float(box.back)
-	var r := WarField.WALL
-	return back.distance_to(Vector2(clampf(back.x, r.position.x, r.end.x), clampf(back.y, r.position.y, r.end.y))) <= WRAP_WALL
+## The way our line faces (from the gate, toward Halcyon): the policies read it.
+func line_facing() -> Vector2:
+	return _anchors.get("facing", Vector2.LEFT)
+
+
+## The squads of a mover, by instance id (a book may keep them after they are gone).
+func _mover_ids(mover: Variant) -> Array[int]:
+	var out: Array[int] = []
+	for sq: WarSquad in ((mover as WarBattalion).members() if mover is WarBattalion else [mover]):
+		out.append(sq.get_instance_id())
+	return out
 
 
 ## The living fighters of a mover (a block's members' or a squad's own).
@@ -2102,56 +2742,526 @@ func _wrap_look(dt: float) -> void:
 	if _wrap_t > 0.0 or _anchors.is_empty():
 		return
 	_wrap_t = WRAP_LOOK
-	var per := {1: 0, -1: 0, 0: 0}
+	var per := {1: 0, -1: 0}
 	for mover: Variant in _wraps.keys():  # (movers are squads and blocks, never figures)
-		if not is_instance_valid(mover) or mover.alive_count() == 0 or _wrap_spent(mover) or (int(_wraps[mover].s) == 0 and _front_left(mover)):
+		if not is_instance_valid(mover) or not mover.any_alive() or _wrap_spent(mover):
 			_wraps.erase(mover)
 			continue
 		per[int(_wraps[mover].s)] += 1
-		if int(_wraps[mover].s) != 0:
-			_wrap_step(mover)
-	if int(per[1]) >= WRAP_PER_SIDE and int(per[-1]) >= WRAP_PER_SIDE and int(per[0]) > 0:
-		return
-	var box := {}  # (our line's box, measured at the first body that may wrap: the same answer, not paid on a look with none)
-	for sq in halcyon:
-		if not WRAP_ROLES.has(String(_role.get(sq, ""))) or sq.alive_count() == 0 or sq.offstage or _escorts.has(sq) or _hunting(sq):
+		_wrap_step(mover)
+	_share_front(per)
+
+
+## One look at who stands where before our line. `per`: how many bodies are at each end of it.
+func _share_front(per: Dictionary) -> void:
+	var asks := _front_asks()
+	var asking := {}
+	for a: Dictionary in asks:
+		asking[a.m] = true
+	for book: Dictionary in [_places, _waits]:
+		for mover: Variant in book.keys():
+			if not asking.has(mover):
+				book.erase(mover)
+	for book: Dictionary in [_halves, _at_prophet]:
+		for mover: Variant in book.keys():
+			if not is_instance_valid(mover) or not mover.any_alive():
+				book.erase(mover)
+	var front := _front_now()
+	if front.is_empty():  # (none of our companies stands: there is no front to share)
+		_places.clear()
+		_waits.clear()
+		if _prophet_lives():
+			asks.append_array(_leave_ends())
+			_go_for_prophet(asks, prophet.ground_pos)
+		else:
+			_turn_back(asks, true)
+	else:
+		_turn_back(asks, false)
+		_give_places(asks, front, per)
+	for sq in halcyon:  # (who has a place, or waits for one, stands square to our front; everybody else turns to his foes)
+		var mover: Variant = _mover(sq)
+		sq.front_to = -(_anchors.facing as Vector2) if _places.has(mover) or _waits.has(mover) else Vector2.ZERO
+
+
+## Nobody of ours holds the front (Ruling BL-44): every body of `asks` goes for our Prophet, who stands at `at`, whoever waited behind others too, and none stops before him to press an empty line. On the road, or on its way
+## round a hazard, he is the end of its road. It is sent to a point, and again when he has moved: a hazard on the way is gone round to a point only (on_lip).
+func _go_for_prophet(asks: Array[Dictionary], at: Vector2) -> void:
+	for a: Dictionary in asks:
+		var mover: Variant = a.m
+		_at_prophet[mover] = true
+		_press_to.erase(mover)
+		_pressing.erase(mover)
+		if _on_a_road(mover):
+			var r: Dictionary = _routes[mover]
+			r.erase("wait")
+			r["press"] = false
+			r["then"] = WarSquad.Order.CHARGE
+			r["to"] = at
+			continue
+		_routes.erase(mover)
+		var aim: Variant = (mover as WarBattalion).target() if mover is WarBattalion else (mover as WarSquad).target
+		if _wrap_order(mover) != WarSquad.Order.CHARGE or not aim is Vector2 or (aim as Vector2).distance_to(at) > FRONT_MOVED:
+			mover.order(WarSquad.Order.CHARGE, at)
+
+
+## The bodies that went round an end of our line and press there with nobody to fight: a line that is gone has no end, so they are bodies of the front again (as _go_for_prophet takes them).
+func _leave_ends() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for mover: Variant in _wraps.keys():
+		if not is_instance_valid(mover) or _held.has(mover) or bool(mover.halted) or _wrap_order(mover) != WarSquad.Order.PRESS:
+			continue
+		var fights := false
+		for sq: WarSquad in ((mover as WarBattalion).members() if mover is WarBattalion else [mover]):
+			fights = fights or sq.fighting() > 0
+		if not fights:
+			_wraps.erase(mover)
+			out.append({"m": mover})
+	return out
+
+
+## Somebody of ours stands in the line again, or our Prophet has fallen (`fallen`: there is no front, and each goes back to where it was): whoever of `asks` was sent after him seeks our front as before.
+func _turn_back(asks: Array[Dictionary], fallen: bool) -> void:
+	for a: Dictionary in asks:
+		var mover: Variant = a.m
+		if not _at_prophet.has(mover):
+			continue
+		if _on_a_road(mover):
+			if not bool(_routes[mover].get("press", false)) and not _routes[mover].has("wait"):
+				_routes[mover]["press"] = true
+				_routes[mover]["to"] = _front_point(CONTACT_GAP, mover.lead())
+		elif fallen and _wrap_order(mover) == WarSquad.Order.CHARGE and not _press_to.has(mover):
+			_charge_to(mover, _front_point(CONTACT_GAP, mover.lead()))
+		if not _past_front(a):
+			_at_prophet.erase(mover)
+
+
+func _prophet_lives() -> bool:
+	return prophet != null and is_instance_valid(prophet) and prophet.is_alive()
+
+
+## Whether the body of `a` stands behind the rows of our front.
+func _past_front(a: Dictionary) -> bool:
+	return float(a.v) < -WarFormation.BLOCK_GAP_Y * float(WarBattleLine.ROWS)
+
+
+## Whether `mover` still has points of a road before it.
+func _on_a_road(mover: Variant) -> bool:
+	var r: Dictionary = _routes.get(mover, {})
+	return not r.is_empty() and int(r.i) < (r.pts as Array).size()
+
+
+## The bodies `asks` (_front_asks) get their places on `front` (_front_now), a way round one of our ends, or a place behind another.
+func _give_places(asks: Array[Dictionary], front: Dictionary, per: Dictionary) -> void:
+	var mid := (float(front.lo) + float(front.hi)) * 0.5
+	for a: Dictionary in asks:  # (who has a place keeps it before others ask, from the middle outward; then who waits, then who comes, the nearest first)
+		a["key"] = absf(float(_places[a.m]) - mid) if _places.has(a.m) else float(a.v)
+		a["class"] = 0 if _places.has(a.m) else (1 if _waits.has(a.m) else 2)
+	asks.sort_custom(func(x: Dictionary, y: Dictionary) -> bool:
+		if int(x["class"]) != int(y["class"]):
+			return int(x["class"]) < int(y["class"])
+		if float(x.key) != float(y.key):
+			return float(x.key) < float(y.key)
+		return int(x.i) < int(y.i))
+	var taken: Array[Vector2] = (front.gaps as Array[Vector2]).duplicate()
+	# who has a place, and who waits behind: {"m", "u", "hw", "rear" (how far before our front its last row stands once all of it has come), "stands" (where it stands now, 0 while it is on its way), "wait" (how
+	# many stand before it), "behind" (somebody waits behind it)}
+	var stand: Array[Dictionary] = []
+	var late: Array[Dictionary] = []
+	for a: Dictionary in asks:
+		var u := float(_places.get(a.m, INF))
+		if u == INF or not _still_free(front, taken, float(a.hw), u):
+			u = _free_place(front, taken, a, stand)
+		elif _centre_open(a.m, front, taken, float(a.hw), u):  # (the innermost of those that have a place closes up before our centre when nobody is there any more: at an outer company it left the other two without a foe)
+			u = front.centre
+		if u == INF:
+			_places.erase(a.m)
+			late.append(a)
+			continue
+		taken.append(Vector2(u - float(a.hw), u + float(a.hw)))
+		_take_place(a, u, stand)
+		stand.append({"m": a.m, "u": u, "hw": a.hw, "rear": CONTACT_GAP + _rows_deep(a.m), "stands": CONTACT_GAP + _wrap_shape(a.m).y if float(a.v) <= FRONT_COMES else 0.0, "wait": 0, "behind": false})
+	var box := {}
+	for a: Dictionary in late:
+		if box.is_empty():
+			box = _our_line_box()
+		var near := 1 if float(a.u) >= mid else -1
+		var went := false
+		for e: int in [near, -near]:
+			if not went and not box.is_empty() and int(per[1]) + int(per[-1]) < WRAPS_MOST and _end_stands(e) and _wrap_begin(a.m, a.sq, e, box):
+				per[e] += 1
+				went = true
+		if not went:
+			_wait_behind(a, stand)
+
+
+## The foot bodies that share our front now: {"m": the mover, "sq": its first squad, "i": its place in the host, "u", "v": where its lead stands along our front and before it, "hw": half its front's width,
+## "lane": where along our front it was sent}.
+func _front_asks() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var f: Vector2 = _anchors.facing
+	var side := WarDeploy.side_of(f)
+	var front := line_front()
+	for i in halcyon.size():
+		var sq := halcyon[i]
+		if not WRAP_ROLES.has(String(_role.get(sq, ""))) or not sq.any_alive() or sq.offstage or sq.broken() or _escorts.has(sq) or _hunting(sq):
 			continue
 		var mover: Variant = _mover(sq)
 		if mover is WarBattalion and (mover as WarBattalion).members()[0] != sq:
 			continue
-		if _wraps.has(mover) or _held.has(mover) or _wrap_order(mover) != WarSquad.Order.PRESS:
+		if _wraps.has(mover) or _held.has(mover) or bool(mover.halted):
 			continue
-		if box.is_empty():
-			box = _our_line_box()
-			if box.is_empty() or _wrap_walled(box):
-				return
-		var s := _wrap_side(mover, box)
-		if s == 0:  # (before our line: the first holds the front; one that comes to a front already held goes round the nearer end that is free)
-			if int(per[0]) == 0:
-				_wraps[mover] = {"s": 0, "to": mover.lead(), "at": elapsed, "held": true}
-				per[0] += 1
+		var off: Vector2 = mover.lead() - front
+		if not _at_prophet.has(mover) and (off.dot(f) < -WarFormation.BLOCK_GAP_Y * float(WarBattleLine.ROWS) or not _seeks_front(mover, off.dot(f))):
+			continue
+		if not _halves.has(mover):
+			_halves[mover] = _front_half(mover)
+		var way := _press_point(mover)  # (the lane it was sent down)
+		out.append({"m": mover, "sq": sq, "i": i, "u": off.dot(side), "v": off.dot(f), "hw": _front_half(mover), "lane": off.dot(side) if way == Vector2.INF or _waits.has(mover) else (way - front).dot(side)})
+	return out
+
+
+## Whether `mover`, `v` before our front, presses it, walks up to press it, or waits its turn.
+func _seeks_front(mover: Variant, v: float) -> bool:
+	if _waits.has(mover) or _press_to.has(mover) or _wrap_order(mover) == WarSquad.Order.PRESS:
+		return true
+	if WALKS.has(_wrap_order(mover)) and _parted_done(mover):
+		return true
+	return _road_to_front(mover) and WALKS.has(_wrap_order(mover)) and (_places.has(mover) or v <= FRONT_ASK and not _hz_detours.has(mover))
+
+
+## Whether `mover` is a squad that broke out of a block, has rallied, and has the block's road to our front behind it: it goes on, by the order the block had, to the point the block pressed, and is a body of its own now.
+func _parted_done(mover: Variant) -> bool:
+	var r: Dictionary = _routes.get(mover, {})
+	return mover is WarSquad and not r.is_empty() and bool(r.get("press", false)) and not r.has("wrap") and int(r.i) >= (r.pts as Array).size()
+
+
+## Whether `mover` is on a road that ends at our front (or at its place behind another body).
+func _road_to_front(mover: Variant) -> bool:
+	var r: Dictionary = _routes.get(mover, {})
+	if r.is_empty() or not bool(r.get("live", false)) or not r.get("to") is Vector2 or int(r.i) >= (r.pts as Array).size() or r.has("wrap") or r.has("shoot_i") or (bool(r.get("hold", false)) and not _siege_done):
+		return false
+	return bool(r.get("press", false)) or r.has("wait") or int(r.get("then", -1)) == WarSquad.Order.PRESS
+
+
+## Half the width of `mover`'s front once it stands in line: its squads' lines side by side as they stood when it first asked for a place (_halves; who has fallen since, a man or a whole squad, leaves his place open,
+## and the ranks fill it: _deep_layout).
+func _front_half(mover: Variant) -> float:
+	if _halves.has(mover):
+		return _halves[mover]
+	var w := -WarFormation.BLOCK_GAP_X
+	var squads: Array = (mover as WarBattalion).members() if mover is WarBattalion else [mover]
+	for m: WarSquad in squads:
+		w += WarFormation.extent(m.unit(), WarFormation.Shape.LINE, m.started(), true).x + WarFormation.BLOCK_GAP_X
+	return maxf(w * 0.5, WarBattleLine.FRONT_MIN_HW)
+
+
+## How deep `mover` stands once the columns of ranks on the field that still march up to it have fallen in behind.
+func _rows_deep(mover: Variant) -> float:
+	var deep := _wrap_shape(mover).y
+	for col in _columns:
+		if is_same(_column_for.get(col), mover) and not _homeward.has(col) and not _offstage.has(_solo_of(col)):
+			deep += _wrap_shape(col).y + WarFormation.BLOCK_GAP_Y
+	return deep
+
+
+## Our front as they share it, from the line's middle: its ends "lo" and "hi", "centre" (the middle of our centre company, INF once it is broken or gone), "homes" ({"name", "u"} of each company that stands) and
+## "gaps", the stretches whose company is broken or gone. A company that is turned in or on its way back counts at its home: whoever comes there draws it back and has it before him. A half of the reserve that fights in
+## a company's place holds it (_holders), with "" for its name: in the centre's place too it is no centre. Empty when none stands.
+func _front_now() -> Dictionary:
+	var side := WarDeploy.side_of(_anchors.facing)
+	var lo := INF
+	var hi := -INF
+	var centre := INF
+	var homes: Array[Dictionary] = []
+	var gaps: Array[Vector2] = []
+	for c in _battle_companies:
+		var u := (c.home - (_anchors.line as Vector2)).dot(side)
+		var span := Vector2(u - c.half - WarBattleLine.SEAM, u + c.half + WarBattleLine.SEAM)
+		var stands := not c.broken and c.alive > 0
+		if not stands and _holders(c).is_empty():
+			gaps.append(span)
+			continue
+		lo = minf(lo, span.x)
+		hi = maxf(hi, span.y)
+		homes.append({"name": c.name if stands else "", "u": u})
+		if stands and c.name == "centre":
+			centre = u
+	return {} if lo == INF else {"lo": lo, "hi": hi, "centre": centre, "homes": homes, "gaps": gaps}
+
+
+## The squads of the half of the reserve that stands in the place of company `c`, which is gone or broken, and fights there for it: a part of our front (Ruling BL-R3). None while it is on its way there or back, at an
+## end of our line or behind a worn company, or has stopped short of that place.
+func _holders(c: WarBattleLine.Company) -> Array[WarSquad]:
+	if c.broken or c.alive <= 0:
+		for h in _reserve:
+			if String(h.busy) != "broke:" + c.name:
 				continue
-			var ld: Vector2 = mover.lead()
-			var u: float = (ld - (_anchors.line as Vector2)).dot(WarDeploy.side_of(_anchors.facing)) - (float(box.hi) + float(box.lo)) * 0.5
-			var near := 1 if u >= 0.0 else -1
-			for e: int in [near, -near]:
-				if int(per[e]) < WRAP_PER_SIDE and _wrap_begin(mover, sq, e, box):
-					per[e] += 1
+			var squads := _half_squads(h.i)
+			if not squads.is_empty() and not _turned.has(squads[0]) and squads[0].current_order == WarSquad.Order.PRESS and squads[0].lead().distance_to(_battle.place_in_line(c)) <= RESERVE_NEAR:
+				return squads
+	return []
+
+
+## Whether our end `s` stands in line: the outermost of our companies there is neither turned in nor on its way back. Where a half of the reserve holds the outermost place, nobody is sent round that end.
+func _end_stands(s: int) -> bool:
+	var sv := WarDeploy.side_of(_anchors.facing) * float(s)
+	var out := -1
+	for i in _battle_companies.size():
+		var c := _battle_companies[i]
+		if (not c.broken and c.alive > 0 or not _holders(c).is_empty()) and (out < 0 or c.home.dot(sv) > _battle_companies[out].home.dot(sv)):
+			out = i
+	return out >= 0 and _holders(_battle_companies[out]).is_empty() and _battle.in_line(out)
+
+
+## Whether a body of half width `hw` still has free_front's share of its width on our front and clear of `taken` at `u`.
+func _still_free(front: Dictionary, taken: Array[Vector2], hw: float, u: float) -> bool:
+	return WarBattleLine._free_of(WarBattleLine._open_spans(front.lo, front.hi, _spread(taken, hw, 0.0)), u, hw) >= WarBattleLine.FRONT_FREE * 2.0 * hw - 0.01
+
+
+## The stretches `taken` as a body of half width `hw` meets them: `by` wider at either end, and wider still where a body is narrower than this one (free_front lets it overlap a share of its own width, which may be
+## no more than that share of the other's).
+func _spread(taken: Array[Vector2], hw: float, by: float) -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	for h in taken:
+		var more := by + maxf((1.0 - WarBattleLine.FRONT_FREE) * (2.0 * hw - (h.y - h.x)), 0.0)
+		out.append(Vector2(h.x - more, h.y + more))
+	return out
+
+
+## Whether our front is long enough for a body of half width `hw` before its middle and another on either side.
+func _front_roomy(front: Dictionary, hw: float) -> bool:
+	return float(front.hi) - float(front.lo) >= hw * (2.0 + 4.0 * WarBattleLine.FRONT_FREE) + FRONT_SPARE * 4.0
+
+
+## Whether our centre company stands, nobody is before the middle of it (none of `taken`, nor any other body by the place it had at the last look: it may be asked after this one, and two bodies would change places
+## at every look), nor `mover` itself of half width `hw` at its place `u`, and our front is long enough to choose.
+func _centre_open(mover: Variant, front: Dictionary, taken: Array[Vector2], hw: float, u: float) -> bool:
+	var c := float(front.centre)
+	if c == INF or absf(u - c) < hw or not _front_roomy(front, hw):
+		return false
+	for h in taken:
+		if h.x < c + hw and h.y > c - hw:
+			return false
+	for other: Variant in _places:
+		if not is_same(other, mover) and absf(float(_places[other]) - c) < hw + _front_half(other):
+			return false
+	return true
+
+
+## The place on our front for the body of `a` (_front_asks), INF for none: before our centre when nobody has it, else before the company nearest its lane that nobody has, else nearest its lane (one that has come
+## up already and must give up its place: nearest to where it stands). Where our front is too short for a body beside the one in the middle, each keeps its lane. Clear of every other body and of our ends where it
+## can be, else overlapping as free_front allows. One that stands beside others already cannot pass behind them: what lies beyond them is not for it.
+func _free_place(front: Dictionary, taken: Array[Vector2], a: Dictionary, stand: Array[Dictionary]) -> float:
+	var hw := float(a.hw)
+	var lo := float(front.lo)
+	var hi := float(front.hi)
+	var held: Array[Vector2] = taken.duplicate()
+	for b in stand:
+		if float(a.v) < float(b.stands):
+			held.append(Vector2(float(b.u), hi + 100.0) if float(b.u) >= float(a.u) else Vector2(lo - 100.0, float(b.u)))
+	var want := float(a.u)
+	if float(a.v) > FRONT_COMES or not _places.has(a.m) and not _waits.has(a.m):
+		want = float(a.lane)
+		if _front_roomy(front, hw):
+			var off := INF
+			for c: Dictionary in front.homes:
+				var free := true
+				for h in held:
+					free = free and (h.x >= float(c.u) or h.y <= float(c.u))
+				var d := -1.0 if String(c.name) == "centre" else absf(float(c.u) - float(a.lane))
+				if free and d < off:
+					off = d
+					want = float(c.u)
+	want = clampf(want, minf(lo + hw, (lo + hi) * 0.5), maxf(hi - hw, (lo + hi) * 0.5))
+	var wide := _spread(held, hw, FRONT_SPARE)
+	if WarBattleLine._free_of(WarBattleLine._open_spans(lo, hi, wide), want, hw) >= 2.0 * hw - 0.001:
+		return want
+	var spare := (1.0 - WarBattleLine.FRONT_FREE) * 2.0 * hw  # (what free_front lets it overlap: taken off every stretch, it overlaps nobody)
+	var u := WarBattleLine.free_front(lo + spare, hi - spare, _spread(held, hw, spare), hw, want)
+	return u if u != INF else WarBattleLine.free_front(lo, hi, wide, hw, want)
+
+
+## The point a contact's gap before our front at `u`, `v` farther out.
+func _front_at(u: float, v := 0.0) -> Vector2:
+	return line_front() + (_anchors.facing as Vector2) * (CONTACT_GAP + v) + WarDeploy.side_of(_anchors.facing) * u
+
+
+## Where `mover` presses our front or walks to press it now (INF: nowhere).
+func _press_point(mover: Variant) -> Vector2:
+	if _road_to_front(mover):
+		return _routes[mover].to
+	return _press_to.get(mover, _pressing.get(mover, Vector2.INF))
+
+
+## The body of `a` has the place `u` on our front: on the road its road ends there, else it walks there in line, pressing (at the charge while something lies in its way: the hazards lead it round).
+func _take_place(a: Dictionary, u: float, stand: Array[Dictionary]) -> void:
+	var mover: Variant = a.m
+	_places[mover] = u
+	var to := _front_at(u)
+	var side := WarDeploy.side_of(_anchors.facing)
+	var was := _press_point(mover)
+	var waited := _waits.erase(mover)
+	if not waited and was != Vector2.INF and absf((was - to).dot(side)) <= 0.05:
+		if _road_to_front(mover) and _rows_between(mover, float(a.hw), mover.lead(), _road_left(_routes[mover]), stand) > 0.0:  # (somebody has taken a place on its way since)
+			_end_road(a, _routes[mover], _routes[mover].to, stand)
+		if _pressing.has(mover) and mover.lead().distance_to(to) > 1.0 and not _wrap_way_clear(mover.lead(), [to], float(a.hw)):  # (a hole has opened before it)
+			_charge_to(mover, to)
+		return
+	if _road_to_front(mover):
+		var r: Dictionary = _routes[mover]
+		if r.has("wait"):
+			r.erase("wait")
+			r["then"] = WarSquad.Order.CHARGE
+			r["press"] = true
+		_end_road(a, r, to, stand)
+	elif _wrap_order(mover) == WarSquad.Order.PRESS and _wrap_way_clear(mover.lead(), [to], float(a.hw)):
+		_press_to.erase(mover)
+		_pressing[mover] = to
+		mover.order(WarSquad.Order.PRESS, to)
+	else:
+		_charge_to(mover, to)
+
+
+func _charge_to(mover: Variant, to: Vector2) -> void:
+	_pressing.erase(mover)
+	_press_to[mover] = to
+	mover.order(WarSquad.Order.CHARGE, to)
+
+
+## The points of the road `r` still ahead, its end the last of them.
+func _road_left(r: Dictionary) -> Array:
+	var out: Array = (r.pts as Array).slice(int(r.i))
+	if out.is_empty() or (out[out.size() - 1] as Vector2).distance_to(r.to) >= 0.05:
+		out.append(r.to)
+	return out
+
+
+## The road `r` of the body of `a` ends at `to` now. When its last leg would lead through a body that stands there, it goes behind that one's last row first.
+func _end_road(a: Dictionary, r: Dictionary, to: Vector2, stand: Array[Dictionary]) -> void:
+	var mover: Variant = a.m
+	var was: Vector2 = r.to
+	var pts: Array = r.pts
+	r["to"] = to
+	if _hz_detours.has(mover):  # (on its way round a hazard: that way stays as it is)
+		for k in range(int(r.i), pts.size()):
+			if (pts[k] as Vector2).distance_to(was) < 0.05:
+				pts[k] = to
+		return
+	var rest: Array = []
+	for k in range(int(r.i), pts.size()):
+		if (pts[k] as Vector2).distance_to(was) >= 0.05:
+			rest.append(pts[k])
+	var way := _way_past(mover, rest, to, stand)
+	if way == rest and to == was:
+		return
+	if way.is_empty():
+		way.append(to)
+	r["pts"] = way
+	r["i"] = 0
+	mover.order(WarSquad.Order.CHARGE if bool(r.get("gallop", false)) else WarSquad.Order.MARCH, way[0])
+
+
+## The way of `mover` along `road` (its points still ahead) to `to`, `to` left out, so that it walks through none of the bodies that stand before our front (`stand`) and into no solid: the shortest that leaves the road
+## at one of its points (or here), and goes straight to `to` or to a point straight before `to` first (every WAY_STEP). The road as it is when none is open.
+func _way_past(mover: Variant, road: Array, to: Vector2, stand: Array[Dictionary]) -> Array:
+	var lead: Vector2 = mover.lead()
+	var hw := _front_half(mover)
+	var f: Vector2 = _anchors.facing
+	var best := road
+	var least := INF
+	var from := lead
+	var walked := 0.0
+	for k in road.size() + 1:  # (k points of the road first)
+		if k > 0:
+			if _rows_between(mover, hw, from, [road[k - 1]], stand) > 0.0:
+				break
+			walked += from.distance_to(road[k - 1])
+			from = road[k - 1]
+		var far := (from - to).dot(f)
+		for j in maxi(ceili(far / WAY_STEP), 1):
+			var via := to + f * (WAY_STEP * float(j))
+			var tail: Array = [to] if j == 0 else [via, to]
+			var length := walked + from.distance_to(via) + via.distance_to(to)
+			if length < least - 0.01 and _rows_between(mover, hw, from, tail, stand) <= 0.0 and _wrap_way_clear(from, tail, hw):
+				least = length
+				best = road.slice(0, k) + ([] if j == 0 else [via])
+	return best
+
+
+## How far before our front the last row stands of the bodies of `stand` that a body of half width `hw` meets on the straight legs from `from` through `pts` (0: none).
+func _rows_between(mover: Variant, hw: float, from: Vector2, pts: Array, stand: Array[Dictionary]) -> float:
+	var f: Vector2 = _anchors.facing
+	var side := WarDeploy.side_of(f)
+	var front := line_front()
+	var rear := 0.0
+	for q: Vector2 in pts:
+		var steps := maxi(ceili(from.distance_to(q)), 1)
+		for b in stand:
+			if is_same(b.m, mover) or float(b.rear) <= rear:
+				continue
+			for k in steps + 1:
+				var at := from.lerp(q, float(k) / float(steps)) - front
+				if at.dot(f) < float(b.rear) and absf(at.dot(side) - float(b.u)) < (float(b.hw) + hw) * WarBattleLine.FRONT_FREE:
+					rear = float(b.rear)
 					break
+		from = q
+	return rear
+
+
+## The body of `a` has no place: it stands in rows behind the last row of one that has (`stand`), the nearest nobody waits behind yet, and is one of `stand` there. Past that place already, or where it could not stand,
+## it stays where it is.
+func _wait_behind(a: Dictionary, stand: Array[Dictionary]) -> void:
+	var mover: Variant = a.m
+	if _past_front(a):  # (it went past our front for the Prophet while nobody held it, and has no place there now that somebody does: it does not stand and wait behind our line)
+		if _prophet_lives():
+			var one: Array[Dictionary] = [a]
+			_go_for_prophet(one, prophet.ground_pos)
+		elif not _press_to.has(mover):
+			_charge_to(mover, _front_point(CONTACT_GAP, mover.lead()))
+		return
+	var f: Vector2 = _anchors.facing
+	var side := WarDeploy.side_of(f)
+	var front := line_front()
+	var shape := _wrap_shape(mover)
+	var mine: Variant = _waits[mover].behind if _waits.has(mover) else null
+	var best := {}
+	var cost := INF
+	for b in stand:
+		if bool(b.behind):
 			continue
-		if int(per[s]) < WRAP_PER_SIDE and _wrap_begin(mover, sq, s, box):
-			per[s] += 1
-		elif int(per[0]) == 0 and not _front_planned(mover, box) and _close_in(mover, sq, box):
-			per[0] += 1
+		var c := absf(float(b.u) - float(a.u)) + 100.0 * float(b.wait) - (50.0 if is_same(b.m, mine) else 0.0)
+		if c < cost and _wrap_fits(front + f * (float(b.rear) + WarBattleLine.WAIT_GAP) + side * float(b.u), [-f], shape):
+			cost = c
+			best = b
+	var to: Vector2 = mover.lead()
+	var row := {"m": mover, "u": a.u, "hw": a.hw, "rear": float(a.v) + shape.y, "stands": 0.0, "wait": 1, "behind": false}
+	if not best.is_empty() and (is_same(best.m, mine) or float(a.v) >= float(best.rear) + WarBattleLine.WAIT_GAP - FRONT_MOVED):  # (the one it waits behind steps back with our front: so does it)
+		best.behind = true
+		to = front + f * (float(best.rear) + WarBattleLine.WAIT_GAP) + side * float(best.u)
+		row = {"m": mover, "u": best.u, "hw": a.hw, "rear": float(best.rear) + WarBattleLine.WAIT_GAP + _rows_deep(mover), "stands": 0.0, "wait": int(best.wait) + 1, "behind": false}
+	elif _road_to_front(mover) and mover.lead().x < FORD_PAST:  # (nobody stops on the ford or before it: it comes on and asks again)
+		return
+	stand.append(row)
+	if _waits.has(mover) and (_waits[mover].to as Vector2).distance_to(to) <= FRONT_MOVED:
+		return
+	_waits[mover] = {"behind": best.get("m"), "to": to}
+	_press_to.erase(mover)
+	_pressing.erase(mover)
+	var off: Vector2 = to - mover.lead()
+	if off.length() > 1.5 and (_road_to_front(mover) or off.dot(f) < 0.0):  # (a step back, or a short one, it takes in rows as it stands; a longer way forward it marches)
+		var r: Dictionary = _routes[mover] if _road_to_front(mover) else {"pts": [], "i": 0, "to": mover.lead(), "live": true}
+		_routes[mover] = r
+		r["wait"] = true
+		r["press"] = false
+		r["then"] = WarSquad.Order.PRESS
+		_end_road(a, r, to, stand)
+	else:
+		_routes.erase(mover)  # (its road is over: one that is not live is a body still in its camp, which no push calls on)
+		mover.order(WarSquad.Order.PRESS, to)
 
 
 func _wrap_order(mover: Variant) -> int:
 	return (mover as WarBattalion).current_order() if mover is WarBattalion else int((mover as WarSquad).current_order)
-
-
-## Whether the body that holds the front holds it no more: halted (at a hazard, or for the Siege-master's wait), or told to stand or to walk with something. Pressing, charging or marching up, it holds it.
-func _front_left(mover: Variant) -> bool:
-	return bool(mover.halted) or _held.has(mover) or not [WarSquad.Order.PRESS, WarSquad.Order.CHARGE, WarSquad.Order.MARCH].has(_wrap_order(mover))
 
 
 ## A wrap is spent when its body has broken, routed or turned (its place at our end is free for the next).
@@ -2161,29 +3271,6 @@ func _wrap_spent(mover: Variant) -> bool:
 		if not _turned.has(m) and not m.broken() and halcyon.has(m):
 			return false
 	return true
-
-
-## The end of our line `mover` lies past (+1, -1), 0 when less than WRAP_SHARE of its fighters' places are past either end.
-func _wrap_side(mover: Variant, box: Dictionary) -> int:
-	var side := WarDeploy.side_of(_anchors.facing)
-	var o: Vector2 = _anchors.line
-	var men := _mover_men(mover)
-	if men.is_empty():
-		return 0
-	var past_hi := 0
-	var past_lo := 0
-	for p in men:
-		var u := (p.ground_pos - o).dot(side)
-		if u > float(box.hi) + WRAP_PAST:
-			past_hi += 1
-		elif u < float(box.lo) - WRAP_PAST:
-			past_lo += 1
-	var need := float(men.size()) * WRAP_SHARE
-	if float(past_hi) >= need and past_hi >= past_lo:
-		return 1
-	if float(past_lo) >= need:
-		return -1
-	return 0
 
 
 ## Sends `mover` round end `s` of our line (box `box`) to press its flank; false when the ground gives it no place or no way there (it is looked at again next time).
@@ -2224,17 +3311,36 @@ func _wrap_begin(mover: Variant, sq: WarSquad, s: int, box: Dictionary) -> bool:
 		pts.pop_back()  # (the press point is the route's end, not a waypoint)
 		if pts.is_empty():
 			pts.append(lead)
+		if _through_us(lead, pts + [to], box):  # (the grid knows the ground, not our men)
+			return false
 	if not _wrap_formed(mover, pts[0]) or not _wrap_formed(mover, to):
 		return false  # (some of it still across the stream or round a corner: it goes once every man can walk straight to its first point)
 	_routes[mover] = {"pts": pts, "i": 0, "then": WarSquad.Order.CHARGE, "to": to, "live": true, "press": true, "wrap": s}
 	_press_to.erase(mover)
+	_waits.erase(mover)
 	_wraps[mover] = {"s": s, "to": to, "at": elapsed, "idle": 0}
 	mover.order(WarSquad.Order.MARCH, pts[0])
-	wrap_log.append({"t": elapsed, "s": s, "to": to, "role": String(_role.get(sq, "")), "n": mover.alive_count()})
+	wrap_log.append({"t": elapsed, "s": s, "to": to, "role": String(_role.get(sq, "")), "n": mover.alive_count(), "who": _mover_ids(mover)})
 	if not _wrap_told.has(s):
 		_wrap_told[s] = true
 		_banner(BANNER_WRAP % _wrap_words(s))
 	return true
+
+
+## Whether the straight legs from `from` through `pts` lead through our line's box (_our_line_box).
+func _through_us(from: Vector2, pts: Array, box: Dictionary) -> bool:
+	var f: Vector2 = _anchors.facing
+	var side := WarDeploy.side_of(f)
+	var o: Vector2 = _anchors.line
+	var ours_at := Rect2(float(box.lo), float(box.back), float(box.hi) - float(box.lo), float(box.front) - float(box.back))
+	for q: Vector2 in pts:
+		var steps := maxi(ceili(from.distance_to(q) / 0.5), 1)
+		for k in steps + 1:
+			var at := from.lerp(q, float(k) / float(steps)) - o
+			if ours_at.has_point(Vector2(at.dot(side), at.dot(f))):
+				return true
+		from = q
+	return false
 
 
 ## Whether every fighter of `mover` can walk straight to `at` over open ground (no wall, no stream; a hazard is the route's to go round).
@@ -2293,58 +3399,6 @@ func _wrap_step(mover: Variant) -> void:
 	mover.order(WarSquad.Order.MARCH, to)
 
 
-## Whether a foot body of Halcyon's other than `skip` presses our front, or is on its way to: its press point (or its road's end) lies before our line within its span.
-func _front_planned(skip: Variant, box: Dictionary) -> bool:
-	var side := WarDeploy.side_of(_anchors.facing)
-	var o: Vector2 = _anchors.line
-	var points: Array[Vector2] = []
-	for mover: Variant in _press_to.keys():
-		if mover != skip and is_instance_valid(mover) and mover.alive_count() > 0 and not _wraps.has(mover):
-			points.append(_press_to[mover])
-	for mover: Variant in _routes.keys():
-		if mover == skip or not is_instance_valid(mover) or mover.alive_count() == 0 or _wraps.has(mover):
-			continue
-		var r: Dictionary = _routes[mover]
-		if bool(r.get("press", false)) and r.get("to") is Vector2:
-			points.append(r.to)
-	for sq in halcyon:
-		var mover: Variant = _mover(sq)
-		if mover == skip or _wraps.has(mover) or sq.alive_count() == 0 or not WRAP_ROLES.has(String(_role.get(sq, ""))) or _wrap_order(mover) != WarSquad.Order.PRESS:
-			continue
-		points.append(mover.lead())
-	for q in points:
-		var u := (q - o).dot(side)
-		if u >= float(box.lo) and u <= float(box.hi):
-			return true
-	return false
-
-
-## A body past an end of our line whose end is taken, while nobody presses our front: it closes in along our front and presses it there (the wrap's front place, `_wraps` s 0).
-func _close_in(mover: Variant, sq: WarSquad, box: Dictionary) -> bool:
-	var f: Vector2 = _anchors.facing
-	var side := WarDeploy.side_of(f)
-	var o: Vector2 = _anchors.line
-	var lead: Vector2 = mover.lead()
-	var face: Vector2 = (mover as WarBattalion).facing if mover is WarBattalion else (mover as WarSquad).facing
-	var hw := 0.0
-	for p in _mover_men(mover):
-		hw = maxf(hw, absf((p.ground_pos - lead).dot(WarDeploy.side_of(face))))
-	var w := (float(box.hi) - float(box.lo)) * 0.5
-	var mid := (float(box.hi) + float(box.lo)) * 0.5
-	var room := maxf(w - minf(hw, w), 0.0)
-	var c := clampf((lead - o).dot(side), mid - room, mid + room)
-	var to := o + f * (float(box.front) + CONTACT_GAP) + side * c
-	var pts: Array = [to]
-	if not _wrap_way_clear(lead, pts, clampf(hw, 1.0, 4.0)):
-		return false
-	_routes[mover] = {"pts": pts, "i": 0, "then": WarSquad.Order.CHARGE, "to": to, "live": true, "press": true, "wrap": 0}
-	_press_to.erase(mover)
-	_wraps[mover] = {"s": 0, "to": to, "at": elapsed}
-	mover.order(WarSquad.Order.MARCH, to)
-	wrap_log.append({"t": elapsed, "s": 0, "to": to, "role": String(_role.get(sq, "")), "n": mover.alive_count()})
-	return true
-
-
 ## How a body of `mover`'s stands once formed in its arrangement now, from its lead: Vector2(half its width, its depth) over its members' places, their figures' slots and their
 ## ranks (at least 1 by 1).
 func _wrap_shape(mover: Variant) -> Vector2:
@@ -2352,7 +3406,7 @@ func _wrap_shape(mover: Variant) -> Vector2:
 	var deep := 1.0
 	var squads: Array = (mover as WarBattalion).members() if mover is WarBattalion else [mover]
 	for m: WarSquad in squads:
-		if m.alive_count() == 0:
+		if not m.any_alive():
 			continue
 		var off: Vector2 = (mover as WarBattalion).offset_of(m) if mover is WarBattalion else Vector2.ZERO
 		var fr := m.front_reach()
@@ -2452,20 +3506,20 @@ func _wrap_words(s: int) -> String:
 	return String(LINE_PLACES[place])
 
 
-## A member of our line that breaks (CW-L5, half its living fled) is a visible event (CW3-7): the banner names where it broke, a cue and a shake; a rallied member comes back to stand behind the
-## line's nearer end as a plain squad (no rejoin, CW2-2).
+## A member of our line that breaks (CW-L5, half its living fled) is a visible event (CW3-7): the banner names where it broke, a cue and a shake. A rallied squad of a company walks back to its place in
+## the company, wherever the line stands by then (_send_to_place, each look); one of no company stands behind the line's nearer end (no rejoin, CW2-2).
 func _line_look() -> void:
 	for sq in ours:
 		if not sq.hold_line or _turned.has(sq):
 			continue
 		if sq.broken():
-			if not _line_broken.has(sq) and sq.alive_count() > 0:
+			if not _line_broken.has(sq) and sq.any_alive():
 				_line_broken[sq] = true
 				_banner(BANNER_LINE_BREAKS % String(LINE_PLACES.get(sq.place_in_block(), "IN THE CENTRE")))
 				cue.emit(WarSound.LINE_BREAKS, sq.centre())
 		elif _line_broken.has(sq):
 			_line_broken.erase(sq)
-			if sq.alive_count() > 0 and not sq.in_battalion():
+			if sq.any_alive() and not sq.in_battalion() and not sq.in_company():
 				sq.order(WarSquad.Order.HOLD, _line_end(sq.centre()))
 
 
@@ -2491,7 +3545,7 @@ func _push() -> void:
 					continue  # still in its camp (or beyond the edge) waiting for its wave
 				if _escorts.has(sq) or _held.has(mover):
 					continue  # CW3-35: an escort walks with its engine, a halted mover waits for the siege's release
-				if _wraps.has(mover) and int(_wraps[mover].s) != 0:
+				if _wraps.has(mover):
 					continue  # (CW4 Z1: a body gone round our end presses our flank; the push does not call it back to the front)
 				var block := block_of(sq)
 				if block == null:
@@ -2554,7 +3608,7 @@ func _mark_whispers() -> void:
 			if held and not _marked.has(p):
 				_marked[p] = true
 				marks.add_figure(p, func() -> int: return WarMarks.allegiance(p))
-			elif not held and _marked.has(p):
+			elif not held and not _marked.is_empty() and _marked.has(p):
 				_marked.erase(p)
 				marks.remove(p)
 
@@ -2692,28 +3746,18 @@ func _archer_centre() -> Vector2:
 	return prophet.ground_pos if prophet != null and is_instance_valid(prophet) else _anchors.prophet
 
 
-## The knights ride the drawn flank at pace 1.6 (waypoints of WarField.knight_line()), then charge: at the gate our line as before, at the ford and the hill the nearer end of our line (CW3-23;
-## the archers are on the wall, out of their reach).
+## The knights ride the drawn flank at pace 1.6 (waypoints of WarField.knight_line()), then charge our line (the archers are on the wall, out of their reach).
 func _ride_knights(sq: WarSquad) -> void:
 	var line := field.knight_line()
 	var pts: Array[Vector2] = []
 	for i in range(1, line.size() - 1):
 		pts.append(line[i])
-	var charge_to: Variant = Vector2(minf(line[line.size() - 1].x, LINE_X - minf(float(_plan.halt_short), HOST_STANDS_SHORT)), line[line.size() - 1].y)
-	if String(_anchors.at) != "gate":
-		charge_to = _knight_goal(sq)  # at the ford and the hill the knights ride at the nearer end of our line (CW3-23)
+	var charge_to: Variant = Vector2(minf(line[line.size() - 1].x, WarDeploy.GATE_LINE_X - minf(float(_plan.halt_short), HOST_STANDS_SHORT)), line[line.size() - 1].y)
 	if _plan.hunt.has("flank"):  # the Hunter's knights ride at our leaders first, then where they would have gone (CW3-34)
 		var fixed: Variant = charge_to
 		charge_to = _hunt_goal(fixed if fixed is Callable else func() -> Vector2: return fixed)
 	_routes[sq] = {"pts": pts, "i": 0, "then": WarSquad.Order.MARCH, "to": charge_to, "live": false}
 	sq.order(WarSquad.Order.MARCH, pts[0])
-
-
-## Where the knights of `sq` charge at the ford and the hill: the rear of the nearer end of our line, followed as the fight moves (our line's centre when none stands).
-func _knight_goal(sq: WarSquad) -> Callable:
-	return func() -> Vector2:
-		var g := _line_end_goal(sq.centre())
-		return g if g != Vector2.INF else Vector2(_anchors.line)
 
 
 func _ride_champion() -> void:
@@ -2758,6 +3802,8 @@ func _judge() -> void:
 
 
 func _end(to: Phase, why: String) -> void:
+	if _tags_due:
+		_make_tags()  # (no other step follows that would)
 	phase = to
 	_reason = why
 	if is_instance_valid(tower):
@@ -2769,6 +3815,7 @@ func _end(to: Phase, why: String) -> void:
 		cue.emit(WarSound.WIN, field.gate_front())
 	else:
 		cue.emit(WarSound.LOSE, field.gate_front())
+	_bar_cache = _build_bar()  # (no look follows that would: a rout between two looks must not leave 1 % standing)
 	match why:
 		"broken", "cleared":
 			_banner(BANNER_WON)
@@ -2787,6 +3834,13 @@ func _banner(text: String) -> void:
 
 ## The bench: every figure healed each frame (the peak is all of them standing), both bars full, nothing ends.
 func _bench_step(delta: float) -> void:
+	var t__ := BPFcrusade_director.begin()
+	_bench_step__crusade_director(delta)
+	BPFcrusade_director.add(&"f:crusade_director._bench_step", t__)
+	BPFcrusade_director.count(&"nf:crusade_director._bench_step")
+
+
+func _bench_step__crusade_director(delta: float) -> void:
 	morale.ours = WarMorale.START
 	morale.theirs = WarMorale.START
 	for k: Variant in _max_hp.keys():  # untyped: a freed figure is a key too, and assigning it to a typed loop variable errors
@@ -3064,21 +4118,28 @@ func war_bar() -> Dictionary:
 	return _bar_cache
 
 
-## The war bar's numbers (the HUD draws them at the top centre): each side's spirit as a share of its half, the god's colour and Halcyon's gold, the lock while
+## The war bar's numbers (the HUD draws them at the top centre): each side's spirit as a share of its half (ours nothing once our host has broken: the HUD rounds up, and a rout never reads 1 %), the god's colour and Halcyon's gold, the lock while
 ## CW-P21's floor holds (a wave still to come), the gate's blows left of GATE_BLOWS, the two hosts' figures and the four steps' ticks.
 func _build_bar() -> Dictionary:
-	return {"ours": clampf(morale.ours / 100.0, 0.0, 1.0), "theirs": clampf(morale.theirs / 100.0, 0.0, 1.0),
+	return {"ours": 0.0 if morale.routed_ours() else clampf(morale.ours / 100.0, 0.0, 1.0), "theirs": clampf(morale.theirs / 100.0, 0.0, 1.0),
 		"ours_col": WarPalette.side_colour(WarSquad.SIDE_OURS), "theirs_col": WarPalette.HALCYON_GOLD, "locked": morale.theirs_floor > 0.0,
 		"gate": _gate, "gate_max": WarRam.GATE_BLOWS, "ours_n": living(ours) + living(host_reserve), "theirs_n": living(halcyon),
 		"steps": [_steps.ram, _steps.spirit, _steps.champion, _steps.gate]}
 
 
 ## Rebuilds the HUD's tags, rows, marks and colours (the look tick, and once at the start).
-func _refresh_views() -> void:
-	_tags_cache = _build_tags()
+func _refresh_views(tags_wait := false) -> void:
+	_tags_due = true
+	if not tags_wait:
+		_make_tags()
 	_rows_cache = _build_rows()
 	_marks_cache = _build_marks()
 	_bar_cache = _build_bar()
+
+
+func _make_tags() -> void:
+	_tags_due = false
+	_tags_cache = _build_tags()
 
 
 func living(list: Array[WarSquad]) -> int:
@@ -3132,7 +4193,7 @@ func threats() -> Array[Dictionary]:
 func tour() -> Array:
 	var out := []
 	out.append([field.camp().get_center(), "Halcyon's host."])
-	out.append([_anchors.line if not _anchors.is_empty() else Vector2(LINE_X, 0.0), "Your line."])
+	out.append([_anchors.line if not _anchors.is_empty() else Vector2(WarDeploy.GATE_LINE_X, 0.0), "Your line."])
 	out.append([field.gate_at(), "Your gate."])
 	return out
 
@@ -3163,7 +4224,7 @@ func opening_spot(i: int) -> Vector2:
 		return field.camp().get_center()
 	if prophet != null and is_instance_valid(prophet):
 		return prophet.ground_pos
-	return _anchors.line if not _anchors.is_empty() else Vector2(LINE_X, 0.0)
+	return _anchors.line if not _anchors.is_empty() else Vector2(WarDeploy.GATE_LINE_X, 0.0)
 
 
 ## Mission says line `i`: the herald's trumpet, then our Prophet's reply, each where the speaker stands.
@@ -3185,7 +4246,7 @@ func skip_on_any_key() -> bool:
 
 # --- the position and the works (Crusade War 4: no Deploy panel and no Faith; the captains choose, lane D) ------------------------------------------------------
 
-## The works laid on the field now (WarWorks.setup's input): {"at", "works"}. Only the bench and the dev tools lay any here; the captains' own works come with D3.
+## The works laid on the field now (WarWorks.setup's input): {"works"}. Only the bench and the dev tools lay any here; the captains' own works come with D3.
 var _deploy := WarDeploy.DEFAULT.duplicate(true)
 var _captains := {"at": "gate", "works": [], "why": "", "banner": "", "line": ""}
 
@@ -3195,65 +4256,46 @@ func captains() -> Dictionary:
 	return _captains
 
 
-## The bench's field (`--bench-works`, CW3's bench): our host at the gate (F32: the captains' table never moves it) and WORKS_MAX works, every one complete at 0 s, no builders.
+## The bench's field (`--bench-works`, CW3's bench): our host at the gate and WORKS_MAX works, every one complete at 0 s, no builders.
 func bench_works() -> void:
 	if elapsed > 0.0 or phase != Phase.BATTLE or field == null:
 		return
 	_site_end()
-	_deploy = WarDeploy.valid({"at": "gate", "works": {"stakes": 1, "oil": 2, "barricade": 1}})
-	if String(_anchors.at) != "gate":
-		stand_at("gate")
+	_deploy = WarDeploy.valid({"works": {"stakes": 1, "oil": 2, "barricade": 1}})
 	_lay_works()
-	_site = WarWorksSite.new().setup(self, {"at": "gate", "works": ["stakes", "oil", "oil", "barricade"], "complete": true})
+	_site = WarWorksSite.new().setup(self, {"works": ["stakes", "oil", "oil", "barricade"], "complete": true})
 
 
-## Our host stands at position `at` (only before the clock; lanes A, B, C and the tests use it): every squad of ours but the archers (they stay on the wall walk) is placed on its row there and faces the foe, and Halcyon's routes end at the
-## position's front (a host not yet on the road).
-func stand_at(at: String) -> void:
+## Our host stands before the gate (only before the clock): every squad of ours but the archers (they stay on the wall walk) is placed at its company's home or its post and faces the foe, and Halcyon's routes end at
+## our front (a host not yet on the road).
+func stand() -> void:
 	if elapsed > 0.0 or phase != Phase.BATTLE or field == null:
 		return  # before the clock only
-	_anchors = WarDeploy.anchors(field, at)
-	_perks = WarDeploy.perks(at)
-	var lone := {}  # squad -> where it would stand alone
+	_anchors = WarDeploy.anchors(field)
+	_perks = WarDeploy.perks()
+	_home_companies()
 	for e in _ours_plan:
 		var sq: WarSquad = e.sq
-		match String(e.kind):
-			"gate":
-				lone[sq] = _anchors.veterans
-			"prophet":
-				lone[sq] = _anchors.prophet
-			"charge":
-				lone[sq] = WarDeploy.flank_post(_anchors, int(e.k) % 2, int(e.k) / 2)
-			_:
-				lone[sq] = WarDeploy.place(_anchors, String(e.row), int(e.k), int(e.total))
-	var done := {}
-	for b in battalions:
-		var mem := b.members()
-		if mem.is_empty() or not lone.has(mem[0]):
-			continue  # (one of Halcyon's)
-		var sum := Vector2.ZERO
-		for sq in mem:
-			sum += lone[sq]
-			done[sq] = true
-		var centre := sum / float(mem.size())
-		b.order(mem[0].current_order, centre)
-		b.place_at(centre, _anchors.facing)
-	for sq: WarSquad in lone:
-		if done.has(sq):
-			continue
-		sq.order(sq.current_order, lone[sq])
-		sq.snap(lone[sq], _anchors.facing)
-	for sq in ours:  # (CW4 seam of A4 and D1: the gate's yard lays each ranked squad's rows from where every squad of ours stands and faces; a squad placed while the rest still faced the old position kept rows laid without them)
+		var at := _behind_line()
+		if e.has("y"):
+			at = _company_home(float(e.y))
+		elif String(e.kind) == "prophet":
+			at = _anchors.prophet
+		elif String(e.kind) == "charge":
+			at = WarDeploy.flank_post(_anchors, int(e.k) % 2, int(e.k) / 2)
+		sq.order(sq.current_order, at)
+		sq.snap(at, _anchors.facing)
+	for sq in ours:  # (the reserve's ranks are laid from where their half stands and which way it faces)
 		if sq.ranks != null and sq.rank_layout.is_valid():
 			sq.ranks_resync()
 			sq.ranks.set_down()
-	for sq in wall_archers:  # (the archers never move: they are on the wall at every position, CW3-16)
+	for sq in wall_archers:  # (the archers never move: they are on the wall, CW3-16)
 		sq.set_reach_bonus(float(_perks.get("wall_reach", 0.0)))
 	for r: Dictionary in _routes.values():
 		if r.has("ts"):
 			r.to = _route_to(r)
 			r.pts = _route_pts(r)
-	for col in _columns:  # (A4 fix 1, F0: the columns were made before the deploy, on the gate's road: at the ford they walked on past their blocks, through our line, and the foes woke their ranks)
+	for col in _columns:  # (A4 fix 1, F0: the columns were made before the deploy: they take their block's road as it is now)
 		var cr: Dictionary = _routes.get(_solo_of(col), {})
 		if not cr.is_empty():
 			cr.pts = _column_road(_column_for.get(col))
@@ -3273,45 +4315,29 @@ func _lay_works(progress := 1.0) -> void:
 		_art.add_child(works)
 
 
-## CW3 fix wave (the hill's own defence, in place of the archers it lost): a figure of ours standing on the hill strikes `crest_blow` times as hard. 1.0 elsewhere and at the other positions.
-func _crest_edge(p: Person) -> float:
-	if not _perks.has("crest_blow") or not field.hill().has_point(p.ground_pos):
-		return 1.0
-	return float(_perks.crest_blow)
-
-
-## The share of its blow a Halcyon figure keeps now: the wade in the ford (FORD), every blow at a figure on the hill (HILL, CW3-19), a bolt at a figure on the wall walk (the merlons,
-## every position, CW3-22). 1.0 elsewhere.
+## The share of its blow a Halcyon figure keeps now: a bolt at a figure on the wall walk keeps the merlons' share (CW3-22). 1.0 elsewhere.
 func _cut_halcyon(p: Person) -> float:
 	if _perks.is_empty():
 		return 1.0
 	var cut := 1.0
-	if _perks.has("wade_blow") and field.ford().has_point(p.ground_pos):
-		cut *= float(_perks.wade_blow)
 	var foe := p.fight_target
 	if foe != null and is_instance_valid(foe):
-		if _perks.has("uphill_blow") and field.hill().has_point(foe.ground_pos):
-			cut *= float(_perks.uphill_blow)
 		if _perks.has("wall_cover") and _bolt_men.has(p) and WarWallWalk.on_walk(foe.ground_pos):
 			cut *= float(_perks.wall_cover)
 	return cut
 
 
-## The works and the position's perks on Halcyon's figures, at each look: the pace shares (stakes and the barricade x0.5, the wade and the hill x0.7), the mounted figures
-## the stakes hurt, and the oil burning. Nothing at all when there are none (the gate with no works: every run as it was).
+## The works on Halcyon's figures, at each look: the pace shares (stakes and the barricade x0.5), the mounted figures the stakes hurt, and the oil burning. Nothing at all with no works.
 func _work_effects(dt: float) -> void:
-	if works == null and not _perks.has("wade_pace") and not _perks.has("uphill_pace"):
+	if works == null:
 		return
-	var stakes := works != null and int(works.standing().stakes) > 0
-	var ford := field.ford()
-	var hill := field.hill()
+	var stakes := int(works.standing().stakes) > 0
+	var reach := works.slows_in()
 	for sq in halcyon:
 		for p in sq.members():
-			var share := works.pace_mult(p, true) if works != null else 1.0
-			if _perks.has("wade_pace") and ford.has_point(p.ground_pos):
-				share *= float(_perks.wade_pace)
-			if _perks.has("uphill_pace") and hill.has_point(p.ground_pos):
-				share *= float(_perks.uphill_pace)
+			if not reach.has_point(p.ground_pos) and not p.pace_holds.has(_hold_key):
+				continue  # (nearly all of them: no work holds or hurts him, and none has)
+			var share := works.pace_mult(p, true)
 			if not is_equal_approx(float(p.pace_holds.get(_hold_key, 1.0)), share):
 				if is_equal_approx(share, 1.0):
 					p.free_pace(_hold_key)
@@ -3420,7 +4446,7 @@ func _make_tower(parent: Node) -> void:
 
 
 func _make_catapult(parent: Node) -> void:
-	var at := WarCatapult.emplacement(field, _anchors.line)
+	var at := WarCatapult.emplacement(field, WarCatapult.MEASURE_FROM)
 	catapult = WarCatapult.new().setup(crowd._field if crowd != null else null, parent, field.road(), at, crowd)
 	catapult.take_lane(ENGINE_LANE)
 	catapult.crew = _cat_crew.members()
@@ -3723,17 +4749,22 @@ func _line_end_goal(from: Vector2) -> Vector2:
 		_rear_at = elapsed
 		_rear_cache.clear()
 		var back := -INF
+		var men := PackedVector2Array()
 		for sq in ours:
-			if wall_archers.has(sq) or (String(_role[sq]) != "line" and String(_role[sq]) != "gate"):
+			if wall_archers.has(sq) or (String(_role[sq]) != "line" and String(_role[sq]) != "gate") or sq.broken():
 				continue
 			for p in sq.members():
-				back = maxf(back, (_anchors.line - p.ground_pos).dot(_anchors.facing))
-		for sq in ours:
-			if wall_archers.has(sq) or (String(_role[sq]) != "line" and String(_role[sq]) != "gate"):
-				continue
-			for p in sq.members():
-				if (_anchors.line - p.ground_pos).dot(_anchors.facing) >= back - 0.5:
-					_rear_cache.append(p.ground_pos)  # (the rear rank only)
+				men.append(sq.slot_of(p) if sq.resting(p) else p.ground_pos)
+			if sq.ranks != null and sq.ranks.count_alive() > 0:  # (the rear rows of a big host stand in the ranks)
+				sq.ranks_stand()
+				for i in sq.ranks.size():
+					if sq.ranks.is_living(i):
+						men.append(sq.ranks.pos[i])
+		for at in men:
+			back = maxf(back, (_anchors.line - at).dot(_anchors.facing))
+		for at in men:
+			if (_anchors.line - at).dot(_anchors.facing) >= back - 0.5:
+				_rear_cache.append(at)  # (the rear rank only)
 	var best := Vector2.INF
 	var best_d := INF
 	for at in _rear_cache:
@@ -3794,6 +4825,8 @@ func _stone_target(for_halcyon: bool) -> Vector2:
 		var block := block_of(sq)
 		if block != null:
 			group = block.members()
+		elif sq.in_company():
+			group = _company_of(sq).get("squads", group)  # (the veterans and the spears behind them are one body)
 		var n := 0
 		var sum := Vector2.ZERO
 		for g in group:
@@ -3836,17 +4869,15 @@ func _stone_hurts(at: Vector2, r: float, hurt: float) -> void:
 			if sq.resting_count() > 0:  # (A6 fix 1: a stone falls on a man at rest as on a rank: he takes it lying and rests on; one it fells wakes first, for the blow below to fell him as a fighter)
 				for p in sq.members():
 					if sq.resting(p) and p.ground_pos.distance_to(at) <= r:
-						var cover := float(_perks.crest_cover) if not turned_arm and _perks.has("crest_cover") and field.hill().has_point(p.ground_pos) else 1.0
-						sq.hurt_at_rest(sq.rest_row(p), hurt * cover)
+						sq.hurt_at_rest(sq.rest_row(p), hurt)
 			for p in sq.members():
 				if not p.inside and not p.parked and p.ground_pos.distance_to(at) <= r:  # (CW4 A4 fix 1: a man still beyond the map's edge, parked at it, is not on the field)
 					_weapon_blow = true
-					p.hurt(hurt * (float(_perks.crest_cover) if not turned_arm and _perks.has("crest_cover") and field.hill().has_point(p.ground_pos) else 1.0), null)
+					p.hurt(hurt, null)
 					_weapon_blow = false
-			if sq.ranks != null and sq.ranks.count_alive() > 0:  # (CW4 A2: the stone falls among the ranks too: each within r takes it, the crest's cover as a fighter's)
+			if sq.ranks != null and sq.ranks.count_alive() > 0:  # (CW4 A2: the stone falls among the ranks too: each within r takes it)
 				for i in sq.ranks_in_radius(at, r):
-					var cover := float(_perks.crest_cover) if not turned_arm and _perks.has("crest_cover") and field.hill().has_point(sq.ranks.pos[i]) else 1.0
-					hurt_rank(sq, i, hurt * cover, &"frenzy")
+					hurt_rank(sq, i, hurt, &"frenzy")
 	if not turned_arm and works != null and works.barricade_within(at, r):
 		works.strike_barricade()
 
@@ -3929,13 +4960,8 @@ const JOIN_REACH := 1.5
 ## (the entry clear, or ROAD_PATIENCE). Measured before fix 1: the longest yield was 60.3 s, the Siege-master's fourth column at level 5 behind three waves, so the bound changes no battle measured.
 const JOIN_PATIENCE := 20.0
 const COLUMN_YIELD := 60.0
-## Our ranks before the wall (at the gate): the last row stands this far before the wall's face, the rows no nearer than RANK_GAP_MIN.
-const WALL_CLEAR := 0.4
-const RANK_GAP_MIN := 0.33
-## The rows of our ranks in the gate's yard stand YARD_GAP apart if files can be added for it: a plain squad's ranks widen to the gate's towers (YARD_HALF either side of the gate). Packed
-## closer, every foe at the gate front stood within reach of a crowd of them, and their wakes broke the fighters' budget.
-const YARD_GAP := 0.9
-const YARD_HALF := 4.0
+## The ranks of a half of our reserve (the brawlers) stand this many files wide behind its fighters, toward the wall (P8): nobody of it is farther out than |y| 5.5, clear of the oil pots.
+const RESERVE_ABREAST := 8
 ## Our archers' reserve: so many files, and at most so many archers go up the stairs at one look.
 const RESERVE_FILES := 6
 const REFILL_PER_LOOK := 2
@@ -3990,8 +5016,8 @@ func _host_begin() -> void:
 		if held.has(slot):
 			_wall_plan.append(slot)
 	for sq in ours:
-		if sq.ranks != null and ["line", "gate", "charge"].has(String(_role[sq])):
-			sq.rank_layout = _our_layout
+		if sq.ranks != null and String(_role[sq]) == "charge":
+			sq.rank_layout = _our_layout  # (the companies lay their own: WarSquad.wide_files)
 			sq.ranks_resync()
 	_stage_later_waves()
 	_make_columns()
@@ -4239,8 +5265,8 @@ func _make_columns() -> void:
 		k += 1
 
 
-## The road a column of ranks walks to its block `mover`: the camp's gateway, then the block's own road (to its rear, _rear_goal, after it). Made again when a deploy moves the host's stop
-## (_stand_at): a column must never keep the gate's road at the ford or the hill (A4 fix 1).
+## The road a column of ranks walks to its block `mover`: the camp's gateway, then the block's own road (to its rear, _rear_goal, after it). Made again when the host is placed (stand): a column
+## must never keep an old road (A4 fix 1).
 func _column_road(mover: Variant) -> Array[Vector2]:
 	var pts: Array[Vector2] = [GATEWAY_AT]
 	var r: Dictionary = (_routes[mover] as Dictionary) if _routes.has(mover) else {}
@@ -4307,6 +5333,13 @@ func _plan_roads() -> void:
 ## Each frame: a mover of the later waves that has reached its CW3 place stands there as CW3's stood in the camp (a lone squad is a plain squad again, a block holds) and sets out on CW3's road at
 ## CW3's hour (_follow_routes); the knights stand till the knights' stage sends them (_ride_knights).
 func _arrive_step() -> void:
+	var t__ := BPFcrusade_director.begin()
+	_arrive_step__crusade_director()
+	BPFcrusade_director.add(&"f:crusade_director._arrive_step", t__)
+	BPFcrusade_director.count(&"nf:crusade_director._arrive_step")
+
+
+func _arrive_step__crusade_director() -> void:
 	for b: WarBattalion in _cw3_at.keys():
 		if not _routes.has(b):
 			continue
@@ -4357,6 +5390,13 @@ func _way_time(mover: Variant, path: Array) -> float:
 
 ## Each frame: a mover whose time has come and that is still beyond the edge comes on once the road at the entry is clear (another body's tail more than COLUMN_GAP on), or after ROAD_PATIENCE.
 func _enter_step(delta: float) -> void:
+	var t__ := BPFcrusade_director.begin()
+	_enter_step__crusade_director(delta)
+	BPFcrusade_director.add(&"f:crusade_director._enter_step", t__)
+	BPFcrusade_director.count(&"nf:crusade_director._enter_step")
+
+
+func _enter_step__crusade_director(delta: float) -> void:
 	if _offstage.is_empty():
 		return
 	for mover: Variant in _offstage.duplicate():
@@ -4401,7 +5441,7 @@ func _wave_due(col_b: WarBattalion) -> bool:
 func _entry_clear(b: WarBattalion) -> bool:
 	var at := b.lead()
 	for other: WarBattalion in battalions:
-		if other == b or _offstage.has(other) or other.members().is_empty() or other.alive_count() == 0:
+		if other == b or _offstage.has(other) or other.members().is_empty() or not other.any_alive():
 			continue
 		if not _routes.has(other) or not bool(_routes[other].get("live", false)):
 			continue
@@ -4452,11 +5492,18 @@ func _rear_of(mover: Variant) -> Vector2:
 ## Each look: the columns of ranks hold behind the body ahead of them, fall in behind their block once it stands, find another when it is gone, and go home when there is none; the priests and bearers
 ## of a body that has come past walk with it again; the Siege-master's escort that was still coming on takes its engine; a solo column of the later waves that has formed up is a plain squad again.
 func _road_look() -> void:
+	var t__ := BPFcrusade_director.begin()
+	_road_look__crusade_director()
+	BPFcrusade_director.add(&"f:crusade_director._road_look", t__)
+	BPFcrusade_director.count(&"nf:crusade_director._road_look")
+
+
+func _road_look__crusade_director() -> void:
 	for col in _columns.duplicate():
 		_column_look(col)
 	for sq: WarSquad in _await.keys():
 		var host: Variant = _hosts.get(sq)
-		if not (host is WarSquad) or not is_instance_valid(host) or (host as WarSquad).alive_count() == 0 or not halcyon.has(sq) or sq.alive_count() == 0:  # (the priest himself has fallen: nobody is left to send, and he may be freed)
+		if not (host is WarSquad) or not is_instance_valid(host) or not (host as WarSquad).any_alive() or not halcyon.has(sq) or not sq.any_alive():  # (the priest himself has fallen: nobody is left to send, and he may be freed)
 			_await.erase(sq)
 			continue
 		var h := host as WarSquad
@@ -4464,7 +5511,7 @@ func _road_look() -> void:
 			_await.erase(sq)
 			_walk_with_host(sq)
 	for mover: Variant in _escort_later.keys():
-		if not is_instance_valid(mover) or mover.alive_count() == 0:
+		if not is_instance_valid(mover) or not mover.any_alive():
 			_escort_later.erase(mover)
 		elif not _figures_coming(mover):
 			var engine: Variant = _escort_later[mover]
@@ -4498,9 +5545,13 @@ func _let_go(b: WarBattalion) -> void:
 	if _press_to.has(b):
 		_press_to[sq] = _press_to[b]
 		_press_to.erase(b)
-	if _wraps.has(b):
-		_wraps[sq] = _wraps[b]
-		_wraps.erase(b)
+	if _pressing.has(b):
+		_pressing[sq] = _pressing[b]
+		_pressing.erase(b)
+	for book: Dictionary in [_wraps, _places, _waits, _halves, _at_prophet]:
+		if book.has(b):
+			book[sq] = book[b]
+			book.erase(b)
 	if _held.has(b):
 		_held[sq] = true
 		_held.erase(b)
@@ -4527,7 +5578,7 @@ func _figures_coming(mover: Variant) -> bool:
 
 func _column_look(col: WarSquad) -> void:
 	var b := _solo_of(col)
-	if b == null or col.alive_count() == 0:
+	if b == null or not col.any_alive():
 		_drop_column(col)
 		return
 	if _homeward.has(col):
@@ -4536,7 +5587,7 @@ func _column_look(col: WarSquad) -> void:
 			_drop_column(col)
 		return
 	var to: Variant = _column_for.get(col)
-	if to == null or not is_instance_valid(to) or to.alive_count() == 0 or (to is WarBattalion and (to as WarBattalion).members().is_empty()) or (to is WarSquad and not halcyon.has(to)):
+	if to == null or not is_instance_valid(to) or not to.any_alive() or (to is WarBattalion and (to as WarBattalion).members().is_empty()) or (to is WarSquad and not halcyon.has(to)):
 		to = _another_block(col)
 		if to == null:
 			if _offstage.has(b):
@@ -4552,11 +5603,26 @@ func _column_look(col: WarSquad) -> void:
 	var stood := float(_road_hold.get(col, 0.0))
 	b.wait = stood < ROAD_PATIENCE and _column_holds(col, b)
 	_road_hold[col] = stood + (LOOK if b.wait else 0.0)  # (in all: held again and again, a column never came up)
-	if r.is_empty() or int(r.get("i", 0)) < (r.pts as Array).size():
+	if r.is_empty():
 		return
+	var stands := _stands(to) or _escorting(to)
+	var rear := _rear_of(to)
+	var way: Vector2 = to.facing
+	var before := (col.lead() - (rear if stands else (to.lead() as Vector2))).dot(way)  # (how far its head is past its block's last row, or past the head of a block that still marches)
+	var i := int(r.get("i", 0))
+	var pts: Array = r.pts
+	if i < pts.size():
+		if not bool(r.get("live", false)) or _hz_detours.has(b) or (col.lead().x < FORD_PAST and rear.x >= FORD_PAST):  # (not on the road yet; or the points ahead lead round a hazard or over the ford: it needs them)
+			return
+		if not (before > 0.0 or (stands and ((pts[i] as Vector2) - rear).dot(way) > 0.0)):
+			return
+		r["i"] = pts.size()  # (what is left of its road leads past its place: it is done with the road)
+		b.order(WarSquad.Order.MARCH, r.to)
 	if not _road_done.has(col):
 		_road_done[col] = elapsed
-	if col.lead().distance_to(_rear_of(to)) <= JOIN_REACH and (_stands(to) or _escorting(to)):
+	if before > 0.0 and not stands:
+		b.wait = true  # (its block comes up behind it: it lets it pass and does not walk back to it)
+	if stands and (before > 0.0 or col.lead().distance_to(rear) <= JOIN_REACH):  # (level with its block's rows already: it falls in from where it stands)
 		_join(col, to)
 	elif elapsed - float(_road_done[col]) >= JOIN_PATIENCE:
 		_join(col, to)  # (it falls in on the move: its men walk to their places behind the block from where they stand)
@@ -4579,7 +5645,7 @@ func _column_holds(col: WarSquad, b: WarBattalion) -> bool:
 	var at := col.lead()
 	var v := maxf(WarPace.march_speed(col.slowest_pace(), 1.0), 0.1)
 	for other: WarBattalion in battalions:
-		if other == b or other.members().is_empty() or _offstage.has(other) or other.alive_count() == 0 or other == _column_for.get(col):
+		if other == b or other.members().is_empty() or _offstage.has(other) or not other.any_alive() or other == _column_for.get(col):
 			continue
 		var r: Dictionary = _routes.get(other, {})
 		if r.is_empty():
@@ -4772,117 +5838,17 @@ func fallen_ours() -> int:
 	return n
 
 
-# --- our side: the ranks before the wall, the wall's reserve ----------------------------------------------------------------------
+# --- our side: the reserve's ranks, the wall's reserve ------------------------------------------------------------------------------
 
-## Our ranked squads at the gate keep their ranks on the open ground between the line and the wall (the gate's yard): the spears' rows first, the veterans' behind them, all at one row gap, no
-## nearer than RANK_GAP_MIN, the last on the last open ground before the wall. The spears keep their own files (CW3's frontage) and their own rows while they fit; files are added (the veterans'
-## first) only when they do not. The brawlers' halves stand their ranks beside their posts, outward along the wall. Elsewhere (the ford, the hill) every squad has the formation's own, as deep as the
-## field behind it goes (_deep_layout).
+## The ranks of a half of our reserve: RESERVE_ABREAST files at a block's gaps behind its fighters' last row, whatever way it faces. One narrowed for a bridge's deck has the formation's own.
 func _our_layout(sq: WarSquad, n: int) -> Dictionary:
-	if String(_anchors.at) != "gate" or n <= 0 or sq.facing.x > -0.5:
-		return _deep_layout(sq, n)
-	if String(_role[sq]) == "charge":
-		return _beside_layout(sq, n)
-	var yard := _gate_yard()
-	if not yard.has(sq):
+	if n <= 0 or sq.max_files > 0:
 		return {}
-	var row: Dictionary = yard[sq]
-	if bool(row.own):
-		return {}
-	var files := int(row.files)
-	var gx := WarFormation.BLOCK_GAP_X if sq.in_battalion() else float(WarFormation.style(sq.unit()).gap_x)
-	var order := WarFormation._centre_out(files)
+	var back := WarFormation.extent(sq.unit(), sq.shape(), maxi(sq.started(), 1), sq.in_battalion()).y + WarFormation.BLOCK_GAP_Y
 	var out: Array[Vector2] = []
-	for j in n:
-		out.append(Vector2((float(order[j % files]) - float(files - 1) * 0.5) * gx, float(row.first) + float(j / files) * float(row.gap)))
-	return {"files": files, "offs": out}
-
-
-## The gate's yard for our ranked squads at the line (see _our_layout): squad -> {"files", "gap", "first" (its first row, back from its lead), "own" (the formation's own layout fits as it is)}.
-func _gate_yard() -> Dictionary:
-	var spears: Array[WarSquad] = []
-	var vets: Array[WarSquad] = []
-	for q in ours:
-		if q.ranks == null or q.ranks.size() == 0 or q.facing.x > -0.5 or _turned.has(q):
-			continue
-		match String(_role[q]):
-			"line":
-				spears.append(q)
-			"gate":
-				vets.append(q)
-	if spears.is_empty() and vets.is_empty():
-		return {}
-	var files := {}
-	var nominal := 9.0
-	var x0 := -INF  # (the fighters' back row: the yard begins behind it)
-	for q: WarSquad in spears + vets:
-		var st := WarFormation.style(q.unit())
-		var gy := WarFormation.BLOCK_GAP_Y if q.in_battalion() else float(st.gap_y)
-		var dims := WarFormation._depth_dims(q.unit(), q.shape(), q.started(), q.ranks.size())
-		files[q] = int(dims.x)
-		nominal = minf(nominal, gy)
-		x0 = maxf(x0, q.lead().x + float(dims.y - 1) * gy)
-	var x1 := _yard_end(x0, spears + vets)
-	var gap := nominal
-	var rows_s := 0
-	var rows_v := 0
-	for _try in 40:
-		rows_s = 0
-		rows_v = 0
-		for q in spears:
-			rows_s = maxi(rows_s, ceili(float(q.ranks.size()) / float(files[q])))
-		for q in vets:
-			rows_v = maxi(rows_v, ceili(float(q.ranks.size()) / float(files[q])))
-		gap = minf(nominal, (x1 - x0) / float(maxi(rows_s + rows_v, 1)))
-		if gap >= minf(YARD_GAP, nominal):
-			break
-		var wider: Array[WarSquad] = []
-		if not vets.is_empty() and int(files[vets[0]]) < 16:
-			wider = vets
-		else:
-			for q in spears:
-				if not q.in_battalion() and float(int(files[q])) * WarFormation.style(q.unit()).gap_x <= 2.0 * YARD_HALF:  # (a block's members stand side by side: their ranks keep their own width)
-					wider.append(q)
-		if wider.is_empty():
-			if gap >= RANK_GAP_MIN:
-				break
-			wider = vets if not vets.is_empty() else spears
-		for q in wider:
-			files[q] = int(files[q]) + 1
-	var out := {}
-	var roomy := vets.is_empty() and gap >= nominal
-	for q in spears:
-		out[q] = {"files": files[q], "gap": gap, "first": x0 + gap - q.lead().x, "own": roomy}
-	for q in vets:
-		out[q] = {"files": files[q], "gap": gap, "first": x0 + gap * float(rows_s + 1) - q.lead().x, "own": false}
-	return out
-
-
-## The last open ground before the wall behind our line from `x0` (the walk grid's own: a town's wall is thicker in places), a little short of it.
-func _yard_end(x0: float, squads: Array) -> float:
-	var grid: WalkGrid = crowd._grid if crowd != null else null
-	var end := WarField.WALL.position.x - WALL_CLEAR
-	if grid == null:
-		return end
-	for q: WarSquad in squads:
-		for dy: float in [-1.0, 0.0, 1.0]:
-			var x := x0
-			while x + 0.1 <= end and grid.walkable(Vector2(x + 0.1, q.lead().y + dy)):
-				x += 0.1
-			end = minf(end, x)
-	return end - 0.05
-
-
-## A half of the brawlers at the gate: its ranks three deep beside its post, outward along the wall (away from the gate), clear of its own figures.
-func _beside_layout(sq: WarSquad, n: int) -> Dictionary:
-	var out_sign := -1.0 if sq.lead().y >= 0.0 else 1.0  # (x across is -y for a squad facing west: outward is +y in the south, -y in the north)
-	var front := WarFormation.extent(sq.unit(), sq.shape(), maxi(sq.started(), 1), sq.in_battalion())
-	var deep := 3
-	var start := front.x * 0.5 + 0.8
-	var out: Array[Vector2] = []
-	for j in n:
-		out.append(Vector2(out_sign * (start + float(j / deep) * 0.55), -0.6 + float(j % deep) * 0.6))
-	return {"files": deep, "offs": out}
+	for v in WarFormation.wide_slots(n, RESERVE_ABREAST):
+		out.append(v + Vector2(0.0, back))
+	return {"files": RESERVE_ABREAST, "offs": out}
 
 
 ## Our archers' reserve behind the gate: a block RESERVE_FILES across (along the wall), its rows going back into the town.
@@ -4896,6 +5862,13 @@ func _reserve_layout(_sq: WarSquad, n: int) -> Dictionary:
 ## A fallen archer's place on the wall is taken from the reserve: one of it comes up the stairs nearest the place and walks the walk to it (at most REFILL_PER_LOOK at one look). A place the docked
 ## tower's load stands on is left to it.
 func _wall_refill() -> void:
+	var t__ := BPFcrusade_director.begin()
+	_wall_refill__crusade_director()
+	BPFcrusade_director.add(&"f:crusade_director._wall_refill", t__)
+	BPFcrusade_director.count(&"nf:crusade_director._wall_refill")
+
+
+func _wall_refill__crusade_director() -> void:
 	if host_reserve.is_empty() or wall_archers.is_empty() or war_host == null:
 		return
 	var res := host_reserve[0]
@@ -5037,38 +6010,48 @@ func _on_rank_killed(sq: WarSquad, i: int, kind: StringName) -> void:
 		_fallen_ours += 1
 
 
-## Crusade War 4 (A6): the kinds of squad whose front rests at its slots when no foe is near (WarSquad.rests): the foot of both lines, Halcyon's shooters and flagellants, our veterans and flank guard.
+## Crusade War 4 (A6): the kinds of squad whose front rests at its slots when no foe is near (WarSquad.rests): the foot of both lines, Halcyon's shooters and flagellants, our veterans and the reserve.
 const REST_KINDS := ["line", "hold", "shoot", "vanguard", "gate", "charge"]
 
 
 ## A squad that stands by itself keeps its ranks within this of its lead (the hill, the largest body's goal, is 36 from the field's far edge; a wheel swings the last row the whole of its depth), and
 ## within EDGE_KEEP of the field's north and south edges.
 const DEEPEST := 16.0
+## One that has a place on our front, or waits for one, may stand this deep: it keeps to its own width, clear of the bodies beside it, and does not wheel there (WarSquad.front_to).
+const DEEPEST_PRESS := 28.0
 const EDGE_KEEP := 0.5
 
 
 ## The ranks of a squad whose formation would stand deeper than DEEPEST, or past the field's edge behind it: more files, fewer rows, at the formation's own gaps ({}: its own layout fits). The last squad of a
 ## block takes the columns of ranks of all three in behind it: two hundred men in its own four files were a tail of fifty units, and as it wheeled for the hill the tail swung off the field. In a block
-## with others beside it a squad keeps to its own files, and so does one in column, in a wedge or on a bridge.
+## with others beside it a squad keeps to its own files, and so does one in column, in a wedge or on a bridge. One that has a place on our front, or waits for one, keeps the gaps of the block it is the last of
+## and that block's width (_front_half; wider only past DEEPEST_PRESS), so its rows stay clear of the bodies beside it, and its outer files stand up beside its fighters: a foe before them wakes them.
 func _deep_layout(sq: WarSquad, n: int) -> Dictionary:
 	if n <= 0 or sq.shape() != WarFormation.Shape.LINE or sq.max_files > 0:
 		return {}
 	var block := block_of(sq)
 	if block != null and block.members().size() > 1:
 		return {}
-	var own := WarFormation.depth_slots(sq.unit(), sq.shape(), sq.started(), n, sq.in_battalion())
-	var room := minf(DEEPEST, _field_behind(sq.lead(), sq.facing))
-	if own[n - 1].y <= room:
+	var own := WarFormation.depth_rows(sq.unit(), sq.shape(), sq.started(), n, sq.in_battalion())  # (the first of its rows of ranks and the last)
+	var mover: Variant = _mover(sq)
+	var placed := _places.has(mover) or _waits.has(mover)
+	var room := minf(DEEPEST_PRESS if placed else DEEPEST, _field_behind(sq.lead(), sq.facing))
+	if own.y <= minf(room, DEEPEST):
 		return {}
 	var st := WarFormation.style(sq.unit())
-	var gx := WarFormation.BLOCK_GAP_X if sq.in_battalion() else float(st.gap_x)
-	var gy := WarFormation.BLOCK_GAP_Y if sq.in_battalion() else float(st.gap_y)
-	var rows := maxi(floori((room - own[0].y) / gy + 0.001) + 1, 1)
+	var gx := WarFormation.BLOCK_GAP_X if sq.in_battalion() or placed else float(st.gap_x)
+	var gy := WarFormation.BLOCK_GAP_Y if sq.in_battalion() or placed else float(st.gap_y)
+	var rows := maxi(floori((room - own.x) / gy + 0.001) + 1, 1)
 	var files := ceili(float(n) / float(rows))
+	var half := _front_half(mover) if placed else 0.0
+	files = maxi(files, floori(half * 2.0 / gx + 0.001) + 1)
 	var order := WarFormation._centre_out(files)
 	var out: Array[Vector2] = []
+	var front := WarFormation.extent(sq.unit(), sq.shape(), maxi(sq.started(), 1), sq.in_battalion()).x * 0.5 + gx * 0.5
 	for j in n:
-		out.append(Vector2((float(order[j % files]) - float(files - 1) * 0.5) * gx, own[0].y + float(j / files) * gy))
+		var x := (float(order[j % files]) - float(files - 1) * 0.5) * gx
+		var first := 0.0 if absf(x) > front and absf(x) <= half + 0.01 else own.x  # (pressing, the files past the fighters' own stand up beside them, as far as its place goes)
+		out.append(Vector2(x, first + float(j / files) * gy))
 	return {"files": files, "offs": out}
 
 
@@ -5096,6 +6079,8 @@ func _host_ranks(sq: WarSquad, unit: String, side: int, n: int) -> void:
 	parent.add_child(layer)
 	if side == WarSquad.SIDE_HALCYON and not sq.rank_layout.is_valid():
 		sq.rank_layout = _deep_layout
+	r.field_rect = WarField.MAP
+	r.run_max = RANK_RUN
 	sq.attach_ranks(r, layer)
 	sq.rests = REST_KINDS.has(String(_role.get(sq, ""))) and not sq.mounted() and unit != WarUnits.H9  # (A6: the foot of the line rest at their slots; crews, riders, knights, the Champion's, the reserve never)
 	if war_host != null:
@@ -5280,7 +6265,7 @@ func on_lip(sq: WarSquad, hit: Dictionary) -> void:
 	var mover: Variant = _mover(sq)
 	var fire: bool = hit.kind == &"fire"
 	if not fire:
-		_hazard_banner(sq.side, int(hit.id), BANNER_HOST_HALTS)
+		_hazard_banner(sq, int(hit.id), BANNER_HOST_HALTS)
 	var goal: Variant = mover.target() if mover is WarBattalion else mover.target
 	if goal is Vector2 and not fire and _bridges.has(int(hit.id)) and is_instance_valid(_bridges[int(hit.id)]) and (_bridges[int(hit.id)] as WarBridge).stage() == WarBridge.Stage.STANDING:
 		_cross_bridge(sq, mover, _bridges[int(hit.id)], goal)  # (a bridge stands over it: the block crosses it in column)
@@ -5294,13 +6279,15 @@ func on_lip(sq: WarSquad, hit: Dictionary) -> void:
 			if not (fire and _fire_shuts(mover, lead, kept)):
 				_set_route(sq, mover, int(hit.id), kept, goal)
 				if fire:
-					_fire_banner(sq.side, int(hit.id), BANNER_HOST_ROUND)
+					_fire_banner(sq, int(hit.id), BANNER_HOST_ROUND)
 				else:
-					_hazard_banner(sq.side, int(hit.id), BANNER_HOST_ROUND)
+					_hazard_banner(sq, int(hit.id), BANNER_HOST_ROUND)
 				return
 	if fire:
-		_fire_banner(sq.side, int(hit.id), BANNER_HOST_WAITS)
+		_fire_banner(sq, int(hit.id), BANNER_HOST_WAITS)
 		return
+	if String(_role.get(sq, "")) == "charge":
+		return  # (our reserve stands at the edge as our companies do: a bridge would take its crew from our line)
 	if not bool(hit.get("inside", false)):
 		var ask := hit.duplicate()  # (a block that stands in the hazard asks for no bridge over it)
 		ask["mover"] = mover
@@ -5614,8 +6601,10 @@ func _bridges_clear() -> void:
 	_piles.clear()
 
 
-func _hazard_banner(side: int, id: int, text: String) -> void:
-	var key := "%d:%d:%s" % [side, id, text]
+func _hazard_banner(sq: WarSquad, id: int, text: String) -> void:
+	if String(_role.get(sq, "")) == "charge":
+		return  # (the words are the host's: nobody is told that it halts when a half of our reserve does)
+	var key := "%d:%d:%s" % [sq.side, id, text]
 	if _hz_told.has(key):
 		return
 	_hz_told[key] = true
@@ -5623,11 +6612,11 @@ func _hazard_banner(side: int, id: int, text: String) -> void:
 
 
 ## The words for a fire: one breath burns as several hazards, so a side is told when what it does changes, not at every one of them.
-func _fire_banner(side: int, id: int, text: String) -> void:
-	if String(_fire_words.get(side, "")) == text:
+func _fire_banner(sq: WarSquad, id: int, text: String) -> void:
+	if String(_role.get(sq, "")) == "charge" or String(_fire_words.get(sq.side, "")) == text:
 		return
-	_fire_words[side] = text
-	_hazard_banner(side, id, text)
+	_fire_words[sq.side] = text
+	_hazard_banner(sq, id, text)
 
 
 static func _path_length(path: PackedVector2Array) -> float:
@@ -6022,6 +7011,323 @@ func _way_meets(way: PackedVector2Array, id: int, margin: float) -> Vector2:
 	return Vector2.INF
 
 
+# --- Crusade War 4 (the Battle Line, Task 9): our line makes way for the ram and the tower -------------------------------------------
+# At each look of the line every body of ours that stands where the ram or the tower will pass opens a lane for it (WarSquad.open_lanes): from LANE_OPEN before its front until the engine is LANE_SHUT behind
+# its rear row, a wreck, or has stood for LANE_STILL. The lane is reckoned from where the body and the engine are at that look, so it follows a line that steps out or home. The Prophet, who stands on the
+# road's last stretch, walks aside, and the reserve steps back for the men who come to stand before it. Halcyon's bodies that press our front, or wait behind one that does, open the same lane for an engine that
+# comes up behind them, and one of our companies that stands turned in with an end on its road gives up that end until it has gone by.
+
+const LANE_STILL := 5.0
+## An engine that stands among our rows, or this near before them, keeps a lane as wide as itself and its crew (half), however long it stands: shut, it would have men in it.
+const LANE_NEAR := 2.0
+const LANE_STOOD := 1.1
+## How far along its road an engine's way is looked at, and the depth of ours over which its lean is taken.
+const WAY_SEEN := 9.0
+const WAY_SAMPLE := 0.5
+const WAY_BACK := 18  # (the samples behind the engine: WAY_SEEN / WAY_SAMPLE)
+const WAY_DEEP := 1.8
+## The Prophet waits this far beside an engine's road, clear of the men who stepped out of the lane (a man may stand 0.6 off his place), and this far behind our front, between the companies' rear row and the
+## reserve.
+const PROPHET_ASIDE := 2.0 * WarBattleLine.LANE_HALF + 1.0
+const PROPHET_CLEAR := 2.1
+## The reserve steps back this far from its posts for the men who stand behind the line meanwhile (more than the 0.6 a man may stand off his place before he is sent there).
+const RESERVE_BACK := 0.8
+## A body of Halcyon's opens its lane when the engine behind it is this many seconds from its rear row at the pace it has now (the tower goes twice as fast as the ram), and never later than LANE_NEAR before it: whoever stands
+## in the way has that long to walk round to the rear.
+const LANE_CALL := 10.0
+## No man of a company that is turned in has his place nearer than this to an engine's way.
+const CEDE_BY := 1.2
+## engine id -> {"at" (where it was at the last look), "still" (for how long it has been there), "pace" (how fast it came from there)}
+var _eng_still := {}
+## engine id -> [what its way was last sampled from, the samples] (_way_samples).
+var _way_seen := {}
+## Whether a company of ours has a lane open now.
+var _made_way := false
+## He goes to the side of the road where nobody of Halcyon's stands this near to his place.
+const PROPHET_FOES := 3.0
+## Where the Prophet stands while the line is at home: his post, or beside the road (then how far to the right of his post that is, INF at his post).
+var _prophet_by := Vector2.ZERO
+var _prophet_off := INF
+
+
+func _make_way(dt: float, foes: Array[Dictionary]) -> void:
+	var near := false
+	var coming := false
+	for eng: Variant in [ram, tower]:
+		if not _rolls(eng):
+			continue
+		var was: Dictionary = _eng_still.get(eng.get_instance_id(), {"at": eng.ground_pos, "still": -dt})
+		var by: float = (was.at as Vector2).distance_to(eng.ground_pos)
+		_eng_still[eng.get_instance_id()] = {"at": eng.ground_pos, "still": float(was.still) + dt if by < 0.005 else 0.0, "pace": by / maxf(dt, 0.001)}
+		var ahead: float = (eng.ground_pos - line_front()).dot(_anchors.facing)
+		near = near or absf(ahead) < WAY_SEEN
+		coming = coming or (ahead > -WAY_SEEN and ahead < 2.0 * WAY_SEEN)
+	# the bodies of ours: those who stand one behind another in the line share one count of rows, so nobody who steps back comes to stand in another
+	var bodies: Array[Dictionary] = []
+	for i in _companies.size():
+		bodies.append({"squads": _companies[i].squads, "half": float(_companies[i].half), "line": true})
+	for h in _reserve:
+		bodies.append({"squads": _half_squads(h.i), "half": RESERVE_HALF, "line": false})
+	var rows := 0
+	_made_way = false
+	for b in bodies:
+		b["lanes"] = []
+		b["rows"] = 0
+		var head: WarSquad = null
+		for sq: WarSquad in b.squads:  # (one that has broken has left the company's place)
+			if sq.any_alive() and (head == null or head.broken() and not sq.broken()):
+				head = sq
+		if head == null or not near or head.current_order == WarSquad.Order.MARCH or head.facing.dot(_anchors.facing) < 0.99:
+			continue  # (gone, turned in or on its way: it needs none)
+		b["at"] = head.lead()
+		for sq: WarSquad in b.squads:
+			b.rows = maxi(int(b.rows), sq.rows_deep() + roundi((head.lead() - sq.lead()).dot(_anchors.facing) / WarFormation.BLOCK_GAP_Y))
+		var behind := (line_front() - head.lead()).dot(_anchors.facing) / WarFormation.BLOCK_GAP_Y
+		b.line = bool(b.line) or behind < float(WarBattleLine.ROWS) + 0.5
+		if b.line:
+			rows = maxi(rows, int(b.rows) + maxi(roundi(behind), 0))
+		b.lanes = _ways_through(head.lead(), head.facing, b.half, float(int(b.rows) - 1) * WarFormation.BLOCK_GAP_Y)
+		_made_way = _made_way or (bool(b.line) and not (b.lanes as Array).is_empty())
+	for b in bodies:
+		for sq: WarSquad in b.squads:
+			var lanes: Array[Vector3] = []
+			for l: Vector3 in b.lanes:
+				lanes.append(Vector3(l.x + l.z * ((b.at as Vector2) - sq.lead()).dot(_anchors.facing), l.y, l.z))
+			sq.open_lanes(lanes, rows if b.line else int(b.rows))
+	for i in _companies.size():
+		for sq in (_companies[i].squads as Array[WarSquad]):
+			_cede(sq, near)
+	_they_make_way(coming)
+	_prophet_by = _prophet_place(foes)
+
+
+## Halcyon's bodies at our front open their ranks for an engine that comes up behind them: whoever stands in its way goes behind his body's last row until it has passed.
+func _they_make_way(coming: bool) -> void:
+	var deep := {}  # a body's instance id -> how many rows its squads have, one count for all of them
+	var engines := [ram, tower]
+	var roads: Array[PackedVector2Array] = []  # (their ways, empty for one that stays: nothing here moves an engine)
+	for eng: Variant in engines:
+		roads.append(_way_samples(eng) if coming and _rolls(eng) else PackedVector2Array())
+	for sq in halcyon:
+		var lanes: Array[Vector3] = []
+		var rows := 0
+		if coming and sq.any_alive() and sq.facing.dot(_anchors.facing) < -0.99:
+			var mover: Variant = _mover(sq)
+			if (_places.has(mover) or _waits.has(mover)) and _wrap_order(mover) != WarSquad.Order.MARCH:
+				var id: int = mover.get_instance_id()
+				var at := sq.lead()
+				var ways: Array[Dictionary] = [{}, {}]
+				for i in 2:
+					if not roads[i].is_empty() and absf((engines[i].ground_pos - at).dot(sq.facing)) <= WAY_SEEN:
+						ways[i] = _way_cuts(engines[i].ground_pos, roads[i], at, sq.facing)
+				if ways[0].is_empty() and ways[1].is_empty():
+					sq.open_lanes(lanes, rows)  # (no engine goes through it: nobody asks how deep it stands)
+					continue
+				if not deep.has(id):
+					deep[id] = 1
+					for m: WarSquad in ((mover as WarBattalion).members() if mover is WarBattalion else [mover]):
+						deep[id] = maxi(int(deep[id]), m.rows_deep())
+				rows = deep[id]
+				lanes = _lanes_of(ways, _front_half(sq), float(rows - 1) * WarFormation.BLOCK_GAP_Y, true)
+		sq.open_lanes(lanes, rows)
+
+
+## The places of the way `eng` still has to go until it is LANE_SHUT behind our line's rear row, WAY_SAMPLE apart; none when it does not come through our front, or has stood for LANE_STILL.
+func _way_left(eng: Variant) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	var way := _eng_crosses(eng, line_front(), _anchors.facing)
+	if way.is_empty() or float((_eng_still.get(eng.get_instance_id(), {"still": 0.0}) as Dictionary).still) >= LANE_STILL and float(way.ahead) > LANE_NEAR:
+		return out
+	var last := -WarFormation.BLOCK_GAP_Y * float(WarBattleLine.ROWS - 1) - WarBattleLine.LANE_SHUT
+	var front := line_front()
+	var face: Vector2 = _anchors.facing
+	var on := _way_samples(eng)
+	for k in range(WAY_BACK, on.size()):
+		if (on[k] - front).dot(face) < last:
+			break
+		out.append(on[k])
+	return out
+
+
+## The places of `eng`'s way, WAY_SAMPLE apart, from WAY_SEEN behind it (the WAY_BACK-th is where it is) to twice WAY_SEEN before it: found once for as long as it stands where it does, however many bodies ask.
+func _way_samples(eng: Variant) -> PackedVector2Array:
+	var id: int = eng.get_instance_id()
+	var total: float = eng.road_length()
+	var now := [eng.road_progress(), eng.aside, eng.lane, eng.steered, total, field, field.picks()]
+	var had: Array = _way_seen.get(id, [])
+	if not had.is_empty() and had[0] == now:
+		return had[1]
+	var road := _engine_road(eng)
+	var out := PackedVector2Array()
+	for k in WAY_BACK + roundi(2.0 * WAY_SEEN / WAY_SAMPLE) + 1:
+		var by := float(k - WAY_BACK) * WAY_SAMPLE
+		var s := clampf(eng.road_progress() + by, 0.0, total)
+		out.append(_road_at(road, s) + Vector2(0.0, WarRig.bear(eng.aside, eng.lane, absf(by), INF if eng.steered else total - s)))
+	_way_seen[id] = [now, out]
+	return out
+
+
+## A squad of one of our companies that stands turned in on a body's side gives up the part of its home end that lies in an engine's way (WarSquad.cede_end) until that has gone by, and fights on with the rest.
+func _cede(sq: WarSquad, near: bool) -> void:
+	var rows := PackedFloat32Array()
+	var across := Vector2(-sq.facing.y, sq.facing.x)
+	var s := -signf(across.dot(_anchors.facing))
+	if near and sq.any_alive() and sq.wide_files > 0 and sq.current_order != WarSquad.Order.MARCH and absf(sq.facing.dot(_anchors.facing)) < 0.5:
+		var half := float(sq.wide_files) * WarFormation.BLOCK_GAP_X * 0.5
+		rows.resize(sq.rows_deep())
+		rows.fill(half)
+		for eng: Variant in [ram, tower]:
+			for g in _way_left(eng):
+				var off := g - sq.lead()
+				for r in rows.size():
+					var back := off.dot(sq.facing) + WarFormation.BLOCK_GAP_Y * float(r)
+					if absf(back) < CEDE_BY:
+						rows[r] = minf(rows[r], off.dot(across) * s - sqrt(CEDE_BY * CEDE_BY - back * back))
+		var whole := true
+		for r in rows.size():
+			whole = whole and rows[r] > half - WarFormation.BLOCK_GAP_X * 0.5
+			rows[r] = floorf(rows[r] / WarFormation.BLOCK_GAP_X) * WarFormation.BLOCK_GAP_X  # (by whole files: it does not lay its men out anew at every look)
+		if whole:
+			rows.clear()
+	sq.cede_end(s, float(sq.wide_files) * WarFormation.BLOCK_GAP_X, rows)
+
+
+## Whether an engine comes, or is passing, along where company `c` would stand turned in at `at`, facing `face`, or before it goes there along its place in the line.
+func _way_bars(c: WarBattleLine.Company, at: Vector2, face: Vector2) -> bool:
+	var f: Vector2 = _anchors.facing
+	var deep := WarFormation.BLOCK_GAP_Y * float(WarBattleLine.ROWS - 1)
+	for eng: Variant in [ram, tower]:
+		for g in _way_left(eng):
+			for stand: Array in [[at, face], [_battle.place_in_line(c), f]]:
+				var off: Vector2 = g - (stand[0] as Vector2)
+				var ahead := off.dot(stand[1])
+				if absf(off.cross(stand[1])) < c.half + WarBattleLine.LANE_HALF and ahead < WarBattleLine.LANE_HALF and ahead > -deep - WarBattleLine.LANE_HALF:
+					return true
+	return false
+
+
+## Whether `eng` is an engine that may come on.
+func _rolls(eng: Variant) -> bool:
+	return eng != null and is_instance_valid(eng) and not eng.wrecked()
+
+
+## The lanes a body needs now that stands with its front's middle at `at`, facing `face`, `half` to either side and `deep` back: one for each engine whose way goes through it (as WarSquad._lanes). `behind`: a body of
+## Halcyon's, whose own engines come up behind it. Its lane is no wider than the engine and its crew (across the engine's way, however aslant that runs), for the men who step out of it do not fight meanwhile.
+func _ways_through(at: Vector2, face: Vector2, half: float, deep: float, behind := false) -> Array[Vector3]:
+	return _lanes_of([_eng_crosses(ram, at, face), _eng_crosses(tower, at, face)], half, deep, behind)
+
+
+## _ways_through where the ways of the ram and the tower cross the body's front as `ways` says (_eng_crosses).
+func _lanes_of(ways: Array[Dictionary], half: float, deep: float, behind: bool) -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	for i in 2:
+		var eng: Variant = ram if i == 0 else tower
+		var way := ways[i]
+		var wide := 0.0
+		if not behind:
+			wide = _lane_wide(eng, way, deep)
+		elif not way.is_empty() and float(way.ahead) < WarBattleLine.LANE_SHUT and -float(way.ahead) - deep < maxf(LANE_NEAR, float(_eng_still[eng.get_instance_id()].pace) * LANE_CALL):
+			wide = LANE_STOOD * sqrt(1.0 + float(way.lean) * float(way.lean))
+		if wide <= 0.0:
+			continue
+		var rear: float = way.x + way.lean * deep
+		if minf(way.x, rear) - wide < half and maxf(way.x, rear) + wide > -half:
+			out.append(Vector3(way.x, wide, way.lean))
+	return out
+
+
+## How wide a lane (half) a body `deep` deep keeps for `eng`, whose way past it is `way` (_eng_crosses); 0: none.
+func _lane_wide(eng: Variant, way: Dictionary, deep: float) -> float:
+	if way.is_empty() or float(way.ahead) > WarBattleLine.LANE_OPEN or float(way.ahead) < -deep - WarBattleLine.LANE_SHUT:
+		return 0.0
+	if float(_eng_still[eng.get_instance_id()].still) < LANE_STILL:
+		return WarBattleLine.LANE_HALF
+	return LANE_STOOD if float(way.ahead) < LANE_NEAR else 0.0
+
+
+## Where the way of `eng` crosses the front of a body at `at` that faces `face`: {"x" (across the body's frame), "lean" (how far it bears across for each unit back), "ahead" (how far the engine still is before
+## that front; less than 0 behind it)}; {} when it does not, or is far off.
+func _eng_crosses(eng: Variant, at: Vector2, face: Vector2) -> Dictionary:
+	if not _rolls(eng) or absf((eng.ground_pos - at).dot(face)) > WAY_SEEN:
+		return {}
+	return _way_cuts(eng.ground_pos, _way_samples(eng), at, face)
+
+
+## _eng_crosses for an engine at `eng_at` whose way has the samples `on`.
+func _way_cuts(eng_at: Vector2, on: PackedVector2Array, at: Vector2, face: Vector2) -> Dictionary:
+	# (the way in the body's frame, across and ahead, laid over in two steps by the engine's own code: many squads ask, and this gives the digits the sums written out gave)
+	var way: PackedVector2Array = Transform2D(Vector2(-face.y, face.x), Vector2(face.x, face.y), Vector2.ZERO) * (Transform2D(Vector2.RIGHT, Vector2.DOWN, -at) * on)
+	var cut := PackedFloat32Array([INF, INF])  # (its x at the front, and WAY_DEEP behind it)
+	for i in 2:
+		var to := -WAY_DEEP * float(i)
+		var was := way[0].y > to
+		for k in range(1, 2 * WAY_BACK + 1):
+			if (way[k].y > to) != was:
+				cut[i] = lerpf(way[k - 1].x, way[k].x, (way[k - 1].y - to) / (way[k - 1].y - way[k].y))
+				break
+		if cut[0] == INF:
+			return {}
+	return {"x": cut[0], "lean": (cut[1] - cut[0]) / WAY_DEEP if cut[1] != INF else 0.0, "ahead": (eng_at - at).dot(face)}
+
+
+## Where the Prophet stands while the line is at home. An engine whose road goes by him, or by the men who step out of its lane before him, sends him beside it until it has passed: to the nearer side, but not to one where
+## a foe of `foes` (_bodies_near) stands when the other is free, and clear of the other engine's road too. There he stays.
+func _prophet_place(foes: Array[Dictionary]) -> Vector2:
+	var f: Vector2 = _anchors.facing
+	var across := Vector2(-f.y, f.x)
+	var post: Vector2 = _anchors.prophet
+	var fore := WarDeploy.PROPHET_BACK - PROPHET_CLEAR
+	var ways := PackedFloat32Array()  # (every road that is open now, as far to the right of his post)
+	var sent := false
+	for eng: Variant in [ram, tower]:
+		var way := _eng_crosses(eng, post + f * _battle.out(), f)
+		if way.is_empty() or not (_made_way or _lane_wide(eng, way, 0.0) > 0.0) or float(way.ahead) < -WarBattleLine.LANE_SHUT:
+			continue
+		ways.append(float(way.x) - float(way.lean) * fore)
+		sent = sent or absf(float(way.x)) <= PROPHET_ASIDE - 0.2
+	if not sent:
+		ways.clear()
+	var best := INF
+	var cost := INF
+	for x in ways:
+		for s: float in [1.0, -1.0]:
+			var off := x + s * PROPHET_ASIDE
+			var clear := true
+			for other in ways:
+				clear = clear and absf(off - other) > PROPHET_ASIDE - 0.01
+			if not clear:
+				continue
+			var c := absf(off) if _prophet_off == INF else absf(off - _prophet_off)
+			if _prophet_off == INF:
+				for b in foes:
+					for p: Vector2 in b.pts:
+						if p.distance_to(post + f * fore + across * off) < PROPHET_FOES:
+							c += 100.0
+							break
+			if c < cost:
+				cost = c
+				best = off
+	_prophet_off = best
+	return post if best == INF else post + f * fore + across * best
+
+
+## The place `to` of half `h`, or where it stands now while an engine comes through between the two: a half never crosses before it.
+func _this_side(h: Dictionary, to: Vector2) -> Vector2:
+	var squads := _half_squads(h.i)
+	if squads.is_empty():
+		return to
+	var f: Vector2 = _anchors.facing
+	var at := squads[0].lead()
+	for eng: Variant in [ram, tower]:
+		var here := _eng_crosses(eng, at, f)
+		var there := _eng_crosses(eng, to, f)
+		if here.is_empty() or there.is_empty() or maxf(_lane_wide(eng, here, 0.0), _lane_wide(eng, there, 0.0)) <= 0.0:
+			continue
+		if float(here.x) * float(there.x) < 0.0 and absf(float(here.x)) > WarBattleLine.LANE_HALF + RESERVE_HALF:
+			return at
+	return to
+
+
 ## The deck an engine comes to (or is on): {id, a, b (its strip's near and far end), lane (how far beside the engine's road it runs there; before the deck, at its near end)}; {} for none within DECK_SEES,
 ## or when it runs across the road, or too far from it (DECK_NEAR, or DECK_FAR for a hole that lies across the engine's own way).
 func _deck_ahead(eng: Variant) -> Dictionary:
@@ -6209,25 +7515,17 @@ func _works_begin() -> void:
 	_banner(String(_captains.banner))
 
 
-## The dev override (`--captains=<at>`): the host stands at `at` and the works follow the table's row for it. Before the clock only.
-func force_captains_at(at: String) -> void:
-	if elapsed > 0.0 or phase != Phase.BATTLE or field == null or muster == null or not at in WarDeploy.AT:
-		return
-	_captains = WarCaptains.choose_at(commander(), Array(muster.tools), muster.host, muster.crusade, at)
-	_captains_stand()
-
-
-## Our host stands where the captains chose and their works are marked out, none built yet: the builders (D3, WarWorksSite) raise them from 0 s in view.
+## Our host stands before the gate and the captains' works are marked out, none built yet: the builders (D3, WarWorksSite) raise them from 0 s in view.
 func _captains_stand() -> void:
 	_site_end()
 	var counts := {}
 	for w: Variant in _captains.works:
 		counts[String(w)] = int(counts.get(String(w), 0)) + 1
-	_deploy = WarDeploy.valid({"at": _captains.at, "works": counts})
-	stand_at(String(_captains.at))
+	_deploy = WarDeploy.valid({"works": counts})
+	stand()
 	_lay_works(0.0)
 	if works != null and not (_captains.works as Array).is_empty():
-		_site = WarWorksSite.new().setup(self, {"at": _captains.at, "works": _captains.works})
+		_site = WarWorksSite.new().setup(self, {"works": _captains.works})
 
 
 ## The captains' site (null when there is none): the builders and their works.
@@ -6314,6 +7612,11 @@ func builders_enlist(n: int) -> Array[Dictionary]:
 	if _builders_sq == null:
 		_builders_sq = _squad(WarSquad.SIDE_OURS, WarUnits.F1, 0, "", _anchors.line, "builders")
 		_builders_sq.stationed = true  # (set down: no dress, no path, no fight orders: the site sends them)
+	var companies: Array[WarSquad] = []
+	for sq in donors:
+		if sq.in_company():
+			companies.append(sq)
+	out.append_array(_builders_from_ranks(n, companies))  # (P14: a company lends the men of its ranks first: its front row keeps its places)
 	var k := 0
 	var dry := 0
 	while out.size() < n and dry < donors.size():
@@ -6422,6 +7725,8 @@ func _builder_back(p: Person, sq: WarSquad, post := Vector2.INF) -> void:
 		var home: WarSquad = (lent as Dictionary).sq if is_instance_valid((lent as Dictionary).sq) else null
 		if home != null and ours.has(home) and not _turned.has(home) and home.take_back_out(p, _builders_sq, int((lent as Dictionary).i), WarSquad.Wake.WORK):
 			p.stand_face = Vector2.INF
+			if elapsed <= 0.0 and war_host != null:
+				war_host.sleep(home, p)  # (before the clock he has not left his place: he is a rank again at once)
 			return  # (back to his own place in the ranks: his squad walks him there and he falls in)
 		if home != null:
 			home.give_up_place(int((lent as Dictionary).i))  # (his place is no more: he joins a squad of the line as one of its fighters, below)
@@ -6463,6 +7768,17 @@ func halcyon_near(at: Vector2, r: float) -> int:
 	for host in ef.rank_hosts:
 		n += host.count_in_radius(at, r, WarSquad.SIDE_HALCYON)
 	return n
+
+
+## Whether a figure or a rank of ours stands within `r` of `at` (the fire arrows wait for him, BL-7).
+func ours_near(at: Vector2, r: float) -> bool:
+	for sq in ours:
+		for p in sq.members():
+			if p.is_alive() and not p.inside and p.ground_pos.distance_to(at) <= r:
+				return true
+		if sq.ranks != null and not sq.ranks_in_radius(at, r).is_empty():
+			return true
+	return false
 
 
 ## The nearest living wall archer looses one fire arrow at `spot`, flying `flight` seconds. False when no archer is left.

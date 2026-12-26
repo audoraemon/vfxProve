@@ -1,5 +1,6 @@
 class_name MissionSteps
 extends RefCounted
+const BPFmission_steps := preload("res://src/core/bench_prof.gd")
 ## The task line (HUD): the one short "do this now" step under a mission's objectives, kept in view when TAB is collapsed. Data-driven, as
 ## MissionHints is, and keyed the same way: by the played mission's or act's id, each with its ordered steps. A step is the one the player
 ## is on while the director sits in one of its `ph` phases (MissionDirector.hint_phase(), the very state the how-to-win line reads); the
@@ -317,6 +318,14 @@ static func _phase(rules: Rules) -> String:
 ## The step for the night as it stands, as {"t": label, "count": counter text or "", "index": its place in the mission's steps, "of": how
 ## many steps it has}; empty for none (no mission, a night in free play, nothing to say).
 static func current(rules: Rules) -> Dictionary:
+	var t__ := BPFmission_steps.begin()
+	var r__: Dictionary = current__mission_steps(rules)
+	BPFmission_steps.add(&"f:mission_steps.current", t__)
+	BPFmission_steps.count(&"nf:mission_steps.current")
+	return r__
+
+
+static func current__mission_steps(rules: Rules) -> Dictionary:
 	if rules == null or rules.mission == null or rules.free_play:
 		return {}
 	var list := night_steps(rules.mission)

@@ -1,5 +1,7 @@
 class_name Hud
 extends Control
+const BPFhud := preload("res://src/core/bench_prof.gd")
+const BPX140 := preload("res://src/core/bench_prof.gd")
 ## The in-mission HUD (spec §5): the clock above, the objectives to the left, the city's state to the right,
 ## banners across the middle, Cael's lines (v0.10 M5, spec §5.2: what a Night 2 director has him say) on a plate of their
 ## own under them, and the slots below (v0.08: no Divine Power bar -- none is spent in a mission). A mission
@@ -332,6 +334,12 @@ func _relayout() -> void:
 
 
 func _process(delta: float) -> void:
+	var t__ := BPX140.begin()
+	_process__raw(delta)
+	BPX140.add(&"p:hud", t__)
+
+
+func _process__raw(delta: float) -> void:
 	advance(delta)
 
 
@@ -414,6 +422,14 @@ func objective_text() -> String:
 ## The objective panel of a mission without a score (v0.08), as [text, mark] rows: each primary objective with a line
 ## to show (mark ""), then each bonus -- "ok" while it holds, "x" once it has failed.
 func objective_rows() -> Array:
+	var t__ := BPFhud.begin()
+	var r__: Array = objective_rows__hud()
+	BPFhud.add(&"f:hud.objective_rows", t__)
+	BPFhud.count(&"nf:hud.objective_rows")
+	return r__
+
+
+func objective_rows__hud() -> Array:
 	var rows := []
 	var war := not _war().is_empty()
 	var room := _war_room() if war else 0.0
@@ -464,6 +480,14 @@ func _lines_now() -> PackedStringArray:
 
 ## The task line's words for the night as it stands (MissionSteps), "" for none.
 func task_text() -> String:
+	var t__ := BPFhud.begin()
+	var r__: String = task_text__hud()
+	BPFhud.add(&"f:hud.task_text", t__)
+	BPFhud.count(&"nf:hud.task_text")
+	return r__
+
+
+func task_text__hud() -> String:
 	if _rules == null or _rules.mission == null:
 		return ""
 	return MissionSteps.line(_rules)
@@ -503,6 +527,13 @@ func play_began() -> void:
 
 ## Ages the flash and restarts it when the unfilled words have changed (after play_began() only). A ticking `{n}` does not change them.
 func _step_hint_flash(delta: float) -> void:
+	var t__ := BPFhud.begin()
+	_step_hint_flash__hud(delta)
+	BPFhud.add(&"f:hud._step_hint_flash", t__)
+	BPFhud.count(&"nf:hud._step_hint_flash")
+
+
+func _step_hint_flash__hud(delta: float) -> void:
 	_hint_left = maxf(0.0, _hint_left - delta)
 	_traits_left = maxf(0.0, _traits_left - delta)
 	if not _played:
@@ -567,6 +598,14 @@ func event_rows() -> Array:
 ## night's main objective is done (v0.11 M1, spec §6), the open wishes' or the ascent's; "" for none. v0.11 M4: a line that counts
 ## down shows the director's seconds (MissionHints.filled()).
 func hint_text() -> String:
+	var t__ := BPFhud.begin()
+	var r__: String = hint_text__hud()
+	BPFhud.add(&"f:hud.hint_text", t__)
+	BPFhud.count(&"nf:hud.hint_text")
+	return r__
+
+
+func hint_text__hud() -> String:
 	if _rules == null or _rules.mission == null:
 		return ""
 	if _rules.main_done or _rules.director == null:
@@ -615,6 +654,14 @@ func _open_wishes() -> bool:
 
 ## The how-to-win line as drawn (v0.10 M6): wrapped to HINT_W, at most HINT_LINES lines; none for no line.
 static func hint_lines(text: String) -> PackedStringArray:
+	var t__ := BPFhud.begin()
+	var r__: PackedStringArray = hint_lines__hud(text)
+	BPFhud.add(&"f:hud.hint_lines", t__)
+	BPFhud.count(&"nf:hud.hint_lines")
+	return r__
+
+
+static func hint_lines__hud(text: String) -> PackedStringArray:
 	if text == "":
 		return PackedStringArray()
 	return UiTheme.wrap(text, HINT_W, UiTheme.TEXT_S).slice(0, HINT_LINES)
@@ -813,6 +860,14 @@ func wish_rows() -> Array:
 
 
 func _build_wish_rows() -> Array:
+	var t__ := BPFhud.begin()
+	var r__: Array = _build_wish_rows__hud()
+	BPFhud.add(&"f:hud._build_wish_rows", t__)
+	BPFhud.count(&"nf:hud._build_wish_rows")
+	return r__
+
+
+func _build_wish_rows__hud() -> Array:
 	var rows := []
 	if _rules == null or _rules.descent == null:
 		return rows
@@ -1772,6 +1827,14 @@ func _on_surged() -> void:
 ## Everything the HUD shows, as one string. Cheap to build, and it means a still frame is not redrawn sixty
 ## times a second while a four-minute mission's effects are already busy.
 func _signature() -> String:
+	var t__ := BPFhud.begin()
+	var r__: String = _signature__hud()
+	BPFhud.add(&"f:hud._signature", t__)
+	BPFhud.count(&"nf:hud._signature")
+	return r__
+
+
+func _signature__hud() -> String:
 	var out := "%s|%s|%s|%d|%s" % [UiTheme.clock(_rules.time_left),
 		objective_text() if _rules.mission.scored else str(_rows_now()), status_text(),
 		roundi(_rules.stability.total() * 200.0), rite_text()]
@@ -1806,6 +1869,14 @@ func _signature() -> String:
 ## What the tag layer shows, in short (board tags): the camera, the screen and every tag's fields -- everything
 ## tag_layout() lays the tags out from. "" with nothing tagged.
 func _tag_signature(with_stack := true) -> String:
+	var t__ := BPFhud.begin()
+	var r__: String = _tag_signature__hud(with_stack)
+	BPFhud.add(&"f:hud._tag_signature", t__)
+	BPFhud.count(&"nf:hud._tag_signature")
+	return r__
+
+
+func _tag_signature__hud(with_stack := true) -> String:
 	var tags := all_tags()
 	if tags.is_empty():
 		return ""
@@ -1857,6 +1928,13 @@ func _draw_tag_layer() -> void:
 
 
 func _draw() -> void:
+	var t__ := BPX140.begin()
+	_draw__raw()
+	BPX140.add(&"d:hud", t__)
+	BPX140.count(&"nd:hud")
+
+
+func _draw__raw() -> void:
 	# Before the first layout pass a Control can still be 0 wide, and this one is centred on the screen.
 	var w := _view().x
 	_frame_wishes = _build_wish_rows()  # v0.11.1: the wish rows are built once a draw, not once a plate

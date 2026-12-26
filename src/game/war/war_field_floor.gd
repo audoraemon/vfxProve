@@ -1,5 +1,6 @@
 class_name WarFieldFloor
 extends Node2D
+const BPX160 := preload("res://src/core/bench_prof.gd")
 ## The War Field's ground (Crusade War dressing pass): the town's own meadow, forest floor, packed earth, dirt trails, cobbles and water palettes
 ## (TownFloor's), painted ONCE into a texture and drawn as one quad, the way TownFloor bakes the town (a SubViewport that renders once: the
 ## ground-unit shapes under the iso basis, then the screen-pixel tufts, flowers and pebbles). Headless has no renderer: nothing is baked, nothing
@@ -65,6 +66,13 @@ class GroundPaint extends Node2D:
 	var floor_node: WarFieldFloor
 
 	func _draw() -> void:
+		var t__ := BPX160.begin()
+		_draw__raw()
+		BPX160.add(&"d:war_field_floor/in", t__)
+		BPX160.count(&"nd:war_field_floor/in")
+
+
+	func _draw__raw() -> void:
 		floor_node.paint_ground(self)
 
 
@@ -73,6 +81,13 @@ class TerrainPaint extends Node2D:
 	var size := Vector2.ZERO
 
 	func _draw() -> void:
+		var t__ := BPX160.begin()
+		_draw__raw()
+		BPX160.add(&"d:war_field_floor/in", t__)
+		BPX160.count(&"nd:war_field_floor/in")
+
+
+	func _draw__raw() -> void:
 		draw_rect(Rect2(Vector2.ZERO, size), Color.WHITE)
 
 
@@ -80,6 +95,13 @@ class DetailPaint extends Node2D:
 	var floor_node: WarFieldFloor
 
 	func _draw() -> void:
+		var t__ := BPX160.begin()
+		_draw__raw()
+		BPX160.add(&"d:war_field_floor/in", t__)
+		BPX160.count(&"nd:war_field_floor/in")
+
+
+	func _draw__raw() -> void:
 		floor_node.paint_detail(self)
 
 
@@ -88,6 +110,13 @@ class DecalPaint extends Node2D:
 	var floor_node: WarFieldFloor
 
 	func _draw() -> void:
+		var t__ := BPX160.begin()
+		_draw__raw()
+		BPX160.add(&"d:war_field_floor/in", t__)
+		BPX160.count(&"nd:war_field_floor/in")
+
+
+	func _draw__raw() -> void:
 		for d: Dictionary in WarFieldDressing.baked(floor_node.field):
 			WarFieldAtlas.draw(self, d.set, Iso.ground_to_screen(d.at).round(), d.flip)
 
@@ -164,6 +193,13 @@ func _bake() -> void:
 
 
 func _draw() -> void:
+	var t__ := BPX160.begin()
+	_draw__raw()
+	BPX160.add(&"d:war_field_floor", t__)
+	BPX160.count(&"nd:war_field_floor")
+
+
+func _draw__raw() -> void:
 	if _texture != null:
 		draw_texture(_texture, _origin)
 

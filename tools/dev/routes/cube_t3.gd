@@ -76,7 +76,7 @@ static func line_clear(d: CubeDirector, a: Vector2, b: Vector2, r: float) -> boo
 
 ## The fold that would take the most: of the lines of Erasing Distance's length along either of the maze's ways or between two inquisitors,
 ## over where each man will be as it folds, the one with the most inquisitors and then the most men, and no believer near it. It takes two
-## inquisitors, or one with two men of the wave, or one alone who is near the stone; {} else.
+## inquisitors, or one with two men of the wave (three in all), or one alone who is near the stone; {} else.
 static func best_line(d: CubeDirector) -> Dictionary:
 	var inqs := inquisitors(d)
 	var men := d.marchers()
@@ -199,10 +199,8 @@ static func state(bc, ctx: Dictionary) -> String:
 		out += " inq(road=%.0f mind=%s hp=%.0f)" % [d._road(p.ground_pos, d.maze.stone_at()), Person.Mind.keys()[p.mind], p.health]
 	for p in inquisitors(d):
 		out += " elbow=%d" % elbow(d, p, AT_ELBOW)
-	var pool: MightPool = ctx.rules.might
-	var might := 0
-	while might < int(pool.capacity) and pool.can_pay(might + 1):
-		might += 1
+	var pool: MightPool = ctx.rules.might  # null in a run without a god
+	var might := pool.whole() if pool != null else 0
 	for p in court(d):
 		out += " held(%.0f %s%s)" % [p.ground_pos.distance_to(d.maze.tree_at()), Person.Mind.keys()[p.mind], " breaker" if p == CUBE_KIT.breaker(d) else ""]
 	return out + " soldiers=%d court=%d might=%d waves=%d" % [soldiers(d).size(), court(d).size(), might, d.parties_sent]
@@ -263,7 +261,7 @@ static func act_death(bc, ctx: Dictionary) -> String:
 	return ""
 
 
-# --- veil -- a sleeper is taken at once; then one still awake, once his group has set off ----------------------------------------
+# --- veil -- a sleeper is taken at once; then any inquisitor whose group has set off, those awake first --------------------------
 
 static func act_veil(bc, ctx: Dictionary) -> String:
 	var head := _head(bc, ctx, "veil")

@@ -212,6 +212,9 @@ func build(env: EnvironmentField, ground: Node2D = null, shake: CameraShake = nu
 		for d in flat:
 			if d.kind in Decor.PLANTS:
 				plants.append(d)
+		if TownFall.on():
+			TownFall.stand_back(trees)
+			TownFall.stand_back(plants)
 		# A plant a baked piece is painted over (a shrub under a garden plot) stays in the bake, still.
 		TownFloor.mark_under(plants, flat)
 		# Pieces drawn live while sprites are on (an animated set, and the baked pieces painted over it): each gets a

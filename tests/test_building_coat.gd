@@ -10,6 +10,7 @@ static func run(t) -> void:
 	TownLook.active = Town.Look.DAY
 	_houses(t)
 	_stone(t)
+	_stalls(t)
 	_views(t)
 	TownLook.active = look
 
@@ -27,7 +28,7 @@ static func _houses(t) -> void:
 	t.check(same == 0, "no house has the roof of one within two steps (%d do)" % same)
 	for n: String in BuildingCoat.HOUSES:
 		t.check(SpriteArt.manifest().has(n) and TownRelief.face_of(n) != null, "%s has its picture and the map of its surfaces" % n)
-	for n: String in ["cathedral", "citadel_keep", "citadel_wall", "tavern", "stall_1", "oak_1", ""]:
+	for n: String in ["cathedral", "citadel_keep", "citadel_wall", "tavern", "oak_1", ""]:
 		t.check(BuildingCoat.of(n, Vector2.ZERO).is_empty(), "'%s' wears none" % n)
 
 
@@ -36,6 +37,15 @@ static func _stone(t) -> void:
 			["town_tower_corner", "town_tower_corner"], ["town_tower_corner_e_s", "town_tower_corner"]]:
 		var c := BuildingCoat.of(row[0], Vector2(2, 2))
 		t.check(c.get("coat", 0) == BuildingCoat.STONE and c.stone_rows == BuildingCoat.STONES[row[1]], "%s wears %s's stone" % row)
+
+
+static func _stalls(t) -> void:
+	var linens := {}
+	for i in 12:
+		var c := BuildingCoat.of("stall_%d" % (i + 1), Vector2(i * 1.7, 3.0))
+		t.check(c.get("coat", 0) == BuildingCoat.STALL and c == BuildingCoat.of("stall_%d" % (i + 1), Vector2(i * 1.7, 3.0)), "stall %d keeps its own cloth" % (i + 1))
+		linens[c.linen] = true
+	t.check(linens.size() >= 3, "the stalls' linen is not all one bolt (%d)" % linens.size())
 
 
 static func _views(t) -> void:

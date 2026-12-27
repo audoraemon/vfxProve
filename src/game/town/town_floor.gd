@@ -385,7 +385,7 @@ func paint_kept(ci: CanvasItem) -> void:
 	for bank_y: float in [r.position.y - 0.12, r.end.y + 0.12]:
 		_pebbles(ci, Vector2(drawn.position.x, bank_y), Vector2(fill.position.x, bank_y), geo.crossings)
 		_pebbles(ci, Vector2(fill.end.x, bank_y), Vector2(drawn.end.x, bank_y), geo.crossings)
-	if City.current().landmark(&"river_west").has_area():
+	if City.current().landmark(&"river_west").has_area() and not TownFall.on():
 		_band_cliff(ci, City.current().landmark(&"river_west"))
 
 
@@ -660,7 +660,8 @@ func _river(ci: CanvasItem) -> void:
 		_pebbles(ci, Vector2(fill.position.x, bank_y), Vector2(fill.end.x, bank_y), gaps)
 	if b.has_area():
 		_pebbles(ci, Vector2(b.end.x + 0.12, b.position.y), Vector2(b.end.x + 0.12, r.position.y), [] as Array[float])
-		_waterfall(ci, b)
+		if not TownFall.on():
+			_waterfall(ci, b)
 	for s: Array in _geo().basin_shores:
 		var n: Vector2 = s[2]
 		_pebbles(ci, (s[0] as Vector2) + n * 0.12, (s[1] as Vector2) + n * 0.12, gaps)
@@ -1065,8 +1066,9 @@ func band_redraw(ci: CanvasItem) -> void:
 		var n: Vector2 = s[2]
 		_pebbles(ci, (s[0] as Vector2) + n * 0.12, (s[1] as Vector2) + n * 0.12, gaps, fill)
 	if b.has_area():
-		_cliff_edge(ci, b)
-		_band_cliff(ci, b)
+		if not TownFall.on():
+			_cliff_edge(ci, b)
+			_band_cliff(ci, b)
 	for e: Array in border_roads():
 		_edge_trail(ci, e[0], e[1], _past_fill(e[2]), false)
 
@@ -1189,6 +1191,8 @@ static func _in_rects(g: Vector2, rects: Array[Rect2]) -> bool:
 ## Tufts, flowers and pebbles in screen pixels over the meadow and the town's earth; none on water, roads or paving.
 func paint_detail(ci: CanvasItem) -> void:
 	if GroundSkin.here():  # the rich ground has its own
+		if MeadowDetail.on():
+			MeadowDetail.paint(ci)
 		_shrubs(ci)
 		_paint_decor(ci)
 		return

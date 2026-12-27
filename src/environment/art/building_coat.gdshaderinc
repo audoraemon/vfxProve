@@ -1,6 +1,6 @@
 // A building's own coat (BuildingCoat): the same painted house with its own roof, plaster, shutters and flower boxes, and the town's
-// wall with damp, moss, ivy and odd stones. It only changes the colour of the art's own pixels, in whole pixels; `coat` 0 leaves all alone.
-uniform int coat = 0;                    // 1 a house, 2 town stone
+// wall with damp, moss, ivy and odd stones; a market stall under worn cloth. It only changes the colour of the art's own pixels, in whole pixels; `coat` 0 leaves all alone.
+uniform int coat = 0;                    // 1 a house, 2 town stone, 3 a market stall
 uniform vec2 coat_at = vec2(0.0);        // the front corner on the map (px), so neighbours differ and a wall runs on from piece to piece
 uniform bool coat_loose = false;         // fallen (ruins, the fall): the map of its surfaces no longer fits, the colour alone tells
 uniform vec3 roof_red = vec3(0.0);       // the colour red tiles take, and blue ones; 0 keeps the painted colour
@@ -10,6 +10,9 @@ uniform float roof_mend = 0.0;           // share of its tiles laid new or gone 
 uniform vec3 plaster = vec3(1.0);
 uniform vec3 shutter = vec3(0.0);        // painted shutters beside its windows; 0 none
 uniform vec3 stone_rows = vec3(4.7, 7.5, 0.0);  // town stone: a course's height, where the first starts, how high ivy may climb
+uniform vec3 linen = vec3(0.76, 0.70, 0.58);  // a stall: its undyed cloth, how far its dyes have faded into that, and its own folds
+uniform float cloth_fade = 0.0;
+uniform float cloth_seed = 0.0;
 uniform sampler2D coat_windows : filter_nearest, repeat_disable;
 
 float coat_hash(vec2 v) {
@@ -46,6 +49,48 @@ float window_at(vec2 local) {
 
 bool roof_at(vec2 local) {
 	return abs(texture(face_map, (local + 0.5) / vec2(textureSize(face_map, 0))).a * 255.0 - 205.0) < 6.0;
+}
+
+// What cloth a stall's texel is painted as: 0 none, 1 cream, 2 red, 3 blue, 4 yellow (its red and yellow goods count as well).
+int cloth_at(vec3 c) {
+	float mx = max(c.r, max(c.g, c.b));
+	float sat = (mx - min(c.r, min(c.g, c.b))) / max(mx, 0.001);
+	if (mx > 0.70 && sat < 0.42) {
+		return 1;
+	}
+	if (c.r > 0.45 && c.g < c.r * 0.46 && c.b < c.r * 0.52) {
+		return 2;
+	}
+	if (c.b > 0.34 && c.b > c.r * 1.45) {
+		return 3;
+	}
+	return c.r > 0.70 && c.g > c.r * 0.60 && c.b < c.r * 0.50 ? 4 : 0;
+}
+
+// A stall's texel under its own cloth: linen and plant dyes gone pale in the sun, with folds down the slope and old stains; `shade`
+// (0-1) is how deep it lies under the awning.
+vec3 stall_coat(vec3 c, vec2 p, float shade) {
+	p = floor(p);
+	int cloth = cloth_at(c);
+	float lum = dot(c, vec3(0.299, 0.587, 0.114));
+	if (cloth == 0 || (shade > 0.0 && cloth != 1 && cloth != 3)) {
+		vec3 dull = mix(vec3(lum), c, 0.95);
+		return dull * mix(1.0, 0.85, shade);
+	}
+	float worn = cloth_fade * (0.7 + 0.6 * coat_noise(p / 7.0 + cloth_seed));
+	vec3 o = linen * lum / 0.84;
+	if (cloth == 2) {
+		o = mix(vec3(0.72, 0.13, 0.12) * (0.12 + lum) / 0.42, linen * 0.86, worn);
+	} else if (cloth == 3) {
+		o = mix(vec3(0.16, 0.36, 0.74) * (0.30 + lum) / 0.62, linen * 0.82, worn);
+	} else if (cloth == 4) {
+		o = mix(vec3(0.88, 0.63, 0.24) * lum / 0.66, linen * 0.92, worn);
+	}
+	float fold = coat_noise(vec2((p.x + p.y) / 3.2 + cloth_seed, (p.x - p.y) / 26.0));
+	o *= fold > 0.68 ? 1.05 : (fold < 0.34 ? 0.89 : 1.0);
+	float stain = coat_noise(p / 8.0 + cloth_seed * 3.0) * 0.8 + coat_noise(p / 2.5) * 0.2;
+	o *= stain > 0.74 ? vec3(0.93, 0.90, 0.83) : vec3(1.0);
+	return min(o, vec3(1.0)) * mix(1.0, 0.84, shade);
 }
 
 // `c` in its coat: `p` px from the front corner, `local` px in the frame.

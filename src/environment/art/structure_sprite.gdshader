@@ -228,7 +228,21 @@ void fragment() {
 			+ lit_at(texture(TEXTURE, uv - vec2(0.0, TEXTURE_PIXEL_SIZE.y)));
 		glow = n > 1.5;
 	}
-	if (coat > 0 && !glow) {
+	if (coat == 3) {
+		// Nothing on a stall is a light of its own: its brightest fruit only looks like one. Cloth over a texel shades it.
+		float under = 0.0;
+		for (int k = 1; k <= 6 && under <= 0.0; k++) {
+			vec4 over = texture(TEXTURE, uv - vec2(0.0, 2.0 * float(k)) * TEXTURE_PIXEL_SIZE);
+			if (over.a > 0.5 && cloth_at(over.rgb) > 0) {
+				if (k == 1 && cloth_at(c) > 0) {
+					break;  // the awning itself
+				}
+				under = 1.0 - float(k - 1) * 0.11;
+			}
+		}
+		c = stall_coat(c, p, under);
+		glow = false;
+	} else if (coat > 0 && !glow) {
 		c = coated(c, p, floor(UV / TEXTURE_PIXEL_SIZE) - frame_origin);
 	}
 	if (window_flicker) {

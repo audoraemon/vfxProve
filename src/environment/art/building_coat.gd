@@ -1,12 +1,13 @@
 class_name BuildingCoat
 ## Each house its own (2026-12-28; docs/superpowers/specs/2026-12-28-houses-and-walls.md): the town's houses share a few painted
 ## pictures, so whole rows were one house copied. A coat gives each its own roof tiles, plaster, shutters and moss, and
-## the town's walls and towers damp, ivy, rain lines and odd stones, in the building shader (building_coat.gdshaderinc): no new
+## the town's walls and towers damp, ivy, rain lines and odd stones, and the market's stalls worn cloth, in the building shader (building_coat.gdshaderinc): no new
 ## pictures, no more draw calls, and a damaged or fallen house keeps its colours. DAY and NIGHT only. Drawing only: nothing the
 ## town does reads it, and no dice are thrown (a house's coat comes from where it stands). `--coats=off` has none.
 
 const HOUSE := 1
 const STONE := 2
+const STALL := 3
 ## The houses that wear one: the town's own and the Capital's homes (sets whose map tells the roof from the walls).
 const HOUSES := ["cottage_red", "cottage_blue", "townhouse_a", "townhouse_b", "gpt_patrician", "gpt_rowhouses", "gpt_shophouse",
 	"gpt_manor", "gpt_shacks", "barn", "watermill", "carpenter", "workshop"]
@@ -20,6 +21,8 @@ const BLUES := [Vector3.ZERO, Vector3(0.38, 0.43, 0.50), Vector3(0.29, 0.32, 0.4
 	Vector3(0.38, 0.36, 0.45), Vector3(0.47, 0.41, 0.35)]
 const PLASTERS := [Vector3.ONE, Vector3(1.04, 1.08, 1.16), Vector3(1.0, 0.94, 0.80), Vector3(1.0, 0.91, 0.87), Vector3(0.93, 0.97, 0.93)]
 const SHUTTERS := [Vector3.ZERO, Vector3(0.30, 0.41, 0.29), Vector3(0.31, 0.39, 0.47), Vector3(0.47, 0.23, 0.19), Vector3.ZERO, Vector3(0.56, 0.43, 0.24)]
+## Undyed cloth: linen, bleached, weathered, gone grey.
+const LINENS := [Vector3(0.90, 0.81, 0.64), Vector3(0.90, 0.86, 0.76), Vector3(0.85, 0.73, 0.53), Vector3(0.86, 0.80, 0.67)]
 const SALT := 131
 
 static var _on := -1
@@ -39,6 +42,11 @@ static func of(n: String, at: Vector2) -> Dictionary:
 	for k: String in STONES:
 		if n.begins_with(k) and (k != "town_tower" or not n.begins_with("town_tower_corner")):
 			return {"coat": STONE, "coat_at": px, "stone_rows": STONES[k]}
+	if n.begins_with("stall_"):
+		var spot := Vector2i((at * 4.0).floor())
+		var pick_of := func(salt: int) -> float: return ArtKit.hash01(spot.x * 7919 + spot.y * 104729, SALT + salt)
+		return {"coat": STALL, "coat_at": px, "linen": LINENS[int(pick_of.call(7) * 3.99)], "cloth_fade": 0.03 + 0.17 * pick_of.call(8),
+			"cloth_seed": pick_of.call(9) * 40.0}
 	if not n in HOUSES:
 		return {}
 	var cell := Vector2i((at + Vector2(200.0, 200.0)).floor())

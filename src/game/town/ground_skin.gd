@@ -14,6 +14,9 @@ const WOODS_CELL := 0.5
 ## Half the width of a foot path from a house's door to the street, and the furthest it goes (ground units).
 const FOOT_WIDTH := 0.11
 const FOOT_FAR := 2.2
+## A field's gate stands here along its front (its painted fence has the gap there); its people have trodden a path to the nearest road.
+const FIELD_GATE := 0.47
+const FIELD_FAR := 7.0
 ## A trail that stops this near another way (ground units) runs on into it.
 const JOIN_FAR := 1.8
 ## The most pixels one frame paints: a slow graphics card must not be held up by a whole city at once.
@@ -234,6 +237,8 @@ static func way_list() -> Array:
 	for p: Dictionary in geo.paths:
 		_add_line(out, p.points, p.width, Way.GRAVEL)
 	_foot_paths(out, geo.roads)
+	if TownLook.active != Town.Look.CURRENT:
+		_field_paths(out)
 	# Carts have worn the paving toward each gate.
 	var plazas: Array = geo.gate_plazas
 	for i in mini(plazas.size(), (geo.rosettes as Array).size()):
@@ -281,6 +286,38 @@ static func _foot_paths(out: Array, roads: Array) -> void:
 				to = p
 		if to != Vector2.INF:
 			_add_line(out, [from, to], FOOT_WIDTH, Way.FOOT)
+
+
+## A winding path from each field's gate, and each barn's door, to the nearest road or trail.
+static func _field_paths(out: Array) -> void:
+	var city := City.current()
+	var roads := out.filter(func(w: Array) -> bool: return w[3] == Way.TRAIL or w[3] == Way.ROAD)
+	var from: Array[Vector2] = []
+	for f: Rect2 in city.fields():
+		from.append(Vector2(f.position.x + f.size.x * FIELD_GATE, f.end.y))
+	for b: Rect2 in city.barns():
+		from.append(Vector2(b.get_center().x, b.end.y))
+	for i in from.size():
+		var best := FIELD_FAR
+		var to := Vector2.INF
+		for w: Array in roads:
+			var p := Geometry2D.get_closest_point_to_segment(from[i], w[0], w[1])
+			if p.distance_to(from[i]) < best and not _through_field(from[i], p):
+				best = p.distance_to(from[i])
+				to = p
+		if to == Vector2.INF or best < 0.4:
+			continue
+		var side := (to - from[i]).orthogonal().normalized() * best * 0.13 * (1.0 if i % 2 == 0 else -1.0)
+		_add_line(out, [from[i], from[i].lerp(to, 0.35) + side, from[i].lerp(to, 0.7) - side * 0.5, to], FOOT_WIDTH * 1.35, Way.FOOT)
+
+
+## Whether the way from `a` to `b` runs through a field's crop.
+static func _through_field(a: Vector2, b: Vector2) -> bool:
+	for f: Rect2 in City.current().fields():
+		for k in 21:
+			if f.grow(-0.15).has_point(a.lerp(b, k / 20.0)):
+				return true
+	return false
 
 
 static func _add_line(out: Array, pts: Array, width: float, kind: Way) -> void:

@@ -3,7 +3,7 @@ extends SceneTree
 # [--raze=x,y,radius] brings the buildings there down first; [--cast=<power key>:x,y] casts it (<key>:house at the house nearest the view) and takes the
 # [--drawn=1|2] [--again=1] [--fps=1 [--ablaze=1]]; first --only view every [--step=0.12] s for [--burst=14] pictures.
 const SHOTS := {"gate": [Vector2(2.7, 16.0), 1.0], "river": [Vector2(2.0, 22.0), 0.8], "ship": [Vector2(-5.0, 20.5), 1.2],
-	"wide": [Vector2(1.0, 19.0), 0.5], "far": [Vector2(2.0, 8.0), 0.3], "market": [Vector2(0.8, 2.0), 1.0], "close": [Vector2(4.4, 13.0), 2.0], "church": [Vector2(0.8, -8.0), 1.0], "streets": [Vector2(9.5, 9.0), 1.3], "fall": [Vector2(-27.0, 3.0), 1.0],
+	"wide": [Vector2(1.0, 19.0), 0.5], "far": [Vector2(2.0, 8.0), 0.3], "market": [Vector2(0.8, 2.0), 1.0], "close": [Vector2(4.4, 13.0), 2.0], "church": [Vector2(0.8, -8.0), 1.0], "streets": [Vector2(9.5, 9.0), 1.3], "fall": [Vector2(-27.0, 3.0), 1.0], "farm": [Vector2(10.0, 27.0), 1.0], "mill": [Vector2(-15.0, 27.5), 1.0], "north": [Vector2(5.0, -26.0), 0.9],
 	# The Capital's.
 	"bridges": [Vector2(9.0, 8.0), 0.6], "harbour": [Vector2(30.0, 3.0), 0.6], "quay": [Vector2(31.5, -2.5), 1.0], "wash": [Vector2(-1.0, 5.5), 1.0],
 	"sluice": [Vector2(-27.6, 5.5), 1.0], "old_town": [Vector2(-3.0, -13.0), 0.5], "keep": [Vector2(3.0, -23.5), 1.0], "edge": [Vector2(-46.0, 9.0), 0.6]}

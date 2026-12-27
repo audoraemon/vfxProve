@@ -1,7 +1,7 @@
 extends RefCounted
 ## The Ancient Tree's audit: every Tier 4 key of the six god types in `cube_t4`, real effects through Rules.cast (Cube higher Awakens Task 14).
-## One case a fault, asserting it AS IT IS TODAY (Task 15 turns those round): Eminent Domain opens the maze's walls (WalkGrid.open_street())
-## and its rubble alone shuts a door for good; The Folded Ward's NO WAY IN carries a marcher up the road, and its Pocket Square sets him down
+## One case a key that misbehaved, asserting the Cube rule's outcome beside a control without it (Task 15): Eminent Domain opened the maze's walls
+## and its rubble alone shut a door for good; The Folded Ward's NO WAY IN carried a marcher up the road, and its Pocket Square set him down
 ## beside the tree. Every other key: one cast, walls and raised gates solid, nobody in a wall. Beside them, what bounds the wave: Dread's dark
 ## and Sanctuary's wall of people let the marchers go within 60 s, and only Pale Reign on a whole wave fills Halcyon's Gaze in one cast.
 
@@ -136,39 +136,50 @@ static func _doors_reaching(s: Dictionary) -> Array:
 	return range(d.maze.entrance_spawns().size()).map(func(e: int) -> bool: return (s.grid as WalkGrid).reaches(d.maze.entrance_spawns()[e], _stone(d)))
 
 
-## EminentFx._tear() -> WalkGrid.open_street(): the strip's maze cells open, and stay open.
+## Eminent Domain clears its strip and in the Cube opens no street (MissionDirector.opens_streets()): every maze wall cell stays solid. Control,
+## under a director that does not say so: it opens them.
 static func _eminent_walls(t) -> void:
-	var s := _world("eminent")
-	var d: CubeDirector = s.d
-	d.begin()
-	var grid: WalkGrid = s.grid
-	var cells := _solid(grid, d.maze.walls())
-	var at := _stone(d)
-	var fx := _cast(s, at, {"dir": Vector2(1, 0), "to": at + Vector2(3, 0)})
-	_drive(s, 5.0)
-	var open := _opened(grid, cells)
-	t.check(fx != null and open > 0, "FAULT Eminent Domain: %d maze-wall cells are walkable after the strip" % open)
-	_done(s)
+	for rule_on in [true, false]:
+		var s := _world("eminent")
+		var d: CubeDirector = s.d
+		d.begin()
+		var grid: WalkGrid = s.grid
+		var cells := _solid(grid, d.maze.walls())
+		var at := _stone(d)
+		if not rule_on:
+			(s.rules as Rules).director = MissionDirector.new()
+		var fx := _cast(s, at, {"dir": Vector2(1, 0), "to": at + Vector2(3, 0)})
+		_drive(s, 5.0)
+		var open := _opened(grid, cells)
+		if rule_on:
+			t.check(fx != null and open == 0, "Eminent Domain opens no maze wall cell (%d open)" % open)
+		else:
+			t.check(fx != null and open > 0, "control: with streets opened the strip leaves %d wall cells walkable" % open)
+		_done(s)
 
 
-## The same kind of cast with its streets taken back (as if open_street() were refused): the law rubble, which no engineer clears here, still
-## shuts a door.
+## Eminent Domain lays no law rubble where the director cuts seals short (nothing in the Cube clears it): every door still reaches the stone. Control,
+## in a chamber that cuts no seal: the rubble alone shuts the west door.
 static func _eminent_rubble(t) -> void:
-	var s := _world("eminent")
-	var d: CubeDirector = s.d
-	d.begin()
-	var grid: WalkGrid = s.grid
-	t.check(_doors_reaching(s).all(func(v: bool) -> bool: return v), "control: every door reaches the stone before the cast")
-	var path := grid.path(d.maze.entrance_spawns()[0], d.maze.tree_at())
-	var to: Vector2 = CubeDirector._along(path, 4.0)
-	var fx := _cast(s, to - Vector2(4, 0), {"dir": Vector2(1, 0), "to": to})
-	_drive(s, 4.0)
-	grid._streets.clear()
-	for wall: Rect2 in d.maze.walls():
-		grid.stamp(wall.grow(WalkGrid.CELL * 0.5), true)
-	_drive(s, 65.0)
-	t.check(fx != null and not _doors_reaching(s)[0], "FAULT Eminent Domain: 65 s on, its rubble alone still shuts the west door from the stone")
-	_done(s)
+	for rule_on in [true, false]:
+		var s := _world("eminent")
+		var d: CubeDirector = s.d
+		var life := d.chamber.seal_life
+		if not rule_on:
+			d.chamber.seal_life = 0.0
+		d.begin()
+		t.check(_doors_reaching(s).all(func(v: bool) -> bool: return v), "every door reaches the stone before the cast")
+		var path := (s.grid as WalkGrid).path(d.maze.entrance_spawns()[0], d.maze.tree_at())
+		var to: Vector2 = CubeDirector._along(path, 4.0)
+		var fx := _cast(s, to - Vector2(4, 0), {"dir": Vector2(1, 0), "to": to}) as EminentFx
+		_drive(s, 69.0)
+		if rule_on:
+			t.check(fx != null and fx.heaps.is_empty() and _doors_reaching(s).all(func(v: bool) -> bool: return v),
+				"Eminent Domain lays no heaps and shuts no door")
+		else:
+			t.check(fx != null and not _doors_reaching(s)[0], "control: without the rule, 69 s on, its rubble alone still shuts the west door")
+		d.chamber.seal_life = life
+		_done(s)
 
 
 ## The most road a marcher gains on the tree in any half second over 15 s (a march makes about 2).
@@ -187,39 +198,49 @@ static func _best_gain(s: Dictionary) -> float:
 	return most
 
 
-## FoldWard carries a walker across with wrap_to(), which asks no send rule: under NO WAY IN he comes out up the road.
+## The Folded Ward's NO WAY IN stops a marcher at the edge where the fold would carry him toward the tree. Control, without the send rule: he
+## comes out up the road.
 static func _fold_in(t) -> void:
 	var got: Array[float] = []
-	for cast in [false, true]:
+	for rule_on in [true, false]:
 		var s := _world("foldward")
 		var d: CubeDirector = s.d
 		d.lone = true
 		d.begin()
 		_drive(s, 6.0)
-		if cast:
-			_cast(s, Vector2(-20.53249, -5.032485), {"mode": "in"})
+		if not rule_on:
+			d.crowd.send_rule = Callable()
+		_cast(s, Vector2(-20.53249, -5.032485), {"mode": "in"})
 		got.append(_best_gain(s))
 		_done(s)
-	t.check(got[0] < 4.0 and got[1] > 6.0, "FAULT The Folded Ward, NO WAY IN: a marcher gains %.1f of road in half a second (%.1f with no cast)" % [got[1], got[0]])
+	t.check(got[0] < 4.0, "The Folded Ward, NO WAY IN: no marcher gains road by the fold (%.1f in half a second)" % got[0])
+	t.check(got[1] > 6.0, "control: without the rule one gains %.1f" % got[1])
 
 
-## Pocket Square (level 5): FoldedWardFx._set_down() lays the folded marchers wherever the click says, beside the tree too.
+## Pocket Square (level 5) sets no marcher down nearer the tree by road, wherever the click says. Control, without the send rule: beside the tree.
 static func _pocket(t) -> void:
-	var s := _world("foldward", 5)
-	var d: CubeDirector = s.d
-	d.lone = true
-	d.begin()
-	_drive(s, 6.0)
-	var tree := d.maze.tree_at()
-	var inq := d.party().inquisitor
-	var fx := _cast(s, inq.ground_pos) as FoldedWardFx
-	_drive(s, FoldedWardFx.T_FOLD + fx.lv_span + 0.3)
-	var before := d._road(inq.ground_pos, tree)
-	var set_down := fx.follow_up(tree + Vector2(2.6, 0.0), {})
-	_drive(s, 0.3)
-	var after := d._road(inq.ground_pos, tree)
-	t.check(set_down and before > 20.0 and after < 8.0, "FAULT Pocket Square: the inquisitor is set down beside the tree (road %.1f -> %.1f)" % [before, after])
-	_done(s)
+	for rule_on in [true, false]:
+		var s := _world("foldward", 5)
+		var d: CubeDirector = s.d
+		d.lone = true
+		d.begin()
+		_drive(s, 6.0)
+		var tree := d.maze.tree_at()
+		var inq := d.party().inquisitor
+		var fx := _cast(s, inq.ground_pos) as FoldedWardFx
+		_drive(s, FoldedWardFx.T_FOLD + fx.lv_span + 0.3)
+		if not rule_on:
+			d.crowd.send_rule = Callable()
+		var before := d._road(inq.ground_pos, tree)
+		var set_down := fx.follow_up(tree + Vector2(2.6, 0.0), {})
+		_drive(s, 0.3)
+		var after := d._road(inq.ground_pos, tree)
+		if rule_on:
+			t.check(set_down and after >= before - 1.0 and (s.grid as WalkGrid).walkable(inq.ground_pos),
+				"Pocket Square sets the inquisitor down no nearer the tree (road %.1f -> %.1f)" % [before, after])
+		else:
+			t.check(set_down and before > 20.0 and after < 8.0, "control: without the rule he is set down beside the tree (%.1f -> %.1f)" % [before, after])
+		_done(s)
 
 
 static func _in_wall(s: Dictionary) -> Array:

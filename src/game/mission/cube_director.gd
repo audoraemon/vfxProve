@@ -204,6 +204,11 @@ func seal_life(seconds: float) -> float:
 	return minf(seconds, chamber.seal_life) if chamber != null and chamber.seal_life > 0.0 else seconds
 
 
+## No power clears a street through the maze (its walls are the night).
+func opens_streets() -> bool:
+	return false
+
+
 # --- the plan ------------------------------------------------------------------------------------------------------------------
 
 ## Gate stones not yet raised.
@@ -916,7 +921,8 @@ func _after_gate(i: int) -> void:
 
 
 ## Gate `i`'s cells shut or open on the walk grid. Opening hands back only the corridor's own cells: the grown rect overlaps the walls it
-## stands between, so every wall that touches it and every other raised gate is stamped shut again.
+## stands between, so every wall that touches it and every other raised gate is stamped shut again, and so is what a power's structure
+## (thorns, a heap) standing there closes.
 func _stamp(i: int, on: bool) -> void:
 	if _grid == null:
 		return
@@ -930,6 +936,9 @@ func _stamp(i: int, on: bool) -> void:
 	for k in raised.size():
 		if raised[k] and k != i:
 			_grid.stamp(_gate_cells(k), true)
+	for s in (crowd._env.structures() if crowd != null and crowd._env != null else []):
+		if is_instance_valid(s) and not s.walkable and (not s.destroyed or s.leaves_ruin()) and WalkGrid.solid_rect(s.footprint).intersects(rect):
+			_grid.stamp(WalkGrid.solid_rect(s.footprint), true)
 
 
 func _gate_cells(i: int) -> Rect2:

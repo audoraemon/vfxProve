@@ -11,6 +11,8 @@ uniform float open = 1.0;
 // 1 molten .. 0 cold.
 uniform float heat = 1.0;
 uniform float seed = 0.0;
+// 1 .. 0 as a pit that closes goes out (SolarisPit.CLOSE).
+uniform float alpha = 1.0;
 uniform vec4 rock : source_color = vec4(0.36, 0.31, 0.27, 1.0);
 uniform vec4 char_color : source_color = vec4(0.05, 0.04, 0.04, 0.92);
 uniform vec4 molten : source_color = vec4(1.0, 0.5, 0.1, 1.0);
@@ -43,6 +45,7 @@ void fragment() {
 				: vec4(0.02, 0.015, 0.015, 0.9);
 			col = mix(cold, hot, hq);
 		}
+		col.a *= alpha;
 		if (col.a <= 0.01) discard;
 		COLOR = col;
 	} else {
@@ -64,6 +67,6 @@ void fragment() {
 		// Far below, something still burns: a slow breath that never goes out.
 		float deep = smoothstep(0.4, 0.95, depth) * (1.0 - u * u) * (0.55 + 0.25 * sin(TIME * 0.7 + seed));
 		col += ember.rgb * quant_d(deep * 0.6, 3.0, FRAGCOORD.xy) * (0.6 + 0.4 * heat);
-		COLOR = vec4(col, 1.0);
+		COLOR = vec4(col, alpha);
 	}
 }

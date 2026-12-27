@@ -1,7 +1,7 @@
 extends RefCounted
 ## Every Tier 2 key of the six god types, checked in The Young Tree (higher Awakens Task 12). The probe is
-## `behaviour_check --scenario=cube_t2 --case=probe --god=<type>:2`; the findings table is in the task's report. One case a key that misbehaves,
-## asserting the fault as it is today (Task 15 turns it round); one real cast of every key, asserting the maze's walls and the raised gates stay
+## `behaviour_check --scenario=cube_t2 --case=probe --god=<type>:2`; the findings table is in the task's report. One case a key that misbehaved,
+## asserting the Cube rule's outcome beside a control without it; one real cast of every key, asserting the maze's walls and the raised gates stay
 ## solid, nobody is left in a wall and both doors still have a road to the stone; and the bearer's light on Slumber. Real effects through
 ## Rules.cast on an FxStage stage context.
 
@@ -96,6 +96,11 @@ static func _solid(grid: WalkGrid, rects: Array[Rect2]) -> int:
 	return n
 
 
+## In Tornado Tempest's funnel, spiralling up it until it flings him dead: in the air, over no ground.
+static func _captive(fx: Variant, p: Person) -> bool:
+	return is_instance_valid(fx) and fx.get(&"_captured") != null and (fx.get(&"_captured") as Array).any(func(c: Dictionary) -> bool: return c.e == p)
+
+
 ## No walkable cell within a cell's width of `at` (the probe's "inside a wall").
 static func _inside(grid: WalkGrid, at: Vector2) -> bool:
 	if grid.walkable(at):
@@ -137,51 +142,59 @@ static func _every_cast(t) -> void:
 			worst_walls = mini(worst_walls, _solid(grid, walls))
 			worst_gates = mini(worst_gates, _solid(grid, raised))
 			for p in d.marchers():
-				walled += int(_inside(grid, p.ground_pos))
+				walled += int(_inside(grid, p.ground_pos) and not _captive(fx, p))
 			for p in d.believers.all():
-				walled += int(_inside(grid, p.ground_pos))
+				walled += int(_inside(grid, p.ground_pos) and not _captive(fx, p))
 		t.check(worst_walls >= walls0 and worst_gates >= gates0 and gates0 > 0, "%s opens no wall cell and no raised gate (%d->%d, %d->%d)" % [key, walls0, worst_walls, gates0, worst_gates])
 		t.check(walled == 0, "%s leaves nobody inside a wall (%d)" % [key, walled])
 		t.check(not CUBE_KIT.road_shut(d, grid, d.snap(d.maze.stone_at())), "%s leaves a road from every door to the stone" % key)
 		_done(s)
 
 
-## THE FAULT (Task 15 turns it round): Tornado Tempest's pull (EnemyField.pull -> Person.pull_step) asks no wall. A man it has hold of when it
-## dies out is set down beyond the maze wall, here far nearer the tree by road than any march could bring him.
+## Tornado Tempest's pull (EnemyField.pull -> Person.pull_step) stops at the maze's walls: a man it has hold of when it dies out is still on his
+## side of the wall. Control, without the send rule: he is set down beyond it, far nearer the tree by road than any march could bring him.
 static func _tornado_through_walls(t) -> void:
-	var s := _world()
-	var d: CubeDirector = s.d
-	var grid: WalkGrid = s.grid
-	var tree := d.maze.tree_at()
-	var man: Person = d.party().soldiers[1]
-	var from := Vector2.INF
-	var to := Vector2.INF
-	for w: Rect2 in d.maze.walls():
-		var across := Vector2(1, 0) if w.size.x < w.size.y else Vector2(0, 1)
-		for side: float in [1.0, -1.0]:
-			var a: Vector2 = w.get_center() + across * side * 1.5
-			var b: Vector2 = w.get_center() - across * side * 1.5
-			if from == Vector2.INF and grid.walkable(a) and grid.walkable(b) and d._road(b, tree) >= 0.0 and d._road(a, tree) < 80.0 and d._road(a, tree) - d._road(b, tree) > 12.0:
-				from = a
-				to = b
-	t.check(from != Vector2.INF, "there is a wall with one side much nearer the tree by road")
-	for p in d.marchers():
-		p.ground_pos = d.snap(d.maze.entrance_spawns()[0])
-	var fx: FxTimeline = (s.rules as Rules).cast(KEYS.find("tornado"), d.snap(d.maze.entrance_spawns()[1]), {})
-	t.check(fx != null, "Tornado Tempest casts")
-	if fx != null:
-		var end: float = fx.lv_t_end
-		_step(s, fx, end - 1.0)
-		var road := d._road(from, tree)
-		man.ground_pos = from
-		fx._center = to
-		fx._target = null
-		while fx._pulling:
-			_step(s, fx, DT)
-		var alive := is_instance_valid(man) and man.is_alive()
-		t.check(alive and not grid.clear_line(from, man.ground_pos) and road - d._road(man.ground_pos, tree) > 8.0,
-			"today the tornado drags him through the wall and leaves him there (road %.1f -> %.1f)" % [road, d._road(man.ground_pos, tree) if alive else -1.0])
-	_done(s)
+	for rule_on in [true, false]:
+		var s := _world()
+		var d: CubeDirector = s.d
+		var grid: WalkGrid = s.grid
+		var tree := d.maze.tree_at()
+		var man: Person = d.party().soldiers[1]
+		var from := Vector2.INF
+		var to := Vector2.INF
+		for w: Rect2 in d.maze.walls():
+			var across := Vector2(1, 0) if w.size.x < w.size.y else Vector2(0, 1)
+			for side: float in [1.0, -1.0]:
+				var a: Vector2 = w.get_center() + across * side * 1.5
+				var b: Vector2 = w.get_center() - across * side * 1.5
+				if from == Vector2.INF and grid.walkable(a) and grid.walkable(b) and d._road(b, tree) >= 0.0 and d._road(a, tree) < 80.0 and d._road(a, tree) - d._road(b, tree) > 12.0:
+					from = a
+					to = b
+		t.check(from != Vector2.INF, "there is a wall with one side much nearer the tree by road")
+		for p in d.marchers():
+			p.ground_pos = d.snap(d.maze.entrance_spawns()[0])
+		var fx: FxTimeline = (s.rules as Rules).cast(KEYS.find("tornado"), d.snap(d.maze.entrance_spawns()[1]), {})
+		t.check(fx != null, "Tornado Tempest casts (rule %s)" % [rule_on])
+		if not rule_on:
+			d.crowd.send_rule = Callable()
+		if fx != null:
+			var end: float = fx.lv_t_end
+			_step(s, fx, end - 1.0)
+			var road := d._road(from, tree)
+			man.ground_pos = from
+			fx._center = to
+			fx._target = null
+			while fx._pulling:
+				_step(s, fx, DT)
+			var alive := is_instance_valid(man) and man.is_alive()
+			var gain: float = road - d._road(man.ground_pos, tree) if alive else -1.0
+			if rule_on:
+				t.check(alive and grid.clear_line(from, man.ground_pos) and grid.walkable(man.ground_pos) and gain < 8.0,
+					"the tornado's pull stops at the wall: he stays on his side, on ground (gains %.1f)" % gain)
+			else:
+				t.check(alive and not grid.clear_line(from, man.ground_pos) and gain > 8.0,
+					"control: without the rule it drags him through the wall and leaves him there (gains %.1f)" % gain)
+		_done(s)
 
 
 ## The bearer's light on Slumber: he frees himself after 3 s and wakes the sleepers within it after 2 more; without him they sleep on.

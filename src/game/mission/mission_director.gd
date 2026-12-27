@@ -401,6 +401,12 @@ func seal_life(seconds: float) -> float:
 	return seconds
 
 
+## Virtual (Cube higher Awakens): whether a power may clear a street through the town (WalkGrid.open_street(): Eminent Domain, Erasing Distance).
+## False in the Cube, whose walls are plain blockers a street would cut through.
+func opens_streets() -> bool:
+	return true
+
+
 ## Virtual (v0.11 M4): the seconds a phase's line counts down, put in place of MissionHints.SECONDS (The Heretic Hunt's captain
 ## coming out); 0 by default, for the lines that count nothing.
 func hint_seconds() -> float:

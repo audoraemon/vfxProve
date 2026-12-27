@@ -90,9 +90,9 @@ static func rule_men(d: CubeDirector) -> Array[Person]:
 		out.append(bearer(d))
 	var rule := d.rule(&"breaker") as CubeBreaker
 	if rule != null:
-		for id: int in rule._men:
-			var p := rule._man(id)
-			if p != null:
+		for id: int in rule._men:  # (a retreating one too, whom _man() no longer counts)
+			var p: Person = instance_from_id(id) if is_instance_id_valid(id) else null
+			if p != null and p.is_alive():
 				out.append(p)
 	return out
 

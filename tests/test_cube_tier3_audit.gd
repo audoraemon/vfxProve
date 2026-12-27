@@ -1,7 +1,7 @@
 extends RefCounted
 ## Every Tier 3 key of the six god types in The Elder Tree's maze (cube_t3; Cube higher Awakens Task 13). The probe is
 ## `behaviour_check --scenario=cube_t3 --case=probe --god=<type>:3`; the findings table is in the task's report. Real effects through Rules.cast on an
-## FxStage context. A case named _fault_* asserts the misbehaviour AS IT IS TODAY (Task 15 turns it round); _solaris measures a pit on the only road.
+## FxStage context. A case of a key that misbehaved asserts the Cube rule's outcome beside a control without it (Task 15).
 
 const CR := preload("res://tests/cube_rig.gd")
 const CP := preload("res://tests/test_cube_party.gd")
@@ -16,9 +16,9 @@ static func run(t) -> void:
 	GodTree.dev_fill = true
 	_all_keys(t)
 	_cast_clean(t)
-	_fault_erase(t)
-	_fault_deep_carry(t)
-	_fault_deep_lambda(t)
+	_erase_walls(t)
+	_deep_carry(t)
+	_deep_lambda(t)
 	_solaris(t)
 	_disorder(t)
 	_dreamless_light(t)
@@ -125,7 +125,7 @@ static func _walled(s: Dictionary) -> Array[Person]:
 	return out
 
 
-## Every key that neither opens a wall nor moves a man into one: cast on the party in its corridor, 8 s; walls and raised gates stay solid and
+## The keys that never opened a wall nor moved a man into one: cast on the party in its corridor, 8 s; walls and raised gates stay solid and
 ## nobody is inside a wall.
 static func _cast_clean(t) -> void:
 	for key: String in ["solaris", "dragon", "guise", "walker", "unseen", "dreamless", "mirror", "disorder", "clearmind", "saint"]:
@@ -154,114 +154,138 @@ static func _cast_clean(t) -> void:
 		_done(s)
 
 
-## FAULT: Erasing Distance folds the ground along its line with WalkGrid.open_street(), and the maze's walls are plain blockers: they open and stay.
-static func _fault_erase(t) -> void:
-	var s := _world("erase")
-	var d: CubeDirector = s.d
-	var walls := d.maze.walls()
-	var wall := walls[0]
-	for w in walls:
-		if w.get_center().length() < wall.get_center().length():
-			wall = w  # the one nearest the tree
-	var thin_x := wall.size.x < wall.size.y
-	var dir := Vector2(1, 0) if thin_x else Vector2(0, 1)
-	var from := wall.get_center() - dir * 1.5
-	var before := _solid(s.grid, walls)
-	var fx := _cast(s, from, {"dir": dir, "to": from + dir * 3.0})
-	t.check(fx != null, "erase casts across a wall")
-	_play(s, fx, 12.0)
-	var after := _solid(s.grid, walls)
-	t.check(after < before, "FAULT (today): erase opens maze wall cells for good (%d -> %d solid)" % [before, after])
-	_done(s)
-	var s2 := _world("erase")
-	var d2: CubeDirector = s2.d
-	var g: int = d2.raised.find(true)
-	var rect: Rect2 = d2.maze.slots()[g].rect
-	var across := Vector2(1, 0) if rect.size.x < rect.size.y else Vector2(0, 1)
-	var solid := _solid(s2.grid, [rect] as Array[Rect2])
-	var fx2 := _cast(s2, rect.get_center() - across * 1.5, {"dir": across, "to": rect.get_center() + across * 1.5})
-	_play(s2, fx2, 8.0)
-	t.check(d2.raised[g] and _solid(s2.grid, [rect] as Array[Rect2]) < solid, "FAULT (today): erase cuts through a raised gate that still counts as up (%d -> %d)" % [solid, _solid(s2.grid, [rect] as Array[Rect2])])
-	_done(s2)
+## Erasing Distance folds the ground along its line, and in the Cube opens no street (MissionDirector.opens_streets()): every wall cell and raised
+## gate cell stays solid. Control, under a director that does not say so: it cuts through both.
+static func _erase_walls(t) -> void:
+	for rule_on in [true, false]:
+		var s := _world("erase")
+		var d: CubeDirector = s.d
+		var walls := d.maze.walls()
+		var wall := walls[0]
+		for w in walls:
+			if w.get_center().length() < wall.get_center().length():
+				wall = w  # the one nearest the tree
+		var dir := Vector2(1, 0) if wall.size.x < wall.size.y else Vector2(0, 1)
+		var from := wall.get_center() - dir * 1.5
+		var before := _solid(s.grid, walls)
+		if not rule_on:
+			(s.rules as Rules).director = MissionDirector.new()
+		var fx := _cast(s, from, {"dir": dir, "to": from + dir * 3.0})
+		t.check(fx != null, "erase casts across a wall (rule %s)" % [rule_on])
+		_play(s, fx, 12.0)
+		var after := _solid(s.grid, walls)
+		if rule_on:
+			t.check(after >= before, "erase opens no maze wall cell (%d -> %d solid)" % [before, after])
+		else:
+			t.check(after < before, "control: with streets opened it does, for good (%d -> %d)" % [before, after])
+		_done(s)
+		var s2 := _world("erase")
+		var d2: CubeDirector = s2.d
+		var g: int = d2.raised.find(true)
+		var rect: Rect2 = d2.maze.slots()[g].rect
+		var across := Vector2(1, 0) if rect.size.x < rect.size.y else Vector2(0, 1)
+		var solid := _solid(s2.grid, [rect] as Array[Rect2])
+		if not rule_on:
+			(s2.rules as Rules).director = MissionDirector.new()
+		var fx2 := _cast(s2, rect.get_center() - across * 1.5, {"dir": across, "to": rect.get_center() + across * 1.5})
+		_play(s2, fx2, 8.0)
+		var now := _solid(s2.grid, [rect] as Array[Rect2])
+		if rule_on:
+			t.check(d2.raised[g] and now >= solid, "erase leaves the raised gate shut (%d -> %d)" % [solid, now])
+		else:
+			t.check(now < solid, "control: with streets opened it cuts through the gate (%d -> %d)" % [solid, now])
+		_done(s2)
 
 
-## FAULT: Door to the Deep carries people by EnvironmentField.blocked() alone, which knows buildings, not the maze's blockers: the water takes a
-## man into the trunk, and he is left there.
-static func _fault_deep_carry(t) -> void:
-	var s := _world("deep")
-	var d: CubeDirector = s.d
-	var stone := d.snap(d.maze.stone_at())
-	var party: CubeParty = s.party
-	var crowd: Crowd = s.crowd
-	var send := crowd.send_rule
-	crowd.send_rule = Callable()  # staging, as the probe gathers a party round a spot
-	var i := 0
-	for p: Person in party.members():
-		p.fold((s.grid as WalkGrid).nearest_walkable(stone + Vector2.from_angle(TAU * float(i) / 4.0) * 1.5, 12))
-		i += 1
-	crowd.send_rule = send
-	var fx := _cast(s, stone)
-	t.check(fx != null, "deep casts at the stone")
-	var worst := [0]
-	_play(s, fx, 20.0, func() -> void: worst[0] = maxi(worst[0], _walled(s).size()))
-	t.check(worst[0] > 0, "FAULT (today): deep carries someone inside a wall or the trunk (%d at once; %d still there after 20 s)" % [worst[0], _walled(s).size()])
-	_done(s)
+## Door to the Deep carries people only over ground the walk grid has open (the Cube has a send rule): nobody is taken into a wall or the trunk.
+## Control, without the rule: the water takes a man into the trunk.
+static func _deep_carry(t) -> void:
+	for rule_on in [true, false]:
+		var s := _world("deep")
+		var d: CubeDirector = s.d
+		var stone := d.snap(d.maze.stone_at())
+		var party: CubeParty = s.party
+		var crowd: Crowd = s.crowd
+		var send := crowd.send_rule
+		crowd.send_rule = Callable()  # staging, as the probe gathers a party round a spot
+		var i := 0
+		for p: Person in party.members():
+			p.fold((s.grid as WalkGrid).nearest_walkable(stone + Vector2.from_angle(TAU * float(i) / 4.0) * 1.5, 12))
+			i += 1
+		if rule_on:
+			crowd.send_rule = send
+		var fx := _cast(s, stone)
+		t.check(fx != null, "deep casts at the stone (rule %s)" % [rule_on])
+		var worst := [0]
+		_play(s, fx, 20.0, func() -> void: worst[0] = maxi(worst[0], _walled(s).size()))
+		if rule_on:
+			t.check(worst[0] == 0, "deep carries nobody into a wall or the trunk (%d at once)" % worst[0])
+		else:
+			t.check(worst[0] > 0, "control: without the rule it does (%d at once)" % worst[0])
+		_done(s)
 
 
-## FAULT (every town, not the maze alone): FxParts.emitter() schedules a lambda that captures the particle node. DoorToTheDeepFx switches its two
-## emitters off at once, so they free themselves (auto_free) when their last particle dies after _drain(); the stop event (due at SPAN + DRAIN, fx_parts.gd
-## emitter()) then calls a lambda whose capture 0, the node, is freed: two "Lambda capture at index 0 was freed" errors (fx_timeline.gd:95) a cast.
-## The suite's stage is not in the tree, so the effect makes no emitters here: the same calls are made on the helper.
-static func _fault_deep_lambda(t) -> void:
-	var bf := FxStage.make(7)
-	var fx := DoorToTheDeepFx.new()
-	fx.ctx = bf.ctx
-	var holder := Node.new()
-	var stop := DoorToTheDeepFx.SPAN + DoorToTheDeepFx.DRAIN
-	var p := FxParts.emitter(fx, holder, Vector2.ZERO, PixelParticles.Shape.SQUARE, [Color.WHITE], 16.0, stop, {"life": Vector2(0.25, 0.6)})
-	p.emitting = false  # _build()
-	p.emitting = true  # _open()
-	for i in 30:
-		p._process(STEP)
-	p.emitting = false  # _drain(), at T_OPEN + SPAN
-	for i in 30:
-		p._process(STEP)
-	t.check(p.is_queued_for_deletion() and fx._events.size() == 1 and is_equal_approx(float(fx._events[0][0]), stop),
-		"FAULT (today): the emitter is gone a second after the drain while its stop event still waits for t=%.1f" % stop)
-	holder.free()
-	fx.free()
-	FxStage.drop(bf)
+## FxParts.emitter()'s stop event holds the particle node's id, not the node: an emitter that has freed itself by then (Door to the Deep's, in
+## any town) raises no error when the event runs (the runner counts one as a failure), and a living one is still stopped by it. The suite's stage
+## is not in the tree, so the effect makes no emitters here: the same calls are made on the helper.
+static func _deep_lambda(t) -> void:
+	for freed in [true, false]:
+		var bf := FxStage.make(7)
+		var fx := DoorToTheDeepFx.new()
+		fx.ctx = bf.ctx
+		var holder := Node.new()
+		var stop := DoorToTheDeepFx.SPAN + DoorToTheDeepFx.DRAIN
+		fx.duration = stop + 1.0
+		var p := FxParts.emitter(fx, holder, Vector2.ZERO, PixelParticles.Shape.SQUARE, [Color.WHITE], 16.0, stop, {"life": Vector2(0.25, 0.6)})
+		if freed:
+			p.free()  # as auto_free does when the last particle dies
+		fx._process(stop + 0.1)
+		if freed:
+			t.check(fx._events.is_empty(), "the stop event of a freed emitter runs")
+		else:
+			t.check(not p.emitting, "a living emitter is stopped by its event")
+		holder.free()
+		fx.free()
+		FxStage.drop(bf)
 
 
-## The Light of Solaris on the only road: the pit stays all night and nobody avoids it. A whole wave from that door dies in it and ends; the next one too.
+## The Light of Solaris on the only road: the pit takes whoever walks into it, and in the higher chambers closes after seal_life() from the cast;
+## its ground is as it was. A wave from that door ends, the next one too. Control: in a chamber that cuts no seal it stays.
 static func _solaris(t) -> void:
-	var s := _world("solaris")
-	var d: CubeDirector = s.d
-	var party: CubeParty = s.party
-	var path := d._grid.path(d.maze.entrance_spawns()[0], d.maze.tree_at())
-	var at := CubeDirector._along(path, 12.0)
-	var fx := _cast(s, at)
-	t.check(fx != null, "solaris casts on the west road")
-	var clock := [0.0]
-	var walls := d.maze.walls()
-	var before := _solid(s.grid, walls)
-	_play(s, fx, 90.0, func() -> void:
-		if d.phase == CubeDirector.Phase.FIGHT:
-			clock[0] += STEP)
-	t.check(d.phase == CubeDirector.Phase.PLAN and party.ended(), "a wave with a Solaris pit on its only road ends (%.0f s after the cast, phase %d)" % [clock[0], d.phase])
-	t.check(_solid(s.grid, walls) >= before and d._grid.reaches(d.maze.entrance_spawns()[0], d.maze.tree_at()), "the pit shuts no road on the grid")
-	CR.wave(s, [{"entrance": 0, "soldiers": 3, "bearer": true, "breaker": true}] as Array[Dictionary])
-	d.begin()
-	var second := d.party()
-	var pit := (fx as LightOfSolaris).pit
-	var taken := pit.fallen
-	var ran := [0.0]
-	_play(s, fx, 90.0, func() -> void:
-		if d.phase == CubeDirector.Phase.FIGHT:
-			ran[0] += STEP)
-	var men := pit.fallen - taken
-	t.check(second.ended() and d.phase == CubeDirector.Phase.PLAN and men > 0, "and the next wave ends too (%.0f s), %d of it into the same pit" % [ran[0], men])
-	_done(s)
+	for rule_on in [true, false]:
+		var s := _world("solaris")
+		var d: CubeDirector = s.d
+		var life := d.chamber.seal_life
+		if not rule_on:
+			d.chamber.seal_life = 0.0
+		var party: CubeParty = s.party
+		var path := d._grid.path(d.maze.entrance_spawns()[0], d.maze.tree_at())
+		var at := CubeDirector._along(path, 12.0)
+		var fx := _cast(s, at)
+		t.check(fx != null, "solaris casts on the west road (rule %s)" % [rule_on])
+		var walls := d.maze.walls()
+		var before := _solid(s.grid, walls)
+		_play(s, fx, 40.0)
+		t.check(d.phase == CubeDirector.Phase.PLAN and party.ended(), "a wave with a Solaris pit on its only road ends (phase %d)" % d.phase)
+		t.check(_solid(s.grid, walls) >= before and d._grid.reaches(d.maze.entrance_spawns()[0], d.maze.tree_at()), "the pit shuts no road on the grid")
+		CR.wave(s, [{"entrance": 0, "soldiers": 3, "bearer": true, "breaker": true}] as Array[Dictionary])
+		d.begin()
+		var second := d.party()
+		var pit := (fx as LightOfSolaris).pit
+		var taken := pit.fallen
+		_play(s, fx, 15.0)
+		var men := pit.fallen - taken
+		t.check(men > 0, "the pit still takes the next wave 55 s after the cast (%d of it)" % men)
+		_play(s, fx, 10.0)
+		if rule_on:
+			t.check(pit.closed and not pit.armed and pit.hazard_area().is_empty(), "65 s after the cast it has closed and takes nobody")
+			var man: Person = second.members()[0] if not second.members().is_empty() else (s.d as CubeDirector).believers.all()[0]
+			man.ground_pos = pit.center
+			t.check(pit.swallow() == 0 and man.is_alive(), "a man on the closed ground stands")
+		else:
+			t.check(not pit.closed and pit.armed, "control: without the rule it is still open")
+		d.chamber.seal_life = life
+		_done(s)
 
 
 ## Disorder sends the frightened into the danger's heart, but the maze's flee rule ignores the wanted point: nobody runs toward the tree.

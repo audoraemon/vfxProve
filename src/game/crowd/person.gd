@@ -2937,10 +2937,29 @@ func knock(v: Vector2) -> void:
 func pull_step(center: Vector2, strength: float, swirl: float, delta: float) -> void:
 	if parked:
 		return
+	var from := ground_pos
 	super(center, strength, swirl, delta)
+	# A maze's walls stop a pull (Crowd.send_rule; unset in every town): he is held against them.
+	if _walled() and not grid.clear_line(from, ground_pos):
+		ground_pos = from
 	if state == State.PULLED:
 		_scream_left = 0.0
 		_get_up_now()
+
+
+## A pull's end: in a maze he stands on ground that can be walked.
+func release() -> void:
+	var pulled := state == State.PULLED
+	super()
+	if pulled and _walled() and not grid.walkable(ground_pos):
+		var near := grid.nearest_walkable(ground_pos)
+		if near != Vector2.INF:
+			ground_pos = near
+
+
+## Whether the ground he is on has walls no pull may take him through (a maze night).
+func _walled() -> bool:
+	return crowd != null and crowd.send_rule.is_valid() and grid != null
 
 
 ## Frozen mid-scream, it screams no more.

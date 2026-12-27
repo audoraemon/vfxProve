@@ -55,6 +55,9 @@ const TABLE := {
 	# The Cube's Tier 1 rite is its own pocket (its home city always hosts it, Mission.hosting_error): its director reads no place of its own, but
 	# the base MissionDirector names the Temple (lantern_door_in), which the scan counts for every director.
 	"cube_t1": ["temple"],
+	"cube_t2": ["temple"],
+	"cube_t3": ["temple"],
+	"cube_t4": ["temple"],
 	# The Capital's sandbox is a bare town.
 	"capital_sandbox": [],
 }

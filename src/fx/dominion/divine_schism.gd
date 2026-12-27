@@ -125,6 +125,7 @@ func _build() -> void:
 	lv_max_fighters = int(PowerBook.stat(extra, "schism", "MAX_FIGHTERS", MAX_FIGHTERS))
 	lv_duration = float(PowerBook.stat(extra, "schism", "DURATION", DURATION))
 	_tide = PowerBook.twist_at(extra, "schism")
+	_recruit_in = _recruit_every()
 	mode = String(extra.get("mode", "faction"))
 	duration = T_BREAK + lv_duration + 0.5
 	busy = T_BREAK + 1.0
@@ -227,7 +228,7 @@ func _fx_process(delta: float) -> void:
 	if mode == "spreading" and t < T_BREAK + lv_duration:
 		_recruit_in -= delta
 		if _recruit_in <= 0.0:
-			_recruit_in = RECRUIT_EVERY
+			_recruit_in = _recruit_every()
 			_recruit()
 	if is_instance_valid(_debug):
 		_debug.visible = BehaviourOverlay.shown
@@ -343,6 +344,11 @@ func _repick_panicked() -> void:
 		glyph.assign(GLYPHS_TUMULT[PANIC])
 		p.compel(_panic_point(p), left, Person.WILL_ABSOLUTE, PANIC_YELLOW, true, &"", glyph)
 		entry[1] = t + ctx.rng.randf_range(PANIC_REPICK.x, PANIC_REPICK.y)
+
+
+## RECRUIT_EVERY, sooner under Plagues Stay Away (Crowd.spread_scale).
+func _recruit_every() -> float:
+	return RECRUIT_EVERY / (ctx.crowd.spread_scale if ctx.crowd != null else 1.0)
 
 
 ## Spreading Conflict: each fighter draws the people beside it onto its own side.

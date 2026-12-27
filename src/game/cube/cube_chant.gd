@@ -7,9 +7,8 @@ extends RefCounted
 
 const PRAY := 9
 const LOOKUP := 11
-## One round of the wave, and how far the next seat is behind (seconds).
+## One round of the wave (seconds); the next seat is one seat's share of it behind.
 const ROUND := 8.0
-const STEP := 1.0
 ## The parts of a round: rising, looking up, kneeling; the rest of it bows.
 const RISE := 0.7
 const GAZE := 1.8
@@ -25,9 +24,9 @@ const LOOKS := ["clergy", "resident_b", "caregiver_b", "craft_b", "merchant_b", 
 enum Mood { REST, CHANT, COWER, RISEN }
 
 
-## Seconds into the round at which seat `i` of the ring stands now.
-static func round_at(i: int, t: float) -> float:
-	return fposmod(t - float(i) * STEP, ROUND)
+## Seconds into the round at which seat `i` of a ring of `seats` stands now.
+static func round_at(i: int, t: float, seats := 8) -> float:
+	return fposmod(t - float(i) * (ROUND / float(seats)), ROUND)
 
 
 ## Whether a believer `u` seconds into the round is up off their knees, 0 (down) to 1 (standing).

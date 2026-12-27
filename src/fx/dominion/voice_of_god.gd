@@ -209,7 +209,7 @@ func _speak_second() -> void:
 	var place := {"at": second_at}
 	var folk: Array[Person] = []
 	for r: Array in _reached:
-		var p: Person = r[0]
+		var p: Person = r[0] if is_instance_valid(r[0]) else null
 		if is_instance_valid(p) and p.is_alive() and not p.inside:
 			folk.append(p)
 	if second == "gather":

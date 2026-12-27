@@ -1602,15 +1602,18 @@ static func town_talk_past(mission: Mission, slot: GodSlot, town: String) -> voi
 
 
 ## --play=<id> [--god=<type>] [--city=<id>] (Tier 1 rework G7, P14; Tier 2 plan 1, S19; Cube Awaken Task 11): the night of that Tier 1 board mission,
-## new Tier 2 mission, Awaken rite id (RiteBook: cube_t1) or the crusade (`crusade`) at once, on user://test_play.cfg (never kak_save.cfg). With --god the night opens with that god's keys of the mission's tier at level 1
+## new Tier 2 mission, Awaken rite id (RiteBook: cube_t1 to cube_t4) or the crusade (`crusade`) at once, on user://test_play.cfg (never kak_save.cfg). With --god the night opens with that god's keys of the mission's tier at level 1
 ## (play_tier()); without it the god select shows first and its pick starts the night. Any other id is refused with an error and the title opens.
 ## With --hidden also the missions off the World Map: the retired ones (TierBook.RETIRED) and the Hunts (play tests only).
 func _play_begin(args: PackedStringArray) -> void:
 	var city := Battlefield.arg_value(args, "--city")
 	_play_id = play_id(Battlefield.arg_value(args, "--play"), city, "--hidden" in args)
 	if _play_id == "":
+		var rites := PackedStringArray()
+		for r: Dictionary in RiteBook.RITES:
+			rites.append(String(r.id))
 		push_error("KAK --play=%s is not a Tier 1 board mission, a new Tier 2 mission or a rite (one of %s, %s)" % [Battlefield.arg_value(args, "--play"),
-			", ".join(TierBook.missions(1) + TierBook.missions(2)), RiteBook.SAPLING])
+			", ".join(TierBook.missions(1) + TierBook.missions(2)), ", ".join(rites)])
 		go_to(Screen.TITLE)
 		return
 	if city != "":
@@ -1626,6 +1629,12 @@ func _play_begin(args: PackedStringArray) -> void:
 		go_to(Screen.TITLE)
 		return
 	_play_start(type)
+
+
+## The Cube chamber a photograph shows: --cube-chamber=<id> (CubeChamber.IDS), The Sapling for none or an unknown one.
+static func show_chamber(args: PackedStringArray) -> String:
+	var id := Battlefield.arg_value(args, "--cube-chamber")
+	return id if id in CubeChamber.IDS else CubeChamber.T1
 
 
 ## The play night itself: the god's real tree at level 1, its keys of the mission's tier and below only (a Tier 1 night: its two Tier 1
@@ -2194,17 +2203,19 @@ func _show_endless(show: String) -> void:
 	_in_endless = true
 	god_slot = 1
 	var hunt_id := hunt_of_show(show)
+	# The rite's screens show one chamber of the Cube (--cube-chamber) to a god at that chamber's cap.
+	var chamber := CubeChamber.for_id(show_chamber(OS.get_cmdline_user_args()))
 	match show:
 		"bar-hidden", "bar-open":
 			god = _show_bar_god()
 		"hub-unwritten":
-			god = _show_god(20, 2)  # capped at the next cap, no rite written there yet: the dim Awaken
+			god = _show_god(20, 2)  # capped at 20: every cap has its rite now, so the state is set by hand once the hub is up
 		"hub-gifts", "prepare-gifts":
 			god = _show_god(12, 2)  # past the Sapling, holding its gift
 			god.gifts = PackedStringArray([RiteBook.WATCHFUL_BELL])
 		_:
 			var capped := show in ["hub-capped", "hub-awaken", "prepare-rite", "results-rite-won", "results-rite-lost", "pause-rite", "cube-plan", "cube-fight"]
-			god = _show_god(10 if capped else 7)
+			god = _show_god(chamber.level, chamber.tier) if capped else _show_god(7)
 	if hunt_id != "":
 		god = _show_god(10, int(HuntBook.row(hunt_id).tier))  # the god of the Hunt's tier (god P5)
 		god.notice = GodSlot.NOTICE_MAX
@@ -2385,8 +2396,10 @@ func _show_endless(show: String) -> void:
 		"hub-awaken", "hub-unwritten", "hub-gifts":
 			_hub_line = ""
 			go_to(Screen.HUB)
+			if show == "hub-unwritten" and _screen_node is GodChamber:
+				(_screen_node as GodChamber).status.awaken = "unwritten"  # the chamber draws from its status every frame
 		"prepare-rite":
-			mission_id = RiteBook.SAPLING
+			mission_id = chamber.id
 			loadout = GodNight.night_loadout(god)
 			go_to(Screen.PREPARE)
 		"prepare-gifts":
@@ -2398,21 +2411,21 @@ func _show_endless(show: String) -> void:
 			# The rite's results as banking makes them (god P3, P2's Task 4 M5): GodNight.bank() on the fixture god, from a result shaped
 			# like the director's -- never a hand-written "god" entry.
 			var won := show == "results-rite-won"
-			result = {"mission": RiteBook.SAPLING, "won": won, "reason": "ripened" if won else "dawn", "time": 197.0 if won else 360.0,
-				"goal": {"label": "The Sapling ripens", "done": won}, "bonuses": [], "best": false,
-				"rite": {"id": RiteBook.SAPLING, "growth": 100 if won else 63, "stage": "Sapling", "parties": 3 if won else 4}}
+			result = {"mission": chamber.id, "won": won, "reason": "ripened" if won else "dawn", "time": 197.0 if won else chamber.dawn,
+				"goal": {"label": "The %s ripens" % chamber.stage, "done": won}, "bonuses": [], "best": false,
+				"rite": {"id": chamber.id, "growth": 100 if won else 63, "stage": chamber.stage, "parties": 3 if won else 4}}
 			loadout = GodNight.night_loadout(god)
-			god.in_night = RiteBook.SAPLING
-			bank_god_night(god, RiteBook.SAPLING, loadout, result)
+			god.in_night = chamber.id
+			bank_god_night(god, chamber.id, loadout, result)
 			go_to(Screen.RESULTS)
 		"cube-plan", "cube-fight":
-			mission_id = RiteBook.SAPLING
+			mission_id = chamber.id
 			loadout = GodNight.night_loadout(god)
 			god.in_night = mission_id
 			go_to(Screen.MISSION)
 		"pause-rite":
 			# The rite's pause menu with Abandon's confirm up: it says the rite is lost and what that costs (god P3, MS §1).
-			mission_id = RiteBook.SAPLING
+			mission_id = chamber.id
 			loadout = GodNight.night_loadout(god)
 			god.in_night = mission_id
 			go_to(Screen.MISSION)
@@ -2476,6 +2489,10 @@ func _stage_cube(show: String) -> void:
 				break
 			await get_tree().process_frame
 		_cube_look()
+		if OS.get_cmdline_user_args().has("--cube-end=breaker"):
+			# The Plan's mark on the gate the next breaker will reach, the camera on it (--cube-look overrides).
+			_raise_breakers_gate(d)
+			_cube_look_at(_raised_gate_at(d))
 		if OS.get_cmdline_user_args().has("--cube-toggle"):
 			# Dev only (art round E's clip): the raised gate stone sinks, then rises again, on camera.
 			for i in d.maze.slots().size():
@@ -2487,11 +2504,16 @@ func _stage_cube(show: String) -> void:
 					await _pass(1.5)
 					break
 		return
+	if OS.get_cmdline_user_args().has("--cube-end=breaker"):
+		_raise_breakers_gate(d)
 	d.begin()
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--cube-end="):
 			# Dev only (art round F): the rite's end, ripe (`won`) or unripe at dawn (`lost`), a moment after it comes.
 			await _pass(3.0)
+			if arg.ends_with("bearer") or arg.ends_with("breaker") or arg.ends_with("gaze"):
+				await _stage_cube_rule(d, arg.get_slice("=", 1))
+				return
 			if arg.ends_with("awaken"):
 				# Dev only (first review): the rite won for real, with the awakening scene that follows it.
 				_cube_look()
@@ -2571,6 +2593,94 @@ func _stage_cube(show: String) -> void:
 		if arg.begins_with("--cube-hold="):
 			hold = float(arg.trim_prefix("--cube-hold="))  # dev only: a longer look for a clip
 	await _pass(hold)
+
+
+## Plan, for --cube-end=breaker: every gate lowered, then the gate the next wave's breaker will reach raised.
+func _raise_breakers_gate(d: CubeDirector) -> void:
+	var rule := d.rule(&"breaker") as CubeBreaker
+	if rule == null:
+		return
+	for i in d.maze.slots().size():
+		if d.raised[i]:
+			d.toggle_gate(i)
+	var up: Array = []
+	up.resize(d.maze.slots().size())
+	up.fill(true)
+	for g in d.chamber.groups_at(d.parties_sent):
+		if bool(g.breaker):
+			var gate := int(CubeBreaker.first_gate(d.maze, d.maze.entrance_spawns()[int(g.entrance)], up).gate)
+			if gate >= 0:
+				d.toggle_gate(gate)
+			return
+
+
+## --cube-end=bearer|breaker|gaze: the rule's own moment, the camera on it (--cube-look overrides). `bearer`: his light on a man asleep beside
+## him. `breaker`: a few blows into the gate (--cube-hold counts on from the first; 10 s breaks it). `gaze`: the seen death that fills it.
+func _stage_cube_rule(d: CubeDirector, what: String) -> void:
+	var at := d.maze.tree_at()
+	match what:
+		"bearer":
+			var rule := d.rule(&"bearer") as CubeBearer
+			if rule == null:
+				return
+			await _until(func() -> bool: return rule.bearer() != null, 60.0)
+			await _pass(6.0)
+			await _banners_out()
+			var b := rule.bearer()
+			if b == null:
+				return
+			for p in d.marchers():
+				if p != b:
+					p.ground_pos = d.snap(b.ground_pos + Vector2(2.0, -0.6))
+					p.sleep(20.0)
+					break
+			at = b.ground_pos
+		"breaker":
+			var rule := d.rule(&"breaker") as CubeBreaker
+			if rule == null:
+				return
+			await _until(func() -> bool: return rule.breaks_in() >= 0.0, 150.0)
+			at = _raised_gate_at(d)
+			await _banners_out()
+		"gaze":
+			var rule := d.rule(&"gaze") as CubeGaze
+			if rule == null:
+				return
+			await _until(func() -> bool: return d.marchers().size() >= 4, 30.0)
+			await _pass(3.0)
+			await _banners_out()
+			var men := d.marchers()
+			if men.size() >= 2:
+				# A witness at his side, so the death is seen for certain.
+				men[1].ground_pos = d.snap(men[0].ground_pos + Vector2(1.0, 0.0))
+				rule.value = CubeGaze.FULL - CubeGaze.SEEN
+				d.crowd._field.kill(men[0], &"smite")
+	_cube_look_at(at)
+	await _pass(_cube_hold(1.0))
+
+
+## Waits until the HUD's banners are gone, so a photograph is not covered (bounded in frames).
+func _banners_out() -> void:
+	for _frame in 1200:
+		if _mission._hud.banners().is_empty():
+			break
+		await get_tree().process_frame
+
+
+## _cube_look(), the camera on `at` when --cube-look names no point.
+func _cube_look_at(at: Vector2) -> void:
+	_cube_look()
+	if Battlefield.arg_value(OS.get_cmdline_user_args(), "--cube-look") == "":
+		_mission._bf.camera.position = Iso.ground_to_screen(at).round()
+
+
+## The middle of the last raised gate, the tree with none up.
+func _raised_gate_at(d: CubeDirector) -> Vector2:
+	var at := d.maze.tree_at()
+	for i in d.raised.size():
+		if d.raised[i]:
+			at = d.maze.slots()[i].at
+	return at
 
 
 ## The seconds a Cube clip holds (dev only, --cube-hold=N), `usual` without the flag.
@@ -3216,6 +3326,7 @@ func _flow_test() -> void:
 	await _flow_part(step, errors, _flow_world)
 	await _flow_part(step, errors, _flow_lantern)
 	await _flow_part(step, errors, _flow_rite)
+	await _flow_part(step, errors, _flow_higher_rite)
 	_veteran()
 	(_screen_node as MissionBoard).choose(MissionBook.LAST_JUDGEMENT)
 	step.call(screen == Screen.PREPARE and _screen_node is PrepareScreen
@@ -5027,11 +5138,13 @@ func _flow_rite(step: Callable) -> void:
 	await get_tree().process_frame
 	step.call(ask == PauseMenu.rite_line(50) and ask.contains("Lantern Notice +25%") and not is_instance_valid(_pause) and god.in_night == RiteBook.SAPLING,
 		"Pause in the rite: Abandon's confirm says it is lost and costs Notice +25%% (\"%s\"); Stay and Resume return to the night" % ask)
+	var planning := d.phase == CubeDirector.Phase.PLAN
 	d.layer.handle(_flow_key(KEY_ENTER))
 	var first := int(d.chamber.party_at(0).soldiers) + 1
 	var came := await _until(func() -> bool: return d.phase == CubeDirector.Phase.FIGHT and d.party() != null and d.party().left() >= first, 3.0)
-	step.call(came and d.parties_sent == 1 and rules.time_left <= left0,
-		"Enter begins the Fight: the first party (%d men) is in within 3 s and the clock runs" % first)
+	await _pass(0.5)
+	step.call(planning and came and d.parties_sent == 1 and d.phase == CubeDirector.Phase.FIGHT and rules.time_left < left0,
+		"Enter begins the Fight: from the Plan, the first party (%d men) is in within 3 s and the clock runs (%.2f -> %.2f)" % [first, left0, rules.time_left])
 
 	# 4. Won the real way: the tree's growth through the director's own path.
 	d.grow(100.0)
@@ -5138,23 +5251,163 @@ func _flow_rite(step: Callable) -> void:
 	_flow_ended = true
 
 
+## A level-20 god through The Young Tree (higher Awakens §8), after `_flow_rite()` and on the same slot 1: it starts and ends on the board with
+## `dev` restored. A fixture (tier 2, level 20, the bar full, Notice 0, the Watchful Bell): the hub offers Awaken; Prepare names the rite and its
+## gift; the Cube's second chamber (three entrances, eight gate slots) opens in its Plan; `grow(100)` wins Tier 3 and Walls that Hold; the hub then
+## shows two gifts and no Awaken, and the next night's def carries both.
+func _flow_higher_rite(step: Callable) -> void:
+	var was := dev
+	var disk := FileAccess.get_file_as_bytes(save_path)
+	var out := func() -> void:
+		dev = was
+		GodTree.dev_fill = false
+		go_to(Screen.BOARD)
+	var god_file := func() -> GodSlot: return GodSlot.read(GodSlot.path(god_slot, god_base))
+	var both := PackedStringArray([RiteBook.WATCHFUL_BELL, RiteBook.WALLS_THAT_HOLD])
+	dev = true
+	go_to(Screen.BOARD)
+	(_screen_node as MissionBoard).click(MissionBoard.ENDLESS_RECT.get_center())
+	var slots := _screen_node as SlotScreen
+	var fx: GodSlot = god_file.call() if slots != null else null
+	if fx == null or fx.in_tree().size() < 2:
+		step.call(false, "slot 1 holds a god with two abilities in the tree for the higher rite's walk (%s)" % [fx.in_tree() if fx != null else "no file"])
+		out.call()
+		return
+	var pair := PackedStringArray([fx.in_tree()[0], fx.in_tree()[1]])
+	fx.tier = 2
+	fx.level = fx.cap()
+	fx.divine_power = fx.need()
+	fx.notice = 0
+	fx.sealed = ""
+	fx.seal_nights = 0
+	fx.in_night = ""
+	fx.before_hunt = ""
+	fx.gifts = PackedStringArray([RiteBook.WATCHFUL_BELL])
+	fx.loadout = pair.duplicate()
+	fx.write(GodSlot.path(god_slot, god_base))
+	slots.click(slots.button_rect(0, "continue").get_center())
+	var hub := _screen_node as GodChamber
+	step.call(screen == Screen.HUB and hub != null and god != null and god.tier == 2 and god.level == 20 and god.capped() and god.notice == 0
+		and hub.status.awaken_shown() and not hub.status.awaken_dim()
+		and hub.status.gifts_line() == GodChamber.GIFTS_LINE % RiteBook.gift_name(RiteBook.WATCHFUL_BELL),
+		"Continue on the level-20 fixture: Tier 2, the bar full, Notice 0, the Watchful Bell, and the hub offers Awaken (%s)" % [hub.lines() if hub != null else []])
+	if hub == null or god == null:
+		out.call()
+		return
+	var night0 := god.night
+	var points0 := god.points
+	if not await _flow_enter_rite(step, hub, RiteBook.YOUNG):
+		out.call()
+		return
+	var d := _mission.rules().director as CubeDirector
+	var rules := _mission.rules()
+	var def_now := rules.mission
+	step.call(god.in_night == RiteBook.YOUNG and def_now.tier == 2 and d != null and d.rite_id() == RiteBook.YOUNG and d.phase == CubeDirector.Phase.PLAN
+		and d.layer != null and d.maze.entrance_spawns().size() == 3 and d.maze.slots().size() == 8,
+		"MANIFEST: The Young Tree (in_night %s, Tier %d) opens in its Plan with three entrances and eight gate slots" % [god.in_night, def_now.tier])
+	if d == null or d.layer == null:
+		out.call()
+		return
+	var left0 := rules.time_left
+	await _pass(1.0)
+	step.call(d.phase == CubeDirector.Phase.PLAN and is_equal_approx(rules.time_left, left0),
+		"its Plan holds the clock over a second (%.2f -> %.2f)" % [left0, rules.time_left])
+	var free := d.stones_free()
+	var fits := d.maze.reaches_with([7] as Array[int])
+	d.layer.handle(_flow_key(KEY_8))
+	var refused := _mission._hud.banners().has(CubeDirector.NO_ROUTE)
+	step.call(d.raised[7] and d.stones_free() == free - 1 if fits else not d.raised[7] and d.stones_free() == free and refused,
+		"gate key 8 raises the eighth slot, or is refused in words (raised %s, refused %s)" % [d.raised[7], refused])
+	var planning := d.phase == CubeDirector.Phase.PLAN
+	d.layer.handle(_flow_key(KEY_ENTER))
+	var first := int(d.chamber.party_at(0).soldiers) + 1
+	var came := await _until(func() -> bool: return d.phase == CubeDirector.Phase.FIGHT and d.party() != null and d.party().left() >= first, 3.0)
+	await _pass(0.5)
+	step.call(planning and came and d.parties_sent == 1 and d.phase == CubeDirector.Phase.FIGHT and rules.time_left < left0,
+		"Enter begins The Young Tree's Fight: from the Plan, the first party (%d men) is in within 3 s and the clock runs (%.2f -> %.2f)" % [first, left0, rules.time_left])
+
+	d.grow(100.0)
+	var decided := await _until(func() -> bool: return god.in_night == "", 6.0)
+	var won_file: GodSlot = god_file.call()
+	step.call(decided and god.tier == 3 and god.points == points0 + 2 and god.cap() == 30 and not god.capped() and god.gifts == both
+		and god.notice == 0 and god.night == night0 + 1 and won_file != null and won_file.tier == 3 and won_file.gifts == both and won_file.in_night == "",
+		"the Young Tree banked and written at the decision: Tier 3, +2 points, the cap 30, both gifts (tier %d, %s)" % [god.tier, god.gifts])
+	var up := await _until(func() -> bool: return screen == Screen.RESULTS, 24.0)
+	var banked: Dictionary = result.get("god", {})
+	var rite: Dictionary = banked.get("rite", {})
+	var lines := ResultsScreen.god_lines(result)
+	var stolen := false
+	for line in lines:
+		stolen = stolen or line.begins_with("Stolen: " + RiteBook.gift_name(RiteBook.WALLS_THAT_HOLD))
+	step.call(up and bool(rite.get("won", false)) and String(rite.get("gift", "")) == RiteBook.WALLS_THAT_HOLD and lines.has("Tier 3: Wrath") and stolen
+		and String(result.get("reason", "")) == "ripened",
+		"its results say \"Tier 3: Wrath\" and Walls that Hold (%s)" % [", ".join(lines)])
+	var res := _screen_node as ResultsScreen
+	if not up or res == null:
+		out.call()
+		return
+	res.action.emit("continue")
+	hub = _screen_node as GodChamber
+	var shown := hub.status.gifts_line() if hub != null else ""
+	step.call(screen == Screen.HUB and hub != null and not hub.status.awaken_shown()
+		and shown == GodChamber.GIFTS_LINE % ", ".join(PackedStringArray([RiteBook.gift_name(both[0]), RiteBook.gift_name(both[1])])),
+		"Continue: the hub has no Awaken and shows two gifts (\"%s\")" % shown)
+	if hub == null:
+		out.call()
+		return
+	_flow_descend(hub)
+	var prep := _screen_node as PrepareScreen
+	var next_def: MissionDef = prep.mission if prep != null else null
+	step.call(screen == Screen.PREPARE and next_def != null and not prep.is_rite() and next_def.tier == 3 and next_def.gifts == both,
+		"Prepare's own def is a Tier 3 night's and carries both gifts (Tier %d, %s)" % ([next_def.tier, next_def.gifts] if next_def != null else [0, PackedStringArray()]))
+	if prep == null:
+		out.call()
+		return
+	_on_prepare_action("back", prep)
+	hub = _screen_node as GodChamber
+	if hub == null:
+		step.call(false, "Back from Prepare is the hub after the higher rite")
+		out.call()
+		return
+	hub.click(hub.menu_rect("title").get_center())
+	step.call(screen == Screen.TITLE and god == null and FileAccess.get_file_as_bytes(save_path) == disk,
+		"the higher rite left the board's save alone: the file's bytes are what they were")
+	out.call()
+	step.call(screen == Screen.BOARD and _screen_node is MissionBoard and not (_screen_node as MissionBoard).dev and not GodTree.dev_fill,
+		"the board is rebuilt after the higher rite without the DEV tab, the dev fill off")
+	_flow_ended = true
+
+
 ## Awaken from the hub, Prepare's rite page, MANIFEST and into the night past its intro (FLOW, god P3): the rite's header and rows are checked,
-## nothing is drafted (the rite takes the whole tree). False (and a failed step) when the screens do not come up.
-func _flow_enter_rite(step: Callable, hub: GodChamber) -> bool:
+## nothing is drafted (the rite takes the whole tree). `id` is the rite the god's level opens, The Sapling's by default; a higher rite's page must
+## also name it, the tier it opens and its gift. False (and a failed step) when the screens do not come up.
+func _flow_enter_rite(step: Callable, hub: GodChamber, id := RiteBook.SAPLING) -> bool:
 	hub.click(hub.menu_rect("awaken").get_center())
 	var prep := _screen_node as PrepareScreen
 	var labels := PackedStringArray()
 	var if_lost := ""
+	var rite_named := ""
+	var if_won := ""
 	if prep != null:
 		for row: Array in prep.brief_rows():
 			labels.append(String(row[0]))
 			if String(row[0]) == "IF LOST":
 				if_lost = String(row[1])
-	step.call(screen == Screen.PREPARE and prep != null and mission_id == RiteBook.SAPLING and prep.header_text() == PrepareScreen.RITE_HEADER
+			elif String(row[0]) == "RITE":
+				rite_named = String(row[1])
+			elif String(row[0]) == "IF WON":
+				if_won = String(row[1])
+	step.call(screen == Screen.PREPARE and prep != null and mission_id == id and prep.header_text() == PrepareScreen.RITE_HEADER
 		and labels == PackedStringArray(["RITE", "WIN", "LOSE", "IF WON", "IF LOST"]) and if_lost == "Lantern Notice +25%; the god stays capped",
 		"Awaken opens THE AWAKENING RITE (%s): its five rows and IF LOST \"%s\"" % [", ".join(labels), if_lost])
-	if prep == null or mission_id != RiteBook.SAPLING:
+	if prep == null or mission_id != id:
 		return false
+	if id != RiteBook.SAPLING:
+		var row := RiteBook.row(id)
+		var next_tier := god.tier + 1
+		step.call(rite_named == String(row.name) and if_won.contains("Tier %d: %s" % [next_tier, TierBook.tier_name(next_tier)])
+			and if_won.contains(RiteBook.gift_name(String(row.gift))),
+			"Prepare names %s and its gift (\"%s\")" % [rite_named, if_won])
 	_on_prepare_action("manifest", prep)
 	await _until(func() -> bool: return _mission_up(null), 15.0)
 	await _past_intro()

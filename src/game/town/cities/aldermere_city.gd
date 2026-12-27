@@ -102,6 +102,10 @@ func stalls() -> Array[Rect2]:
 	return _rects(TownLayout.STALLS)
 
 
+func stall_steps() -> Array[Vector2]:
+	return TownLayout.STALL_STEPS.duplicate()
+
+
 func fountains() -> Array[Rect2]:
 	return _rects(TownLayout.FOUNTAINS)
 

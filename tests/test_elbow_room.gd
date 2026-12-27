@@ -25,6 +25,7 @@ static func run(t) -> void:
 	_pets_make_way(t)
 	_pet_at_heel(t)
 	_company(t)
+	_shoppers(t)
 
 
 static func _allowed(t) -> void:
@@ -618,4 +619,70 @@ static func _company(t) -> void:
 	w = _town(1, GREEN)
 	_run(w[2], 2.0)
 	t.check(w[3][0].elbow_gaze == -1, "who stands alone looks where he looked")
+	_end(w)
+
+
+## A shopper is drawn the step beside his place before the stall at which the next awning does not hide him, and the rules know nothing of it.
+static func _shoppers(t) -> void:
+	for id: StringName in [&"capital", &"aldermere"]:
+		City.use(id)
+		var env := EnvironmentField.new()
+		var town := Town.new()
+		town.build(env)
+		var ground := WalkGrid.new().setup(env, town)
+		var places: Array = City.current().anchors().stall
+		var steps := City.current().stall_steps()
+		t.check(steps.size() == places.size() and steps.size() == City.current().stalls().size(), "%s: a step for each stall (%d)" % [id, steps.size()])
+		var bad: Array = []
+		for i in steps.size():
+			if steps[i] != Vector2.ZERO and (not ground.walkable(places[i] + Iso.screen_to_ground(steps[i]))
+					or (steps[i] / (ElbowRoom.BODY * ElbowRoom.REACH)).length() > 1.0):
+				bad.append(i)
+		t.check(bad.is_empty(), "%s: each onto open ground and no farther than anybody steps aside (%s)" % [id, bad])
+		town.free()
+	var at: Vector2 = City.current().anchors().stall[0]
+	var step: Vector2 = City.current().stall_steps()[0]
+	t.check(step != Vector2.ZERO, "Aldermere's first stall has one")
+	var w := _town(2, at)
+	var room: ElbowRoom = w[2]
+	var p: Person = w[3][0]
+	var other: Person = w[3][1]
+	other.inside = true
+	p.anchor = at
+	_stand(p, at)
+	p.last_place = RoutineManager.Place.LEISURE
+	_run(room, 2.0)
+	t.check(p.elbow == Vector2.ZERO, "who is there for something else stands where he is")
+	p.last_place = RoutineManager.Place.ERRAND
+	p.elbow_left = -1.0
+	_run(room, 0.2)
+	t.check(p.elbow == step and p.ground_pos == at, "a shopper who comes into view stands where he is seen, in the picture alone (%s)" % p.elbow)
+	_run(room, 3.0)
+	t.check(p.elbow == step, "and stays there")
+	other.inside = false
+	other.anchor = at
+	other.last_place = RoutineManager.Place.ERRAND
+	_stand(other, at, 0.5)
+	other.elbow_left = -1.0
+	_run(room, 3.0)
+	t.check(p.elbow == step and _nearest(w[3]) > 0.8, "a second finds a place beside him (%.2f)" % _nearest(w[3]))
+	_end(w)
+	w = _town(2, at)
+	room = w[2]
+	p = w[3][0]
+	_stand(w[3][1], GREEN)  # (_film() wants two)
+	p.anchor = at
+	p.last_place = RoutineManager.Place.ERRAND
+	var way := Vector2.ZERO
+	for d: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
+		if way == Vector2.ZERO and room._crowd._grid.clear_line(at - d * 2.0, at):
+			way = d
+	_walk(p, at - way * 2.0, at)
+	var film := _film(room, [p, w[3][1]], [way, Vector2.ZERO], 2.0 / p.walk_speed)
+	t.check(way != Vector2.ZERO and film[2] <= 1, "he walks up to it without turning about (%d turns)" % film[2])
+	t.check(p.elbow.distance_to(step) < 6.0, "and is all but there when he arrives (%s of %s)" % [p.elbow, step])
+	p._still_t = 0.2
+	p._goal = Vector2.INF
+	_run(room, 2.0)
+	t.check(p.elbow == step, "where he stays")
 	_end(w)

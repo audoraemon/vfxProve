@@ -9,7 +9,7 @@ extends Node
 ##  - Who stands is never moved by one who walks. Of two who stand on one spot the later comer takes a few steps to a free place, once.
 ## Nobody is moved because he was touched: the first version did that, and people looked as if they shoved each other out of the way.
 ##  - A dog or a cat makes way for people, never they for it. Right behind somebody its ears and tail would look like his.
-##  - People who stand about together look at each other, and a shopper at the stall.
+##  - People who stand about together look at each other, and a shopper at the stall. He stands where the next stall's awning does not hide him.
 ## Drawing only: where a person stands (ground_pos), what he thinks and what a power reaches are as they were. Whatever is drawn at a
 ## person's feet asks DummyEnemy.foot_px(), and what the player points at asks seen_ground().
 
@@ -118,6 +118,8 @@ var _next := 0
 ## The town's dogs and cats, looked at after the people; and how many times everyone has looked.
 var _pets: Array = []
 var _looks := 0
+## The place before a stall -> the step aside at which a shopper there is seen (CityDef.stall_steps()).
+var _stalls := {}
 ## Who may come near the one who looks: how far off they are and how fast they close (in bodies), from when until when, and what a pixel is
 ## in bodies of theirs and his.
 var _n := 0
@@ -142,6 +144,13 @@ func setup(crowd: Crowd, in_town := true) -> ElbowRoom:
 	_who.clear()
 	_pets.clear()
 	_next = 0
+	_stalls.clear()
+	if in_town:
+		var places: Array = City.current().anchors().get("stall", [])
+		var steps := City.current().stall_steps()
+		for i in mini(places.size(), steps.size()):
+			if steps[i] != Vector2.ZERO:
+				_stalls[places[i]] = steps[i]
 	return self
 
 
@@ -367,10 +376,29 @@ func _mean(i: int, to: Vector2, pace: float) -> void:
 	_soon[i] = _who[i].elbow.move_toward(to, pace * SOON) if pace != INF else to
 
 
+## The step aside at which `p` is seen before the stall he goes to or stands at; none for anybody else. He stops a little short of the place
+## itself, at the last bend of his route: that is made up for.
+func _shows(p: Person) -> Vector2:
+	if p.last_place != RoutineManager.Place.ERRAND or p.soldier or p.mind != Person.Mind.CALM or not _stalls.has(p.anchor):
+		return Vector2.ZERO
+	var stop := p.ground_pos
+	if p._goal != Vector2.INF:
+		stop = p._goal if p._path.is_empty() else p._path[-1]
+	var short := p.anchor - stop
+	if short.length_squared() > 0.16:
+		return Vector2.ZERO
+	return (_stalls[p.anchor] + Iso.ground_to_screen(short)).round()
+
+
 ## He stands. If he is on somebody who was there before him, he takes a free place beside them.
 func _stands(i: int, p: Person, pace: float) -> void:
 	_look_round(i, 0.0)
-	if p.elbow != _aside[i] and p.elbow_left >= SETTLE and _clash(p.elbow) <= TIGHT * STAYING:
+	var shows := _shows(p)
+	if shows != Vector2.ZERO and _aside[i] != shows and _clash(shows) <= 0.0 and _open(p.ground_pos, shows):
+		_mean(i, shows, pace)
+	elif shows != Vector2.ZERO and _aside[i] == shows and _clash(shows) <= TIGHT * STAYING:
+		pass  # he is on his way there
+	elif p.elbow != _aside[i] and p.elbow_left >= SETTLE and _clash(p.elbow) <= TIGHT * STAYING:
 		_mean(i, p.elbow, pace)  # he did not get to the place he meant to have, and here is as good
 	elif _clash(_aside[i]) > TIGHT * STAYING:
 		_mean(i, _free_place(i, p, p.ground_pos), pace)
@@ -389,6 +417,9 @@ func _goes(i: int, p: Person, fresh: bool) -> void:
 		return
 	_look_round(i, _left[i] if stays else minf(AHEAD, AHEAD_PX / maxf(go.length(), 1.0)))
 	var want := now if _n > 0 or stays else _lane(p)
+	var shows := _shows(p) if stays else Vector2.ZERO
+	if shows != Vector2.ZERO and now != shows and _clash(shows) <= 0.0 and _open(goal, shows):
+		want = shows
 	var best := want
 	p.elbow_free = true
 	if (_n > 0 and _clash(want) > 0.0) or not _open(ahead, want) or (stays and not _open(goal, want)):
@@ -433,10 +464,11 @@ func _free_place(i: int, p: Person, goal: Vector2) -> Vector2:
 	var turn := float(p.stagger_key() % WAYS) * TAU / (WAYS * WAYS)  # not everybody the same twelve
 	var best := from if _open(goal, from) else Vector2.ZERO
 	var worth := _clash(best)
+	var about := _shows(p)  # (another is there: beside him, rather than behind the awning)
 	for ring in RINGS:
 		for k in WAYS:
 			var way := Vector2.from_angle(TAU * k / WAYS + turn) * ring
-			var c := way * need
+			var c := about + way * need
 			var cost := 0.2 * ring + 0.35 * ((c - from) / need).length() + 0.2 * maxf(way.dot(on), 0.0)
 			if cost >= worth:
 				continue

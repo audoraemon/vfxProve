@@ -96,7 +96,8 @@ The user picked these from a list of what else looks strange.
   breadth. `Animal.go_evenly()` lets the picture follow the place as on a soft leash (at most 9 pixels behind). Uneven part of a step: 79 % before,
   34 % now; turns to and fro: 136 a minute before, 14 now.
 - **Pets that ran on the spot.** With its goal just behind a wall a pet took the straight walk and the way round in turns, for up to 57 seconds. Now it
-  gives up when it has walked three quarters of a cell without leaving the spot. This is the one change to a rule here; the references have no animals.
+  gives up when it has walked three quarters of a cell without leaving the spot. This is the one change to a rule here; the references have no pets.
+  Only the town's own dogs and cats do so (`Animal.gives_up`): the dead that a power raises walk with the same code, and a reference moved.
 - **People in company look at each other** (`Person.elbow_gaze`): a group at a well or on a square faces its middle, a shopper faces the stall. Turned
   away: 37-39 % before, 5-6 % now.
 - **Soldiers keep their footing.** In the press a file is stepped back and forward by 0.2 cells at every look, four times a second. A soldier of the lines
@@ -106,8 +107,11 @@ The user picked these from a list of what else looks strange.
 - `WarSquad._lock()` sets the men of a block on their places outside their own step. It does so through `Person.be_carried(to)`: for the rules he is there at
   once, in the picture he walks it. **New code that sets a soldier's `ground_pos` outside `Person.frame()` uses it too**, or he jerks.
 
-Not done here: shoppers stand behind the next row of stalls, where nobody sees them. To move them is a rule change (all mission references are made
-anew), so it lands on its own.
+- **Shoppers stand where they are seen.** The next row's awnings hid most shoppers. At most stalls a step of 5 to 17 pixels is enough
+  (`CityDef.stall_steps()`, one for each stall), so a shopper is drawn that step beside his place; a second one stands beside him. Shoppers of whom less
+  than a quarter shows, in the running game: 36 of 48 before and 18 now in Aldermere's market, 13 of 34 and 7 in the Capital's. Seven stalls of
+  Aldermere's 30 have no place in reach from which one is seen: there it stays as it was. Moving the places themselves (tried first) sent every citizen
+  another way: some forty tests failed and missions changed.
 
 ## Drawing only
 The step aside and the smooth walk are drawing only: `ground_pos`, minds and random numbers do not change, and neither does what an area reaches. A mission played with it on ends with the same
@@ -138,4 +142,5 @@ Rules for new code:
   `--follow=child|grown|soldier|animal|run` the camera goes along with one walker after another. Look at the pictures: three times the numbers
   were fine and the user still saw a fault.
 - `tools/dev/town_tidy.gd` counts pets behind people and people who turn their backs to their company, and takes pictures of the worst, before and now.
+- `tools/dev/stall_spots.gd` measures how much of a shopper shows at every spot about every stall, for `stall_steps()`.
 - `tools/dev/people_apart_shots.gd` takes pictures of one moment with and without, and measures what a look costs.

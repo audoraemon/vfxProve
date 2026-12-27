@@ -61,6 +61,8 @@ var pockets: Array = []
 var _off := {}
 ## Streets a power has cleared through the town (Eminent Domain, open_street()): [origin, dir, length, half] each.
 var _streets: Array = []
+## hold_shut()'s rects, by the holder's key.
+var _held := {}
 
 
 ## `join_pockets` false leaves pockets of open ground the streets cannot reach as they are (tests of the rules for
@@ -469,6 +471,15 @@ func _closed() -> void:
 		on_closed.call()
 
 
+## Ground someone else holds shut (a raised gate in the Cube): a structure that ends on it does not open it. It only records the rect -- the
+## holder stamps it -- and `on` false lets it go. No town holds any.
+func hold_shut(key: int, rect: Rect2, on: bool) -> void:
+	if on:
+		_held[key] = rect
+	else:
+		_held.erase(key)
+
+
 ## A structure taken away (a thorn wall withering, v0.06): its ground opens, a ruin's too.
 func _reopen(s: Structure) -> void:
 	if s in _bridges:
@@ -567,6 +578,9 @@ func _free_ground(s: Structure) -> void:
 		if other != s and is_instance_valid(other) and not other.destroyed and other.walkable \
 				and other.footprint.intersects(area):
 			_open(other)
+	for held: Rect2 in _held.values():
+		if held.intersects(area):
+			stamp(held, true)
 
 
 ## Open ground the streets cannot reach (a corner behind a garden, the yard behind the citadel): every pocket of open

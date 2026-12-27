@@ -65,7 +65,7 @@ func _build() -> void:
 	busy = T_CAST
 	at(T_CAST, _lay)
 	if _twist:
-		at(T_CAST + SPREAD_AT, _spread)
+		at(T_CAST + SPREAD_AT / (ctx.crowd.spread_scale if ctx.crowd != null else 1.0), _spread)
 	if mark == HALLOWED:
 		ctx.play(&"dom_hallowed", origin)
 	else:

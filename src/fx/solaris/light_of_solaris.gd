@@ -95,6 +95,8 @@ func scour() -> int:
 ## The pillar lands, and the ground under it opens.
 func _ignite() -> void:
 	pit = SolarisPit.new().setup(ctx.field, beam_at, lv_radius, ctx.rng.randf() * 40.0)
+	if ctx.rules != null and ctx.rules.director != null:
+		pit.life = ctx.rules.director.seal_life(INF) - t  # seal_life() from the cast (Cube: it closes); INF elsewhere
 	ctx.world.add_child(pit)
 	if _staged():
 		_strike()

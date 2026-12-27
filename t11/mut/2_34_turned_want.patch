@@ -1,0 +1,13 @@
+diff --git a/src/game/war/war_squad.gd b/src/game/war/war_squad.gd
+index 3c454503a..97709fdfc 100644
+--- a/src/game/war/war_squad.gd
++++ b/src/game/war/war_squad.gd
+@@ -733,7 +733,7 @@ func _advance(delta: float) -> void:
+ 	if _shape == WarFormation.Shape.COLUMN:
+ 		last_front.forget()
+ 	var keeps := last_front.keeps(want, delta) and _rests_between_turns()
+-	if want != Vector2.ZERO and not keeps and not (want == _faced_for and facing == _faced):
++	if want != Vector2.ZERO and not keeps and not (_faced_for != Vector2.INF and facing == _faced):
+ 		_turn(want, delta)
+ 
+ 

@@ -1,0 +1,13 @@
+diff --git a/src/game/war/war_ranks.gd b/src/game/war/war_ranks.gd
+index 7e3bebbf6..11e65d8b7 100644
+--- a/src/game/war/war_ranks.gd
++++ b/src/game/war/war_ranks.gd
+@@ -1063,7 +1063,7 @@ func refresh() -> void:
+ 			pos[i] = at
+ 		_placed = pos.duplicate()
+ 		_placed_cur = cur.duplicate()
+-		_reach = -1.0
++		_reach = _reach if _reach > 0.0 else -1.0
+ 		_placed_state = PackedByteArray()
+ 		_placed_lead = _lead if not _free else Vector2.INF
+ 		_placed_facing = _facing

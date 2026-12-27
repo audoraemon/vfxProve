@@ -1,0 +1,13 @@
+diff --git a/src/game/war/war_ranks.gd b/src/game/war/war_ranks.gd
+index 7e3bebbf6..d7304a674 100644
+--- a/src/game/war/war_ranks.gd
++++ b/src/game/war/war_ranks.gd
+@@ -1033,7 +1033,7 @@ func refresh() -> void:
+ 		var across := Vector2(-_facing.y, _facing.x)
+ 		var before := _before()
+ 		var off := _off
+-		var shift := _lead.distance_to(_placed_lead) + _facing.distance_to(_placed_facing) * _reach
++		var shift := _lead.distance_to(_placed_lead)
+ 		for i in pos.size():
+ 			var l := cur[i]
+ 			pos[i] = _lead + across * l.x - _facing * l.y

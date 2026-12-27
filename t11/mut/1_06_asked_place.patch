@@ -1,0 +1,13 @@
+diff --git a/src/game/war/war_rank_layer.gd b/src/game/war/war_rank_layer.gd
+index f3d0bee25..43bb348eb 100644
+--- a/src/game/war/war_rank_layer.gd
++++ b/src/game/war/war_rank_layer.gd
+@@ -540,7 +540,7 @@ func _trail_world() -> void:
+ 		_row_runs.append(n)
+ 	# What the rows ask the road for, `rows` numbers after another: their centres, the two ends of the stretch each faces by, the two of the stretch each is spread by, and the road a full span behind.
+ 	var rows := _row_ys.size()
+-	if _asked_base != base:  # (the same numbers from frame to frame while the column keeps its rows and its place in the block)
++	if _asked_base == INF:  # (the same numbers from frame to frame while the column keeps its rows and its place in the block)
+ 		_asked_base = base
+ 		_asked.resize(rows * 6)
+ 		for r in rows:

@@ -1,0 +1,12 @@
+diff --git a/src/game/war/war_rank_layer.gd b/src/game/war/war_rank_layer.gd
+index f3d0bee25..3a4920d66 100644
+--- a/src/game/war/war_rank_layer.gd
++++ b/src/game/war/war_rank_layer.gd
+@@ -843,7 +843,6 @@ func _take_steps() -> void:
+ 			var f := int(_row_faces[_row_of[i]]) if _trail_mode else _face_idx
+ 			_gait[i] = 0
+ 			_faces[i] = 0 if f == _face_idx else f + 1
+-			_stir(i)
+ 	_state_rec = state.duplicate()
+ 
+ 

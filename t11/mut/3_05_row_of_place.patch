@@ -1,0 +1,13 @@
+diff --git a/src/game/war/war_rank_layer.gd b/src/game/war/war_rank_layer.gd
+index f3d0bee25..1679f25b0 100644
+--- a/src/game/war/war_rank_layer.gd
++++ b/src/game/war/war_rank_layer.gd
+@@ -529,7 +529,7 @@ func _trail_world() -> void:
+ 		var tpl := _ranks._tpl
+ 		_gap = Vector2(absf(tpl[1].x - tpl[0].x) if _ranks.files > 1 and tpl.size() > 1 else deep, deep)
+ 	var local := _ranks.local  # (the store's arrays read once, not looked up on it for every rank: Crusade War 4 A5)
+-	if _row_local != local:  # (whose row is which: the men keep theirs until one steps up)
++	if _row_local.size() != local.size():  # (whose row is which: the men keep theirs until one steps up)
+ 		_row_local = local.duplicate()
+ 		_row_of.resize(n)
+ 		_row_runs.resize(0)

@@ -1,0 +1,13 @@
+diff --git a/src/game/war/war_rank_layer.gd b/src/game/war/war_rank_layer.gd
+index f3d0bee25..6f82463c6 100644
+--- a/src/game/war/war_rank_layer.gd
++++ b/src/game/war/war_rank_layer.gd
+@@ -523,7 +523,7 @@ func _trail_world() -> void:
+ 		for t in _ranks._tpl:
+ 			half = maxf(half, absf(t.x))
+ 		_span = clampf(SPAN_PER_HALF * half, ROW_SPAN, SPAN_MOST)
+-		_row_local = PackedVector2Array()
++		pass
+ 		_asked_base = INF
+ 		var deep := _ranks._row_depth()
+ 		var tpl := _ranks._tpl

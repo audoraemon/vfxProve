@@ -1,0 +1,13 @@
+diff --git a/src/game/war/war_rank_layer.gd b/src/game/war/war_rank_layer.gd
+index f3d0bee25..3d638f470 100644
+--- a/src/game/war/war_rank_layer.gd
++++ b/src/game/war/war_rank_layer.gd
+@@ -857,7 +857,7 @@ func _rebuild_same(lead: Vector2, lead_screen: Vector2) -> void:
+ 	_lead_rec = lead
+ 	_facing_rec = _sq.facing
+ 	_box = _ranks.bounds()
+-	if _trail_mode and (_face_idx != _face_rec or _row_faces != _row_faces_rec):
++	if _trail_mode and _row_faces != _row_faces_rec:
+ 		_row_faces_rec = _row_faces.duplicate()
+ 		for i in _shown:
+ 			if _gait[i] == 0:

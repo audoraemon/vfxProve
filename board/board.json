@@ -1,9 +1,11 @@
 {
- "hash": "b4ed37ef0afc1e69",
- "updated": "2026-12-27T21:00:25+07:00",
+ "hash": "200831df4fb83147",
+ "updated": "2026-12-27T22:00:15+07:00",
  "changes": {
-  "date": "<t:1798380025:f>",
-  "items": []
+  "date": "<t:1798383615:f>",
+  "items": [
+   "New: Real light and living water, day and night"
+  ]
  },
  "snapshot": {
   "project": {
@@ -1390,6 +1392,15 @@
     "updated": "2026-10-03",
     "order": 0
    },
+   "real-light-water": {
+    "title": "Real light and living water, day and night",
+    "status": "review",
+    "area": "Town",
+    "needs_you": false,
+    "branch": "feat/staging",
+    "updated": "2026-12-27",
+    "order": 955
+   },
    "real-path-sweep": {
     "title": "Real-path render sweep: every route, real clicks, 4 window sizes, mid-mission resize",
     "status": "done",
@@ -2752,68 +2763,44 @@
     "pushed": false
    },
    {
-    "name": "ci/feat-cube-tiers",
-    "ahead": 54,
+    "name": "feat/cube-tiers-c",
+    "ahead": 60,
     "behind": 4,
     "date": "2026-12-27",
-    "subject": "fix: the Cube's Tier 2 and 4 routes capture no person in a lambda; notes on the shared casts",
-    "pushed": true
-   },
-   {
-    "name": "feat/cube-tiers",
-    "ahead": 54,
-    "behind": 4,
-    "date": "2026-12-27",
-    "subject": "fix: the Cube's Tier 2 and 4 routes capture no person in a lambda; notes on the shared casts",
+    "subject": "wip: try the Elder Tree's reserve at 28",
     "pushed": false
    },
    {
-    "name": "feat/cube-tiers-c",
-    "ahead": 53,
+    "name": "feat/cube-tiers",
+    "ahead": 55,
     "behind": 4,
     "date": "2026-12-27",
-    "subject": "wip: Dominion takes the last inquisitor first and turns the court's soldiers",
+    "subject": "docs: the higher Awakens' rulings",
     "pushed": false
    },
    {
     "name": "feat/crusade-march",
-    "ahead": 42,
+    "ahead": 43,
     "behind": 0,
     "date": "2026-12-27",
-    "subject": "test: crusade references of marching and turning like men",
-    "pushed": false
-   },
-   {
-    "name": "feat/crusade-march-column",
-    "ahead": 42,
-    "behind": 0,
-    "date": "2026-12-27",
-    "subject": "test: crusade references of marching and turning like men",
+    "subject": "test: the rule of the road past others is asked on roads that go past others",
     "pushed": false
    },
    {
     "name": "feat/grief",
-    "ahead": 16,
+    "ahead": 18,
     "behind": 0,
     "date": "2026-12-27",
-    "subject": "feat(grief): people grieve where they can be seen",
+    "subject": "fix(grief): nobody stands in front of the one who kneels",
     "pushed": false
    },
    {
-    "name": "ci/feat-real-light",
+    "name": "feat/staging",
     "ahead": 3,
     "behind": 0,
     "date": "2026-12-27",
     "subject": "perf: the night's light map is drawn only when the view or a light changes",
     "pushed": true
-   },
-   {
-    "name": "feat/real-light",
-    "ahead": 3,
-    "behind": 0,
-    "date": "2026-12-27",
-    "subject": "perf: the night's light map is drawn only when the view or a light changes",
-    "pushed": false
    },
    {
     "name": "ci/feat-shoppers-seen",
@@ -2864,11 +2851,27 @@
     "pushed": true
    },
    {
-    "name": "ci/grief-focus-t7f",
+    "name": "ci/grief-focus-k5",
     "ahead": 1,
     "behind": 0,
     "date": "2026-12-27",
-    "subject": "ci: grief focus t7f (throwaway)",
+    "subject": "ci: grief focus k5 (throwaway)",
+    "pushed": true
+   },
+   {
+    "name": "ci/grief-focus-k9",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-27",
+    "subject": "ci: grief focus k9 (throwaway)",
+    "pushed": true
+   },
+   {
+    "name": "ci/grief-shots-p5",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-27",
+    "subject": "ci: grief pictures p5 (throwaway)",
     "pushed": true
    },
    {
@@ -3720,6 +3723,22 @@
     "pushed": true
    },
    {
+    "name": "ci/war-focus-wrap-g",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-27",
+    "subject": "ci: focus wrap-g",
+    "pushed": true
+   },
+   {
+    "name": "ci/war-focus-wrap-r",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-27",
+    "subject": "ci: focus wrap-r",
+    "pushed": true
+   },
+   {
     "name": "ci/war-focus-wrap-red",
     "ahead": 1,
     "behind": 0,
@@ -3760,6 +3779,14 @@
     "pushed": true
    },
    {
+    "name": "ci/war-march-lab-fine1",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-27",
+    "subject": "ci: battle lab fine1",
+    "pushed": true
+   },
+   {
     "name": "ci/war-march-lab-ma-1",
     "ahead": 1,
     "behind": 0,
@@ -3776,11 +3803,11 @@
     "pushed": true
    },
    {
-    "name": "feat/staging",
-    "ahead": 0,
+    "name": "ci/war-march-lab-march-cost",
+    "ahead": 1,
     "behind": 0,
     "date": "2026-12-27",
-    "subject": "feat: Day light with linen highlights",
+    "subject": "ci: battle lab march-cost",
     "pushed": true
    },
    {

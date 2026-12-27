@@ -5937,7 +5937,9 @@ func _checksum() -> int:
 ## after its line are printed as `CUBEPROBE late`. Before the next cast a power still standing is cut short, what casts built (rubble, heaps) is
 ## taken away and the walls and raised gates are stamped whole again, so no cast is judged in another's ruins. sealed: the longest
 ## stretch some door had no road to the stone (watched up to CUBE_SEAL_MAX). sealed=0 does not mean nobody was held: a hold laid on people (a
-## law, a sanctuary, a stun) stamps no cell, and a wall that leaves another road is not counted.
+## law, a sanctuary, a stun) stamps no cell, and a wall that leaves another road is not counted. A key that needs a body has a plain soldier (else a
+## believer) laid on the spot and killed there, and `none+body` is the control with the same death. killed: the marchers who died in the watch, by
+## the kill's kind; reserve_spent: believers topped up during it. `CUBEPROBE unstaged`: what the next line's staging lacks.
 const CUBE_SPOTS := ["corridor", "ring", "stone", "gate"]
 ## Seconds the control and each cast are watched.
 const CUBE_WATCH := 8.0
@@ -6015,6 +6017,12 @@ func _cube_probe() -> void:
 	for k: String in rules.loadout:
 		if k != "" and slots.has(k) and (only.is_empty() or only.has(k)):
 			keys.append(k)
+	if keys.any(func(k: String) -> bool: return k != "none" and Rules.needs_of(k, _cube_mode(k, modes)) != ""):
+		keys.insert(1, "none+body")
+	var dead := {"marchers": {}, "by": {}}  # the marchers' instance ids, and their deaths by the kill's kind
+	field.enemy_killed.connect(func(e: DummyEnemy, kind: StringName) -> void:
+		if (dead.marchers as Dictionary).has(e.get_instance_id()):
+			dead.by[kind] = int((dead.by as Dictionary).get(kind, 0)) + 1)
 	var last: FxTimeline = null
 	var prev := {}  # the last line's key, spot and opened cells
 	var stood: Array = (mission._bf.ctx.env as EnvironmentField).structures().duplicate()  # what the night itself built
@@ -6022,18 +6030,17 @@ func _cube_probe() -> void:
 		for spot_name: String in CUBE_SPOTS:
 			await _cube_settle(d, grid, last, solid0, gates0, prev, stone, stood)
 			# A fresh party for every cast: the old one leaves, the next is sent in.
-			await _cube_fresh_party(d, spot_name, raise)
+			var down: String = await _cube_fresh_party(d, spot_name, raise)
 			var party := d.party()
 			var spot := _cube_spot(d, spot_name)
 			_cube_gather(d, grid, spot, spot_name)
 			if spot_name == "gate" and CUBE_KIT.breaker(d) != null:
 				await _frames(60)  # the breaker is at his stand again and counting
-			var row := PowerBook.get_power(key)
-			var mode := String(modes.get(key, ""))
-			if mode == "" and not (row.get("modes", []) as Array).is_empty():
-				mode = String(row.modes[0].key)
-			if Rules.needs_of(key, mode) != "":
-				_cube_body(field, d, spot, spot_name)
+			var control := key.begins_with("none")
+			var mode := _cube_mode(key, modes)
+			if key == "none+body" or Rules.needs_of(key, mode) != "":
+				if not _cube_body(field, d, grid, spot):
+					print("CUBEPROBE unstaged key=%s spot=%s why=no body" % [key, spot_name])
 				await _frames(2)  # the Gaze judges the staged death at its next step: it is not the cast's
 				_cube_reset_gaze(d)
 			var at := spot
@@ -6048,8 +6055,16 @@ func _cube_probe() -> void:
 				extra["mode"] = mode
 			var shut0 := _cube_cells_opened(d, grid, solid0, gates0)
 			var rules0 := _cube_rules_state(d)
+			_cube_unstaged(d, key, spot_name, raise, down)
+			dead.by.clear()
+			dead.marchers.clear()
+			if party != null:
+				for p: Person in party.members():
+					dead.marchers[p.get_instance_id()] = true
+			_cube_keep(d)
+			var spent := 0
 			refused[0] = ""
-			var fx: FxTimeline = rules.cast(slots[key], at, extra) if key != "none" else null
+			var fx: FxTimeline = rules.cast(slots[key], at, extra) if not control else null
 			var cast_ok := fx != null
 			last = fx
 			var watch := CUBE_GATE_WATCH if spot_name == "gate" and d.rule(&"breaker") != null else CUBE_WATCH
@@ -6059,15 +6074,18 @@ func _cube_probe() -> void:
 				var chunk := minf(watch - waited, 0.5)
 				await _frames(roundi(chunk * 60.0))
 				waited += chunk
-				_cube_keep(d)
+				spent += _cube_keep(d)
 				CUBE_KIT.seal_step(seal, CUBE_KIT.road_shut(d, grid, stone), chunk)
 			var line := _cube_line(d, grid, key, spot_name, cast_ok, String(refused[0]), sample, before, watch, solid0, gates0, shut0, rules0)
+			var killed := ",".join((dead.by as Dictionary).keys().map(func(k: StringName) -> String: return "%s:%d" % [k, dead.by[k]]))
+			line += " killed=%s reserve_spent=%d" % [killed if killed != "" else "-", spent]
+			# The cells open at the line: what opens from here on, the wait for a shut road included, is reported as late.
+			prev = {"key": key, "spot": spot_name, "open": _cube_cells_opened(d, grid, solid0, gates0)}
 			while float(seal.run) > 0.0 and waited < CUBE_SEAL_MAX:
 				await _frames(30)
 				waited += 0.5
 				_cube_keep(d)
 				CUBE_KIT.seal_step(seal, CUBE_KIT.road_shut(d, grid, stone), 0.5)
-			prev = {"key": key, "spot": spot_name, "open": _cube_cells_opened(d, grid, solid0, gates0)}
 			print("%s sealed=%.1f%s" % [line, float(seal.longest), "+" if float(seal.run) > 0.0 else ""])
 			await _frames(60)
 	await _cube_settle(d, grid, last, solid0, gates0, prev, stone, stood)
@@ -6110,9 +6128,33 @@ func _cube_settle(d: CubeDirector, grid: WalkGrid, last: Variant, solid0: Dictio
 
 
 ## A long audit must not run into dawn or out of believers (a lost rite refuses every later cast with `why=plan`): topped up in every wait.
-func _cube_keep(d: CubeDirector) -> void:
+func _cube_keep(d: CubeDirector) -> int:
 	(mission._rules as Rules).time_left = d.chamber.dawn
+	var spent := d.chamber.reserve - d.believers.reserve
 	d.believers.reserve = d.chamber.reserve
+	return spent
+
+
+## The mode a key is cast with: --probe-keys' own, else the power's first.
+func _cube_mode(key: String, modes: Dictionary) -> String:
+	var mode := String(modes.get(key, ""))
+	var row := PowerBook.get_power(key)
+	if mode == "" and not (row.get("modes", []) as Array).is_empty():
+		mode = String(row.modes[0].key)
+	return mode
+
+
+## What the line about to be judged lacks: a gate that should stand, and at the gate spot the breaker at his stand.
+func _cube_unstaged(d: CubeDirector, key: String, spot_name: String, raise: Array, down: String) -> void:
+	for g: int in raise:
+		if not d.raised[g]:
+			print("CUBEPROBE unstaged key=%s spot=%s why=gate %d down %s" % [key, spot_name, g, down])
+	var rule := d.rule(&"breaker") as CubeBreaker
+	if rule == null or spot_name != "gate":
+		return
+	var p := CUBE_KIT.breaker(d)
+	if p == null or p.ground_pos.distance_to(d.snap(rule._men[p.get_instance_id()].stand)) > CubeBreaker.REACH:
+		print("CUBEPROBE unstaged key=%s spot=%s why=%s" % [key, spot_name, "no breaker" if p == null else "breaker not at his stand"])
 
 
 func _cube_reset_gaze(d: CubeDirector) -> void:
@@ -6189,7 +6231,7 @@ func _cube_rules_state(d: CubeDirector) -> Dictionary:
 
 ## The old party leaves (each member walks out of the maze at once), the next Begin sends a new one in, and for the corridor it marches until its
 ## inquisitor is 14 units down the road from his entrance. The tree grows from nothing again so a ripe tree never ends the probe.
-func _cube_fresh_party(d: CubeDirector, spot_name: String, raise: Array) -> void:
+func _cube_fresh_party(d: CubeDirector, spot_name: String, raise: Array) -> String:
 	d.growth.value = 0.0
 	if d.party() != null:
 		for p: Person in d.party().members():
@@ -6198,14 +6240,16 @@ func _cube_fresh_party(d: CubeDirector, spot_name: String, raise: Array) -> void
 	var higher := d.chamber.id != CubeChamber.T1
 	_cube_keep(d)
 	_cube_reset_gaze(d)  # each cast starts with an empty Gaze
+	var down := ""  # why a gate would not stand
 	if d.phase != CubeDirector.Phase.FIGHT:
 		for g: int in raise:
 			if not d.raised[g]:
-				d.toggle_gate(g)  # the breaker's, or one the last wave left down
+				var why := d.toggle_gate(g)  # the breaker's, or one the last wave left down
+				down = why if why != "" else down
 		d.begin()
 	await _frames(4 * 60)
 	if spot_name != "corridor" or d.party() == null:
-		return
+		return down
 	var waited := 0
 	var inq := d.party().inquisitor
 	var second := 0 if higher else 1  # (a higher chamber's probe party comes in by the west door alone)
@@ -6213,6 +6257,7 @@ func _cube_fresh_party(d: CubeDirector, spot_name: String, raise: Array) -> void
 			and d._road(inq.ground_pos, d.maze.entrance_spawns()[second]) < 14.0:
 		await _frames(30)
 		waited += 30
+	return down
 
 
 ## Ring, stone and gate: the party stands round the spot (on the nearest walkable cells), so the cast meets it where the party would be.
@@ -6278,18 +6323,18 @@ func _cube_gate_spot(d: CubeDirector) -> Vector2:
 	return d.maze.tree_at()
 
 
-## Raise the Dead needs a body: the person nearest the spot (a marcher, else a believer) falls there.
-func _cube_body(field: EnemyField, d: CubeDirector, spot: Vector2, spot_name: String) -> void:
-	var pool: Array[Person] = []
-	if d.party() != null:
-		pool.append_array(d.party().soldiers.filter(func(p: Person) -> bool: return p.is_alive()))
-	pool.append_array(d.believers.all())
-	var best: Person = null
-	for p in pool:
-		if best == null or p.ground_pos.distance_to(spot) < best.ground_pos.distance_to(spot):
-			best = p
-	if best != null:
-		field.kill(best, &"mob")
+## A power that needs a body: CUBE_KIT.body_pick() is laid on the spot and falls there. False with nobody to take.
+func _cube_body(field: EnemyField, d: CubeDirector, grid: WalkGrid, spot: Vector2) -> bool:
+	var body := CUBE_KIT.body_pick(d, spot)
+	if body == null:
+		return false
+	var crowd: Crowd = mission._crowd
+	var send := crowd.send_rule
+	crowd.send_rule = Callable()  # (as in _cube_gather)
+	body.fold(grid.nearest_walkable(spot, 12))
+	crowd.send_rule = send
+	field.kill(body, &"mob")
+	return true
 
 
 ## Whoever the cast could touch: the party's members and the believers within 7 of the spot.

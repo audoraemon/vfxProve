@@ -13,6 +13,7 @@ static func run(t) -> void:
 	_unknown_chamber(t)
 	_refusals(t)
 	_seal(t)
+	_body(t)
 
 
 ## In The Sapling the kit plans as its own policy does, for either door.
@@ -82,6 +83,30 @@ static func _seal(t) -> void:
 	grid.stamp(bar, false)
 	KIT.seal_step(seal, KIT.road_shut(d, grid, stone), 0.5)
 	t.check(is_equal_approx(float(seal.longest), 1.5) and float(seal.run) == 0.0, "1.5 s shut was counted, then open (%s)" % str(seal))
+	RIG.done(s)
+
+
+## A staged death never takes a rule's man, however near the spot he stands.
+static func _body(t) -> void:
+	var s := RIG.world(CubeChamber.T4)
+	var d: CubeDirector = s.d
+	d.lone = true
+	var groups: Array[Dictionary] = [{"entrance": 0, "soldiers": 3, "bearer": true, "breaker": true}]
+	RIG.wave(s, groups)
+	d.begin()
+	RIG.step(s, 2.0)
+	var men := KIT.rule_men(d)
+	t.check(men.size() == 3, "the inquisitor, the bearer and the breaker (%d)" % men.size())
+	var spot := d.maze.tree_at()
+	for p in men:
+		p.ground_pos = spot
+	var body := KIT.body_pick(d, spot)
+	t.check(body != null and not men.has(body) and d.party().soldiers.has(body), "the body is a plain soldier, not a rule's man")
+	for p in d.party().soldiers:
+		if not men.has(p):
+			s.field.kill(p, &"mob")
+	body = KIT.body_pick(d, spot)
+	t.check(body != null and d.believers.all().has(body), "with no plain soldier left it is a believer")
 	RIG.done(s)
 
 

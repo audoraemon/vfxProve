@@ -81,6 +81,38 @@ static func bearer(d: CubeDirector) -> Person:
 	return rule.bearer() if rule != null else null
 
 
+## Whoever a staged death may not take: the party's inquisitor, the lantern bearer and every stone-breaker.
+static func rule_men(d: CubeDirector) -> Array[Person]:
+	var out: Array[Person] = []
+	if d.party() != null and is_instance_valid(d.party().inquisitor):
+		out.append(d.party().inquisitor)
+	if bearer(d) != null:
+		out.append(bearer(d))
+	var rule := d.rule(&"breaker") as CubeBreaker
+	if rule != null:
+		for id: int in rule._men:
+			var p := rule._man(id)
+			if p != null:
+				out.append(p)
+	return out
+
+
+## The body for a power that needs one: the plain soldier nearest `spot`, else the believer nearest it, never one of rule_men(). Else null.
+static func body_pick(d: CubeDirector, spot: Vector2) -> Person:
+	var barred := rule_men(d)
+	var soldiers: Array[Person] = []
+	if d.party() != null:
+		soldiers.assign(d.party().soldiers)
+	for pool: Array[Person] in [soldiers, d.believers.all()]:
+		var best: Person = null
+		for p in pool:
+			if p.is_alive() and not barred.has(p) and (best == null or p.ground_pos.distance_to(spot) < best.ground_pos.distance_to(spot)):
+				best = p
+		if best != null:
+			return best
+	return null
+
+
 ## The stone-breaker to work now: one who is hammering, else the first alive and in the maze; else null.
 static func breaker(d: CubeDirector) -> Person:
 	var rule := d.rule(&"breaker") as CubeBreaker

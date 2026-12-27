@@ -453,7 +453,7 @@ func _root(set_down: Array) -> void:
 func _unroot_all() -> void:
 	for id in _rooted.keys():
 		var held: Array = _rooted[id]
-		var p: Person = held[0]
+		var p: Person = held[0] if is_instance_valid(held[0]) else null
 		if not is_instance_valid(p):
 			continue
 		p.free_pace(get_instance_id())

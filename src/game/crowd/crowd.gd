@@ -3373,7 +3373,7 @@ func _doom_witness(v: Person, own: Dictionary) -> Person:
 
 func _answer_doomed(dead: Array[Person]) -> void:
 	for n in _answered_witnesses(dead):
-		var w: Person = n[0]
+		var w: Person = n[0] if is_instance_valid(n[0]) else null
 		var answer: Callable = n[1]
 		if is_instance_valid(w) and answer.is_valid():
 			answer.call(w)

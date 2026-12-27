@@ -190,6 +190,9 @@ static func name_for(kind: int, seed_value: int, size: Vector2, at := Vector2.IN
 		# A captured banner's cloth is named by its size.x (0 whole, 1 torn, 2 scorched), not picked by seed.
 		var cloth := "%s_%d" % [base, clampi(int(size.x), 0, 2) + 1]
 		return cloth if manifest().has(cloth) else ""
+	if kind == Decor.Kind.SCARECROW and size.x == 1.0 and manifest().has("dummy"):
+		# The barracks' practice dummies are scarecrows to every rule, told apart by their size.x, as banners are.
+		return "dummy"
 	if kind == Decor.Kind.BOAT and at != Vector2.INF:
 		var b := "boat_2" if City.current().landmark(&"river_west").has_point(at) else "boat_1"
 		return b if manifest().has(b) else ""

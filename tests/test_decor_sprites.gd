@@ -48,13 +48,22 @@ static func _unfake(added: Array) -> void:
 	DecorSprites._variants_cache.clear()
 
 
+## The first seed whose piece of `kind` draws set `n` (a kind has as many pictures as the manifest names).
+static func _seed_of(kind: int, n: String) -> int:
+	for s in 1000:
+		if DecorSprites.name_for(kind, s, Vector2.ZERO) == n:
+			return s
+	return -1
+
+
 static func _mapping(t) -> void:
 	var fakes := _fake(["barrel_1", "barrel_2", "crates_1", "ship", "fence_x", "fence_y", "sheep_1", "lamp_house"])
 	t.check(DecorSprites.name_for(D.BARREL, 7, Vector2.ZERO).begins_with("barrel_"), "a barrel maps to a barrel set")
 	var seen := {}
 	for s in 64:
 		seen[DecorSprites.name_for(D.BARREL, s * 977, Vector2.ZERO)] = true
-	t.check(seen.size() == 2, "both barrel variants appear over seeds (got %s)" % [seen.keys()])
+	t.check(seen.size() == DecorSprites.variants("barrel").size() and seen.size() >= 2,
+		"every barrel variant appears over seeds (got %s)" % [seen.keys()])
 	t.check(DecorSprites.name_for(D.SHIP, 1, Vector2.ZERO) == "ship", "a single set maps by its bare name")
 	t.check(DecorSprites.name_for(D.LAMP, 1, Vector2.ZERO) == "lamp_house", "a house-front lamp maps to lamp_house")
 	t.check(DecorSprites.name_for(D.FENCE, 1, Vector2(2.0, 0.0)) == "fence_x", "an x-run fence takes fence_x")
@@ -211,24 +220,25 @@ static func _paint(t) -> void:
 	var fakes := _fake(["barrel_1"])
 	DecorSprites._sets["barrel_1"] = {"name": "barrel_1", "tex": _tex(10, 12), "size": Vector2(10, 12),
 		"anchor": Vector2(5, 11), "segment": 0.0}
+	var seed_value := _seed_of(D.BARREL, "barrel_1")
 	ArtKit.begin()
-	t.check(DecorSprites.paint(Decor.Kind.BARREL, Vector2(2, 3), Vector2.ZERO, 5, Vector2.ZERO),
+	t.check(DecorSprites.paint(Decor.Kind.BARREL, Vector2(2, 3), Vector2.ZERO, seed_value, Vector2.ZERO),
 		"a barrel with a set paints from it")
 	var s := ArtKit.segments()
 	t.check(s.size() == 1 and s[0][0] == "tex" and s[0][2] == 1, "one textured quad, no polygons")
 	# A baked piece (origin zero) at a fractional ground point lands on whole pixels; a live one stays at -anchor.
 	var at := Vector2(2.31, 3.17)
 	ArtKit.begin()
-	DecorSprites.paint(Decor.Kind.BARREL, at, Vector2.ZERO, 5, Vector2.ZERO)
+	DecorSprites.paint(Decor.Kind.BARREL, at, Vector2.ZERO, seed_value, Vector2.ZERO)
 	var q := ArtKit.last_quad()
 	t.check(q.size() == 2 and q[1] == q[1].round() and q[1].distance_to(Iso.ground_to_screen(at) - Vector2(5, 11)) <= 0.71,
 		"a baked still sits on the whole pixel nearest its point (got %s)" % [q])
 	ArtKit.begin()
-	DecorSprites.paint(Decor.Kind.BARREL, at, Vector2.ZERO, 5, Iso.ground_to_screen(at))
+	DecorSprites.paint(Decor.Kind.BARREL, at, Vector2.ZERO, seed_value, Iso.ground_to_screen(at))
 	q = ArtKit.last_quad()
 	t.check(q.size() == 2 and q[1] == Vector2(-5, -11), "a live still sits at -anchor from its own point (got %s)" % [q])
 	ArtKit.begin()
-	t.check(not DecorSprites.paint(Decor.Kind.DOCK, Vector2(2, 3), Vector2.ZERO, 5, Vector2.ZERO),
+	t.check(not DecorSprites.paint(Decor.Kind.DOCK, Vector2(2, 3), Vector2.ZERO, seed_value, Vector2.ZERO),
 		"a kind without a set is left to the procedural art")
 	t.check(ArtKit.segments().is_empty(), "and queues nothing")
 	ArtKit.begin()
@@ -1035,7 +1045,7 @@ static func _anim(t) -> void:
 	ground.free()
 	_unanimate(names, fakes)
 	# Piles: an animated part leaves its pile for a live node of its own, which falls with the pile.
-	var gnames := ["barrel_1", "barrel_2"]
+	var gnames := DecorSprites.variants("barrel").map(func(v: int) -> String: return "barrel_%d" % v)
 	var gfakes := _animate(gnames)
 	var pile := Decor.new().setup(D.PILE, Vector2(1, 1), Vector2.ZERO, 5)
 	pile.parts = [{"kind": D.BARREL, "at": Vector2(1, 1), "size": Vector2.ZERO, "seed": 5},

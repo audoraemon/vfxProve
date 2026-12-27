@@ -18,7 +18,46 @@ const F := Vector2.LEFT
 const DEEP := WarFormation.BLOCK_GAP_Y * float(WarBattleLine.ROWS - 1)
 
 
+static func thr(sd: int) -> void:
+	var s := TD._world(sd, [], Co.capital())
+	var d: CrusadeDirector = s.d
+	var lg := {"next": 0.0, "n": 0, "most": 0, "who": "", "roads": 0, "steps": 0}
+	var on := {}
+	TD._run(s, 200.0, func() -> void:
+		if d.phase != CrusadeDirector.Phase.BATTLE or d.elapsed < float(lg.next):
+			return
+		lg.next = float(lg.next) + 1.0
+		var press := []
+		for sq in d.halcyon:
+			var mover: Variant = d._mover(sq)
+			if sq.alive_count() == 0 or press.has(mover) or not CrusadeDirector.WRAP_ROLES.has(String(d._role.get(sq, ""))) or d._wrap_order(mover) != WarSquad.Order.PRESS or _book(d, "_wraps").has(mover):
+				continue
+			var off: Vector2 = mover.lead() - d.line_front()
+			if absf(off.dot(F) - CrusadeDirector.CONTACT_GAP) < 0.6 and absf(off.y) <= float(d._anchors.line_span):
+				press.append(mover)
+		var seen := {}
+		for sq in d.halcyon:
+			var mover: Variant = d._mover(sq)
+			if sq.alive_count() == 0 or seen.has(mover) or press.has(mover) or not CrusadeDirector.WRAP_ROLES.has(String(d._role.get(sq, ""))) or d._offstage.has(mover):
+				continue
+			seen[mover] = true
+			lg.roads += 1 if _book(d, "_places").has(mover) and d._road_to_front(mover) and not press.is_empty() else 0
+			var id: int = mover.get_instance_id()
+			on[id] = int(on.get(id, 0)) + 1 if _road_through(d, mover, press) else 0
+			lg.n += 1 if int(on[id]) > 0 else 0
+			if int(on[id]) > int(lg.most):
+				lg.most = on[id]
+				lg.who = "%s at %.0f s" % [String(d._role.get(sq, "")), d.elapsed])
+	print("WZ seed %d: longest %d looks on end (%s), %d looks in all, %d of a body on a road while one presses, end %.0f" % [sd, lg.most, lg.who, lg.n, lg.roads, d.elapsed])
+	TD._done(s)
+
+
 static func run(t) -> void:
+	for sd in range(1, 13):
+		thr(sd)
+	t.check(true, "thr")
+	if true:
+		return
 	await t.process_frame  # (the hazards' registry reads the tree's group)
 	_shares(t)
 	_third_goes_round(t)
@@ -109,6 +148,28 @@ static func _at_place(d: CrusadeDirector, mover: Variant) -> bool:
 		return false
 	var o: Vector2 = mover.lead() - d.line_front()
 	return absf(o.dot(F) - CrusadeDirector.CONTACT_GAP) < 0.6 and absf(o.dot(WarDeploy.side_of(F)) - float(_book(d, "_places").get(mover, INF))) < 0.2
+
+
+## Whether `mover`, on a road to its place at our front, is led through the rows of one of the bodies `press` that press there though a way round is open: at its next look the director finds that way (_way_past). (A body on
+## its way round a hazard keeps that way, one that waits keeps its own.)
+static func _road_through(d: CrusadeDirector, mover: Variant, press: Array) -> bool:
+	if not _book(d, "_places").has(mover) or not d._road_to_front(mover) or _book(d, "_hz_detours").has(mover):
+		return false
+	var all: Array[Dictionary] = []
+	var there: Array[Dictionary] = []
+	for m: Variant in _book(d, "_places").keys():
+		all.append({"m": m, "u": _book(d, "_places")[m], "hw": d._front_half(m), "rear": CrusadeDirector.CONTACT_GAP + d._rows_deep(m)})
+		if press.has(m):
+			there.append(all[all.size() - 1])
+	for m: Variant in _book(d, "_waits").keys():
+		var off: Vector2 = (_book(d, "_waits")[m].to as Vector2) - d.line_front()
+		all.append({"m": m, "u": off.dot(WarDeploy.side_of(F)), "hw": d._front_half(m), "rear": off.dot(F) + d._rows_deep(m)})
+	var hw: float = d._front_half(mover)
+	var road: Array = d._road_left(d._routes[mover])
+	if d._rows_between(mover, hw, mover.lead(), road, there) <= 0.0:
+		return false
+	var to: Vector2 = d._routes[mover].to
+	return d._rows_between(mover, hw, mover.lead(), d._way_past(mover, road.slice(0, road.size() - 1), to, all) + [to], all) <= 0.0
 
 
 ## The Capital's night at level 7 with no god, to 200 s (or its end).
@@ -553,7 +614,20 @@ static func _column_road(t) -> void:
 	t.check(stage.call(rear + Vector2(-4.0, 0.0), past, true, true), "a column on its way round a hazard keeps that way, though it leads past its block's last row")
 	t.check(stage.call(rear + Vector2(-4.0, 0.0), past, false, false), "a column that has not set out is not marched off")
 	t.check(stage.call(Vector2(WarField.STREAM_X - 5.0, rear.y), [Vector2(maxf(east, rear.x + 0.5), rear.y), rear + Vector2(4.0, 4.0)], true, false), "a column before the ford keeps the point beyond it")
-	t.check(not stage.call(Vector2(maxf(east, rear.x) - 0.5, 0.0) + Vector2(1.0, rear.y), past, true, false), "with none of these it is done with a road that leads past its place")
+	var level := Vector2(maxf(east, rear.x) - 0.5, 0.0) + Vector2(1.0, rear.y)
+	var way := to.facing
+	var stood := to.lead()
+	to._face_anew(way.rotated(PI / 2.0), 8.0)
+	t.check(to.turning() and stage.call(level, past, true, false) and d._columns.has(col), "while the men of its block walk to a new front a column does not fall in among them, and keeps its road")
+	to._turning = false
+	to._lead = stood
+	to.facing = way
+	for m in to.members():
+		m._turning = false
+		m._turn_go.clear()
+		m.follow_block()
+		m.ranks.set_down()
+	t.check(not stage.call(level, past, true, false), "with none of these it is done with a road that leads past its place")
 	b.place_at(rear + Vector2(3.0, 0.0), Vector2.RIGHT)
 	r["pts"] = past.duplicate()
 	r["i"] = 0

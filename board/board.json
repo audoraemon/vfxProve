@@ -1,8 +1,8 @@
 {
- "hash": "1ed4843267c1ffe7",
- "updated": "2026-12-28T02:06:17+07:00",
+ "hash": "08b161d345553d0d",
+ "updated": "2026-12-28T03:09:37+07:00",
  "changes": {
-  "date": "<t:1798398377:f>",
+  "date": "<t:1798402177:f>",
   "items": []
  },
  "snapshot": {
@@ -911,9 +911,9 @@
     "title": "Grief: the town mourns its dead",
     "status": "doing",
     "area": "Town",
-    "needs_you": false,
+    "needs_you": true,
     "branch": "feat/grief",
-    "updated": "2026-12-27",
+    "updated": "2026-12-28",
     "order": 1
    },
    "harvest-b-carter-pick": {
@@ -2753,15 +2753,23 @@
   },
   "branches": [
    {
-    "name": "feat/crusade-march",
-    "ahead": 64,
-    "behind": 3,
+    "name": "feat/cube-tiers",
+    "ahead": 88,
+    "behind": 0,
     "date": "2026-12-28",
-    "subject": "perf: a layer asks once a frame whether its men are away",
+    "subject": "test: The Elder Tree's 21 recorded nights; the status line works in a run without a god",
     "pushed": false
    },
    {
-    "name": "feat/cube-tiers-c",
+    "name": "feat/crusade-march",
+    "ahead": 72,
+    "behind": 3,
+    "date": "2026-12-28",
+    "subject": "perf: what is asked of every man is asked of him in the loop",
+    "pushed": false
+   },
+   {
+    "name": "cube-t3-wip-backup",
     "ahead": 63,
     "behind": 7,
     "date": "2026-12-28",
@@ -2769,11 +2777,19 @@
     "pushed": false
    },
    {
-    "name": "feat/cube-tiers",
-    "ahead": 58,
-    "behind": 7,
+    "name": "ci/feat-town-objects",
+    "ahead": 28,
+    "behind": 0,
     "date": "2026-12-28",
-    "subject": "fix: the Begin plate hides under the Info panel; The Sapling's panel text is no longer cut off",
+    "subject": "docs(grief): the rulings made while Grief was built",
+    "pushed": true
+   },
+   {
+    "name": "feat/town-objects",
+    "ahead": 28,
+    "behind": 0,
+    "date": "2026-12-28",
+    "subject": "docs(grief): the rulings made while Grief was built",
     "pushed": false
    },
    {
@@ -2785,20 +2801,28 @@
     "pushed": true
    },
    {
+    "name": "feat/staging",
+    "ahead": 24,
+    "behind": 0,
+    "date": "2026-12-28",
+    "subject": "docs(grief): the rulings made while Grief was built",
+    "pushed": true
+   },
+   {
     "name": "feat/grief",
+    "ahead": 24,
+    "behind": 0,
+    "date": "2026-12-28",
+    "subject": "docs(grief): the rulings made while Grief was built",
+    "pushed": false
+   },
+   {
+    "name": "ci/feat-grief",
     "ahead": 23,
     "behind": 0,
     "date": "2026-12-28",
     "subject": "fix(grief): and on the way back",
-    "pushed": false
-   },
-   {
-    "name": "feat/town-objects",
-    "ahead": 3,
-    "behind": 0,
-    "date": "2026-12-28",
-    "subject": "feat: more pictures for barrels, crates, bushes and reeds, practice dummies, weathered benches, and a cathedral of pale limestone",
-    "pushed": false
+    "pushed": true
    },
    {
     "name": "ci/cube-tiers-lab-t17f",
@@ -2806,6 +2830,14 @@
     "behind": 7,
     "date": "2026-12-28",
     "subject": "ci: battle lab t17f",
+    "pushed": true
+   },
+   {
+    "name": "ci/cube-tiers-lab-t17fin",
+    "ahead": 1,
+    "behind": 7,
+    "date": "2026-12-28",
+    "subject": "ci: battle lab t17fin",
     "pushed": true
    },
    {
@@ -2822,6 +2854,38 @@
     "behind": 7,
     "date": "2026-12-28",
     "subject": "ci: battle lab t17old",
+    "pushed": true
+   },
+   {
+    "name": "ci/war-focus-all1",
+    "ahead": 1,
+    "behind": 3,
+    "date": "2026-12-28",
+    "subject": "ci: focus all1",
+    "pushed": true
+   },
+   {
+    "name": "ci/war-focus-all2",
+    "ahead": 1,
+    "behind": 3,
+    "date": "2026-12-28",
+    "subject": "ci: focus all2",
+    "pushed": true
+   },
+   {
+    "name": "ci/war-focus-all3",
+    "ahead": 1,
+    "behind": 3,
+    "date": "2026-12-28",
+    "subject": "ci: focus all3",
+    "pushed": true
+   },
+   {
+    "name": "ci/war-focus-all4",
+    "ahead": 1,
+    "behind": 3,
+    "date": "2026-12-28",
+    "subject": "ci: focus all4",
     "pushed": true
    },
    {
@@ -2870,6 +2934,30 @@
     "behind": 3,
     "date": "2026-12-28",
     "subject": "ci: focus cost15",
+    "pushed": true
+   },
+   {
+    "name": "ci/war-focus-cost16",
+    "ahead": 1,
+    "behind": 3,
+    "date": "2026-12-28",
+    "subject": "ci: focus cost16",
+    "pushed": true
+   },
+   {
+    "name": "ci/war-focus-cost17",
+    "ahead": 1,
+    "behind": 3,
+    "date": "2026-12-28",
+    "subject": "ci: focus cost17",
+    "pushed": true
+   },
+   {
+    "name": "ci/war-focus-cost18",
+    "ahead": 1,
+    "behind": 3,
+    "date": "2026-12-28",
+    "subject": "ci: focus cost18",
     "pushed": true
    },
    {
@@ -2937,11 +3025,43 @@
     "pushed": true
    },
    {
+    "name": "ci/war-march-lab-nine2",
+    "ahead": 1,
+    "behind": 3,
+    "date": "2026-12-28",
+    "subject": "ci: battle lab nine2",
+    "pushed": true
+   },
+   {
+    "name": "ci/war-march-lab-nine3",
+    "ahead": 1,
+    "behind": 3,
+    "date": "2026-12-28",
+    "subject": "ci: battle lab nine3",
+    "pushed": true
+   },
+   {
     "name": "ci/war-march-lab-pic3",
     "ahead": 1,
     "behind": 3,
     "date": "2026-12-28",
     "subject": "ci: battle lab pic3",
+    "pushed": true
+   },
+   {
+    "name": "ci/war-march-lab-pic4",
+    "ahead": 1,
+    "behind": 3,
+    "date": "2026-12-28",
+    "subject": "ci: battle lab pic4",
+    "pushed": true
+   },
+   {
+    "name": "ci/war-march-lab-pic5",
+    "ahead": 1,
+    "behind": 3,
+    "date": "2026-12-28",
+    "subject": "ci: battle lab pic5",
     "pushed": true
    },
    {
@@ -2958,6 +3078,22 @@
     "behind": 3,
     "date": "2026-12-28",
     "subject": "ci: battle lab red5",
+    "pushed": true
+   },
+   {
+    "name": "ci/war-march-lab-red6",
+    "ahead": 1,
+    "behind": 3,
+    "date": "2026-12-28",
+    "subject": "ci: battle lab red6",
+    "pushed": true
+   },
+   {
+    "name": "ci/war-march-lab-red7",
+    "ahead": 1,
+    "behind": 3,
+    "date": "2026-12-28",
+    "subject": "ci: battle lab red7",
     "pushed": true
    },
    {
@@ -4110,14 +4246,6 @@
     "behind": 3,
     "date": "2026-12-27",
     "subject": "ci: battle lab red3",
-    "pushed": true
-   },
-   {
-    "name": "feat/staging",
-    "ahead": 0,
-    "behind": 0,
-    "date": "2026-12-27",
-    "subject": "perf: the night's light map is drawn only when the view or a light changes",
     "pushed": true
    },
    {

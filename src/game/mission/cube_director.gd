@@ -142,6 +142,8 @@ func _begin() -> void:
 	_routes.resize(maze.entrance_spawns().size())
 	if crowd != null:
 		_grid = crowd.walk_grid()
+		if _grid != null:
+			_grid.remember_dead_ends = chamber.wait_at_seals  # a waiting wave asks for its road over and over
 		crowd.flee_rule = _flee_rule
 		crowd.send_rule = _send_rule
 	if town != null and town.pocket_art is CubeArt:

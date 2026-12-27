@@ -2826,8 +2826,6 @@ func _turn_back(asks: Array[Dictionary], fallen: bool) -> void:
 				_routes[mover]["to"] = _front_point(CONTACT_GAP, mover.lead())
 		elif fallen and _wrap_order(mover) == WarSquad.Order.CHARGE and not _press_to.has(mover):
 			_charge_to(mover, _front_point(CONTACT_GAP, mover.lead()))
-		if not _past_front(a):
-			_at_prophet.erase(mover)
 
 
 func _prophet_lives() -> bool:
@@ -4942,7 +4940,7 @@ const COLUMN_FILES := 3
 ## A column falls in when its lead is this near its block's rear and the block stands.
 const JOIN_REACH := 1.5
 ## Crusade War 4 A4 fix 1: no column waits for ever. JOIN_PATIENCE after its road is done a column falls in on the move, whatever its block does and wherever it is: its men walk from where they
-## stand to their places behind the block (take_in: the ranks' own step, no pop), and while they walk the block wheels no faster than its farthest man may (WarSquad.rank_reach). Measured on the
+## stand to their places behind the block (take_in: the ranks' own step, no pop), and while they walk a wheel of the block is no faster than its farthest man may go (WarSquad.rank_reach). Measured on the
 ## commanders' battles (dev, levels 1 and 5, before fix 1): a column that fell in behind a block that stood did so 7 to 22 s after its road was done; the ones that went on longer (38 s, and one
 ## never) followed a block that pressed on. A column beyond the edge gives the road to a wave due at the entry (_wave_due) no more than COLUMN_YIELD after its time, then comes on as any body does
 ## (the entry clear, or ROAD_PATIENCE). Measured before fix 1: the longest yield was 60.3 s, the Siege-master's fourth column at level 5 behind three waves, so the bound changes no battle measured.
@@ -5570,8 +5568,8 @@ func _column_look(col: WarSquad) -> void:
 	var stood := float(_road_hold.get(col, 0.0))
 	b.wait = stood < ROAD_PATIENCE and _column_holds(col, b)
 	_road_hold[col] = stood + (LOOK if b.wait else 0.0)  # (in all: held again and again, a column never came up)
-	if r.is_empty():
-		return
+	if r.is_empty() or to.turning():
+		return  # (the men of its block walk to a new front: it falls in when they are there. Its rear lies elsewhere at once, and whether the column is past it is asked when the block stands there)
 	var stands := _stands(to) or _escorting(to)
 	var rear := _rear_of(to)
 	var way: Vector2 = to.facing
@@ -5935,7 +5933,7 @@ func hurt_rank(sq: WarSquad, i: int, amount: float, kind: StringName) -> bool:
 		return false
 	var f := sq.ranks.file_of(i)
 	var at := sq.rank_world(i)
-	var facing := WarRankLayer.facing_index(sq.facing)
+	var facing := sq.rank_layer.face_of(i) if sq.rank_layer != null else WarRankLayer.facing_index(sq.facing)  # (as he is drawn: on his way to a new front, or in a column on a bend, he has a way of his own)
 	if not sq.ranks.hurt(i, amount):
 		return false
 	if crowd != null and crowd.remains != null:
@@ -5974,7 +5972,7 @@ func _on_rank_killed(sq: WarSquad, i: int, kind: StringName) -> void:
 const REST_KINDS := ["line", "hold", "shoot", "vanguard", "gate", "charge"]
 
 
-## A squad that stands by itself keeps its ranks within this of its lead (the hill, the largest body's goal, is 36 from the field's far edge; a wheel swings the last row the whole of its depth), and
+## A squad that stands by itself keeps its ranks within this of its lead (the hill, the largest body's goal, is 36 from the field's far edge; a turn, walked or wheeled, takes the last row the whole of its depth across), and
 ## within EDGE_KEEP of the field's north and south edges.
 const DEEPEST := 16.0
 ## One that has a place on our front, or waits for one, may stand this deep: it keeps to its own width, clear of the bodies beside it, and does not wheel there (WarSquad.front_to).
@@ -5983,7 +5981,7 @@ const EDGE_KEEP := 0.5
 
 
 ## The ranks of a squad whose formation would stand deeper than DEEPEST, or past the field's edge behind it: more files, fewer rows, at the formation's own gaps ({}: its own layout fits). The last squad of a
-## block takes the columns of ranks of all three in behind it: two hundred men in its own four files were a tail of fifty units, and as it wheeled for the hill the tail swung off the field. In a block
+## block takes the columns of ranks of all three in behind it: two hundred men in its own four files were a tail of fifty units, and as it turned for the hill the tail went off the field. In a block
 ## with others beside it a squad keeps to its own files, and so does one in column, in a wedge or on a bridge. One that has a place on our front, or waits for one, keeps the gaps of the block it is the last of
 ## and that block's width (_front_half; wider only past DEEPEST_PRESS), so its rows stay clear of the bodies beside it, and its outer files stand up beside its fighters: a foe before them wakes them.
 func _deep_layout(sq: WarSquad, n: int) -> Dictionary:

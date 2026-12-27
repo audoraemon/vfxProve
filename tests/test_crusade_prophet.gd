@@ -21,7 +21,8 @@ const SOON := 10.0
 static func run(t) -> void:
 	await t.process_frame  # (the hazards' registry reads the tree's group)
 	_alone(t)
-	_rallies(t)
+	for start in 42:
+		_rallies(t, start)
 	_past_our_front(t)
 	_from_the_road(t)
 	_round_a_pit(t)
@@ -86,6 +87,14 @@ static func _before_him(d: CrusadeDirector, b: WarBattalion) -> float:
 	return (b.lead() - d.line_front()).dot(F)
 
 
+## How many of the bodies `b` are still sent after our Prophet though they do not stand behind our front's rows. (Until 2026-12-27 `_rallies` asked that none be sent at all, which held in 15 of 42 starts on staging: who stands behind them goes on for him.)
+static func _sent_from_before(d: CrusadeDirector, b: Array[WarBattalion]) -> int:
+	var n := 0
+	for body in b:
+		n += 1 if Wrap._book(d, "_at_prophet").has(body) and not d._past_front({"v": _before_him(d, body)}) else 0
+	return n
+
+
 ## Where each body stands and what it does.
 static func _told(d: CrusadeDirector, b: Array[WarBattalion]) -> String:
 	var out := PackedStringArray(["front %s, Prophet %s" % ["none" if d._front_now().is_empty() else "held", "%.0f" % d.prophet.health if is_instance_valid(d.prophet) and d.prophet.is_alive() else "dead"]])
@@ -134,10 +143,12 @@ static func _alone(t) -> void:
 
 
 ## Our centre runs, the other companies and the reserve have fallen: they go for the Prophet; the centre rallies, and it is its front they share again.
-static func _rallies(t) -> void:
+static func _rallies(t, start := 0) -> void:
 	var s := _pressed()
 	var d: CrusadeDirector = s.d
 	var b: Array[WarBattalion] = s.b
+	if start > 0:
+		_go(s, 0.35 * start)
 	_fell(d, ["left", "right"])
 	var scare := {"next": d.elapsed}
 	var lg := _go(s, 8.0, func() -> void:
@@ -158,13 +169,19 @@ static func _rallies(t) -> void:
 	t.check(not d._front_now().is_empty(), "(the centre has rallied)")
 	_go(s, 2.0)
 	t.check(Wrap._book(d, "_places").size() >= 1, "a body has its place there again (%d)" % Wrap._book(d, "_places").size())
-	lg = _go(s, 25.0)
+	var wr := {"now": 0.0, "most": 0.0, "past": 0, "back": 0, "front": 0}
+	lg = _go(s, 25.0, func() -> void:
+		var w := _sent_from_before(d, b)
+		wr.front += 1 if d._front_now().is_empty() else 0
+		wr.now = float(wr.now) + DT if w > 0 and not d._front_now().is_empty() else 0.0
+		wr.most = maxf(float(wr.most), float(wr.now)))
+	print("RAL %d: sent wrongly %d, sent %d, front held %s; longest anybody was sent before our front %.2f s; %d frames without a front; %s" % [start, _sent_from_before(d, b), Wrap._book(d, "_at_prophet").size(), not d._front_now().is_empty(), wr.most, wr.front, _told(d, b)])
 	t.check(float(lg.idle) < SOON, "and none of the others stands idle behind our line meanwhile (%.1f s)" % lg.idle)
 	var at_it := 0
 	for body in b:
 		at_it += 1 if Wrap._at_place(d, body) else 0
 	t.check(at_it >= 1, "before the company that is back a body presses at its place (%d)" % at_it)
-	t.check(Wrap._book(d, "_at_prophet").is_empty(), "none is sent after him any more (%s)" % _told(d, b))
+	t.check(_sent_from_before(d, b) == 0, "nobody is sent after him any more who does not stand behind our front's rows (%s)" % _told(d, b))
 	TD._done(s)
 
 

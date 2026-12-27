@@ -320,6 +320,8 @@ static func _the_road(t, key: String) -> void:
 	var s := Dir._world(1, [], muster_of(key))
 	var d: CrusadeDirector = s.d
 	var total := d.muster.total(CrusadeMuster.CRUSADE_SIDE)
+	if key == "dev":
+		d.prophet.health = 1.0e6  # (the hours at the ford are asked for here, the flank's at 193 s, not whether he outlives the uncast battle: on some fields it ends before)
 	Dir._run(s, 0.2)
 	var w := {"starts": _starts(d), "due": 0.0, "sum_bad": 0, "bar_bad": 0, "ours_bad": 0, "off": 0, "times": {}, "last": {}, "size": {}, "watch": {}, "fast": 0, "fastest": 0.0, "joins": 0, "holes": 0, "jump": 0, "lived": {},
 		"was": d.living(d.halcyon), "off_map": 0, "still": 0.0, "stillest": 0.0, "road": {}, "deep": 0}

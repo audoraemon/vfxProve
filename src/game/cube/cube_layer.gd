@@ -15,8 +15,8 @@ const SLOT_PICK := 0.8
 const GATE_PICK := 1.8
 ## The key that opens the other Believer Gate (R5; B stays Mission's believer view).
 const GATE_KEY := KEY_G
-## The keys of gate slots 1..7.
-const SLOT_KEYS := [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7]
+## The keys of gate slots 1..9 (a chamber takes as many as it has slots).
+const SLOT_KEYS := [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8, KEY_9]
 
 var director: CubeDirector
 ## func() -> Vector2: the ground point under the mouse (Battlefield.mouse_ground); unset in tests.
@@ -208,7 +208,7 @@ func _draw() -> void:
 	if director.phase != CubeDirector.Phase.PLAN:
 		return  # in the Fight the routes are cleared: the marching party is the signal, and dots frozen on the floor would read as a fault
 	var next := director.next_entrances()
-	for k in 2:
+	for k in director.maze.entrance_spawns().size():
 		_draw_route(director.route(k), ROUTE_NEXT if next.has(k) else ROUTE_LATER)
 	var slots := director.maze.slots()
 	for i in slots.size():

@@ -14,6 +14,7 @@ static func run(t) -> void:
 	_killed_mid_count(t)
 	_stone_back_once(t)
 	_plan_mark(t)
+	_bound_still(t)
 	_no_gate(t)
 	City.use(&"aldermere")
 
@@ -332,6 +333,35 @@ static func _plan_mark(t) -> void:
 	t.check(marked.call().is_empty(), "lowered, the mark goes")
 	Rig.wave(s, [{"entrance": 0, "soldiers": 3}])
 	t.check(marked.call().is_empty() and d.raised[a], "no breaker next: no mark")
+	# The mark's gates are worked out again only when a gate or the wave changes.
+	var r := _rule(s)
+	Rig.wave(s, [{"entrance": 0, "soldiers": 3, "breaker": true}])
+	var builds := r._mark_builds
+	for i in 3:
+		t.check(r._marked() == [a], "the mark's gate")
+	t.check(r._mark_builds == builds + 1, "worked out once (%d)" % (r._mark_builds - builds))
+	d.toggle_gate(a)
+	t.check(r._marked().is_empty() and r._mark_builds == builds + 2, "and again when a gate moves")
+	Rig.done(s)
+
+
+## The frame a gate breaks he still holds the step line, before he is bound for the next.
+static func _bound_still(t) -> void:
+	var probe := _probe()
+	var s := _night(probe.door, probe.gates)
+	var r := _rule(s)
+	Rig.until(s, 20.0, func() -> bool: return _breaker(s) != null)
+	var d: CubeDirector = s.d
+	var p := _breaker(s)
+	p.ground_pos = d.snap(probe.at)
+	p.anchor = Vector2.INF
+	r._men[p.get_instance_id()].mark = -1
+	Rig.step(s, 0.1)
+	t.check(r.wants_step(), "bound for a gate, the step is his")
+	var first := int(CubeBreaker.first_gate(d.maze, p.ground_pos, d.raised).gate)
+	r._break(first)
+	var next := int(CubeBreaker.first_gate(d.maze, p.ground_pos, d.raised).gate)
+	t.check(next >= 0 and int(r._men[p.get_instance_id()].mark) == next and r.wants_step(), "on the frame it breaks he is bound for the next (%d, %d)" % [first, next])
 	Rig.done(s)
 
 

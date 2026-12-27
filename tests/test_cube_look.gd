@@ -12,6 +12,8 @@ static func run(t) -> void:
 	_tree(t)
 	_arches(t)
 	_seats(t)
+	_torches(t)
+	_gateways(t)
 	_cues(t)
 
 
@@ -122,6 +124,43 @@ static func _seats(t) -> void:
 		for d: Vector2 in discs:
 			apart[d] = true
 		t.check(discs.size() == maze.chamber.seats and apart.size() == discs.size(), "%s: %d seat discs" % [id, maze.chamber.seats])
+
+
+## A file of four in the higher chambers shares one pool of torchlight; the Sapling's men have a full one each, as before.
+static func _torches(t) -> void:
+	for id: String in CubeChamber.IDS:
+		var art := CubeArt.new().setup(CubeMaze.of(CubeChamber.for_id(id)))
+		art.set_torches(PackedVector2Array([Vector2.ZERO, Vector2(0.8, 0.0), Vector2(1.6, 0.0), Vector2(2.4, 0.0)]))
+		var sum := 0.0
+		for share in art.torch_shares():
+			sum += share
+		var want := 4.0 if id == CubeChamber.T1 else 1.0
+		t.check(is_equal_approx(sum, want), "%s: four walking together give %.2f pools of light" % [id, sum])
+		art.set_torches(PackedVector2Array([Vector2.ZERO, Vector2(20.0, 0.0)]))
+		t.check(art.torch_shares() == PackedFloat32Array([1.0, 1.0]), "%s: two apart keep a full pool each" % id)
+		art.free()
+
+
+## Each built gateway is two parts in one light: neither breathes on its own.
+static func _gateways(t) -> void:
+	for id: String in CubeChamber.IDS:
+		var art := CubeArt.new().setup(CubeMaze.of(CubeChamber.for_id(id)))
+		(Engine.get_main_loop() as SceneTree).root.add_child(art)
+		var parts := {}
+		for child in art.get_children():
+			var p := child as CubeArt.Part
+			if p != null and (p.kind == &"door_near" or (p.kind == &"arch" and art.arch_placement(p.index).built)):
+				if p.is_processing():
+					p._process(0.016)
+				var k := p.index
+				if not parts.has(k):
+					parts[k] = []
+				parts[k].append(p)
+		for k: int in parts:
+			var tints: Array = parts[k].map(func(p: CubeArt.Part) -> Color: return p.self_modulate)
+			t.check(tints.size() == 2 and tints.all(func(c: Color) -> bool: return c == tints[0]), "%s door %d: its %d parts in one light" % [id, k, tints.size()])
+		art.get_parent().remove_child(art)
+		art.free()
 
 
 static func _cues(t) -> void:

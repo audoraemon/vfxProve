@@ -30,6 +30,11 @@ var _men := {}
 var _broken: Array[int] = []
 var _comes := false
 var _view: Hammers
+## The Plan's marked gates (_marked()) and what they were worked out from: the raised gates and the wave. Worked out again only when
+## one of them changes (_mark_builds counts the times).
+var _marks: Array[int] = []
+var _marks_from: Array = []
+var _mark_builds := 0
 
 
 ## The first raised gate on the road from `at` to the court with every gate down: {"gate": slot (-1: none), "stand": where he stands to
@@ -78,6 +83,7 @@ func wants_step() -> bool:
 func begin_wave() -> void:
 	_men.clear()
 	_broken.clear()
+	_marks_from.clear()
 	_comes = _d._wave(_d.parties_sent).any(func(g: Dictionary) -> bool: return bool(g.breaker))
 
 
@@ -170,6 +176,11 @@ func _break(i: int) -> void:
 	_broken.append(i)
 	d._stamp(i, false)
 	d._after_gate(i)
+	# Bound for the next one at once, so the step line is never another's for the frame between.
+	for id: int in _men:
+		var p := _man(id)
+		if p != null:
+			_bound_for(_men[id], p.ground_pos)
 	if d._art != null:
 		d._art.burst(&"broken", Iso.ground_to_screen(d.maze.slots()[i].at) + Vector2(0.0, -12.0), DUST, 40, 60.0)
 
@@ -268,14 +279,18 @@ func teardown() -> void:
 
 ## Whether the Plan has a gate to mark (gate_note()).
 func _marked() -> Array[int]:
-	var out: Array[int] = []
 	var d := _d
 	if d == null or d.phase != CubeDirector.Phase.PLAN:
-		return out
-	for i in d.raised.size():
-		if d.raised[i] and gate_note(i) != "":
-			out.append(i)
-	return out
+		return []
+	var from: Array = [d.parties_sent, d.raised.duplicate()]
+	if from != _marks_from:
+		_marks_from = from
+		_mark_builds += 1
+		_marks = []
+		for i in d.raised.size():
+			if d.raised[i] and gate_note(i) != "":
+				_marks.append(i)
+	return _marks
 
 
 ## The hammers (look only): one at each breaker's side, swinging while he strikes; in the Plan, a great one over the gate marked for him,

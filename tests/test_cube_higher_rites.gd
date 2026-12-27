@@ -301,6 +301,15 @@ static func _next_line(t) -> void:
 			var held := Array(d.hud_rows())
 			var i := held.find("THE TREE IS NOT GROWING -")
 			t.check(i >= 0 and held[i + 1] == CubeDirector.WHY_LIT, "%s: why it does not grow, on its own row (%s)" % [id, held])
+		# The pace warning is not said over "not growing" in the higher chambers; the Sapling says both.
+		if id == "cube_t1":
+			d.begin()
+			d._force_lit(true)
+		s.rules.time_left = 1.0
+		var said := Array(d.hud_lines())
+		t.check(not d.will_ripen() and (CubeDirector.PACE_WARNING in said) == (id == "cube_t1"), "%s: not growing, the pace line (%s)" % [id, said])
+		d._force_lit(false)
+		t.check(d.not_growing() != "" or CubeDirector.PACE_WARNING in d.hud_lines(), "%s: growing again but too slow, it is warned (%s)" % [id, d.hud_lines()])
 		Rig.done(s)
 
 

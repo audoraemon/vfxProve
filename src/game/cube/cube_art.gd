@@ -62,19 +62,18 @@ const LOOKS := {
 		"light": Color(1.0, 0.76, 0.34), "hum": 0.707, "grade": {"lift": Vector3(0.0, 0.01, 0.04), "gain": Vector3(0.90, 0.78, 0.70),
 		"warm": Vector3(1.05, 1.0, 0.95), "cool": Vector3(0.96, 0.99, 1.06), "calm": 0.0, "vignette": 0.55}}}
 ## The one arch painting runs along ground y, so it fits the west and east walls only. It cannot be turned onto the north and south
-## ones (mirrored it breaks the light's side, sheared its depth edges run the wrong way and its feet come to spikes), so those doors
-## are built from the wall and pillar pieces: two jambs cut from the wall kit, a ring of the wall's stone over them, a lantern pillar
-## each side. Ground units along the wall: the opening's half width (the whole gap in the outer wall, so nobody walks through a jamb), a
-## jamb's width; px: the ring's rise over the jambs and its thickness. The door is several parts (the far jamb, each stone, the near jamb),
-## each sorted where it stands, so a marcher goes under it and not through it.
+## ones (mirrored it breaks the light's side, sheared its depth edges run the wrong way and its feet come to spikes), so those ways in
+## are gateways of the wall's own pieces: on each of the two wall ends a painted lantern pillar, flowers and the star banner. Ground units
+## along the wall: the opening's half width (the whole gap in the outer wall, so nobody walks through a wall end).
 const DOOR_HALF := 1.75
-const DOOR_JAMB := 0.55
-const DOOR_RISE := 34.0
-const DOOR_BAND := 14.0
-const DOOR_STONES := 15
-## The door's depth (ground units), thinner than the wall so its top reads as an arch and not a vault.
-const DOOR_DEEP := 0.5
-const DOOR_STONE := Color(0.90, 0.85, 0.87)
+## The wall's end a pillar stands on: its width along the wall and its depth, the wall's own (ground units).
+const DOOR_JAMB := 1.0
+const DOOR_DEEP := 1.0
+## Wall decor this near a gateway's pillar (ground units) makes way for it.
+const POST_CLEAR := 1.2
+## Torches this near one another (ground units) split one pool in the higher chambers, and the glow at each hand is this faint there.
+const TORCH_FILE := 3.0
+const TORCH_HAND_CAPPED := 0.24
 ## How often a wall piece (one ground unit) carries each decor, out of 100 (its hash, so the same every night): flowers on its top, a
 ## lantern on a wall's end piece, a vine or a banner on a face the camera sees.
 const FLOWERS_BIG := 18
@@ -280,8 +279,7 @@ var _mood_t := 0.0
 var _salute := 0.0
 var _end_t := 0.0
 var awakening: CubeAwakening
-## The built doors' jambs (_door_jamb()), by their ground rect.
-var _jamb_meshes := {}
+static var _posts: Array[Vector2] = []
 
 
 ## One piece that changes or sorts on its own: a gate, a Believer Gate, the tree, the stone, an arch or the seats.
@@ -429,13 +427,15 @@ class Torches extends Node2D:
 
 	func _draw() -> void:
 		var t := Time.get_ticks_msec() * 0.001
+		var shares := art.torch_shares()
+		var capped := art.maze.chamber.id != CubeChamber.T1
 		for i in art._torches.size():
 			var at := Iso.ground_to_screen(art._torches[i])
 			var fl := 0.85 + 0.1 * sin(t * 9.0 + float(i) * 2.0) + 0.05 * sin(t * 23.0 + float(i))
-			draw_texture_rect(_dot, Rect2(at - Vector2(84.0, 46.0) * fl, Vector2(168.0, 92.0) * fl), false, Color(TORCH, 0.30 * fl))
-			var hand := at + Vector2(7.0, -24.0)
-			draw_texture_rect(_dot, Rect2(hand - Vector2(14.0, 14.0), Vector2(28.0, 28.0)), false, Color(TORCH, 0.55 * fl))
-			draw_rect(Rect2(hand.round() + Vector2(-1.0, -3.0 - roundf(fl * 2.0)), Vector2(2.0, 3.0 + roundf(fl * 2.0))), Color(1.0, 0.85, 0.5, 0.95))
+			draw_texture_rect(_dot, Rect2(at - Vector2(84.0, 46.0) * fl, Vector2(168.0, 92.0) * fl), false, Color(TORCH, 0.30 * fl * shares[i]))
+			var hand := at + Vector2(6.0, -15.0) if capped else at + Vector2(7.0, -24.0)
+			draw_texture_rect(_dot, Rect2(hand - Vector2(14.0, 14.0), Vector2(28.0, 28.0)), false, Color(TORCH, (TORCH_HAND_CAPPED * maxf(shares[i], 0.5) if capped else 0.55) * fl))
+			draw_rect(Rect2(hand.round() + Vector2(-1.0, -3.0 - roundf(fl * 2.0)), Vector2(2.0, 3.0 + roundf(fl * 2.0))), Color(0.90, 0.45, 0.08, 0.95) if capped else Color(1.0, 0.85, 0.5, 0.95))
 
 
 ## The chant: motes rising from each kneeling believer and arcing into the tree's crown while it grows (added light, one node).
@@ -581,7 +581,7 @@ class Chunk extends Node2D:
 	func _prep() -> void:
 		if not _decor.is_empty():
 			return
-		_decor = CubeArt.wall_decor(rects, CubeArt._wall_set)
+		_decor = CubeArt.wall_decor(rects, CubeArt._wall_set, CubeArt._posts)
 		_decor.sort_custom(func(x: Dictionary, y: Dictionary) -> bool:
 			return x.piece < y.piece if x.piece != y.piece else x.g.x + x.g.y < y.g.x + y.g.y)
 		var hang := _decor.filter(func(d: Dictionary) -> bool: return d.hang)
@@ -897,7 +897,7 @@ static func court_corners(m: CubeMaze) -> Array[Vector2]:
 ## A wall piece's decor (Chunk draws it after its walls): flowers or a lantern on its top, a vine or a banner hanging on a face the
 ## camera sees (south: no piece at y + 1; east: none at x + 1). {piece, g (ground: the top's centre, or the face's middle), hang
 ## (true: the sprite's top at the wall's top), drop (px down), tint, light (true: a lantern)}.
-static func wall_decor(rects: Array[Rect2], walls: Dictionary) -> Array[Dictionary]:
+static func wall_decor(rects: Array[Rect2], walls: Dictionary, posts: Array[Vector2] = []) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for r in rects:
 		var h := _hash(r.position)
@@ -925,6 +925,8 @@ static func wall_decor(rects: Array[Rect2], walls: Dictionary) -> Array[Dictiona
 	# One pillar a wall end: a short end piece and its neighbour both read as ends, the nearer-to-camera one stays.
 	var kept: Array[Dictionary] = []
 	for d in out:
+		if posts.any(func(post: Vector2) -> bool: return post.distance_to(d.g) < POST_CLEAR):
+			continue
 		if String(d.piece).begins_with("pi"):
 			var clash := false
 			for e in out:
@@ -967,7 +969,11 @@ static func lights(m: CubeMaze) -> Array[Dictionary]:
 	var rects: Array[Rect2] = []
 	for r in m.walls():
 		rects.append_array(pieces(r, m.chamber.wall))
-	for d in wall_decor(rects, walls):
+	var posts := door_posts(m)
+	var decor := wall_decor(rects, walls, posts)
+	for post in posts:  # the gateways' lanterns burn as every pillar's does
+		decor.append({"piece": "pillar_lantern", "g": post, "light": true})
+	for d in decor:
 		if d.light:
 			var pos := Iso.ground_to_screen(d.g) + Vector2(0.0, -WALL_H - (46.0 if d.piece == "pillar_lantern" else 18.0))
 			out.append({"pos": pos, "g": d.g, "radius": 44.0, "color": light, "flicker": 0.6, "alpha": 0.55})
@@ -1008,6 +1014,19 @@ static func shadow_mesh(walls: Array[Rect2]) -> ArrayMesh:
 	if not verts.is_empty():
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	return mesh
+
+
+## Where the north and south gateways' pillars stand: on the wall's two ends at the way in.
+static func door_posts(m: CubeMaze) -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	var half := m.chamber.cells * m.chamber.pitch * 0.5
+	var spawns := m.entrance_spawns()
+	for k in spawns.size():
+		var side := m.entrance_side(k)
+		if side == &"north" or side == &"south":
+			for jamb in door_jambs(Vector2(spawns[k].x, (-half if side == &"north" else half) + 0.5)):
+				out.append(jamb.get_center())
+	return out
 
 
 ## Every wall piece's origin key (wall_decor()'s neighbour test).
@@ -1099,6 +1118,7 @@ func set_believer_gate(i: int) -> void:
 func _build_chunks() -> void:
 	var cut := maze.chamber.wall
 	_wall_set = wall_set(maze)
+	_posts = door_posts(maze)
 	var groups := {}
 	for r in maze.walls():
 		for piece in pieces(r, cut):
@@ -1142,6 +1162,22 @@ static func pieces(r: Rect2, max_len: float) -> Array[Rect2]:
 ## The party's torch bearers (ground points; empty with no party): CubeDirector.step() each frame.
 func set_torches(at: PackedVector2Array) -> void:
 	_torches = at
+
+
+## Each torch's share of a full pool of light. In the higher chambers the men within TORCH_FILE of one another split one pool, so a file
+## walking together keeps its colours; in the Sapling every man has a full one.
+func torch_shares() -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	out.resize(_torches.size())
+	out.fill(1.0)
+	if maze.chamber.id == CubeChamber.T1:
+		return out
+	for i in _torches.size():
+		var near := 0
+		for at in _torches:
+			near += int(at.distance_to(_torches[i]) <= TORCH_FILE)
+		out[i] = 1.0 / float(near)
+	return out
 
 
 ## The tree passed a quarter of its growth (1 to 3): see round G.
@@ -1739,8 +1775,7 @@ class Floor extends Node2D:
 func _draw_part(p: Part) -> void:
 	match p.kind:
 		&"arch": _draw_arch(p)
-		&"door_stone": _draw_door_stone(p)
-		&"door_near": _draw_door_near(p)
+		&"door_near": _draw_post(p, door_jambs(arch_placement(p.index).g)[1], 1.0)
 		&"gate": _draw_gate(p)
 		&"believer": _draw_believer(p)
 		&"seats": _draw_seats(p)
@@ -1800,8 +1835,8 @@ func believer_face(i: int) -> Dictionary:
 	return {}
 
 
-## Where arch `k` stands: {built (false: the painting, on the west and east walls; true: put together from pieces, on the north and
-## south), g (the ground under the painting's anchor, or the middle of the built door), on the outer wall's face line}.
+## Where arch `k` stands: {built (false: the painting, on the west and east walls; true: a gateway of the wall's pieces, on the north
+## and south), g (the ground under the painting's anchor, or the middle of the gateway), on the outer wall's face line}.
 func arch_placement(k: int) -> Dictionary:
 	var at := _part(&"arch", k).at
 	var side := maze.entrance_side(k)
@@ -1810,40 +1845,29 @@ func arch_placement(k: int) -> Dictionary:
 	return {"built": true, "g": Vector2(at.x, at.y + 0.5)}
 
 
-## The built door's two jambs (ground), the far one first: on the wall's line, either side of the opening round `g`.
-func door_jambs(g: Vector2) -> Array[Rect2]:
+## The gateway's two wall ends (ground), the far one first: on the wall's line, either side of the opening round `g`.
+static func door_jambs(g: Vector2) -> Array[Rect2]:
 	return [Rect2(g.x - DOOR_HALF - DOOR_JAMB, g.y - DOOR_DEEP, DOOR_JAMB, DOOR_DEEP), Rect2(g.x + DOOR_HALF, g.y - DOOR_DEEP, DOOR_JAMB, DOOR_DEEP)]
 
 
-## The built door's other parts: its stones (&"door_stone", index k * DOOR_STONES + stone, far first) and its near jamb. The &"arch" part
-## is the far jamb.
+## The built gateway's second part (&"door_near"); the &"arch" part is the far side. Two parts in one steady light: neither breathes.
 func _add_door(k: int) -> void:
-	var g: Vector2 = arch_placement(k).g
-	var jambs := door_jambs(g)
-	# Sorted at its nearer corner, as what stands on it.
+	var at := door_jambs(arch_placement(k).g)
 	var far := _part(&"arch", k)
-	far.position = Iso.ground_to_screen(jambs[0].end)
-	for i in DOOR_STONES:
-		var x := g.x - cos(PI * (float(i) + 0.5) / float(DOOR_STONES)) * (DOOR_HALF + DOOR_JAMB * 0.5)
-		_add_part(&"door_stone", k * DOOR_STONES + i, Vector2(x, g.y))
-	_add_part(&"door_near", k, jambs[1].end)
+	far.set_process(false)
+	far.position = Iso.ground_to_screen(at[0].end)  # sorted at its nearer corner, as what stands on it
+	_add_part(&"door_near", k, at[1].end).set_process(false)
 
 
-## A door on a wall that runs along ground x: the camera sees its south face (lit) and the far jamb's side of the opening. The far jamb, its
-## pillar and flowers.
-func _draw_door(p: Part, g: Vector2) -> void:
-	var jambs := door_jambs(g)
-	_door_jamb(p, jambs[0])
-	_sprite(p, "pillar_lantern", Vector2(jambs[0].position.x - 0.1, g.y + 0.1))
-	_sprite_up(p, "flowers_big", Vector2(g.x - DOOR_HALF - 0.2, g.y - 0.15), WALL_H + 19.0)
-
-
-func _draw_door_near(p: Part) -> void:
-	var g: Vector2 = arch_placement(p.index).g
-	var jambs := door_jambs(g)
-	_door_jamb(p, jambs[1])
-	_sprite(p, "pillar_lantern", Vector2(jambs[1].end.x + 0.1, g.y + 0.1))
-	_sprite_up(p, "flowers_small", Vector2(g.x + DOOR_HALF + 0.25, g.y - 0.15), WALL_H + 9.0)
+## One side of a gateway: on the wall's end, the painted lantern pillar, as on every other wall end, flowers beside it (`out`: away
+## from the way in) and the star banner down the face.
+func _draw_post(p: Part, end: Rect2, out: float) -> void:
+	var top := end.get_center()
+	_sprite_up(p, "flowers_small", top + Vector2(0.9 * out, 0.0), WALL_H - 5.0)
+	_sprite_up(p, "pillar_lantern", top, WALL_H - 9.0)
+	var banner := texture("banner_star")
+	if banner != null:
+		p.draw_texture(banner, (_local(p, Vector2(top.x, end.end.y)) + Vector2(-banner.get_width() * 0.5, 1.0 - WALL_H)).round())
 
 
 ## _sprite(), `up` px above the ground.
@@ -1853,62 +1877,10 @@ func _sprite_up(p: Part, piece: String, g: Vector2, up: float) -> void:
 		p.draw_texture(t, (_local(p, g) + Vector2(0.0, -up) - anchor(piece)).round())
 
 
-func _door_jamb(p: Part, r: Rect2) -> void:
-	var kit := texture("wall_kit")
-	if kit != null:
-		if not _jamb_meshes.has(r):
-			# Kept: a canvas item holds only the mesh's id, and a dropped mesh draws nothing.
-			var one: Array[Rect2] = [r]
-			_jamb_meshes[r] = kit_mesh(one, WALL_H, p.position, kit.get_size(), {_key(r.position): true})
-		p.draw_mesh(_jamb_meshes[r], kit)
-	else:
-		prism(p, r, WALL_H, p.position, WALL_EAST, WALL_SOUTH, WALL_TOP, GOLD)
-
-
-## One stone of the ring over the jambs: its top, its underside where the camera sees it, its face; the keystone carries a gold star.
-func _draw_door_stone(p: Part) -> void:
-	@warning_ignore("integer_division")
-	var g: Vector2 = arch_placement(p.index / DOOR_STONES).g
-	var k := p.index % DOOR_STONES
-	var back := Iso.ground_to_screen(Vector2(0.0, -DOOR_DEEP))
-	var middle := _local(p, g) + Vector2(0.0, -WALL_H)
-	var along := Iso.ground_to_screen(Vector2(1.0, 0.0))
-	var at := func(a: float, half: float, rise: float) -> Vector2:
-		return middle + along * (-cos(a) * half) + Vector2(0.0, -sin(a) * rise)
-	var out_half := DOOR_HALF + DOOR_JAMB
-	var out_rise := DOOR_RISE + DOOR_BAND
-	var a0 := PI * float(k) / float(DOOR_STONES)
-	var a1 := PI * float(k + 1) / float(DOOR_STONES)
-	var i0: Vector2 = at.call(a0, DOOR_HALF, DOOR_RISE)
-	var i1: Vector2 = at.call(a1, DOOR_HALF, DOOR_RISE)
-	var o0: Vector2 = at.call(a0, out_half, out_rise)
-	var o1: Vector2 = at.call(a1, out_half, out_rise)
-	var shade := 0.06 * float(k % 2)
-	p.draw_colored_polygon(PackedVector2Array([o0, o1, o1 + back, o0 + back]), WALL_TOP.darkened(shade + 0.06))
-	p.draw_line(o0, o0 + back, Color(RIM_DARK, 0.4), 1.0)
-	# The underside, seen on the far half only (the near half's faces away).
-	if k < DOOR_STONES / 2:
-		p.draw_colored_polygon(PackedVector2Array([i0, i1, i1 + back, i0 + back]), DOOR_STONE * SHADE_FACE)
-	p.draw_colored_polygon(PackedVector2Array([i0, i1, o1, o0]), DOOR_STONE.darkened(shade + 0.10 * float(k) / float(DOOR_STONES)))
-	p.draw_line(i0, o0, Color(RIM_DARK, 0.55), 1.0)
-	p.draw_line(i0, i1, TRIM, 2.0)
-	p.draw_line(i0.lerp(o0, 0.7), i1.lerp(o1, 0.7), TRIM, 1.0)
-	p.draw_line(o0, o1, RIM_LIT, 1.0)
-	p.draw_line(o0 + back, o1 + back, RIM_DARK, 1.0)
-	@warning_ignore("integer_division")
-	if k != DOOR_STONES / 2:
-		return
-	# The keystone's gold star.
-	var c: Vector2 = at.call(PI * 0.5, DOOR_HALF + DOOR_JAMB * 0.5, DOOR_RISE + DOOR_BAND * 0.5)
-	for d: Vector2 in [Vector2(0.0, -7.0), Vector2(0.0, 7.0), Vector2(-6.0, 0.0), Vector2(6.0, 0.0), Vector2(-3.0, -3.0), Vector2(3.0, 3.0)]:
-		p.draw_line(c, c + d, GOLD, 1.0)
-	p.draw_circle(c, 2.0, GOLD)
-
-
 func _draw_arch(p: Part) -> void:
 	var place := arch_placement(p.index)
 	if place.built:
-		_draw_door(p, place.g)
+		_draw_post(p, door_jambs(place.g)[0], -1.0)
 		return
 	if _sprite(p, "arch", place.g):
 		return

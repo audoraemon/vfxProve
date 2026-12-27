@@ -9,6 +9,7 @@ const HOLD := 991
 
 
 static func run(t) -> void:
+	_label(t)
 	_wakes(t)
 	_himself(t)
 	_soldier_sleeps(t)
@@ -51,6 +52,27 @@ static func _stage() -> Dictionary:
 
 static func _frighten(p: Person) -> void:
 	p.panic(p.ground_pos + Vector2(0.3, 0.0), 1.0, &"", true, false)
+
+
+## Beside the inquisitor the bearer's name is the one that shows (the chamber says to stop him first), over his lantern; the
+## inquisitor keeps his diamond.
+static func _label(t) -> void:
+	var s := _stage()
+	var d: CubeDirector = s.d
+	var b: Person = s.b
+	var inq: Person = s.inq
+	inq.ground_pos = b.ground_pos
+	var view := Vector2(640.0, 360.0)
+	for zoom: float in [0.5, 1.0, 2.0]:
+		var xf := Transform2D(0.0, Vector2(zoom, zoom), 0.0, view * 0.5 - Iso.ground_to_screen(b.ground_pos) * zoom)
+		var his := Hud.tag_layout(d.tags(), xf, view).filter(func(e: Dictionary) -> bool: return (e.tag as MapTag).label == CubeBearer.TAG)
+		var theirs := Hud.tag_layout(d.tags(), xf, view).filter(func(e: Dictionary) -> bool: return (e.tag as MapTag).label == CubeDirector.TAG_INQUISITOR)
+		t.check(his.size() == 1 and bool(his[0].show), "zoom %.1f: his name shows beside the inquisitor" % zoom)
+		t.check(theirs.size() == 1 and theirs[0].mode == "map", "zoom %.1f: the inquisitor keeps his diamond" % zoom)
+		var lamp_top: float = (xf * (b.get_global_transform() * b._draw_origin - Vector2(0.0, CubeBearer.POLE + CubeBearer.LAMP_CUT.size.y))).y
+		t.check(his.size() == 1 and (his[0].c as Vector2).y + (his[0].tag as MapTag).size <= lamp_top + 1.0 and (his[0].label as Rect2).end.y <= lamp_top,
+			"zoom %.1f: name and diamond clear of the lantern" % zoom)
+	Rig.done(s)
 
 
 static func _wakes(t) -> void:

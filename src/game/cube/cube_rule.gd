@@ -71,6 +71,11 @@ func wants_step() -> bool:
 	return false
 
 
+## Whether this rule's tags go before every other of the director's, so that their labels are never the ones dropped.
+func tags_lead() -> bool:
+	return false
+
+
 ## Why the tree does not grow now, in capitals, or "".
 func stops_growth() -> String:
 	return ""

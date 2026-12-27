@@ -684,7 +684,9 @@ func hud_lines() -> PackedStringArray:
 	var why := not_growing()
 	if why != "":
 		out.append(NOT_GROWING + why)
-	if phase == Phase.FIGHT and not growth.ripe() and not will_ripen():
+	# The higher chambers' panel is tall: while the tree is not growing that line says enough (the Sapling keeps both).
+	var said := why != "" and chamber.id != CubeChamber.T1
+	if phase == Phase.FIGHT and not said and not growth.ripe() and not will_ripen():
 		out.append(PACE_WARNING)
 	return out
 
@@ -869,9 +871,14 @@ func tags() -> Array[MapTag]:
 			for r in rules_on:
 				words += r.gate_note(i)
 			out.append(MapTag.place(maze.slots()[i].at, LegendPanel.PLACE, words, 0.0, false))
+	var lead: Array[MapTag] = []
 	for r in rules_on:
-		out.append_array(r.tags())
-	return out
+		if r.tags_lead():
+			lead.append_array(r.tags())
+		else:
+			out.append_array(r.tags())
+	lead.append_array(out)
+	return lead
 
 
 func tour() -> Array:

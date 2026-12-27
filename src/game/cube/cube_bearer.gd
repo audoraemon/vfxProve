@@ -12,6 +12,13 @@ const FREES_HIMSELF := 3.0
 const TAG := "LANTERN BEARER"
 const WORDS := "ONE CARRIES THE LANTERN - HIS LIGHT WAKES THE FRIGHTENED AND THE SLEEPING"
 const LIGHT := Color(1.0, 0.82, 0.45)
+## His lantern: the lamp cut out of the painted pillar's (never flipped), LANTERN_OUT px to his side on a pole of POLE px.
+const LAMP_CUT := Rect2(10.0, 3.0, 12.0, 18.0)
+const LANTERN_OUT := 8.0
+const POLE := 16.0
+## His name stands this far over his feet (world px) and then this many screen px, clear above the lantern.
+const TAG_RISE := 36.0
+const TAG_LIFT := 4.0
 
 ## The bearer's instance id, 0 when this wave's has not come in.
 var _id := 0
@@ -24,6 +31,10 @@ var _nodes: Array[Node2D] = []
 class Glow extends Node2D:
 	var rule: CubeBearer
 	var lamp := false
+	var _dot: Texture2D
+
+	func _ready() -> void:
+		_dot = CubeArt._soft_dot()
 
 	func _process(_delta: float) -> void:
 		var on := rule.shown() != null
@@ -40,16 +51,17 @@ class Glow extends Node2D:
 			draw_colored_polygon(ring.slice(0, -1), Color(CubeBearer.LIGHT, 0.13))
 			draw_polyline(ring, Color(CubeBearer.LIGHT, 0.85), 2.0)
 			return
-		var foot := (p.foot_px() + Vector2(6.0, 0.0)).round()
-		var top := foot + Vector2(0.0, -30.0)
-		draw_line(foot, top, Color(0.20, 0.14, 0.10), 2.0)
-		draw_circle(top, 9.0, Color(CubeBearer.LIGHT, 0.16))
-		draw_circle(top, 5.0, Color(CubeBearer.LIGHT, 0.28))
-		draw_rect(Rect2(top + Vector2(-3.0, -4.0), Vector2(6.0, 8.0)), Color(0.20, 0.14, 0.10))
-		draw_rect(Rect2(top + Vector2(-2.0, -3.0), Vector2(4.0, 6.0)), CubeBearer.LIGHT)
-		# Its pointed cap and the drop under it: a lantern, not a sign.
-		draw_colored_polygon(PackedVector2Array([top + Vector2(-5.0, -4.0), top + Vector2(0.0, -9.0), top + Vector2(5.0, -4.0)]), Color(0.20, 0.14, 0.10))
-		draw_rect(Rect2(top + Vector2(-1.0, 4.0), Vector2(2.0, 2.0)), Color(0.88, 0.69, 0.29))
+		var foot := (p.foot_px() + Vector2(CubeBearer.LANTERN_OUT, 0.0)).round()
+		var top := foot + Vector2(0.0, -CubeBearer.POLE)
+		var lamp_at := Rect2(top + Vector2(-CubeBearer.LAMP_CUT.size.x * 0.5, -CubeBearer.LAMP_CUT.size.y), CubeBearer.LAMP_CUT.size)
+		draw_line(foot, top, Color(0.20, 0.12, 0.12), 1.0)
+		var glow := lamp_at.get_center()
+		draw_texture_rect(_dot, Rect2(glow - Vector2(14.0, 14.0), Vector2(28.0, 28.0)), false, Color(CubeBearer.LIGHT, 0.40))
+		var painted := CubeArt.texture("pillar_lantern")
+		if painted != null:
+			draw_texture_rect_region(painted, lamp_at, CubeBearer.LAMP_CUT)
+		else:
+			draw_rect(lamp_at.grow(-3.0), CubeBearer.LIGHT)
 
 
 func setup(d: CubeDirector) -> CubeRule:
@@ -151,11 +163,19 @@ func step(dt: float) -> void:
 	_counts = next
 
 
+## His name is the one that must show: the chamber's way is to stop him first.
+func tags_lead() -> bool:
+	return true
+
+
 func tags() -> Array[MapTag]:
 	var out: Array[MapTag] = []
 	var p := shown()
 	if p != null:
-		out.append(MapTag.person(p, LegendPanel.DANGER, TAG, true))
+		var t := MapTag.person(p, LegendPanel.DANGER, TAG, true)
+		t.rise = TAG_RISE
+		t.lift = TAG_LIFT
+		out.append(t)
 	return out
 
 

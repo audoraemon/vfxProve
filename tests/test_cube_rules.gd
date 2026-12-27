@@ -5,6 +5,7 @@ extends RefCounted
 const Rig := preload("res://tests/cube_rig.gd")
 const CP := preload("res://tests/test_cube_party.gd")
 const FxStage := preload("res://tests/fx_stage.gd")
+const BenchProf := preload("res://src/core/bench_prof.gd")
 
 
 ## A rule that writes down every call and does what it is told.
@@ -67,6 +68,7 @@ static func run(t) -> void:
 	_seam(t)
 	_seal_waits(t)
 	_cut_off_leaves(t)
+	_dead_ends(t)
 	_seal_life(t)
 	_words(t)
 	_chant(t)
@@ -330,3 +332,54 @@ static func _words(t) -> void:
 static func _chant(t) -> void:
 	t.near(CubeChant.round_at(0, 20.0, 12) - CubeChant.round_at(1, 20.0, 12), 8.0 / 12.0, 0.0001, "12 seats: neighbours bow 8/12 s apart")
 	t.near(CubeChant.round_at(0, 20.0) - CubeChant.round_at(1, 20.0), 1.0, 0.0001, "8 seats: 1 s, as today")
+
+
+## A wave behind a seal looks for its road once: the grid remembers the part it could not get out of until the grid changes, so the men's
+## repeated asks cost no search. It changes nothing anyone does: the same night with the memory off puts every man on the same spot, on every
+## step, through the seal and after it.
+static func _dead_ends(t) -> void:
+	var with_memory := _sealed_night(true)
+	var without := _sealed_night(false)
+	t.check(int(with_memory.cut) == 24, "the whole wave is sealed off the tree (%d of 24)" % with_memory.cut)
+	# (the few left with the memory are roads that exist: a replacement believer walking in)
+	t.check(int(with_memory.searches) <= 48 and int(without.searches) > 400,
+		"6 s sealed: %d searches with the memory, %d without" % [with_memory.searches, without.searches])
+	t.check(with_memory.spots == without.spots, "every man walks, stops and starts on the same step either way")
+	t.check(with_memory.moved == 24, "once the seal ends every man walks (%d of 24)" % with_memory.moved)
+
+
+## cube_t4's largest wave, sealed off the tree from 4 s to 12 s, then let go for 3 s.
+static func _sealed_night(memory: bool) -> Dictionary:
+	var s := Rig.world("cube_t4")
+	var d: CubeDirector = s.d
+	var grid: WalkGrid = s.grid
+	if not memory:
+		grid.remember_dead_ends = false
+	d.bench()
+	var spots := []
+	var note := func() -> void: spots.append(d.marchers().map(func(p: Person) -> Vector2: return p.ground_pos))
+	Rig.step(s, 4.0, note)
+	var tree := d.maze.tree_at()
+	var half := d.maze.court().size.x / 2.0
+	var cells: Array = []
+	for side: Rect2 in [Rect2(-half - 1.5, -half - 1.5, 2.0 * half + 3.0, 1.5), Rect2(-half - 1.5, half, 2.0 * half + 3.0, 1.5),
+			Rect2(-half - 1.5, -half, 1.5, 2.0 * half), Rect2(half, -half, 1.5, 2.0 * half)]:
+		cells.append_array(CP._seal(grid, Rect2(tree + side.position, side.size), true))
+	var cut := d.marchers().filter(func(p: Person) -> bool: return not grid.reaches(p.ground_pos, tree)).size()
+	Rig.step(s, 2.0, note)
+	BenchProf.reset()
+	BenchProf.on = true
+	Rig.step(s, 6.0, note)
+	BenchProf.on = false
+	var searches := int(BenchProf._count.get(&"path_calls", 0))
+	BenchProf.reset()
+	var held: Array = d.marchers().map(func(p: Person) -> Vector2: return p.ground_pos)
+	CP._seal(grid, Rect2(), false, cells)
+	Rig.step(s, 3.0, note)
+	var free := d.marchers()
+	var moved := 0
+	for i in mini(free.size(), held.size()):
+		if free[i].ground_pos.distance_to(held[i]) > 0.3:
+			moved += 1
+	Rig.done(s)
+	return {"cut": cut, "searches": searches, "spots": spots, "moved": moved}

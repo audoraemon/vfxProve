@@ -175,10 +175,19 @@ func _all_reach(d: Dictionary) -> bool:
 	return _entrances.all(func(c: Vector2i) -> bool: return d.has(c)) and _believer.all(func(g: Vector2) -> bool: return d.has(_cell_at(g)))
 
 
+## road_to_court()'s last search: the raised set it was for, and the cells it reached.
+var _road_set: Array = []
+var _road_cells := {}
+
+
 ## Whether the maze's own cells, with these slots raised (indices, as reaches_with), lead from `at` to the court. A power's wall is
 ## not counted, and a point outside the maze counts as the cell nearest it.
 func road_to_court(at: Vector2, raised: Array) -> bool:
-	return _bfs_court(_raised_edges(raised)).has(_cell_at(at))
+	# The walls stand as built, so one search answers every man until another set is asked about.
+	if _road_cells.is_empty() or _road_set != raised:
+		_road_set = raised.duplicate()
+		_road_cells = _bfs_court(_raised_edges(raised))
+	return _road_cells.has(_cell_at(at))
 
 
 ## Cells from each Believer Gate to the court with these slots raised; -1 where it cannot reach.

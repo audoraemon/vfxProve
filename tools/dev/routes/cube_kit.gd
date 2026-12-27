@@ -138,11 +138,10 @@ static func unseen(d: CubeDirector, p: Person) -> bool:
 	return not d.marchers().any(func(w: Person) -> bool: return w != p and gaze._sees(d, w, p.ground_pos))
 
 
-## The keys a bot of `type` drafts in the chamber: the newest of the type's keys up to the chamber's tier, as many as the tier's slots.
+## The keys a bot of `type` brings to the chamber: the type's whole tree up to the chamber's tier, as a god brings every learned key to a night
+## (GodNight.night_loadout(); a god of level 20, 30 or 40 has points for all of them). The gauge limits the night, not a number of slots.
 static func loadout(chamber_id: String, type: String) -> PackedStringArray:
-	var tier := CubeChamber.for_id(chamber_id).tier
-	var keys := GodTree.keys_for(type, tier)
-	return keys.slice(maxi(keys.size() - TierBook.slots(tier), 0))
+	return GodTree.keys_for(type, CubeChamber.for_id(chamber_id).tier)
 
 
 ## Why behaviour_check will not play `chamber_id` with --god=`god` (and, for the probe, --probe-keys=`probe_keys`), else "". A higher chamber takes

@@ -48,7 +48,7 @@ static func _loadouts(t) -> void:
 		var tier := CubeChamber.for_id(id).tier
 		for type: String in GodTree.RING:
 			var keys := KIT.loadout(id, type)
-			t.check(not keys.is_empty() and keys.size() <= TierBook.slots(tier), "%s %s: %d keys in %d slots" % [id, type, keys.size(), TierBook.slots(tier)])
+			t.check(keys == GodTree.keys_for(type, tier) and keys.size() == 2 * tier, "%s %s: the whole tree to tier %d (%s)" % [id, type, tier, ",".join(keys)])
 			t.check(GodTree.outside(type, tier, keys).is_empty(), "%s %s: nothing outside tier %d (%s)" % [id, type, tier, ",".join(keys)])
 
 

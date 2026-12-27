@@ -44,6 +44,8 @@ const QUIET := 3
 const SEED_OFFSET := 73
 ## How far outside the camera's rect a person still counts as in view, in pixels.
 const VIEW_MARGIN := 64.0
+## Seconds it is remembered who talked with whom: a mourner may be one who was just speaking with the dead.
+const CHATS_KEPT := 30.0
 ## The game steps the talk every this many frames, with the time of all of them: nothing in a talk needs every frame.
 const STEP_FRAMES := 3
 ## The mark a danger's or a deed's look is drawn with.
@@ -114,6 +116,8 @@ var shouts: Array = []
 var screen := Rect2()
 ## Talks begun since setup() (the dev tools print it: a run with nobody talking proves nothing).
 var started := 0
+## The town's mourning, or null: who lost somebody speaks of that or nothing, and nobody talks near one weeping.
+var grief: Grief
 ## The rows talk is drawn from, and the chance of stepping down a topic; a test sets its own.
 var rows: Array = []:
 	set(value):
@@ -139,6 +143,8 @@ var _rest := {}
 var _tagged := {}
 ## Instance ids of those lent to another voice -> who has him (&"mission", &"grief").
 var _lent := {}
+## Instance ids -> {instance id of one they talked with: when their talk ended}.
+var _chats := {}
 ## The search under way: who may talk, by grid cell, read a slice a frame and then grouped a slice a frame.
 var _found: Array = []
 var _grid := {}
@@ -157,7 +163,7 @@ var _owed := 0.0
 
 
 func _init() -> void:
-	rows = TalkText.ROWS
+	rows = TalkText.ROWS + GriefText.LATER
 
 
 ## Whether a run with `args` has talk: a person plays it (played()), or --talk asks for it.
@@ -187,6 +193,7 @@ func setup(crowd: Crowd, memory: TownMemory, seed_value: int) -> TownTalk:
 	_rng.seed = seed_value + SEED_OFFSET
 	_used.clear()
 	_lent.clear()
+	_chats.clear()
 	started = 0
 	_frames = 0
 	_owed = 0.0
@@ -332,6 +339,21 @@ func lent_to(id: int) -> StringName:
 	return _lent.get(id, &"")
 
 
+## Ends the talk (no shout) the one of instance id `id` is in.
+func hush(id: int) -> void:
+	var t: Variant = _busy.get(id)
+	if t != null and not t.shout:
+		_end(t, false)
+
+
+## Whether the ones of instance ids `a` and `b` are talking together, or were in the last CHATS_KEPT seconds.
+func talked_with(a: int, b: int) -> bool:
+	var t: Variant = _busy.get(a)
+	if t != null and not t.shout and t.ids.has(b):
+		return true
+	return _now - float(_chats.get(a, {}).get(b, -INF)) <= CHATS_KEPT
+
+
 ## Whether `p` carried a tag when the tags were last collected.
 func has_tag(p: Person) -> bool:
 	return _tagged.has(p.get_instance_id())
@@ -365,6 +387,9 @@ func open(t: Talk) -> void:
 		_put_first(t, CitizenProfile.Role.CHILD)
 	t.by = row.get("by", [0] if row.get("solo", false) else TalkText.BY)
 	t.lines = PackedStringArray(row.lines)
+	if t.topic == &"grief":
+		for i in t.lines.size():
+			t.lines[i] = GriefText.named(t.lines[i], t.facts.name)
 	t.line = 0
 	t.waited = 0.0
 	t.hold = seconds(t.lines[0])
@@ -434,7 +459,7 @@ func _step_talks(delta: float) -> void:
 func _holds(t: Talk) -> bool:
 	for i in t.people.size():
 		var p: Person = t.people[i]
-		if not p.statuses.is_empty() or _tagged.has(t.ids[i]) or _crowd.held_by_mission(p):
+		if not p.statuses.is_empty() or _tagged.has(t.ids[i]) or _crowd.held_by_mission(p) or _mourned_near(p):
 			return false
 		for j in i:
 			if p.ground_pos.distance_to(t.people[j].ground_pos) > BREAK:
@@ -444,6 +469,10 @@ func _holds(t: Talk) -> bool:
 
 func _end(t: Talk, rest: bool) -> void:
 	talks.erase(t)
+	for a in t.ids:
+		for b in t.ids:
+			if a != b:
+				_chats.get_or_add(a, {})[b] = _now
 	var until := _now + _rng.randf_range(REST.x, REST.y)
 	for i in t.people.size():
 		_busy.erase(t.ids[i])
@@ -475,6 +504,11 @@ func _face(t: Talk) -> void:
 func _place(p: Person) -> Vector2:
 	var move: Variant = _moves.get(p.get_instance_id())
 	return p.position + (p.draw_shift if move == null else Vector2(move[2], 0.0))
+
+
+## Whether grief keeps `p` out of talk: they mourn a child, or somebody weeps near them.
+func _mourned_near(p: Person) -> bool:
+	return is_instance_valid(grief) and (grief.silent(p.get_instance_id()) or grief.hushed_at(p.ground_pos))
 
 
 ## `p` is a valid person who has nothing better to do and nothing hanging over him.
@@ -533,7 +567,8 @@ func _search(delta: float) -> void:
 ## Free to talk and neither talking already nor resting.
 func _available(p: Person) -> bool:
 	var id := p.get_instance_id()
-	return not _busy.has(id) and not _lent.has(id) and float(_rest.get(id, 0.0)) <= _now and _free_to_talk(p)
+	return not _busy.has(id) and not _lent.has(id) and float(_rest.get(id, 0.0)) <= _now and _free_to_talk(p) \
+		and not _mourned_near(p)
 
 
 ## One new talk a frame at most; the lone line, at a search's end, waits for a frame of its own.
@@ -622,7 +657,10 @@ func _start(group: Array, solo: bool) -> void:
 			roles.append(int(p.profile.role))
 			believer = believer or p.profile.faith == CitizenProfile.Faith.BELIEVER
 	var t := Talk.new()
-	if not _pick_topic(t, at, roles, believer, child, group.size(), solo):
+	if _mourns(group):
+		if not _grieve(t, group, at, child, solo):
+			return
+	elif not _pick_topic(t, at, roles, believer, child, group.size(), solo):
 		return
 	t.people = group
 	for p: Person in group:
@@ -670,6 +708,44 @@ func _stand_apart(group: Array) -> void:
 		# The knot stays where it was, on the whole.
 		var p: Person = order[i]
 		_move(p.get_instance_id(), p, float(push[i] - ceili(float(sum) / count)) if count > 1 else 0.0)
+
+
+## Whether one of `group` has lost somebody tonight.
+func _mourns(group: Array) -> bool:
+	return is_instance_valid(grief) and group.any(func(p: Person) -> bool: return not grief.lost(p.get_instance_id()).is_empty())
+
+
+## A group with a mourner speaks of the dead or not at all. Puts the mourners first in `group`, two of one loss ahead;
+## false when there are no words for them (a child among them: children have none).
+func _grieve(t: Talk, group: Array, at: Vector2, child: bool, solo: bool) -> bool:
+	var mine: Array = []
+	var rest: Array = []
+	for p: Person in group:
+		(rest if grief.lost(p.get_instance_id()).is_empty() else mine).append(p)
+	var kin := &"one"
+	for i in mine.size():
+		for j in i:
+			if kin == &"one" and grief.lost(mine[i].get_instance_id()).loss == grief.lost(mine[j].get_instance_id()).loss:
+				kin = &"both"
+				var first: Variant = mine[j]
+				var second: Variant = mine[i]
+				mine.erase(first)
+				mine.erase(second)
+				mine.push_front(second)
+				mine.push_front(first)
+	var of := grief.lost(mine[0].get_instance_id())
+	var facts := _memory.about(&"daily", at, 0.0)
+	facts.merge({"kin": kin, "tie": of.tie, "name": of.name, "people": group.size(), "solo": solo, "child": child})
+	if _fitting(&"grief", facts).is_empty():
+		return false
+	group.clear()
+	group.append_array(mine)
+	group.append_array(rest)
+	t.topic = &"grief"
+	t.facts = facts
+	t.mark = &"tear"
+	t.mood = &"sorrow"
+	return true
 
 
 ## Gives `t` the first topic that is true here, stepping down now and then; false when there is nothing to start (a lone
@@ -856,7 +932,8 @@ func _alarm(areas: Array[Rect2], reach: float, mark: StringName, look: StringNam
 				or _crowd.is_hushed_at(p.ground_pos):
 			continue
 		var id: int = p.get_instance_id()
-		if _near(p.ground_pos, areas, reach) and not _busy.has(id) and not _lent.has(id) and not _tagged.has(id) and not _crowd.held_by_mission(p):
+		if _near(p.ground_pos, areas, reach) and not _busy.has(id) and not _lent.has(id) and not _tagged.has(id) and not _crowd.held_by_mission(p) \
+				and not (is_instance_valid(grief) and grief.silent(id)):
 			there.append(p)
 	while shouts.size() < SHOUTS_MAX and not there.is_empty():
 		var p: Person = there.pop_at(_rng.randi_range(0, there.size() - 1))

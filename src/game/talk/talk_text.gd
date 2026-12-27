@@ -10,7 +10,7 @@ extends RefCounted
 ## What a group can talk about, the most pressing first (spec 5.1).
 const TOPICS := [&"now", &"strange", &"past", &"coming", &"tonight", &"faith", &"daily"]
 ## The facts a row can ask for.
-const NEEDS := ["event", "look", "fell", "state", "mission", "won", "dead", "bell", "known", "ago", "nights", "role", "light", "quiet"]
+const NEEDS := ["event", "look", "fell", "state", "mission", "won", "dead", "bell", "known", "ago", "nights", "role", "light", "quiet", "kin", "tie"]
 ## Who says each line when a row does not say: two people, turn about.
 const BY := [0, 1, 0, 1]
 ## The missions a row can name; "crusade" is one more, for past nights only.

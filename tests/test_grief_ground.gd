@@ -12,6 +12,8 @@ static func run(t) -> void:
 	_kneels_on_one_spot(t)
 	_walks_back(t)
 	_elbow_room(t)
+	_lets_go_at_once(t)
+	_after_the_crowd(t)
 
 
 static func _one_owner(t) -> void:
@@ -179,4 +181,46 @@ static func _elbow_room(t) -> void:
 	room._gather()
 	t.check(p.elbow == was and was != Vector2.ZERO, "nor out of sight (%s)" % p.elbow)
 	room.free()
+	TT._end(w)
+
+
+## A body must lie, and a flight or a fall start, where the rules have them.
+static func _lets_go_at_once(t) -> void:
+	for how: String in ["dead", "thrown", "knocked down", "getting up", "frozen"]:
+		var w := TT._town(1)
+		var p: Person = w[3][0]
+		var at := p.ground_pos
+		p.ground_pos = at + Vector2(0.7, 0.0)
+		p.keep_at(at, PeopleArt.Facing.NW)
+		match how:
+			"dead":
+				p.state = DummyEnemy.State.DEAD
+			"thrown":
+				p.state = DummyEnemy.State.KNOCKBACK
+			"knocked down":
+				p._down_left = 1.0
+			"getting up":
+				p._getup_left = 1.0
+			"frozen":
+				p._frozen = 1.0
+		p.let_go()
+		t.check(p.elbow == Vector2.ZERO and p.elbow_to == Vector2.ZERO and not p.elbow_moving, "%s: no step home, they are there" % how)
+		t.check(p.foot_px().distance_to(Iso.ground_to_screen(p.ground_pos)) <= 1.0, "%s: drawn where the rules have them" % how)
+		TT._end(w)
+
+
+## Grief stands after the crowd in the tree: kept again after the crowd's step, they never leave the spot.
+static func _after_the_crowd(t) -> void:
+	var w := TT._town(1)
+	var p: Person = w[3][0]
+	var at := p.ground_pos
+	var spot := Iso.ground_to_screen(at)
+	p._goal = at + Vector2(3.0, 0.0)
+	p._target = p._goal
+	var most := 0.0
+	for i in 8:
+		p.frame(1.0 / 30.0)
+		p.keep_at(at, PeopleArt.Facing.NE)
+		most = maxf(most, p.foot_px().distance_to(spot))
+	t.check(p.ground_pos != at and most <= 1.0, "kept through %d frames of walking (%f px off)" % [8, most])
 	TT._end(w)

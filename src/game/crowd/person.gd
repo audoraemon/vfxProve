@@ -4437,6 +4437,12 @@ func let_go() -> void:
 	elbow_moving = elbow != Vector2.ZERO
 	# A hair short of SETTLE: with the whole of it, elbow room would take him for one just arriving and leave him where he knelt.
 	elbow_left = ElbowRoom.SETTLE - 0.01
+	# A body must lie, and a flight or a fall start, where the rules have them: no step home for those, they are there now.
+	if state != State.WANDER or is_down() or is_frozen():
+		elbow = Vector2.ZERO
+		elbow_to = Vector2.ZERO
+		elbow_moving = false
+		_sync_drawn()
 
 
 ## Town Talk takes him into a conversation, drawn `shift_x` pixels aside. It asks for its own redraw: the shift across

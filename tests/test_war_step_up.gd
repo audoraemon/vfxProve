@@ -480,6 +480,9 @@ static func _cast_cap_at_real_share(t) -> void:
 		d._book_fallen(sq)  # (those a blade has felled since the last look are told now, not in the cast's 0.6 s)
 	var start := d.morale.theirs
 	var told := d._theirs_fallen
+	var fl := {}
+	for sq in d.halcyon:
+		fl[sq.get_instance_id()] = sq._fled
 	d.cast_begin("smite", victims[0].ground_pos)
 	for k in need:
 		field.kill(victims[k], &"smite")
@@ -488,6 +491,10 @@ static func _cast_cap_at_real_share(t) -> void:
 		felled += 0 if is_instance_valid(victims[k]) and victims[k].is_alive() else 1
 	Dir._run(s, 0.6)
 	var blades := d._theirs_fallen - told - felled  # (two rows fight, so a blade may fell a man in the same 0.6 s: counted apart, each at his own share, uncapped)
+	for sq in d.halcyon:
+		if int(fl[sq.get_instance_id()]) != sq._fled:
+			print("DBG fled %s %d -> %d" % [str(d._role[sq]), fl[sq.get_instance_id()], sq._fled])
+	print("DBG cast at %.1f, victims %d, theirs %.3f -> %.3f, blades %d" % [d.elapsed, victims.size(), start, d.morale.theirs, blades])
 	var want := WarMorale.CAST_CAP + float(blades) * d.morale.per_crusader
 	t.check(float(felled) * d.morale.per_crusader > WarMorale.CAST_CAP and blades >= 0 and absf(start - d.morale.theirs - want) < 0.01, "at the host's own share one cast felling %d takes exactly CAST_CAP, and each of the %d a blade felled his own share (%.3f, %.3f expected)" % [felled, blades, start - d.morale.theirs, want])
 	Dir._done(s)

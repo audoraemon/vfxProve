@@ -48,8 +48,11 @@ const WEEP_HIDDEN := 45.0
 ## One who kneels is looked at here, so many px above their feet; a stop moved no further than HID_SAME is judged once.
 const HID_MIDDLE := 10.0
 const HID_SAME := 0.25
-## A comforter is drawn at most this many px lower on the screen than the one they answer: never in front of them.
-const COMFORT_LOWER := 8.0
+## The figure of one on their knees and of one standing, in px above their feet; one in front who hides more than COVERED of
+## the kneeling one is in the way.
+const KNEELING := Vector2(12.0, 14.0)
+const STANDING := Vector2(12.0, 18.0)
+const COVERED := 0.4
 ## Slack for seconds added up in steps.
 const _HAIR := 0.001
 
@@ -102,9 +105,13 @@ class Mourner:
 	var hid_epoch := -1
 	## Has knelt (or, a child, stood) already tonight.
 	var done := false
-	## Drawn on `spot` now, turned to `face`, for `time` seconds.
+	## Whether somebody stood in front of them when last asked, at `covered_asked` on grief's clock.
+	var covered := false
+	var covered_asked := -INF
+	## Drawn on `spot` now, turned to `face`, for `time` seconds; `stood` is where they truly were when they went down.
 	var down := false
 	var spot := Vector2.INF
+	var stood := Vector2.INF
 	var face := 0
 	var time := 0.0
 	## The words of this weeping, where they have got to, and the seconds there.
@@ -449,11 +456,37 @@ static func hidden(at: Vector2, env: EnvironmentField) -> bool:
 	return false
 
 
-## hidden() of the stop `m` is at, judged once a stop.
+## Whether `front`, standing, hides more than COVERED of somebody on their knees with their feet at `at_px` (world pixels).
+static func covers(front: Person, at_px: Vector2) -> bool:
+	var feet := front.foot_px()
+	if feet.y < at_px.y:
+		return false
+	var knelt := Rect2(at_px - Vector2(KNEELING.x * 0.5, KNEELING.y), KNEELING)
+	var shared := knelt.intersection(Rect2(feet - Vector2(STANDING.x * 0.5, STANDING.y), STANDING))
+	return shared.get_area() > COVERED * knelt.get_area()
+
+
+## Whether somebody who stands, not one walking by, is in front of `m` where they are drawn; asked at most every ASK_WITHIN.
+func _covered_now(m: Mourner) -> bool:
+	if _clock - m.covered_asked < ASK_WITHIN - _HAIR:
+		return m.covered
+	m.covered_asked = _clock
+	m.covered = false
+	var feet: Vector2 = m.person.foot_px()
+	var about := Rect2(m.person.seen_ground() - Vector2(2.0, 2.0), Vector2(4.0, 4.0))  # nobody farther off can cover
+	for one: Variant in _crowd._field.in_rect(about):
+		var p := one as Person
+		if p != null and p != m.person and not p.inside and not p.parked and p.visible and not ElbowRoom._on_his_way(p) and covers(p, feet):
+			m.covered = true
+			break
+	return m.covered
+
+
+## hidden() of the place `m` is drawn at, judged once a stop.
 func _hidden_now(m: Mourner) -> bool:
 	if _env == null:
 		return false
-	var at: Vector2 = m.person.ground_pos
+	var at: Vector2 = m.person.seen_ground()
 	if m.hid_epoch != _env.destroy_epoch or at.distance_to(m.hid_at) > HID_SAME:
 		m.hid = hidden(at, _env)
 		m.hid_at = at
@@ -658,7 +691,7 @@ func _keep() -> void:
 			_stand_up(m)
 			continue
 		var p: Person = m.person
-		if p.state != DummyEnemy.State.WANDER or p.is_down() or p.is_frozen() or p.has_goal() or p.ground_pos.distance_to(m.spot) > DRIFT \
+		if p.state != DummyEnemy.State.WANDER or p.is_down() or p.is_frozen() or p.has_goal() or p.ground_pos.distance_to(m.stood) > DRIFT \
 				or _town.lent_to(m.id) != &"grief":
 			_stand_up(m)
 		else:
@@ -846,8 +879,8 @@ func _step_waiting(delta: float) -> void:
 		# While several deaths wait for their first, a second mourner of one already wept for stands back.
 		if firsts.size() > 1 and not m.all.any(func(loss: Loss) -> bool: return firsts.has(loss)):
 			continue
-		# Asked last, of one who could kneel now: a hidden stop is let go by while the death is young.
-		if m.loss.age < WEEP_HIDDEN - _HAIR and _hidden_now(m):
+		# Asked last, of one who could kneel now: a stop hidden by a building or by somebody is let go by while the death is young.
+		if m.loss.age < WEEP_HIDDEN - _HAIR and (_hidden_now(m) or _covered_now(m)):
 			continue
 		for loss: Loss in m.all:
 			firsts.erase(loss)
@@ -872,7 +905,8 @@ func _kin_weeps(child: Mourner) -> bool:
 		return not m.child and is_instance_valid(m.person) and m.person.profile.family == family)
 
 
-## `m` goes down on the spot where they stand, turned to the place. A child only stands there.
+## `m` goes down where they are drawn -- elbow room may have drawn them clear of another -- turned to the place. A child only
+## stands there.
 func _kneel(m: Mourner) -> void:
 	var p: Person = m.person
 	m.knelt = m.loss
@@ -880,7 +914,8 @@ func _kneel(m: Mourner) -> void:
 	m.down = true
 	m.time = 0.0
 	m.wait = 0.0
-	m.spot = p.ground_pos
+	m.spot = p.seen_ground()
+	m.stood = p.ground_pos
 	m.face = _toward(m.spot, m.loss.at)
 	_down.append(m)
 	_not_returning(m.id)
@@ -954,14 +989,14 @@ func _comfort(m: Mourner) -> bool:
 		return false
 	var best: Person = null
 	var best_d := COMFORT_REACH
-	var lowest: float = m.person.foot_px().y + COMFORT_LOWER
+	var feet: Vector2 = m.person.foot_px()
 	for one: Variant in _crowd.citizens:
 		if not is_instance_valid(one):
 			continue
 		var p: Person = one
 		var d := p.ground_pos.distance_to(m.spot)
 		if d > best_d or p.is_child() or _mourners.has(p.get_instance_id()) or _town.lent_to(p.get_instance_id()) != &"" \
-				or p.mind != Person.Mind.CALM or p.foot_px().y > lowest or not _at_rest(p) or not _able(p) or hidden(p.ground_pos, _env):
+				or p.mind != Person.Mind.CALM or not _at_rest(p) or not _able(p) or covers(p, feet) or hidden(p.ground_pos, _env):
 			continue
 		best = p
 		best_d = d

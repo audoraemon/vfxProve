@@ -13,7 +13,8 @@ static func run(t) -> void:
 			_all_let_go, _freed_lent,
 			_comforter_mourns, _cry_first, _comforter_dies, _freed_crier, _one_return, _turns,
 			_hidden, _waits_for_the_open, _seen_crier, _comfort_from_behind,
-			_child_first, _silenced, _faces, _only_the_free_first]:
+			_child_first, _silenced, _faces, _only_the_free_first,
+			_kneels_where_drawn, _drawn_place_seen, _covered_waits]:
 		Settings.live_talk = true
 		one.call(t)
 	Settings.live_talk = true
@@ -1112,20 +1113,35 @@ static func _seen_crier(t) -> void:
 
 
 static func _comfort_from_behind(t) -> void:
-	for side: float in [1.0, -1.0]:
+	for one: Array in [[0.2, false, "none who would cover them"], [0.8, true, "one well in front covers nothing"],
+			[-0.8, true, "one from behind"]]:
 		var w := _mourning(2)
 		var grief: Grief = w.grief
 		var b: Person = w.people[1]
 		var c: Person = (w.crowd as Crowd).citizens[2]
-		TT._stand(c, b.ground_pos + Vector2(0.8, 0.8) * side)
+		TT._stand(c, b.ground_pos + Vector2(one[0], one[0]))
 		grief.comfort_chance = 1.0
 		_rest(b)
 		var answered := false
 		for i in 160:
 			grief.step(0.05)
 			answered = answered or (w.talk as TownTalk).lent_to(c.get_instance_id()) == &"grief"
-		t.check(answered == (side < 0.0), "a comforter from behind" if side < 0.0 else "none from in front")
+		t.check(answered == one[1], one[2])
 		_end(w)
+
+	# Of two near, the nearer one in front is passed over for the one beside them.
+	var two := _mourning(2)
+	var grief: Grief = two.grief
+	var b: Person = two.people[1]
+	var front: Person = (two.crowd as Crowd).citizens[2]
+	var beside: Person = (two.crowd as Crowd).citizens[3]
+	TT._stand(front, b.ground_pos + Vector2(0.2, 0.2))
+	TT._stand(beside, b.ground_pos + Vector2(0.6, -0.6))
+	grief.comfort_chance = 1.0
+	_rest(b)
+	var scene := _until_lines(two, b, 2)
+	t.check(scene != null and scene.people.size() == 2 and scene.people[1] == beside, "the one beside them answers, not the one in front")
+	_end(two)
 
 
 static func _one_return(t) -> void:
@@ -1240,4 +1256,69 @@ static func _only_the_free_first(t) -> void:
 		_rest(p[2])
 		_run(w, 1.0)
 		t.check(p[1].kept and p[2].kept, "%s: both mourners of the one death kneel" % how)
+		_end(w)
+
+
+## Elbow room draws two who share a place apart: one of them kneels where drawn, and drifts from where they truly were.
+static func _kneels_where_drawn(t) -> void:
+	var w := _mourning()
+	var b: Person = w.people[1]
+	b.elbow = Vector2(0.0, 9.0)
+	b._sync_drawn()
+	var was := b.foot_px()
+	_rest(b)
+	_run(w, 1.0)
+	t.check(b.kept and b.foot_px().distance_to(was) <= 1.0, "they kneel where they are drawn (%s -> %s)" % [was, b.foot_px()])
+	b.ground_pos += Vector2(-0.57, -0.57)  # 0.8 from where they were, 1.2 from where they are drawn
+	b._sync_position()
+	_run(w, 1.0)
+	t.check(b.kept and b.foot_px().distance_to(was) <= 1.0, "a drift of less than DRIFT from the true place ends nothing")
+	b.ground_pos += Vector2(-0.3, -0.3)
+	b._sync_position()
+	_run(w, 0.1)
+	t.check(not b.kept, "a longer one does")
+	_end(w)
+
+
+## Hidden or not is asked of the place they are drawn at.
+static func _drawn_place_seen(t) -> void:
+	var w := _mourning()
+	var grief: Grief = w.grief
+	var b: Person = w.people[1]
+	var env := _house(b.ground_pos + Vector2(0.3, 0.3), Structure.Kind.HOUSE, 0.8)
+	grief._env = env
+	b.elbow = Iso.ground_to_screen(Vector2(-6.0, 6.0))  # far more than elbow room does: clear of the house
+	b._sync_drawn()
+	_rest(b)
+	_run(w, 1.0)
+	t.check(b.kept, "behind a house in truth, drawn in the open: on their knees")
+	_end(w)
+	env.clear()
+	env.free()
+
+
+## Somebody standing in front counts as a building does; one who walks by does not.
+static func _covered_waits(t) -> void:
+	for how: String in ["walks off", "stays", "walks by"]:
+		var w := _mourning()
+		var b: Person = w.people[1]
+		var c: Person = (w.crowd as Crowd).citizens[2]
+		TT._stand(c, b.ground_pos + Vector2(0.2, 0.2))
+		c.visible = true
+		c._still_t = 0.0 if how == "walks by" else 5.0
+		_rest(b, 90.0)
+		_run(w, 2.0)
+		if how == "walks by":
+			t.check(b.kept, "one who only walks by holds nobody back")
+		else:
+			t.check(not b.kept, "%s: covered, they wait" % how)
+		if how == "walks off":
+			TT._stand(c, b.ground_pos + Vector2(5.0, 0.0))
+			_run(w, 0.5)
+			t.check(b.kept, "the other gone: on their knees")
+		elif how == "stays":
+			_run(w, Grief.WEEP_HIDDEN - 10.0)
+			t.check(not b.kept, "still covered short of WEEP_HIDDEN")
+			_run(w, 3.0)
+			t.check(b.kept, "and after it they kneel anyway")
 		_end(w)

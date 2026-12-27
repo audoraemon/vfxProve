@@ -9,6 +9,7 @@ static func run(t) -> void:
 	_one_owner(t)
 	_named(t)
 	_bystander(t)
+	_covers(t)
 	_kneels_on_one_spot(t)
 	_walks_back(t)
 	_elbow_room(t)
@@ -118,6 +119,17 @@ static func _kneels_on_one_spot(t) -> void:
 	p.let_go()
 	t.check(not p.kept and p.elbow_face < 0, "let go")
 	t.check(p.rng.state == drawn, "none of it draws a number of his")
+	TT._end(w)
+
+
+## Who covers one on their knees: by the feet of the one in front, so many px beside and below theirs.
+static func _covers(t) -> void:
+	var w := TT._town(1)
+	var front: Person = w[3][0]
+	var feet := front.foot_px()
+	for one: Array in [[Vector2(0.0, 0.0), true], [Vector2(0.0, 8.0), true], [Vector2(0.0, 14.0), false], [Vector2(9.0, 0.0), false],
+			[Vector2(0.0, -1.0), false]]:
+		t.check(Grief.covers(front, feet - one[0]) == one[1], "in front by %s: covers %s" % [one[0], one[1]])
 	TT._end(w)
 
 

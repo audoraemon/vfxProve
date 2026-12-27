@@ -269,6 +269,12 @@ func _build_look(ground: Node2D) -> void:
 	# The look's extra lights (round 2, visual only): wall-walk torches, house lanterns, street lamps, y-sorted in the
 	# world beside the decor. Before the light map, which takes a pool from each.
 	look_decor = TownLookDecor.new().setup(self, look)
+	if ground != null and TownRelief.on():
+		var wet := TownWater.new().setup(self, forest.trees if forest != null else ([] as Array[Dictionary]), plant_layer.plants if plant_layer != null else ([] as Array[Dictionary]))
+		_add_look_node(wet, ground)
+		ground.move_child(wet, floor_node.get_index() + 1)
+		floor_node.get_node("RiverGlints").visible = false
+		print("WATER ", wet.counts)
 	_add_look_node(look_decor, _env.world_parent if _env.world_parent != null else null)
 	# Its lamp and lantern posts cast shadows too (round 9).
 	for n in _look_nodes:

@@ -155,6 +155,15 @@ func setup(look_value) -> TownMist:
 		else:
 			mat.set_shader_parameter("zone", Vector4(r.position.x, r.position.y, r.size.x, r.size.y))
 			mat.set_shader_parameter("edge_fade", WATER_FADE)
+		if TownRelief.on():
+			mat.set_shader_parameter("real", true)
+			if z.kind == &"ring":
+				var six := PackedVector4Array()
+				for w in water_rects():
+					six.append(Vector4(w.position.x, w.position.y, w.end.x, w.end.y))
+				mat.set_shader_parameter("waters", mini(six.size(), 6))
+				six.resize(6)
+				mat.set_shader_parameter("water", six)
 		poly.material = mat
 		add_child(poly)
 		_polys.append(poly)

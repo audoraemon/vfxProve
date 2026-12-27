@@ -81,6 +81,8 @@ var _wall := PackedByteArray()
 ## left; world px), or empty.
 var _face: Array[PackedVector2Array] = []
 var _canvas: PoolCanvas
+## The test's directional light (TownRelief, --real-light), else null.
+var relief: TownRelief
 ## The light buffer every pool is drawn into; TownGrade reads its texture.
 var buffer: SubViewport
 var _env: EnvironmentField
@@ -232,6 +234,8 @@ static func pools_for(town: Town) -> Array[Dictionary]:
 		out.append_array(town.look_decor.lights())
 	# A pocket's own lights (the Cube's lanterns, braziers and tree).
 	out.append_array(City.current().look_lights())
+	if TownRelief.on():
+		out.append_array(TownRelief.flames(env))
 	for s in env.structures():
 		if not is_instance_valid(s) or s.destroyed:
 			continue
@@ -268,7 +272,11 @@ func setup(town: Town) -> TownPools:
 	mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 	_canvas.material = mat
 	buffer.add_child(_canvas)
-	for p in pools_for(town):
+	var all := pools_for(town)
+	if TownRelief.on():
+		relief = TownRelief.new().setup(town, all)
+		add_child(relief)
+	for p in all:
 		# Whole-pixel size: the scale k snaps to 1/48 steps, the top-left to a pixel.
 		var k := maxf(snappedf(float(p.radius) / (TEX.x * 0.5), SCALE_STEP), SCALE_STEP)
 		var sz := Vector2(TEX) * k
@@ -291,6 +299,11 @@ func setup(town: Town) -> TownPools:
 		_env.structure_removed.connect(_on_structure_removed)
 	_refresh()
 	return self
+
+
+func _ready() -> void:
+	if relief != null:
+		buffer.add_child(relief.canvas())
 
 
 func _enter_tree() -> void:
@@ -348,7 +361,8 @@ func follow_view() -> void:
 		return
 	var vp := get_viewport()
 	var size := vp.get_visible_rect().size
-	var want := Vector2i(maxi(int(size.x * BUFFER_SCALE), 1), maxi(int(size.y * BUFFER_SCALE), 1))
+	var share := BUFFER_SCALE if relief == null else 2.0
+	var want := Vector2i(maxi(int(size.x * share), 1), maxi(int(size.y * share), 1))
 	if buffer.size != want:
 		buffer.size = want
 	var k := Vector2(want) / size
@@ -488,6 +502,8 @@ func _paint(c: CanvasItem) -> void:
 	for i in drawn:
 		var r := Rect2(_tl[i], _sz[i])
 		c.draw_texture_rect(tex, r, false, _col[i])
+		if relief != null:
+			continue
 		# The light up the walls: a rounder, fainter pool rising from the ground one, so the faces, roofs and people
 		# standing over the lit ground take the light too, not the paving alone.
 		var col := _col[i]
@@ -501,7 +517,7 @@ func _paint(c: CanvasItem) -> void:
 	var idx := PackedInt32Array()
 	for i in drawn:
 		var face := _face[i]
-		if face.is_empty():
+		if face.is_empty() or relief != null:
 			continue
 		var low := _col[i]
 		low.a *= FACE_ALPHA

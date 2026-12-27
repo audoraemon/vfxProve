@@ -19,6 +19,10 @@ const EVERY := 4
 ## A column's row faces along the trail from this far ahead of it to this far behind it, as the fighters of the column do (WarBattalion._trail_face): taken over half of that, the row swung round a bend of
 ## the road so quickly that its outermost man slid across at twice a run. The rows take a little more than the fighters' half: the outer file of seven swings further out than any fighter.
 const ROW_SPAN := 0.65
+## A column's row keeps the facing it had until its way is this far (radians) past the border between two of the four.
+const FACE_MARGIN := 0.087
+## A direction of each facing (PeopleArt.Facing order).
+const FACING_WAY: Array[Vector2] = [Vector2.RIGHT, Vector2.DOWN, Vector2.UP, Vector2.LEFT]
 ## Index packing for the y sort of a record.
 const SORT_STRIDE := 4096.0
 ## A kneeling rank is drawn as a kneeling Person whose design has no pray of its own (no war design has): cut at the waist (Person.cut_height) and let down this far on the screen, however large its art is drawn.
@@ -118,6 +122,12 @@ var _row_ys := PackedFloat32Array()
 var _rows_layout := -1
 ## The way each of those rows faced at the last walk down the trail.
 var _row_dirs := PackedVector2Array()
+## The facing each of those rows is drawn with (_row_face), and per rank that of his row (a record reads it for every man, not looked up each time).
+var _row_faces := PackedByteArray()
+var _col_face := PackedByteArray()
+## Per rank, the facing he was recorded with where it is not the body's (1 + PeopleArt.Facing; 0: the body's, _face_idx), and the body's at that record.
+var _faces := PackedByteArray()
+var _face_rec := -1
 ## What the last sync was made for (lead, facing, the ranks' changes, the column's own numbers): a second read in one frame walks no trail.
 var _sync_lead := Vector2.INF
 var _sync_facing := Vector2.INF
@@ -301,6 +311,8 @@ func tick(delta: float) -> void:
 	if fi != _face_idx:
 		_face_idx = fi
 		_pending = true
+		if _trail_mode:
+			_geom_dirty = true  # (a row is marked against the body's facing)
 	var bf := int(_clock * PeopleArt.FPS_AT[_anim])
 	if bf != _base_frame:
 		_base_frame = bf
@@ -468,6 +480,18 @@ func _trail_world() -> void:
 	world.resize(n)
 	var cached := -1
 	_row_dirs.resize(_row_ys.size())
+	_row_faces.resize(_row_ys.size())
+	# (rows from the rear: each may take the facing of the row behind it, which stands where it will come from)
+	for r in range(_row_ys.size() - 1, -1, -1):
+		var d := ahead_pts[r] - behind_pts[r]
+		var dir := d.normalized() if d.length_squared() > 0.000001 else _sq.facing
+		_row_dirs[r] = dir
+		_row_faces[r] = _row_face(dir, r)
+	var fronts := _ranks.front_of
+	fronts.resize(n)
+	var state := _ranks.state
+	var loose := _ranks.loose
+	_col_face.resize(n)
 	var centre := Vector2.ZERO
 	var side := (_sq.column_side.call() as Vector2) if _sq.column_side.is_valid() else Vector2.ZERO
 	var across := Vector2.DOWN
@@ -479,14 +503,26 @@ func _trail_world() -> void:
 		if r != cached:
 			cached = r
 			centre = centres[r] + side
-			var d := ahead_pts[r] - behind_pts[r]
-			ahead_dir = d.normalized() if d.length_squared() > 0.000001 else _sq.facing
+			ahead_dir = _row_dirs[r]
 			across = Vector2(-ahead_dir.y, ahead_dir.x)
-			_row_dirs[r] = ahead_dir
+		fronts[i] = ahead_dir
+		_col_face[i] = _row_faces[r]
+		if state[i] == WarRanks.State.STEPPING and loose[i] == 0:  # (his step's way, turned as his row is)
+			var step := local[i] - _ranks.from_local[i]
+			_ranks.way_of[i] = (across * step.x - ahead_dir * step.y).normalized()
 		var c := cur[i]
 		world[i] = centre + across * c.x - ahead_dir * (c.y - local[i].y)  # (a rank stepping up is still behind its place: back along the trail by what is left of its step)
+	_ranks.front_of = fronts
 	_ranks.set_world(world)
 	_trail_mode = true
+
+
+## The facing of row `r`, whose way is `dir`: the one of `dir` once it is FACE_MARGIN clear of the border to the next, and till then that of the row behind. It goes by the row's place on the road alone, never
+## by how often it is asked (BL-42). A road that runs along a border is read as turned a little to one side of it.
+func _row_face(dir: Vector2, r: int) -> int:
+	if absf(absf(dir.x) - absf(dir.y)) >= sqrt(2.0) * sin(FACE_MARGIN):
+		return facing_index(dir)
+	return _row_faces[r + 1] if r + 1 < _row_faces.size() else facing_index(dir.rotated(FACE_MARGIN))
 
 
 ## The way the row of rank `i` faces: along the trail in a column on the road, else as the squad does.
@@ -555,6 +591,9 @@ func _rebuild() -> void:
 	var on_way := _ranks.on_way
 	var way_of := _ranks.way_of
 	_gait.resize(n)
+	var column := _trail_mode
+	_faces.resize(n)
+	_face_rec = _face_idx
 	_walkers.resize(0)
 	_walker_keys.resize(0)
 	var stirred := PackedInt32Array()
@@ -583,9 +622,14 @@ func _rebuild() -> void:
 			gait = _gait_of(way_of[i], on_way[i] == 1) if loose[i] == 1 else 64
 			_walkers.append(i)
 			_walker_keys.append(keys.size())
-		if r != _rel[i] or gait != _gait[i]:
+		var mark := 0
+		if column or gait != 0:
+			var f := face_of(i) if gait != 0 else int(_col_face[i])
+			mark = 0 if f == _face_idx else f + 1
+		if r != _rel[i] or gait != _gait[i] or mark != _faces[i]:
 			_rel[i] = r
 			_gait[i] = gait
+			_faces[i] = mark
 			stirred.append(i)
 		keys.append(floorf((r.y + 8192.0) * 8.0) * SORT_STRIDE + float(i))
 	var same := keys == _keys_rec
@@ -637,7 +681,7 @@ func _sort_by_keys() -> bool:
 
 ## Whether the men have the places and states of the last record, on the same ground.
 func _placed_as_recorded(lead: Vector2, rows: Vector2i) -> bool:
-	return lead == _lead_rec and _sq.facing == _facing_rec and _layout_rec == _ranks.layout and _rows_rec == rows and _ranks.veil_x == -INF and _fade.is_empty() \
+	return lead == _lead_rec and _sq.facing == _facing_rec and (not _trail_mode or _face_idx == _face_rec) and _layout_rec == _ranks.layout and _rows_rec == rows and _ranks.veil_x == -INF and _fade.is_empty() \
 		and _state_rec == _ranks.state and _slot_rec == _ranks.slot and _local_rec == _ranks.local
 
 
@@ -660,8 +704,11 @@ func _rebuild_walkers(lead_screen: Vector2) -> bool:
 		var i := _walkers[j]
 		var r := (Iso.ground_to_screen(pos[i]) - origin).round()
 		var gait := _gait_of(way_of[i], on_way[i] == 1) if loose[i] == 1 else 64
-		if gait != _gait[i]:
+		var f := face_of(i)
+		var mark := 0 if f == _face_idx else f + 1
+		if gait != _gait[i] or mark != _faces[i]:
 			_gait[i] = gait
+			_faces[i] = mark
 			_stir(i)
 		if r != _rel[i]:
 			if r.y != _rel[i].y:
@@ -793,11 +840,27 @@ func _draw_rows(ci: CanvasItem, order: PackedInt32Array, off: Vector2) -> void:
 	var cells: Array[Rect2] = []  # (the clip's frames: most men of a block are drawn from one of them)
 	for f in n:
 		cells.append(Rect2(block + Vector2(f * cell.x, y), size))
+	var faces := _faces
+	var turned: Array = [null, null, null, null]  # (the same frames for another facing, made when a man needs them)
 	for i in order:
 		var src: Rect2
+		var mark := faces[i] if i < faces.size() else 0
 		if loose[i] == 1:
 			src = src_of(i)
 			src.size = size
+		elif mark != 0:
+			var f := mark - 1
+			if walk_step and state[i] == WarRanks.State.STEPPING:
+				var wf := int(floorf((w_t + phase[i]) * w_fps))
+				src = Rect2(block + Vector2((wf % int(_info[4][ANIM_WALK * 4 + f])) * cell.x, _info[9][ANIM_WALK * 4 + f] * cell.y), size)
+			else:
+				if turned[f] == null:
+					var list: Array[Rect2] = []
+					for m in int(_info[4][_anim * 4 + f]):
+						list.append(Rect2(block + Vector2(m * cell.x, _info[9][_anim * 4 + f] * cell.y), size))
+					turned[f] = list
+				var list: Array[Rect2] = turned[f]
+				src = list[int(floorf((t + phase[i]) * fps)) % list.size()]
 		elif walk_step and state[i] == WarRanks.State.STEPPING:
 			var wf := int(floorf((w_t + phase[i]) * w_fps))
 			src = Rect2(block + Vector2((wf % w_n) * cell.x, w_y), size)
@@ -850,9 +913,22 @@ func src_of(i: int) -> Rect2:
 	return Rect2(block + Vector2((frame % n) * cell.x, _info[9][row] * cell.y), cell)
 
 
-## The people sprite facing index rank `i` is drawn with: the layer's, or the way he walks when he is on his own feet.
+## The people sprite facing index rank `i` is drawn with: the way he walks when that is his own (WarRanks.walks_his_way), else his row's in a column on the road, else the body's.
 func face_of(i: int) -> int:
-	return facing_index(_ranks.way_of[i]) if _ranks.loose[i] == 1 and _ranks.way_of[i] != Vector2.ZERO else _face_idx
+	if _ranks.walks_his_way(i):
+		return facing_index(_ranks.way_of[i])
+	if _trail_mode:
+		var r := _row_ys.bsearch(_ranks.local[i].y)
+		if r < _row_faces.size():
+			return _row_faces[r]
+	return _face_idx
+
+
+## A direction in the world that faces as rank `i` is drawn (face_of): what a Person who wakes from him turns to.
+func face_way(i: int) -> Vector2:
+	var d := _ranks.way_of[i] if _ranks.walks_his_way(i) else (row_dir(i) if _trail_mode else _ranks.facing_of(i))
+	var f := face_of(i)
+	return d if facing_index(d) == f else FACING_WAY[f]
 
 
 ## Whether the ranks stand on the block's trail now (a column on the road): their points are the trail's, not the lead's and the facing's.

@@ -1,5 +1,6 @@
 class_name WarHost
 extends RefCounted
+const BenchProf := preload("res://src/core/bench_prof.gd")
 ## The waking and the sleeping of the Great Host (Crusade War 4, spec 5.2): a rank becomes a Person when he steps up, when a power reaches for the ground he stands on, or when a foe is at his blade; once it is
 ## quiet round him he falls back into the ranks. The Persons come from a pool made at the start (Crowd.park), so a power that wakes a hundred men makes none. Each ranked squad is a Block, the host an
 ## EnemyField's queries ask (EnemyField.rank_hosts). Owned by the director; one a night.
@@ -151,6 +152,7 @@ func wake(sq: WarSquad, i: int, why: int) -> Person:
 	var phase := layer.clock_of(i) if layer != null else float(ranks.phase[i])
 	var walking := layer != null and layer.anim_of(i) != WarRankLayer.ANIM_IDLE
 	var word := ranks.free_state() if ranks.held_left() > 0.0 else -1
+	var face := layer.face_way(i) if layer != null and not ranks.detached() else Vector2.ZERO  # (the way he is drawn: a column's row has its own)
 	var r := ranks.take(i) if why == WarSquad.Wake.STEP_UP else ranks.send_out(i)
 	var p := _figure(sq, at)
 	if p.ground_pos != at:  # (a figure is made on open ground; the men of a block stand where their slots are, a tree's edge or not, and he takes the rank's own place)
@@ -160,7 +162,7 @@ func wake(sq: WarSquad, i: int, why: int) -> Person:
 		p._target = at
 		p._sync_position()
 	p.bounds = p.bounds.expand(at)  # (his place may be off the map's edge: the first step he takes there must not pull him onto it)
-	p.face_toward(r.facing)
+	p.face_toward(face if face != Vector2.ZERO else r.facing)
 	_d.dress_woken(sq, p)
 	p.health = float(r.hp)
 	if p.lights != null:
@@ -168,9 +170,9 @@ func wake(sq: WarSquad, i: int, why: int) -> Person:
 	if walking:
 		p.show_walk(WarSquad.LOOK)  # (the rank was walking: so is he, on the same cell)
 	if why == WarSquad.Wake.STEP_UP:
-		sq.adopt(p, -1, phase)
+		sq.adopt(p, -1, phase, float(r.turns))
 	else:
-		sq.adopt_out(p, i, phase, why)
+		sq.adopt_out(p, i, phase, why, float(r.turns))
 	if word >= 0:
 		_obey(p, ranks, word)
 	if layer != null:
@@ -279,6 +281,12 @@ func _end_rests() -> void:
 
 ## One look at the whole host: the quiet fall back in, then the foes at a blade wake ranks.
 func look() -> void:
+	var t__ := BenchProf.begin()
+	look__raw()
+	BenchProf.add(&"host:look", t__)
+
+
+func look__raw() -> void:
 	if blocks.is_empty():
 		return
 	_end_rests()
@@ -374,6 +382,8 @@ static func _box_of(at: PackedVector2Array) -> Rect2:
 
 ## The squad which has been asked for a place since its ranks last changed (_quiet: the first answer has the ranks' points made, at the same moment whoever is asked about).
 var _asked: WarSquad
+## Whether the points of the ranks of the squad now asked have been made since its ranks last changed (_place_of).
+var _laid := false
 
 
 func _sleep_quiet(sq: WarSquad, near: Array[Person], most: int) -> int:
@@ -381,6 +391,7 @@ func _sleep_quiet(sq: WarSquad, near: Array[Person], most: int) -> int:
 	var rows := sq.out_rows()
 	sq.note_foes(near)
 	_asked = null
+	_laid = false
 	for id: int in rows.keys():
 		var row: Dictionary = rows[id]
 		var v: Variant = row.p
@@ -394,8 +405,18 @@ func _sleep_quiet(sq: WarSquad, near: Array[Person], most: int) -> int:
 		if float(row.quiet) >= SLEEP_AFTER - 0.001 and n < most and sleep(sq, p):
 			n += 1
 			_asked = null
+			_laid = false
 	_asked = null
 	return n
+
+
+## The place of `p`, a man out of the ranks of the squad whose men are asked now (_sleep_quiet): the first who is asked has the points of all its ranks made, the others' are read from them.
+func _place_of(sq: WarSquad, p: Person) -> Vector2:
+	var i := sq.out_place(p)
+	if i < 0 or not _laid or sq.has_slot(p):
+		_laid = _laid or (i >= 0 and not sq.has_slot(p))
+		return sq.slot_of(p)
+	return sq.ranks.pos[i]
 
 
 ## Whether nothing is happening to `p`: at his post by his own place, on his feet, in nobody's hand, nothing on him, no foe near, no power reaching into the ground he stands on. Away from his place he is
@@ -415,7 +436,7 @@ func _quiet(sq: WarSquad, p: Person, near: Array[Person], row: Dictionary, noted
 	if foe and not row.has("from") and _asked == sq:
 		return false  # (most of those at the front: where his place is matters to no one)
 	_asked = sq
-	var place := sq.slot_of(p)
+	var place := _place_of(sq, p) if noted else sq.slot_of(p)
 	var far := p.ground_pos.distance_to(place) > WarSquad.LOCK_REACH
 	if not far:
 		row.erase("from")

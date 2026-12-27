@@ -64,8 +64,10 @@ filter: that of `TownMemory._on_enemy_killed()` (not a hidden, hushed or vanishe
 that a child's death counts here, and a soldier's does not.
 1. **Family**: the same `family`, within 10 units of the place (shorter at night and in dusk, by `Crowd.sight_scale_at()`).
    The nearest grown-up cries; up to two grown-ups and the children of the family weep.
-2. **A friend [call]**, when no family is near: whoever was in a conversation with the dead in the last 30 seconds, or works at the
-   same workplace, within 6 units. One friend only.
+2. **A friend [call]**, when no family is near, within 6 units and one only: whoever was in a conversation with the dead in the last 30
+   seconds, else one who works at the same workplace, else a neighbour, whose home stands within 3 units of the dead one's.
+   (Neighbours were added on 2026-12-27 after a measurement: without them 53% of the Capital's people have a mourner near, with them
+   about 85%; Aldermere 78% and about 94%.)
 3. **Nobody**: no cry. The place may still get its candle or flowers.
 
 Never a mourner: a soldier; anyone with a mission tag, in a written scene or on a director's duty; anyone held by a power, mad, asleep
@@ -94,16 +96,17 @@ killed a citizen):
 | The Capital's (two in five of its families are one person alone) | about 50% |
 
 This is a small sample, and it did not separate children, who do not cry out. So the cry can come most of the time, but the weeping at once only about every second time: the others are still running or are sent on.
-Grief may not stop them, so it waits for them instead:
-- **Free** means: mind calm or recovering, and no goal. The first time a mourner has been free for half a second, within 90 seconds of the
-  death and wherever that is, they kneel. How many are reached this way in 90 seconds is not measured yet; the first task of the build
-  measures it, and if fewer than 3 of 4 deaths with a mourner end in somebody weeping, the Game Director is told before more is built.
+Grief may not stop them, so it waits for them instead. (Measured in Aldermere: the first pause lasts about a second, for the routine
+sends a frightened person on at once; at one of their next stops all four mourners followed stayed 20 seconds.)
+- **Free** means: mind calm or recovering, no goal, and at least 8 seconds left of the stay the routine has given them. The first time a
+  mourner has been free for half a second, within 90 seconds of the death and wherever that is, they kneel. If fewer than 3 of 4 deaths
+  with a mourner end in somebody weeping, the Game Director is told before more is built.
 - It ends when they get a goal, are frightened, are taken by a power or a scene, or after 20 seconds. Each mourner weeps once. Grief never
   delays anybody: the routine sends them on when it would have.
 
 **Kneeling on one spot.** People who look at rest shuffle: every second or so they take a few steps, up to 0.6 units about their place. A
 kneeling person would slide on their knees. So the mourner is **drawn** on the spot where they knelt, through the offset `ElbowRoom`
-already draws people aside with, while the rules have them where they really are. When the two are more than 0.7 units apart, they get up.
+already draws people aside with, while the rules have them where they really are. When the two are more than 1 unit apart, they get up.
 `foot_px()` and `seen_ground()` follow the picture, as they do for everybody drawn aside.
 
 No cry or weeping during the evacuation or the collapse, and none in the last scene of the night.

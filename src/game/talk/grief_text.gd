@@ -12,7 +12,7 @@ const NAMES: PackedStringArray = ["Robin", "Wyn", "Merle", "Perrin", "Alder", "B
 	"Vesper", "Linden", "Aubrey", "Pell", "Lark", "Ashby", "Bryn", "Sorley", "Hale"]
 
 ## The facts a row of CRY, WEEP or COMFORT can ask for: "tie" (&"family", &"talk": they were talking just now, &"work": they
-## work at one place), "state" (&"calm", &"uneasy", &"known": the town and the god), "look" (what killed, as TownMemory has it).
+## work at one place, &"home": they live next door), "state" (&"calm", &"uneasy", &"known": the town and the god), "look" (what killed, as TownMemory has it).
 const NEEDS := ["tie", "state", "look"]
 
 ## Out loud, in the second after the death, by whoever stands nearest of those who lost somebody.
@@ -43,6 +43,9 @@ const WEEP: Array = [
 	{"tie": &"talk", "lines": ["You didn't finish, {name}.", "What were you going to say?"]},
 	{"tie": &"work", "lines": ["Who takes your place tomorrow?", "Nobody. Nobody can."]},
 	{"tie": &"work", "lines": ["Every morning, {name}.", "You were there every morning."]},
+	{"tie": &"home", "lines": ["Your door is next to mine, {name}.", "Who opens it now?"]},
+	{"tie": &"home", "lines": ["I can see your window from mine.", "I won't look tonight."]},
+	{"tie": &"home", "lines": ["Who do I say good morning to?"]},
 	{"state": [&"calm", &"uneasy"], "lines": ["Why? {name} did nothing. Why?"]},
 	{"state": &"uneasy", "lines": ["What did this?", "What does this to a person?"]},
 	{"state": &"known", "lines": ["We prayed to you.", "We prayed!"]},

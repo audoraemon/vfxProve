@@ -2602,6 +2602,20 @@ func wake() -> void:
 		_recover(rng.randf_range(0.5, 1.5))
 
 
+## Ends a fright, a lure or a sleep now, a deep one too (the Cube's Lantern bearer): a soldier goes back to his post, anyone else recovers at
+## once. False when none held him. A whisper, a compulsion and a stun are not ended.
+func come_to() -> bool:
+	if state == State.DEAD or inside or not (mind == Mind.PANIC or mind == Mind.FLEE or mind == Mind.ASLEEP or lured()):
+		return false
+	_sleep_left = 0.0
+	_deep_sleep = false
+	_startle_left = 0.0
+	_observe_left = 0.0
+	_duty_lured = false
+	_recover(0.0)
+	return true
+
+
 func is_asleep() -> bool:
 	return mind == Mind.ASLEEP
 

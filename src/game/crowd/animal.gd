@@ -240,6 +240,9 @@ var _route_leg := 0
 var _route_goal := Vector2.INF
 var _route_age := 0.0
 var _route_fails := 0
+## Whether it gives up on a goal its steps do not bring it nearer to (_gets_nowhere()): the town's own dogs and cats. What a power raises or
+## summons walks on as it always did, or the missions' records would move.
+var gives_up := false
 var _tread_at := Vector2.INF
 var _tread_t := 0.0
 ## Held off a place (hold_off()): the ground, seconds left, seconds since it was turned away, how long it runs on
@@ -648,7 +651,7 @@ func route_to(goal: Vector2, delta: float, grid: WalkGrid, repath_every := 1.0) 
 	if _route_step(goal, delta, grid, repath_every):
 		_tread_at = Vector2.INF
 		return true
-	if _gets_nowhere(delta):
+	if gives_up and _gets_nowhere(delta):
 		_tread_at = Vector2.INF
 		_route = PackedVector2Array()
 		_route_goal = Vector2.INF

@@ -88,6 +88,7 @@ func spawn(count := -1) -> void:
 		if _grid != null:
 			at = _near(at, 3, who.anchor)
 		var a := Animal.new()
+		a.gives_up = true
 		var dog := rng.randf() < DOG_SHARE
 		var kinds: Array[Animal.Breed] = Animal.DOGS if dog else Animal.CATS
 		a.breed = kinds[rng.randi_range(0, kinds.size() - 1)]

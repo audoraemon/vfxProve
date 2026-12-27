@@ -93,6 +93,7 @@ because a rite needs its gift. Each works on every later night of that god.
 
 - The Sapling: same layout signature, and its 21 reference rows unchanged.
 - Each new rite: six god types, each winning at least 2 of 3 scripted nights with its own powers; doing nothing loses; idle at most 45 s.
+  Exception, decided by the user on 2026-12-28: Dominion in The Elder Tree stands at 1 of 3, because soldiers hold the court until the wave's last inquisitor is dead.
 - Frame rate in the largest chamber with its largest wave no worse than Aldermere on the same machine, measured in one worktree.
 - FLOW covers a level-20 god: Awaken, the rite, the result, Tier 3.
 - The user plays all three (one launcher each) before anything lands.

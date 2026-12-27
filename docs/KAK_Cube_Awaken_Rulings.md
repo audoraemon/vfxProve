@@ -271,7 +271,8 @@ Tier 4 powers in The Ancient Tree (before the rules above; "1 to 3 below" are th
 ### The proof
 - Ruling: a bot brings its type's whole tree up to the chamber's tier, at level 1, because a god's night does (`GodNight.night_loadout()`). The plan had given it the old draft's slots.
 - Ruling: a night won by holding one wave to the end is no proof. The Ancient Tree's winning nights send 3 to 5 waves.
-- The none runs (Begin in every Plan, nothing cast) lose 3 of 3 in each chamber; a type passes with 2 of 3. No number of The Young Tree or The Ancient Tree was tuned.
+- The none runs (Begin in every Plan, nothing cast) lose 3 of 3 in each chamber; a type passes with 2 of 3. No number of any of the three rites was tuned.
+  One cell stands below that by the user's decision: Dominion in The Elder Tree, 1 of 3 (below).
 
 The Young Tree:
 
@@ -294,6 +295,23 @@ One power alone, seed 1 ("most" is the most marchers one cast stopped):
 | decree | noleave lost / 0; breath lost / 3; redefine lost / 1; bound lost / 0 |
 | death | deathmark WON 255 / 2; raise lost / 7; pestilence lost / 4; gravecall lost / 2 |
 | dominion | whisper WON 283.4 / 1; discord lost / 0; madness lost / 2; wisp lost / 0 |
+
+The Elder Tree:
+
+| type | seed | outcome | time s | idle | checksum |
+|---|---|---|---|---|---|
+| ruin | 1/2/3 | win/win/win | 283.4/293.9/297.4 | 29 | 154524836, 673529657, 81639137 |
+| passage | 1/2/3 | win/win/win | 270/270/270 | 20 | 314112770, 26574599, 256137084 |
+| veil | 1/2/3 | win/win/win | 275.1/275.3/275.0 | 14 | 170285680, 828077677, 105618713 |
+| decree | 1/2/3 | win/win/win | 270/270/270 | 25 | 784808463, 536329362, 472820480 |
+| death | 1/2/3 | win/win/win | 280.4/280.7/280.3 | 14 | 687281167, 620785957, 256240745 |
+| dominion | 1/2/3 | LOSS(chant_few)/LOSS(chant_few)/win | 296.3/329.4/298.3 | 14 | 854288017, -23605879, -73468035 |
+
+- Decided by the user on 2026-12-28: soldiers whose inquisitor is dead hold the court until the wave's last inquisitor is dead, in all four rites, as in the first review of The Sapling.
+  Dominion pays for it in The Elder Tree: it kills inquisitors, not soldiers, and its lost nights end at 79% and 74% growth.
+- Tried and dropped: groups 18 s and 12 s apart (Dominion and Death 0 of 3 with either), a reserve of 28 (no change), Dominion's powers at levels 2 and 3 (0 of 3), and soldiers who walk out as
+  soon as their own inquisitor dies. With that last rule Dominion wins 3 of 3, but no winning night ever has its stone lit, and Death wins with one Death Mark for each group.
+- Death's scripted player marks every inquisitor with Death Mark. Frightening one does not help: his soldiers go on to the court without him.
 
 The Ancient Tree:
 

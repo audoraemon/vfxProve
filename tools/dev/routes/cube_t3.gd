@@ -1,10 +1,10 @@
 extends RefCounted
 ## The scripted policies of The Elder Tree (cube_t3, higher Awakens Task 17): `behaviour_check --scenario=cube_t3 --god=<type>:3` takes
-## CubeKit.loadout()'s four keys at level 1 and the tier's gauge, and plays act(<type>) every LOOK_FRAMES. In each Plan the gates for the next
+## CubeKit.loadout()'s keys (the type's tree up to Tier 3) at level 1 and the tier's gauge, and plays act(<type>) every LOOK_FRAMES. In each Plan the gates for the next
 ## wave's doors go up, the Believer Gate goes to the far side and Begin is pressed. In the Fight the Believer Gate is switched off a blocker,
 ## and the type works the men the screen tags: a hammering breaker, then the inquisitor nearest the stone. Every choice is a fixed rule on what
 ## the world shows: no random number. (No class_name: reached through cube_kit.gd.)
-## Between their big casts veil, decree and dominion play the casts of the Young Tree's policies, borrowed from cube_t2.gd.
+## The Plan is the Young Tree's, and veil and decree play that rite's casts between their big ones (cube_t2.gd).
 
 const CUBE_KIT := preload("res://tools/dev/routes/cube_kit.gd")
 const CUBE_T1 := preload("res://tools/dev/routes/cube_t1.gd")
@@ -14,21 +14,8 @@ const CUBE_T2 := preload("res://tools/dev/routes/cube_t2.gd")
 const FILLED := ["ruin", "passage", "veil", "decree", "death", "dominion"]
 
 
-static func plan(_bc, ctx: Dictionary, _type: String) -> String:
-	var d: CubeDirector = ctx.d
-	var raised := PackedStringArray()
-	var want := CUBE_KIT.plan_gates(d.chamber.id, d.next_entrances())
-	for i in d.raised.size():
-		if d.raised[i] and not want.has(i):
-			d.toggle_gate(i)
-	for i in want:
-		if not d.raised[i] and d.toggle_gate(i) == "":
-			raised.append(str(i + 1))
-	var gate := CUBE_KIT.far_gate(d)
-	if gate != d.believers.open_gate:
-		d.set_open_gate(gate)
-	d.begin()
-	return "plan: begin%s" % ((" with gates up %s" % ",".join(raised)) if not raised.is_empty() else "")
+static func plan(bc, ctx: Dictionary, type: String) -> String:
+	return CUBE_T2.plan(bc, ctx, type)
 
 
 static func _head(bc, ctx: Dictionary, type: String) -> Dictionary:
@@ -88,8 +75,8 @@ static func line_clear(d: CubeDirector, a: Vector2, b: Vector2, r: float) -> boo
 
 
 ## The fold that would take the most: of the lines of Erasing Distance's length along either of the maze's ways or between two inquisitors,
-## over where each man will be as it folds, the one with the most inquisitors and then the most men, none within 2 of a believer. It takes
-## an inquisitor and three men, or two inquisitors; {} else.
+## over where each man will be as it folds, the one with the most inquisitors and then the most men, and no believer near it. It takes two
+## inquisitors, or one with two men of the wave, or one alone who is near the stone; {} else.
 static func best_line(d: CubeDirector) -> Dictionary:
 	var inqs := inquisitors(d)
 	var men := d.marchers()
@@ -153,12 +140,7 @@ static func marks(d: CubeDirector) -> Array[Person]:
 
 ## No believer, seated or walking, within `r` of `at`.
 static func clear(d: CubeDirector, at: Vector2, r: float) -> bool:
-	return not d.believers.all().any(func(b: Person) -> bool: return b.ground_pos.distance_to(at) <= r)
-
-
-## Marchers within `r` of `at`.
-static func crowd_at(d: CubeDirector, at: Vector2, r: float) -> int:
-	return d.marchers().filter(func(p: Person) -> bool: return p.ground_pos.distance_to(at) <= r).size()
+	return CUBE_T1._clear_of_believers(d, at, r)
 
 
 ## Whether `p` was worked less than `seconds` ago (the cast is still on its way to him).
@@ -281,7 +263,7 @@ static func act_death(bc, ctx: Dictionary) -> String:
 	return ""
 
 
-# --- veil -- a sleeper is taken at once; one in the bearer's light is put to sleep first --------------------------------------
+# --- veil -- a sleeper is taken at once; then one still awake, once his group has set off ----------------------------------------
 
 static func act_veil(bc, ctx: Dictionary) -> String:
 	var head := _head(bc, ctx, "veil")
@@ -294,8 +276,6 @@ static func act_veil(bc, ctx: Dictionary) -> String:
 	men.assign(inqs.filter(func(p: Person) -> bool: return not p.is_asleep()) + inqs.filter(func(p: Person) -> bool: return p.is_asleep()))
 	if men.is_empty():
 		return ""
-	var bearer := CUBE_KIT.bearer(d)
-	var rules: Rules = ctx.rules
 	for m in men:
 		if m.is_asleep() and cast(bc, ctx, "dreamless", m.ground_pos):
 			note(ctx, m)
@@ -341,7 +321,7 @@ static func act_passage(bc, ctx: Dictionary) -> String:
 	return ""
 
 
-# --- decree -- the line folds a party into its middle; the inquisitor is named a criminal, or bound to a soldier -----------------
+# --- decree -- the line folds a party into its middle; a soldier in the court is named a criminal, two inquisitors are bound --------
 
 static func act_decree(bc, ctx: Dictionary) -> String:
 	var head := _head(bc, ctx, "decree")

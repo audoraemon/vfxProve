@@ -15,6 +15,9 @@ no rule, no person and no power reads the weather.
 - **Light rain.** The first comes 50 to 200 s into a town's life, then one every 4 to 8 minutes, about four in ten of them skipped; each lasts
   45 to 80 s. The sky dulls first (sunbeams and cast shadows fade), then streaks and small splashes, the stones darken, puddles gather on the
   paving and the roads, and they dry in about a minute. `town_wet.gdshader`, one sheet over the ground, hidden while it is dry.
+- **Its sound.** One loop of 28 s, `amb_rain`, made drop by drop from noise and oscillators (`tools/audio/procedural/ambience/amb_rain.py`, no
+  recording): a fine patter, nearer drops, now and then one in a puddle, a soft wash behind. `Ambience` plays it as loud as it rains
+  (`TownAir.falling`), under the town's bed at its loudest (-30 LUFS), lower in a panic; the birds keep quiet meanwhile.
 
 ## Rules it keeps
 

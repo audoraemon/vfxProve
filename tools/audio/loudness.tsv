@@ -1016,6 +1016,7 @@ lvl_dominion	res://assets/audio/ability/level/lvl_dominion_2.wav	-18.99	-4.48
 amb_day	res://assets/audio/ambience/amb_day.wav	-18.59	-4.27
 amb_night	res://assets/audio/ambience/amb_night.wav	-18.95	-5.54
 amb_fire	res://assets/audio/ambience/amb_fire.wav	-27.63	0.80
+amb_rain	res://assets/audio/ambience/amb_rain.wav	-12.87	-3.91
 amb_bird	res://assets/audio/ambience/amb_bird_1.wav	-12.27	-0.31
 amb_bird	res://assets/audio/ambience/amb_bird_2.wav	-13.26	-0.90
 amb_bird	res://assets/audio/ambience/amb_bird_3.wav	-17.14	-0.69

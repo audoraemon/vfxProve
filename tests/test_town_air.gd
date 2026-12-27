@@ -84,6 +84,11 @@ static func _weather(t) -> void:
 	for i in int((TownAir.GO + TownAir.DULL + TownAir.DRYING) * 10.0) + 20:
 		air.step(0.1)
 	t.check(air.rain == 0.0 and air.wet == 0.0 and air.overcast == 0.0, "after a rain the sky clears and the stones dry")
+	air.rain = 0.5
+	air._process(0.0)
+	t.check(is_equal_approx(TownAir.falling, 0.5), "who listens hears how hard it rains")
+	air._exit_tree()
+	t.check(TownAir.falling == 0.0, "and nothing once the town is gone")
 	# A town on fire is not rained on.
 	air.raining = true
 	air.left = 60.0

@@ -13,7 +13,10 @@ static func run(t) -> void:
 	var burning := Ambience.targets(false, 0.0, Ambience.FIRE_FULL * 0.5)
 	t.check(is_equal_approx(burning.amb_fire, 0.5), "half the fire it takes, half the fire bed (%s)" % [burning])
 	t.check(Ambience.targets(true, 0.0, 99.0).amb_fire == 1.0, "and a town ablaze is no louder than full")
-	for cue: StringName in [&"amb_day", &"amb_night", &"amb_fire"]:
+	t.check(day.amb_rain == 0.0 and Ambience.targets(false, 0.0, 0.0, 1.0).amb_rain == 1.0 and Ambience.targets(false, 0.0, 0.0, 0.5).amb_rain == 0.5,
+		"the rain is heard as hard as it falls, and not in the dry")
+	t.check(Ambience.targets(false, 1.0, 0.0, 1.0).amb_rain < 0.5, "and gives way to a panic")
+	for cue: StringName in [&"amb_day", &"amb_night", &"amb_fire", &"amb_rain"]:
 		t.check(Sfx.CATALOG.has(cue) and bool(Sfx.CATALOG[cue].get("loop", false)), "%s is a loop in the catalog" % cue)
 	t.check(Sfx.paths_for(&"amb_bird").size() == 4 and Sfx.paths_for(&"amb_night_call").size() == 3,
 		"four bird calls by day, three calls by night")

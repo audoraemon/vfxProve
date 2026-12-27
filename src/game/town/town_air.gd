@@ -33,6 +33,8 @@ const MASK := 3
 const AUTUMN := ["tree_10", "forest_oak_7", "town_oak_7"]
 
 static var _on := -1
+## How hard it rains now, 0-1, for who only listens (Ambience).
+static var falling := 0.0
 
 var town: Town
 var look := 0
@@ -182,8 +184,13 @@ func _shed(out: Array[Dictionary], at: Vector2, set_name: String, tall: float) -
 			"hue": ArtKit.hash01(k + i, 506) * (0.6 if gold else 0.99)})
 
 
+func _exit_tree() -> void:
+	falling = 0.0
+
+
 func _process(delta: float) -> void:
 	step(delta)
+	falling = rain
 	_send()
 
 

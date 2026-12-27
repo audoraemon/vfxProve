@@ -13,6 +13,7 @@ static func run(t) -> void:
 	_points(t)
 	_records(t)
 	_answers(t)
+	_roads(t)
 
 
 static func _store(hz: WarHazards) -> WarRanks:
@@ -247,3 +248,52 @@ static func _crossing(eng_at: Vector2, on: PackedVector2Array, at: Vector2, face
 	if cut[0] == INF:
 		return {}
 	return {"x": cut[0], "lean": (cut[1] - cut[0]) / CrusadeDirector.WAY_DEEP if cut[1] != INF else 0.0, "ahead": (eng_at - at).dot(face)}
+
+
+## A road measured once for everybody who stands on it is the road walked afresh by each: while the lead goes on between two of its points, drops one, turns a corner or stands, and when the road is laid anew.
+static func _roads(t) -> void:
+	var road := WarBattalion.Trail.new()
+	var lead := Vector2(-3.0, 7.0)
+	var way := Vector2(0.8, 0.6)
+	road.lay(lead, way)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 3
+	var bad := ""
+	var kept := 0
+	for f in 900:
+		if f % 150 == 149:
+			way = way.rotated(rng.randf_range(-2.0, 2.0))
+		if f % 7 != 0:  # (now and then he stands)
+			lead += way * rng.randf_range(0.0, 0.12)
+		if f % 3 != 0 and f != 400 and f != 401:  # (he is asked for his road before it is told of him, and after)
+			road.follow(lead)
+		if f == 400:  # (laid anew where he stands, the way he came from another one)
+			road.lay(lead, way)
+		if f == 401:
+			road.lay(lead, -way)
+		var backs := PackedFloat32Array([rng.randf_range(0.0, 3.0), 0.0, rng.randf_range(0.0, 9.0), -1.0, rng.randf_range(0.0, 40.0), 1.0, rng.randf_range(55.0, 75.0), 1.0])
+		if f % 5 != 0:  # (most frames nobody stands far behind)
+			backs.resize(4)
+		kept += 1 if road._measured == road._laid and road._line[0] == lead else 0
+		var pts := road.points(lead, backs)
+		for k in backs.size():
+			var due := _walked(road, lead, backs[k])
+			if pts[k] != due or road.at(lead, backs[k]) != due:
+				bad = "frame %d, %.3f behind: %s and %s, due %s" % [f, backs[k], pts[k], road.at(lead, backs[k]), due]
+	t.check(bad == "" and kept > 20, "a road measured once is the road walked afresh, to the last digit (%s; %d frames kept)" % ["900 frames" if bad == "" else bad, kept])
+
+
+## The point of `road` `back` units behind `lead`, walked down from him.
+static func _walked(road: WarBattalion.Trail, lead: Vector2, back: float) -> Vector2:
+	if back <= 0.0:
+		return lead
+	var prev := lead
+	var left := back
+	for i in WarBattalion.TRAIL_POINTS:
+		var q := road.pts[posmod(road.head - i, WarBattalion.TRAIL_POINTS)]
+		var seg := prev.distance_to(q)
+		if seg >= left:
+			return prev.lerp(q, left / seg) if seg > 0.0001 else q
+		left -= seg
+		prev = q
+	return prev + road._past() * left

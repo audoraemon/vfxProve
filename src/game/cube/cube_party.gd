@@ -24,7 +24,7 @@ const LEAVE_REACH := 2.0
 ## The ring the soldiers stand on round the tree, from the tree's middle, and the angles of its places (clear of the stone, south). A following group
 ## takes the places after the groups before it.
 const RING_R := 3.4
-const RING_ANGLES := [200.0, 340.0, 270.0, 160.0, 20.0, 110.0, 235.0, 305.0, 180.0, 0.0, 252.0, 288.0]
+const RING_ANGLES := [200.0, 340.0, 270.0, 160.0, 20.0, 110.0, 235.0, 305.0, 180.0, 0.0, 252.0, 288.0, 215.0, 325.0, 125.0, 55.0]
 ## A ring man goes for the chanters once he is within this of the tree (he marches, hurrying, until then).
 const ENGAGE := 8.0
 ## The sideways spread of the party's places in the entrance lane (one apart).
@@ -77,7 +77,7 @@ static func make(d: CubeDirector, n: int, g := 0) -> CubeParty:
 	for k in g:
 		p._ring_from += int(groups[k].soldiers) - _blockers(int(groups[k].soldiers))
 	p._entrance = int(spec.entrance)
-	p._plan(int(spec.soldiers))
+	p._plan(int(spec.soldiers), bool(spec.bearer), bool(spec.breaker))
 	p._version = d._grid.version if d._grid != null else -1
 	p._spawn_due()
 	return p
@@ -88,8 +88,9 @@ static func _blockers(soldiers_n: int) -> int:
 	return 2 if soldiers_n >= 5 else 1
 
 
-## The file: soldier, inquisitor, then the other soldiers.
-func _plan(soldiers_n: int) -> void:
+## The file: soldier, inquisitor, then the other soldiers. The lantern bearer is the group's first ring soldier; the stone-breaker the next
+## one, or the first when the group has no bearer.
+func _plan(soldiers_n: int, bearer: bool, breaker: bool) -> void:
 	var blockers := _blockers(soldiers_n)
 	var k := 0
 	for i in soldiers_n + 1:
@@ -97,7 +98,14 @@ func _plan(soldiers_n: int) -> void:
 			_order.append({"who": "inquisitor"})
 			continue
 		var role := Role.BLOCK if k < blockers else Role.RING
-		_order.append({"who": "soldier", "role": role, "k": k + group if role == Role.BLOCK else _ring_from + k - blockers})
+		var kind: StringName = &""
+		if role == Role.RING and bearer:
+			kind = &"bearer"
+			bearer = false
+		elif role == Role.RING and breaker:
+			kind = &"breaker"
+			breaker = false
+		_order.append({"who": "soldier", "role": role, "k": k + group if role == Role.BLOCK else _ring_from + k - blockers, "kind": kind})
 		k += 1
 
 
@@ -268,6 +276,8 @@ func _spawn(spec: Dictionary, i: int) -> void:
 	p.walk_speed = p._mind_speed()
 	p.hold_pace(get_instance_id(), 0.0)  # they come in together: nobody walks on until the last one is in
 	_members.append(p)
+	for r in d.rules_on:
+		r.on_spawn(p, spec.get("kind", &""), self)
 
 
 ## Where member `i` of the file stands at the entrance: a fixed row across the lane.
@@ -275,7 +285,9 @@ func _lane_spot(i: int) -> Vector2:
 	var d := _d
 	var base := d.maze.entrance_spawns()[_entrance]
 	var off := (float(i) - float(_order.size() - 1) * 0.5) * LANE_GAP
-	return d.snap(base + Vector2(0.0, off))
+	var side := d.maze.entrance_side(_entrance)
+	var across := Vector2(off, 0.0) if side == &"north" or side == &"south" else Vector2(0.0, off)
+	return d.snap(base + across)
 
 
 func _march() -> void:
@@ -322,7 +334,7 @@ func _soldier(p: Person, force: bool) -> void:
 	var job: Dictionary = _job[p.get_instance_id()]
 	if p.held_by_god() or (p.mind == Person.Mind.FIGHT and p._ordered):
 		return  # the god's hand is on him (Mind Whisper's attack order too, a fight he was set on): it gives him back to what he was doing (his saved order) when it lifts
-	if _inq_gone and int(job.role) != Role.RETREAT and d.wave_broken():
+	if _inq_gone and int(job.role) != Role.RETREAT and (d.chamber.group_breaks or d.wave_broken()):
 		job.role = Role.RETREAT
 		force = true
 	elif int(job.role) == Role.RETREAT and not job.has("exit"):
@@ -340,6 +352,9 @@ func _soldier(p: Person, force: bool) -> void:
 		if force or p.mind != Person.Mind.POST or not p.anchor.is_equal_approx(out):
 			p.send_to_post(out, false, true)
 		return
+	for r in d.rules_on:
+		if r.order(p, self, force):
+			return  # a chamber's rule has its own work for him
 	var foe := _foe(p, int(job.role))
 	if foe != null:
 		if p.mind != Person.Mind.FIGHT or p.fight_target != foe:
@@ -459,7 +474,8 @@ func _light_step(dt: float) -> void:
 # --- roads and leaving ---------------------------------------------------------------------------------------------------------
 
 ## A member with no road to where he is going for `stuck_seconds` leaves (§6.3): out by the nearest entrance if he has a road to one, else
-## he is simply gone (he reaches nothing). Looked at every ROAD_LOOK.
+## he is simply gone (he reaches nothing). Looked at every ROAD_LOOK. Where the chamber's marchers wait at seals (`wait_at_seals`), only a
+## man the maze itself cuts off from the court counts: a power's wall he waits out.
 func _roads(dt: float) -> void:
 	var d := _d
 	if d._grid == null:
@@ -475,7 +491,7 @@ func _roads(dt: float) -> void:
 			job.dry = 0.0
 			continue
 		var to := _goal_of(p, job)
-		if to == Vector2.INF or d._grid.reaches(p.ground_pos, to):
+		if to == Vector2.INF or d._grid.reaches(p.ground_pos, to) or (d.chamber.wait_at_seals and d.maze.road_to_court(p.ground_pos, d._raised_set())):
 			job.dry = 0.0
 			continue
 		job.dry = float(job.dry) + looked

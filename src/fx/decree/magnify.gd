@@ -58,7 +58,7 @@ func _swell() -> void:
 				s.ignite(Vector2(0, -s.height * 0.5), 2.5)
 		var taken := s.max_hp - s.hp
 		if taken > 0.5 and s.role != &"citadel":
-			s.damage(taken * (FACTOR - 1.0), s.center(), &"magnify")
+			s.damage(taken * (FACTOR - 1.0), s.center(), &"magnify", true)
 			cracked += 1
 			if staged:
 				DecreeParts.scatter(self, s.center(), 8, s.height * 0.4)

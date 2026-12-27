@@ -232,7 +232,7 @@ static func def_for(slot: GodSlot, id: String, town := "aldermere", at_tier := 0
 
 
 ## The rite `id` as this god plays it (god P3, MS §1, Ruling P3-3): the rite's frame at the god's tier with its slots, Might, learned
-## abilities and the tier's clock plus the Faith clock. Its town is the frame's Unaware one.
+## abilities and its chamber's clock plus the Faith clock. Its town is the chamber's own.
 static func _rite_def(slot: GodSlot, id: String) -> MissionDef:
 	var def := RiteBook.def(id)
 	if def == null:
@@ -242,9 +242,8 @@ static func _rite_def(slot: GodSlot, id: String) -> MissionDef:
 		pool = PackedStringArray([NO_POWERS])
 	def.tier = slot.tier
 	_apply_god(def, slot, pool)
-	def.clock = (CubeChamber.for_id(id).dawn if id == RiteBook.SAPLING else TierBook.clock(slot.tier)) + slot.extra_clock()
-	if id == RiteBook.SAPLING:
-		def.intro_banner = "THE SAPLING - DAWN IN %s" % UiTheme.clock(def.clock)
+	def.clock = CubeChamber.for_id(id).dawn + slot.extra_clock()
+	def.intro_banner = "%s - DAWN IN %s" % [def.name.to_upper(), UiTheme.clock(def.clock)]
 	_carry_gifts(def, slot)
 	return def
 

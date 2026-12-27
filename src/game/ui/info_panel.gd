@@ -244,11 +244,12 @@ func _shoot_shown() -> void:
 
 
 ## The tint a look gives the pictures (final review I3, P13): the night grade's gain and tone as one multiplier, a little lifted for the lamp light the
-## real night adds; white for any other look.
+## real night adds; white for any other look. A pocket's own grade goes over the night's, as on the screen (TownGrade).
 static func look_tint(look_value: int) -> Color:
 	if look_value != Town.Look.NIGHT:
 		return Color.WHITE
 	var g := TownLook.grade(Town.Look.NIGHT)
+	g.merge(City.current().look_grade(), true)
 	var tone: Vector3 = (g["gain"] as Vector3) * (g["cool"] as Vector3).lerp(g["warm"] as Vector3, 0.5) * 1.25
 	return Color(minf(tone.x, 1.0), minf(tone.y, 1.0), minf(tone.z, 1.0), 1.0)
 

@@ -411,7 +411,7 @@ class Chant extends Node2D:
 		var grow := 0.35 + 0.65 * art._percent / 100.0
 		var crown := Iso.ground_to_screen(art.maze.tree_at() + Vector2(0.4, 0.4)) + Vector2(0.0, -52.0 * grow)
 		for i in art._chanters.size():
-			var up := CubeChant.height(CubeChant.round_at(i, art._chant_t)) if art._salute <= 0.0 else 1.0
+			var up := CubeChant.height(CubeChant.round_at(i, art._chant_t, art.maze.seats().size())) if art._salute <= 0.0 else 1.0
 			var head := Iso.ground_to_screen(art._chanters[i]) + Vector2(0.0, -12.0 - 12.0 * up)
 			if up > 0.05:
 				# The one whose turn it is: light between the hands and a thread of it running up into the crown.
@@ -634,8 +634,15 @@ func setup(m: CubeMaze) -> CubeArt:
 	void_node.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 	add_child(void_node)
 	_build_chunks()
-	_add_part(&"arch", 0, Vector2(-maze_half(), maze.entrance_spawns()[0].y))
-	_add_part(&"arch", 1, Vector2(maze_half(), maze.entrance_spawns()[1].y))
+	var spawns := maze.entrance_spawns()
+	for k in spawns.size():
+		var at := Vector2(maze_half(), maze_half())
+		match maze.entrance_side(k):
+			&"west": at = Vector2(-at.x, spawns[k].y)
+			&"east": at = Vector2(at.x, spawns[k].y)
+			&"north": at = Vector2(spawns[k].x, -at.y)
+			&"south": at = Vector2(spawns[k].x, at.y)
+		_add_part(&"arch", k, at)
 	for i in maze.slots().size():
 		var p := _add_part(&"gate", i, (maze.slots()[i].rect as Rect2).get_center())
 		p.on = false
@@ -1129,7 +1136,7 @@ func _step_chant(dt: float) -> void:
 		var p := v as Person
 		var facing := CubeChant.facing_to(p.ground_pos, maze.tree_at())
 		var frames: Array = PeopleArt.info(p._design())[4]
-		p.rite_pose = CubeChant.pose(mood, CubeChant.round_at(i, _chant_t), _mood_t, _chant_t, facing,
+		p.rite_pose = CubeChant.pose(mood, CubeChant.round_at(i, _chant_t, maze.seats().size()), _mood_t, _chant_t, facing,
 			int(frames[CubeChant.PRAY * 4 + facing]), int(frames[CubeChant.LOOKUP * 4 + facing]))
 
 
@@ -1566,12 +1573,8 @@ class Floor extends Node2D:
 			draw_colored_polygon(CubeArt._poly(m), CubeArt.VOID_BLUE)
 			_stars(m, half)
 		# The floor, and the entrance lanes (the walkable strips from each arch out to the map's edge, between the lane walls).
-		var spawns := art.maze.entrance_spawns()
 		var lanes: Array[Rect2] = [floor_rect]
-		for which in 2:
-			var x0 := m.position.x if which == 0 else half
-			var w := (-half - m.position.x) if which == 0 else (m.end.x - half)
-			lanes.append(Rect2(x0, spawns[which].y - 8.0, w, 16.0))
+		lanes.append_array(art.maze.lanes())
 		# The aqueduct under the floor's near edges (south and east), the clouds showing through its arches; the floors cover what
 		# hangs behind a neighbour.
 		var arcade := CubeArt.texture("arcade")

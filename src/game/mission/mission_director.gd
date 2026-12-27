@@ -396,6 +396,11 @@ func thorn_length(_at: Vector2, _dir: Vector2, length: float) -> float:
 	return length
 
 
+## Virtual (Cube higher Awakens): how long a power's seal across a road stands; `seconds` is the power's own time (the Cube may cut it).
+func seal_life(seconds: float) -> float:
+	return seconds
+
+
 ## Virtual (v0.11 M4): the seconds a phase's line counts down, put in place of MissionHints.SECONDS (The Heretic Hunt's captain
 ## coming out); 0 by default, for the lines that count nothing.
 func hint_seconds() -> float:

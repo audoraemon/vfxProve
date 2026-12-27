@@ -398,9 +398,17 @@ func _bench_step() -> void:
 
 ## Bench aid (`--bench`, Task 13): begin at once and keep the parties coming with the growth held at 0, so the frames are timed
 ## against a maze that is always busy. Called by mission.gd's bench path (the Vigil Flame's bench_beams() is the model).
+## A chamber with rules is timed at its peak: its largest wave, every group in at once (the bench's 9 s end before the second group's
+## 14 s). The Sapling's bench is as it was.
 func bench() -> void:
 	benching = true
+	var peak := not chamber.rules.is_empty()
+	if peak:
+		parties_sent = chamber.largest_wave()
 	begin()
+	if peak:
+		for coming in _to_come:
+			coming.after = 0.0
 
 
 ## The tree's size on screen, and the end of the rite when it ripened or dawn came.

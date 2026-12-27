@@ -3,6 +3,7 @@ extends RefCounted
 ## long, no legal set makes all of them long at once), their seats and their pocket cities. The Sapling's own numbers stay in test_cube_maze.
 
 const CityTest := preload("res://tests/test_cube_city.gd")
+const Rig := preload("res://tests/cube_rig.gd")
 const NEW := ["cube_t2", "cube_t3", "cube_t4"]
 ## signature() of each new chamber's layout: pins it.
 const PINNED := {"cube_t2": 623865408, "cube_t3": 3674500484, "cube_t4": 1588457680}
@@ -25,6 +26,7 @@ static func run(t) -> void:
 	_seats(t)
 	_pocket(t)
 	_build_time(t)
+	_bench(t)
 
 
 static func _rows(t) -> void:
@@ -201,3 +203,20 @@ static func _build_time(t) -> void:
 		var ms := (Time.get_ticks_usec() - from) / 1000.0
 		print("cube layout %s: built in %.1f ms" % [id, ms])
 		t.check(ms <= 1000.0, "%s builds within a second (%.0f ms)" % [id, ms])
+
+
+## `--bench` in a chamber with rules times its largest wave, every group in the maze at once: the peak the frame rate is judged on.
+static func _bench(t) -> void:
+	var c := CubeChamber.for_id("cube_t4")
+	var men := 0
+	for g in c.groups_at(c.largest_wave()):
+		men += int(g.soldiers) + 1
+	t.check(c.largest_wave() == 3 and men == 24, "the Ancient Tree's largest wave is the fourth, 24 people (wave %d, %d)" % [c.largest_wave() + 1, men])
+	var s := Rig.world("cube_t4")
+	var d: CubeDirector = s.d
+	d.bench()
+	t.check(d.phase == CubeDirector.Phase.FIGHT and d.parties_sent == 4, "bench begins with the largest wave (%d sent)" % d.parties_sent)
+	Rig.step(s, 4.0)
+	t.check(d.parties().size() == 6 and d.marchers().size() == 24,
+		"every group of it is in within 4 s (%d groups, %d people)" % [d.parties().size(), d.marchers().size()])
+	Rig.done(s)

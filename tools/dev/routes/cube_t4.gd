@@ -1,18 +1,22 @@
 extends RefCounted
 ## The scripted policies of the Cube's Tier 4 rite, The Ancient Tree (higher Awakens Task 18): `behaviour_check --scenario=cube_t4 --god=<type>:4`
-## drafts CUBE_KIT.loadout() (five keys, level 1) and plays act(type) every LOOK_FRAMES. In each Plan the gates for the coming wave's doors are
+## brings CUBE_KIT.loadout() (the type's whole tree, level 1) and plays act(type) every LOOK_FRAMES. In each Plan the gates for the coming wave's doors are
 ## raised, the open Believer Gate is set farthest from them and Begin is pressed. In the Fight:
 ##   ruin      Cinderfall, Tsunami, Dragonfire on the thickest knot with an inquisitor; Solaris across his road; Scatter.
-##   death     The Gate Below, Pale Reign on a whole group; the Walking Corpse on the inquisitors, then the soldiers; Gravecall near the stone.
+##   death     The Gate Below, Pale Reign on a whole group; the Walking Corpse on the inquisitors, then the soldiers; Gravecall near the stone;
+##             between them the Young Tree's casts.
 ##   veil      Shadow Play on the knot (the soldiers' shadows fade), Dreamless on the sleeping or unlit inquisitor, Dread on a far knot.
 ##   passage   Door to the Deep on his road, Hellmouth Spark under him, The Folded Ward round the knot, Mirrorfold back to his door.
-##   decree    Fenced Rule (no arms) round the tree while believers chant; Bound in Law on two inquisitors; Erasing Distance, Eminent Domain.
-##   dominion  Nothing but holds on those at the tree (Sacred Sanctuary, Saint, Will-o'-Wisp): the first wave is kept, so no other comes.
+##   decree    The breath after its amber; Fenced Rule (no arms) round the tree while believers chant; Bound in Law on two inquisitors;
+##             Erasing Distance, Eminent Domain; between them the Young Tree's casts.
+##   dominion  Sacred Sanctuary and Saint on those at the tree; between them the Young Tree's casts.
 ## Ruin and Death aim where no other marcher sees once the Gaze passes WATCHED. No random number: every choice reads what the screen shows.
 ## (No class_name: loaded by cube_kit.gd.)
 
 const GOD := preload("res://tools/dev/routes/god_t1.gd")
 const KIT_PATH := "res://tools/dev/routes/cube_kit.gd"
+## The Young Tree's policies: the cheap casts death, decree and dominion make between their big ones.
+const T2_PATH := "res://tools/dev/routes/cube_t2.gd"
 
 const FILLED := ["ruin", "passage", "veil", "decree", "death", "dominion"]
 
@@ -32,6 +36,11 @@ const DIRS := [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1), Vec
 
 static func _kit() -> GDScript:
 	return load(KIT_PATH) as GDScript
+
+
+## `type`'s Tier 1 and 2 casts, in the Young Tree's order (ruling C21).
+static func _cheap(type: String, bc, ctx: Dictionary) -> String:
+	return String((load(T2_PATH) as GDScript).call("act_%s" % type, bc, ctx))
 
 
 static func plan(_bc, ctx: Dictionary, _type: String) -> String:
@@ -299,7 +308,7 @@ static func act_death(bc, ctx: Dictionary) -> String:
 	if order != "":
 		return order
 	if inqs.is_empty() and d.marchers().size() < 3:
-		return ""
+		return _cheap("death", bc, ctx)
 	var keep := 6.5 if d.believers.chanting() > 0 else 0.0
 	if ready(bc, ctx, "gatebelow"):
 		var k := knot(d, 5.0, 1.0, keep, 0.0, true, _spent(ctx))
@@ -325,7 +334,7 @@ static func act_death(bc, ctx: Dictionary) -> String:
 				var at: Vector2 = GOD.road_ahead(p, 1.0)
 				if _believers_in(d, at, 4.0) == 0 and _cast(ctx, "gravecall", at, {"to": at}):
 					return "gravecall on the inquisitor at %s" % _words(at)
-	return ""
+	return _cheap("death", bc, ctx)
 
 
 ## Whom a quiet killer goes for: an inquisitor at the stone, then (while any chant) the soldiers at the tree, then the other inquisitors.
@@ -441,6 +450,12 @@ static func act_decree(bc, ctx: Dictionary) -> String:
 	if head.done:
 		return head.did
 	var d: CubeDirector = ctx.d
+	var breath := String(GOD.amber_breath(bc, ctx))
+	if breath != "":
+		return breath
+	# A cell laid and not yet breathed out: nothing else is cast over it.
+	if GOD.amber_pending(ctx):
+		return ""
 	var inqs := inquisitors(d)
 	if ready(bc, ctx, "fenced") and d.believers.chanting() > 0:
 		var tree := d.maze.tree_at()
@@ -448,7 +463,7 @@ static func act_decree(bc, ctx: Dictionary) -> String:
 		if at_ring >= 3 and _cast(ctx, "fenced", tree, {"mode": "run_arms"}):
 			return "fenced rule, no arms, round the tree (%d soldiers)" % at_ring
 	if inqs.is_empty():
-		return ""
+		return _cheap("decree", bc, ctx)
 	# Two inquisitors within the law's reach: bound, one stroke takes both.
 	if ready(bc, ctx, "bound") and ready(bc, ctx, "erase") and inqs.size() >= 2:
 		for i in inqs.size():
@@ -465,13 +480,12 @@ static func act_decree(bc, ctx: Dictionary) -> String:
 		var s2 := strip(d, 10.0, 1.0, 1.0, 1.0, _spent(ctx))
 		if _whole(d, s2) and _cast(ctx, "eminent", s2.at, {"dir": s2.dir, "to": s2.to}):
 			return "eminent domain over %d from %s" % [s2.n, _words(s2.at)]
-	return ""
+	return _cheap("decree", bc, ctx)
 
 
 # --- dominion -------------------------------------------------------------------------------------------------------------------
 
-## The rite needs no death: while the first wave is held, no other comes and the tree grows. So every power is a hold on whoever stands at the
-## tree or the stone (their seats still chant while held): the Sanctuary's wall far off, Saint (they guard one of their own), the Wisp's enthralling.
+## The wall and the saint on a knot at the tree; else the Young Tree's casts (the madness, the light, the whisper, discord).
 static func act_dominion(bc, ctx: Dictionary) -> String:
 	var head := _head(bc, ctx, "dominion")
 	if head.done:
@@ -481,7 +495,7 @@ static func act_dominion(bc, ctx: Dictionary) -> String:
 	var loose := d.marchers().filter(func(p: Person) -> bool:
 		return not p.held_by_god() and p.mind != Person.Mind.COMPELLED and p.ground_pos.distance_to(tree) <= AT_RING)
 	if loose.is_empty():
-		return ""
+		return _cheap("dominion", bc, ctx)
 	var best: Person = loose[0]
 	var most := 0
 	for c: Person in loose:
@@ -499,9 +513,7 @@ static func act_dominion(bc, ctx: Dictionary) -> String:
 			return "sanctuary walls %d away from %s" % [loose.size(), _words(at)]
 	if ready(bc, ctx, "saint") and most >= 2 and _cast(ctx, "saint", at, {"mode": "saint"}):
 		return "saint: %d guard one of their own at %s" % [most, _words(at)]
-	if ready(bc, ctx, "wisp") and _cast(ctx, "wisp", at, {"mode": "enthrall"}):
-		return "enthrall %d at %s" % [most, _words(at)]
-	return ""
+	return _cheap("dominion", bc, ctx)
 
 
 ## The no-op player: Begin in every Plan, and nothing else.

@@ -18,11 +18,14 @@ const NO_ROUTE := "THE TREE MUST STAY REACHABLE"
 const PLAN_ONLY := "GATES MOVE ONLY WHILE YOU PLAN"
 const PLANNING := "PLANNING - PRESS ENTER TO BEGIN"
 const PLAN_BANNER := "PLAN - RAISE GATE STONES (1-7), THEN PRESS ENTER"
+## The same words for any chamber's number of slots (plan_banner()).
+const PLAN_WORDS := "PLAN - RAISE GATE STONES (1-%d), THEN PRESS ENTER"
+## The tour's words for how many doors the parties walk in by.
+const DOOR_WORDS := {2: "both ends", 3: "three sides", 4: "four sides"}
 ## The HUD's words for a power tried in Plan (Rules.cast refuses with "plan" before anything is paid).
 const PLAN_REFUSED := "NO POWERS WHILE YOU PLAN - PRESS ENTER"
 const TAG_IN := "IN"
 const TAG_NEXT := "NEXT"
-const TAG_TREE := "SAPLING"
 ## The Lantern stone's label (second review): none until an inquisitor walks into the court, then what he is about to do and when.
 const TAG_STONE := "STOPS THE TREE IN %d"
 const NO_MIGHT := "NOT ENOUGH MIGHT"
@@ -74,6 +77,10 @@ var chamber: CubeChamber
 var maze: CubeMaze
 ## Whether gate slot i stands raised.
 var raised: Array[bool] = []
+## The chamber's own rules (CubeRule.make_all), in the chamber's order.
+var rules_on: Array[CubeRule] = []
+## The rules whose wave_words() have been said, by instance id.
+var _said_rules := {}
 ## Halcyon's parties sent so far; the next one's entrance is `chamber.party_at(parties_sent)`.
 var parties_sent := 0
 ## The Sapling's growth and its believers (set up with the night).
@@ -153,15 +160,19 @@ func _begin() -> void:
 		if ctx != null and ctx.sfx != null:
 			_snd = CubeSound.new().setup(self, ctx)
 			_art.add_child(_snd)
+	rules_on = CubeRule.make_all(self)
 	_refresh()
 	if rules != null:
-		rules.banner.emit(PLAN_BANNER)
+		rules.banner.emit(plan_banner())
 
 
 func teardown() -> void:
 	if crowd != null and is_instance_valid(crowd):
 		crowd.flee_rule = Callable()
 		crowd.send_rule = Callable()
+	for r in rules_on:
+		r.teardown()
+	rules_on.clear()
 	_party = null
 	if is_instance_valid(_snd):
 		_snd.queue_free()
@@ -175,13 +186,31 @@ func teardown() -> void:
 	layer = null
 
 
+## The chamber's rule `id`, or null.
+func rule(id: StringName) -> CubeRule:
+	for r in rules_on:
+		if r.id == id:
+			return r
+	return null
+
+
+## The Plan's banner, naming this chamber's slot keys.
+func plan_banner() -> String:
+	return PLAN_WORDS % maze.slots().size()
+
+
+## A power's seal stands `seconds`, or the chamber's `seal_life` when that is shorter.
+func seal_life(seconds: float) -> float:
+	return minf(seconds, chamber.seal_life) if chamber != null and chamber.seal_life > 0.0 else seconds
+
+
 # --- the plan ------------------------------------------------------------------------------------------------------------------
 
 ## Gate stones not yet raised.
 func stones_free() -> int:
 	var used := 0
-	for r in raised:
-		if r:
+	for i in raised.size():
+		if raised[i] or rules_on.any(func(r: CubeRule) -> bool: return r.holds_stone(i)):
 			used += 1
 	return chamber.stones - used
 
@@ -215,6 +244,8 @@ func begin() -> bool:
 		return false
 	phase = Phase.FIGHT
 	if not quiet:
+		for r in rules_on:
+			r.begin_wave()
 		_party = CubeParty.make(self, parties_sent)
 		_wave_clock = 0.0
 		_broken_for = 0.0
@@ -227,6 +258,11 @@ func begin() -> bool:
 		parties_sent += 1
 		if rules != null:
 			rules.banner.emit(WAVE_BANNER % [parties_sent, groups.size(), men] if groups.size() > 1 else PARTY_BANNER % [parties_sent, men])
+			for r in rules_on:
+				var words := r.wave_words() if not _said_rules.has(r.get_instance_id()) else ""
+				if words != "":
+					_said_rules[r.get_instance_id()] = true
+					rules.banner.emit(words)
 	if layer != null:
 		layer.sync()
 	return true
@@ -327,6 +363,8 @@ func step(delta: float) -> void:
 	if phase != Phase.FIGHT:
 		return
 	_step_wave(delta)
+	for r in rules_on:
+		r.step(delta)
 	if _art != null:
 		# The party's torches (look only).
 		var torches := PackedVector2Array()
@@ -337,7 +375,7 @@ func step(delta: float) -> void:
 	if benching:
 		growth.value = 0.0
 		return _bench_step()
-	growth.step(delta, believers.chanting(), lit())
+	growth.step(delta, believers.chanting(), _stopped_by() != "")
 	_say_held()
 	_settle()
 	if phase == Phase.FIGHT and _wave_over():
@@ -367,7 +405,7 @@ func _settle() -> void:
 		var at := PackedVector2Array()
 		for p in (believers.seated() if believers != null else []):
 			at.append(p.ground_pos)
-		_art.set_chant(at, phase == Phase.FIGHT and not lit())
+		_art.set_chant(at, phase == Phase.FIGHT and _stopped_by() == "")
 	var q := mini(int(growth.value / 25.0), QUARTER_BANNERS.size())
 	if q > quarter:
 		quarter = q
@@ -474,6 +512,8 @@ func stone_out() -> void:
 
 ## The party is ended (§6.3): the night is back in Plan, the clock held.
 func _end_party() -> void:
+	for r in rules_on:
+		r.end_wave()
 	_party = null
 	phase = Phase.PLAN
 	if _art != null:
@@ -602,10 +642,22 @@ func _force_lit(on: bool) -> void:
 		_art.set_stone_lit(lit())
 
 
-## Why the tree is not growing now: the stone burns, or nobody chants; "" while it grows.
-func not_growing() -> String:
+## What holds the tree however many chant: the stone burns (said first), or a rule of the chamber stops it; "" for neither.
+func _stopped_by() -> String:
 	if lit():
 		return WHY_LIT
+	for r in rules_on:
+		var why := r.stops_growth()
+		if why != "":
+			return why
+	return ""
+
+
+## Why the tree is not growing now: the stone burns, a rule stops it, or nobody chants; "" while it grows.
+func not_growing() -> String:
+	var stop := _stopped_by()
+	if stop != "":
+		return stop
 	if believers.chanting() == 0:
 		return why_waiting() if believers.waiting() > 0 and why_waiting() != "" else WHY_NONE
 	return ""
@@ -623,6 +675,8 @@ func hud_lines() -> PackedStringArray:
 	out.append("%s %d%%" % [chamber.stage.to_upper(), int(growth.value)])
 	out.append("GATE STONES %d/%d" % [stones_free(), chamber.stones])
 	out.append("BELIEVERS IN RESERVE %d" % believers.reserve)
+	for r in rules_on:
+		out.append_array(r.hud_lines())
 	if phase == Phase.PLAN and not quiet:
 		out.append(next_line())
 	if phase == Phase.WON or phase == Phase.LOST:
@@ -707,6 +761,8 @@ func strip_rows() -> Array[Dictionary]:
 		out.append({"in": stone_in(), "label": LIGHTING_ROW})
 	if next_group_in() > 0.0:
 		out.append({"in": next_group_in(), "label": FOLLOW_ROW})
+	for r in rules_on:
+		out.append_array(r.strip_rows())  # (the HUD sorts them, soonest first)
 	return out
 
 
@@ -759,7 +815,7 @@ func tags() -> Array[MapTag]:
 	var out: Array[MapTag] = []
 	if maze == null:
 		return out
-	out.append(MapTag.place(maze.tree_at(), LegendPanel.TARGET, TAG_TREE, 0.0, true))
+	out.append(MapTag.place(maze.tree_at(), LegendPanel.TARGET, chamber.stage.to_upper(), 0.0, true))
 	if lit():
 		out.append(MapTag.place(maze.stone_at(), LegendPanel.DANGER, TAG_BURNING, 0.0, true))
 	elif stone_in() >= 0.0:
@@ -790,16 +846,21 @@ func tags() -> Array[MapTag]:
 			out.append(MapTag.place(door, LegendPanel.TARGET, TAG_COMING % [believers.waiting(), maxi(ceili(believers.next_in()), 1)], 0.0, false))
 	if phase == Phase.PLAN:
 		for i in maze.slots().size():
-			out.append(MapTag.place(maze.slots()[i].at, LegendPanel.PLACE, "%d%s" % [i + 1, " UP" if raised[i] else ""], 0.0, false))
+			var words := "%d%s" % [i + 1, " UP" if raised[i] else ""]
+			for r in rules_on:
+				words += r.gate_note(i)
+			out.append(MapTag.place(maze.slots()[i].at, LegendPanel.PLACE, words, 0.0, false))
+	for r in rules_on:
+		out.append_array(r.tags())
 	return out
 
 
 func tour() -> Array:
 	var out := []
-	out.append([maze.tree_at(), "The Sapling. Your believers chant round it and it grows. Ripen it before dawn."])
+	out.append([maze.tree_at(), "The %s. Your believers chant round it and it grows. Ripen it before dawn." % chamber.stage])
 	out.append([maze.stone_at(), "The Lantern stone. An inquisitor who stands here for 3 seconds stops the tree until he dies or leaves."])
 	var spawns := maze.entrance_spawns()
-	out.append([spawns[0], "Halcyon's parties walk in from both ends, one group behind another. Raise gate stones to lengthen their road."])
+	out.append([spawns[0], "Halcyon's parties walk in from %s, one group behind another. Raise gate stones to lengthen their road." % DOOR_WORDS[spawns.size()]])
 	out.append([maze.believer_gates()[believers.open_gate], "The Believer Gates. Up to 4 replacements come out of the open one every 10 seconds, never into a soldier's reach. Press G or click a gate to open the other."])
 	return out
 

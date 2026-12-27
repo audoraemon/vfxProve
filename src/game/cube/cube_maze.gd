@@ -167,9 +167,18 @@ func court() -> Rect2:
 ## True when the court is reachable from every entrance and from every Believer Gate with exactly these slots raised (their walls
 ## standing): no raised set may leave a replacement believer without a road to his seat.
 func reaches_with(raised: Array) -> bool:
-	if steps_with(raised).has(-1):
-		return false
-	return not gate_steps_with(raised).has(-1)
+	return _all_reach(_bfs_court(_raised_edges(raised)))
+
+
+## Whether one search from the court (`d`: _bfs_court's cells) came to every entrance and every Believer Gate.
+func _all_reach(d: Dictionary) -> bool:
+	return _entrances.all(func(c: Vector2i) -> bool: return d.has(c)) and _believer.all(func(g: Vector2) -> bool: return d.has(_cell_at(g)))
+
+
+## Whether the maze's own cells, with these slots raised (indices, as reaches_with), lead from `at` to the court. A power's wall is
+## not counted, and a point outside the maze counts as the cell nearest it.
+func road_to_court(at: Vector2, raised: Array) -> bool:
+	return _bfs_court(_raised_edges(raised)).has(_cell_at(at))
 
 
 ## Cells from each Believer Gate to the court with these slots raised; -1 where it cannot reach.
@@ -187,7 +196,8 @@ func steps_with(raised: Array) -> Array[int]:
 	return _entrance_steps(_raised_edges(raised))
 
 
-## Each entrance's road to the court with these slots raised over its length with every gate down, in entrance order.
+## Each entrance's road to the court with these slots raised over its length with every gate down, in entrance order. `raised` must be a legal
+## set (reaches_with): a cut-off entrance gives a negative gain.
 func road_gains(raised: Array) -> Array[float]:
 	return _gains(steps_with(raised), steps_with([]))
 
@@ -474,7 +484,7 @@ func _valid_one_road_short() -> bool:
 		if shut.size() > chamber.stones:
 			continue
 		var d := _bfs_court(shut)
-		if not (_entrances.all(func(c: Vector2i) -> bool: return d.has(c)) and _believer.all(func(g: Vector2) -> bool: return d.has(_cell_at(g)))):
+		if not _all_reach(d):
 			refused = true
 			continue
 		var all_long := true

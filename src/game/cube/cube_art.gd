@@ -411,7 +411,7 @@ class Chant extends Node2D:
 		var grow := 0.35 + 0.65 * art._percent / 100.0
 		var crown := Iso.ground_to_screen(art.maze.tree_at() + Vector2(0.4, 0.4)) + Vector2(0.0, -52.0 * grow)
 		for i in art._chanters.size():
-			var up := CubeChant.height(CubeChant.round_at(i, art._chant_t)) if art._salute <= 0.0 else 1.0
+			var up := CubeChant.height(CubeChant.round_at(i, art._chant_t, art.maze.seats().size())) if art._salute <= 0.0 else 1.0
 			var head := Iso.ground_to_screen(art._chanters[i]) + Vector2(0.0, -12.0 - 12.0 * up)
 			if up > 0.05:
 				# The one whose turn it is: light between the hands and a thread of it running up into the crown.
@@ -1136,7 +1136,7 @@ func _step_chant(dt: float) -> void:
 		var p := v as Person
 		var facing := CubeChant.facing_to(p.ground_pos, maze.tree_at())
 		var frames: Array = PeopleArt.info(p._design())[4]
-		p.rite_pose = CubeChant.pose(mood, CubeChant.round_at(i, _chant_t), _mood_t, _chant_t, facing,
+		p.rite_pose = CubeChant.pose(mood, CubeChant.round_at(i, _chant_t, maze.seats().size()), _mood_t, _chant_t, facing,
 			int(frames[CubeChant.PRAY * 4 + facing]), int(frames[CubeChant.LOOKUP * 4 + facing]))
 
 

@@ -296,6 +296,8 @@ var elbow_face := -1
 var elbow_gaze := -1
 ## Drawn on one spot, wherever the rules have him (keep_at()): a mourner on his knees. Drawing only, never read by the brain.
 var kept := false
+## On the way back from where he was kept to his true place (let_go()): a power counts him there, not yet where he is seen.
+var homeward := false
 ## The move a written scene asks of him while somebody speaks (a place in PeopleArt.ANIMS), below 0 for none; act_on() and
 ## act_off() set it. Drawing only, never read by the brain: it shows while he stands and nothing else has his body.
 var acting := -1
@@ -4413,6 +4415,7 @@ func act_off() -> void:
 ## really is: people who look at rest shuffle, and a kneeling one would slide on his knees. Asked every frame until let_go().
 func keep_at(at: Vector2, face: int) -> void:
 	kept = true
+	homeward = false
 	_lead = Vector2.ZERO  # none of the even walk's lag either, or he would still slide a little
 	_run = Vector2.ZERO
 	_short = Vector2.ZERO
@@ -4427,10 +4430,10 @@ func keep_at(at: Vector2, face: int) -> void:
 	_sync_drawn()
 
 
-## Grief is shown only: who kneels may be drawn a step from where the rules have him, and a power that picks people counts
-## him there, at his true place.
+## Grief is shown only: who kneels (`kept`) may be drawn a step from where the rules have him, and is so still on his way back
+## from there (`homeward`): a power that picks people counts him at his true place both times.
 func aim_ground() -> Vector2:
-	return ground_pos if kept else seen_ground()
+	return ground_pos if kept or homeward else seen_ground()
 
 
 ## He is kept no longer, and steps back to his true place as one who makes way does (ElbowRoom.glide()).
@@ -4450,6 +4453,7 @@ func let_go() -> void:
 		elbow_to = Vector2.ZERO
 		elbow_moving = false
 		_sync_drawn()
+	homeward = elbow != Vector2.ZERO
 
 
 ## Town Talk takes him into a conversation, drawn `shift_x` pixels aside. It asks for its own redraw: the shift across

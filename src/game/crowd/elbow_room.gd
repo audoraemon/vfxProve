@@ -202,6 +202,8 @@ static func glide(p: Person, delta: float) -> void:
 	if p.elbow == p.elbow_to:
 		p.elbow_moving = false
 		p.elbow_face = -1
+		if p.elbow == Vector2.ZERO:  # home, not stopped on the way
+			p.homeward = false
 		return
 	var pace := p.elbow_speed
 	if _on_his_way(p):
@@ -228,8 +230,11 @@ static func over(way: Vector2, speed: float) -> float:
 	return speed * 45.2548 * far / sqrt(way.x * way.x + 4.0 * way.y * way.y) if far > 0.001 else speed * 22.6
 
 
-## Sends `p` to be drawn `to` beside where he stands, at `pace` pixels a second, or at once (INF).
+## Sends `p` to be drawn `to` beside where he stands, at `pace` pixels a second, or at once (INF). With a place of this room's own he is
+## no longer on the way back from his knees; sent to walk to where he stands, he still is (Person.homeward).
 func _send(p: Person, to: Vector2, pace: float) -> void:
+	if to != Vector2.ZERO or pace == INF:
+		p.homeward = false
 	p.elbow_to = to
 	p.elbow_speed = pace
 	if pace == INF:
@@ -356,7 +361,9 @@ func _look(i: int) -> void:
 				if p.elbow_to != Vector2.ZERO and (p.stand_face == Vector2.INF or p._still_t >= DRESS):  # one who has just been given a place steps onto it
 					_mean(i, Vector2.ZERO, over(p.elbow, STEP))
 			elif p.elbow_to != p.elbow:
+				var homeward := p.homeward  # (held where he is, not given a place: one stopped on his way back stays so)
 				_mean(i, p.elbow, CREEP)
+				p.homeward = homeward
 			p.elbow_left = 0.0
 			p.elbow_gaze = -1
 		Way.STANDS:

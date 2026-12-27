@@ -16,6 +16,7 @@ static func run(t) -> void:
 	_lets_go_at_once(t)
 	_after_the_crowd(t)
 	_powers_count_the_true_place(t)
+	_and_on_the_way_back(t)
 
 
 static func _one_owner(t) -> void:
@@ -274,16 +275,82 @@ static func _powers_count_the_true_place(t) -> void:
 			a.keep_at(drawn, PeopleArt.Facing.SE)
 		else:
 			a.let_go()
-			a.elbow = Iso.ground_to_screen(drawn) - Iso.ground_to_screen(a.ground_pos)  # drawn aside, on their knees no more
-			a.elbow_to = a.elbow
-			a._sync_drawn()
+			var room := ElbowRoom.new()  # on their knees no more, and given a place aside by elbow room
+			room._send(a, Iso.ground_to_screen(drawn) - Iso.ground_to_screen(a.ground_pos), INF)
+			room.free()
 		t.check(a.seen_ground().distance_to(drawn) < 0.05, "drawn 0.8 from where they are")
 		var want := b if kneels else a
 		var how := "one who kneels at the true place" if kneels else "one only drawn aside by sight"
-		var near := DominionParts.near(crowd._field, press, 0.6)
-		t.check(near.size() == 2 and near[0] == want, "near(): %s" % how)
-		t.check(MindWhisperFx.pick(crowd._field, press) == want, "Mind Whisper's pick: %s" % how)
-		t.check(MindWhisperFx.foe_at(crowd._field, press) == want, "Mind Whisper's foe: %s" % how)
-		t.check(BoundFx.nearest(crowd._field, press, BoundFx.PICK_R) == want, "Bound in Law: %s" % how)
-		t.check(EmberFx.pick_person(crowd._field, press) == want, "Ember: %s" % how)
+		_picks(t, crowd, press, want, how)
+	TT._end(w)
+
+
+## Every power that picks one person near `press` takes `want`, of the two who stand there.
+static func _picks(t, crowd: Crowd, press: Vector2, want: Person, how: String) -> void:
+	var near := DominionParts.near(crowd._field, press, 0.6)
+	t.check(near.size() == 2 and near[0] == want, "near(): %s" % how)
+	t.check(MindWhisperFx.pick(crowd._field, press) == want, "Mind Whisper's pick: %s" % how)
+	t.check(MindWhisperFx.foe_at(crowd._field, press) == want, "Mind Whisper's foe: %s" % how)
+	t.check(BoundFx.nearest(crowd._field, press, BoundFx.PICK_R) == want, "Bound in Law: %s" % how)
+	t.check(EmberFx.pick_person(crowd._field, press) == want, "Ember: %s" % how)
+
+
+## Up from his knees and on the way back he is still counted at his true place, until he is home or elbow room gives him a
+## place of its own.
+static func _and_on_the_way_back(t) -> void:
+	var w := TT._town(2)
+	var crowd: Crowd = w[1]
+	var a: Person = w[3][0]
+	var b: Person = w[3][1]
+	var press: Vector2 = w[4] + Vector2(0.0, 2.0)
+	TT._stand(a, press + Vector2(-0.5, 0.0))  # truly farther from the press than `b`, drawn nearer until almost home
+	TT._stand(b, press + Vector2(0.4, 0.0))
+	var room := ElbowRoom.new().setup(crowd)
+	a.keep_at(press + Vector2(0.3, 0.0), PeopleArt.Facing.SE)
+	var far := a.elbow.length()
+	a.let_go()
+	t.check(a.homeward, "let go a step off: on the way back")
+	_picks(t, crowd, press, b, "at once")
+	while a.elbow.length() > far * 0.5:
+		ElbowRoom.glide(a, 1.0 / 60.0)
+	_picks(t, crowd, press, b, "half way")
+	# Frozen half way, and elbow room looks at him before his own step does: held where he is, he is given no place.
+	a._frozen = 1.0
+	room._gather()
+	room._look(room._who.find(a))
+	ElbowRoom.glide(a, 1.0 / 60.0)
+	t.check(not a.elbow_moving and a.elbow.length() > 0.0 and a.homeward, "stopped half way, he keeps the mark (%s)" % a.elbow)
+	_picks(t, crowd, press, b, "frozen half way")
+	a._frozen = 0.0
+	for i in 5:
+		room.step(0.2)
+	_picks(t, crowd, press, b, "after the freeze, half way")
+	# Sent home by elbow room: that is the same way back, not a place of its own.
+	room._send(a, Vector2.ZERO, 20.0)
+	t.check(a.homeward and a.elbow_moving, "sent home by elbow room: still on the way back")
+	var steps := 0
+	while a.elbow_moving and steps < 600:
+		ElbowRoom.glide(a, 1.0 / 60.0)
+		steps += 1
+	t.check(a.elbow == Vector2.ZERO and not a.homeward, "home: the mark is off")
+	# A place of elbow room's own: picked by sight, as everybody is.
+	a.keep_at(press + Vector2(0.3, 0.0), PeopleArt.Facing.SE)
+	a.let_go()
+	room._send(a, Iso.ground_to_screen(press) - Iso.ground_to_screen(a.ground_pos), INF)
+	t.check(not a.homeward, "given a place: the mark is off")
+	_picks(t, crowd, press, a, "given a place by elbow room")
+	# Kneeling again, the mark of an old way back is gone.
+	a.keep_at(press, PeopleArt.Facing.SE)
+	a.let_go()
+	a.keep_at(press, PeopleArt.Facing.SE)
+	t.check(a.kept and not a.homeward, "on their knees again")
+	# One who is let go on the spot, or lies where they are, has no way to go.
+	a.keep_at(a.ground_pos, PeopleArt.Facing.SE)
+	a.let_go()
+	t.check(not a.homeward, "nothing to walk: no mark")
+	a.keep_at(press, PeopleArt.Facing.SE)
+	a._down_left = 1.0
+	a.let_go()
+	t.check(not a.homeward, "knocked down off their knees: there already")
+	room.free()
 	TT._end(w)

@@ -268,8 +268,8 @@ static func _awaken_routes(t) -> void:
 	var none := _capped()
 	none.tier = 2
 	none.level = none.cap()
-	t.check(GodNight.awaken_state(none) == "unwritten" and Game.awaken_target(none) == "",
-		"capped at level 20, no rite written: nothing (%s)" % Game.awaken_target(none))
+	t.check(GodNight.awaken_state(none) == "rite" and Game.awaken_target(none) == RiteBook.YOUNG,
+		"capped at level 20: The Young Tree (%s)" % Game.awaken_target(none))
 	none.notice = 100
 	t.check(Game.awaken_target(none) == String(GodNight.HUNTS[1].id), "but the Hunt is still due first (%s)" % Game.awaken_target(none))
 	var top := _capped()

@@ -177,6 +177,7 @@ static func _door_unwritten(t) -> void:
 	var made := _make(god)
 	var ch: GodChamber = made[0]
 	var got: Array = made[1]
+	ch.status.awaken = "unwritten"  # every level has its rite now: the state is set by hand
 	t.check(ch.station_state("awaken") == "dim", "capped, no rite written: the door is dim")
 	ch._on_gui_input(_click(ch.menu_rect("awaken").get_center()))
 	t.check(got.is_empty() and ch.line == HubStatus.RITE_UNWRITTEN, "a click says Rite not yet written and emits nothing (%s, %s)" % [got, ch.line])
@@ -234,7 +235,11 @@ static func _badges(t) -> void:
 	var rite := _make(_capped(10))
 	t.check((rite[0] as GodChamber).badge("awaken"), "a rite ready: the door has its badge")
 	(rite[0] as GodChamber).free()
+	var young := _make(_capped(20, 2))
+	t.check((young[0] as GodChamber).badge("awaken"), "capped at level 20: the door has its badge")
+	(young[0] as GodChamber).free()
 	var unw := _make(_capped(20, 2))
+	(unw[0] as GodChamber).status.awaken = "unwritten"  # every level has its rite now: the state is set by hand
 	t.check(not (unw[0] as GodChamber).badge("awaken"), "no rite written: no badge")
 	(unw[0] as GodChamber).free()
 

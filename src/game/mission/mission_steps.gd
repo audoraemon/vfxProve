@@ -263,6 +263,25 @@ const STEPS := {
 		{"t": "Shape the maze", "ph": ["plan"]},
 		{"t": "Stop the inquisitor"},
 	],
+	# The higher Awakens' chambers (higher Awakens §3): each adds its rule's step.
+	"cube_t2": [
+		{"t": "Shape the maze", "ph": ["plan"]},
+		{"t": "Stop the inquisitors"},
+		{"t": "Put out the lantern"},
+	],
+	"cube_t3": [
+		{"t": "Shape the maze", "ph": ["plan"]},
+		{"t": "Stop the inquisitors"},
+		{"t": "Put out the lantern"},
+		{"t": "Stop the breaker"},
+	],
+	"cube_t4": [
+		{"t": "Shape the maze", "ph": ["plan"]},
+		{"t": "Stop the inquisitors"},
+		{"t": "Put out the lantern"},
+		{"t": "Stop the breaker"},
+		{"t": "Kill unseen"},
+	],
 
 	# --- the rest (free play, the Lantern campaign) ---
 	# Free play: nothing to win, so the HUD draws no line (Rules.free_play), but the table is whole.

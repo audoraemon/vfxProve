@@ -2,11 +2,15 @@ class_name RiteBook
 extends RefCounted
 ## The Awaken rites and the gifts they steal, as data rows (god P3, mission spec MS §1 "data rows in a new RiteBook", §4; plan Ruling P3-1).
 ## A rite is a mission the god plays once at its level cap to cross into the next tier; winning it raises the tier, gives AWAKEN_POINTS and
-## steals one gift that works on every later Endless night. P4 appends the rites for levels 20, 30 and 40. All statics; nothing is written
-## here (GodNight banks the outcome, GodSlot holds the gifts).
+## steals one gift that works on every later Endless night. The rites of levels 10, 20, 30 and 40 are the Cube's four chambers. All statics; nothing is
+## written here (GodNight banks the outcome, GodSlot holds the gifts).
 
 ## The first rite's mission id: the Cube's Tier 1 chamber (Cube Awaken §9; the town rite The First Taste retired).
 const SAPLING := CubeChamber.T1
+## The higher Awakens' mission ids (levels 20, 30 and 40): the Cube's higher chambers.
+const YOUNG := CubeChamber.T2
+const ELDER := CubeChamber.T3
+const ANCIENT := CubeChamber.T4
 ## The first stolen gift: the Lantern's bell takes longer to climb (MS §4).
 const WATCHFUL_BELL := "watchful_bell"
 ## What the Watchful Bell multiplies a bell's climb time by (MS §4, R12; *tunable*): 20% longer.
@@ -23,21 +27,28 @@ const PLAGUES_SPREAD := 1.25
 const HALCYON_PANIC := 1.2
 
 ## The rites, by the god level that opens them (a god at the cap of its tier plays the rite for that level). `stage` is what the tree grows
-## into, `gift` the gift id won, `plate` the Prepare briefing and `lose_line` how it is lost. P4 appends 20/30/40.
+## into, `gift` the gift id won, `plate` the Prepare briefing and `lose_line` how it is lost.
 const RITES := [
 	{"level": 10, "id": SAPLING, "name": "The Sapling", "stage": "Sapling", "gift": WATCHFUL_BELL,
 		"plate": "Plant the seed in the Cube. Grow a Sapling before dawn.", "lose_line": "Dawn comes, or too few believers are left."},
+	{"level": 20, "id": YOUNG, "name": "The Young Tree", "stage": "Young Tree", "gift": WALLS_THAT_HOLD,
+		"plate": "Plant a new seed in the Cube. Grow a Young Tree before dawn.", "lose_line": "Dawn comes, or too few believers are left."},
+	{"level": 30, "id": ELDER, "name": "The Elder Tree", "stage": "Elder Tree", "gift": PLAGUES_STAY_AWAY,
+		"plate": "Plant a new seed in the Cube. Grow an Elder Tree before dawn.", "lose_line": "Dawn comes, or too few believers are left."},
+	{"level": 40, "id": ANCIENT, "name": "The Ancient Tree", "stage": "Ancient Tree", "gift": HALCYONS_VOICE,
+		"plate": "Plant a new seed in the Cube. Grow an Ancient Tree before dawn.", "lose_line": "Dawn comes, or too few believers are left."},
 ]
 
-## The gifts a rite steals: the name the hub and results show, the effect line, what the plate says was stolen and the numbers it carries.
+## The gifts a rite steals: the name the hub and results show, the effect line, its short words for a crowded briefing, what the plate says was
+## stolen and the numbers it carries.
 const GIFTS := {
-	WATCHFUL_BELL: {"name": "The Watchful Bell", "effect": "The bell takes 20% longer to ring",
+	WATCHFUL_BELL: {"name": "The Watchful Bell", "effect": "The bell takes 20% longer to ring", "short": "slower bell",
 		"stolen": "a bell ringer takes 20% longer to start the toll", "climb": WATCHFUL_CLIMB},
-	WALLS_THAT_HOLD: {"name": "Walls that Hold", "effect": "Buildings take 20% more damage",
+	WALLS_THAT_HOLD: {"name": "Walls that Hold", "effect": "Buildings take 20% more damage", "short": "weaker walls",
 		"stolen": "the town's walls crack 20% sooner", "damage": WALLS_DAMAGE},
-	PLAGUES_STAY_AWAY: {"name": "Plagues Stay Away", "effect": "Sickness, curses and madness spread 25% faster",
+	PLAGUES_STAY_AWAY: {"name": "Plagues Stay Away", "effect": "Sickness, curses and madness spread 25% faster", "short": "faster plagues",
 		"stolen": "sickness, curses and madness spread 25% faster", "spread": PLAGUES_SPREAD},
-	HALCYONS_VOICE: {"name": "Halcyon's Voice", "effect": "Guards and clergy panic 20% sooner",
+	HALCYONS_VOICE: {"name": "Halcyon's Voice", "effect": "Guards and clergy panic 20% sooner", "short": "quicker panic",
 		"stolen": "guards and clergy panic 20% sooner", "panic": HALCYON_PANIC},
 }
 
@@ -77,6 +88,11 @@ static func def(id: String) -> MissionDef:
 ## The gift's name, "" for an unknown id.
 static func gift_name(id: String) -> String:
 	return String(GIFTS.get(id, {}).get("name", ""))
+
+
+## The gift's short words ("slower bell"), "" for an unknown id.
+static func gift_short(id: String) -> String:
+	return String(GIFTS.get(id, {}).get("short", ""))
 
 
 ## The gift's effect line, "" for an unknown id.

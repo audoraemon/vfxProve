@@ -50,7 +50,7 @@ static func _rite_book(t) -> void:
 	t.check(RiteBook.SAPLING == CubeChamber.T1 and RiteBook.SAPLING == "cube_t1", "RiteBook names the Cube chamber as the rite")
 	t.check(RiteBook.has("cube_t1") and not RiteBook.has("warning") and not RiteBook.has(""), "RiteBook.has: the first rite only")
 	t.check(String(RiteBook.at_level(10).get("id", "")) == "cube_t1", "at_level(10) is The Sapling (%s)" % [RiteBook.at_level(10)])
-	t.check(RiteBook.at_level(20) == {} and RiteBook.at_level(1) == {}, "no rite at level 20 or 1 in P3")
+	t.check(String(RiteBook.at_level(20).get("id", "")) == "cube_t2" and RiteBook.at_level(1) == {}, "level 20 is The Young Tree's; no rite at level 1")
 	t.check(RiteBook.row("x") == {}, "row of an unknown id is empty")
 	var r := RiteBook.row("cube_t1")
 	t.check(r.gift == RiteBook.WATCHFUL_BELL and r.level == 10 and r.name == "The Sapling" and r.stage == "Sapling" and not r.has("shards")
@@ -81,7 +81,7 @@ static func _awaken_state(t) -> void:
 	t.check(GodNight.awaken_state(s) == "rite" and String(GodNight.rite_for(s).get("id", "")) == "cube_t1", "level 10 capped: the rite")
 	s.tier = 2
 	s.level = 20
-	t.check(GodNight.awaken_state(s) == "unwritten" and GodNight.rite_for(s).is_empty(), "tier 2 at level 20: not yet written")
+	t.check(GodNight.awaken_state(s) == "rite" and String(GodNight.rite_for(s).get("id", "")) == "cube_t2", "tier 2 at level 20: The Young Tree")
 	s.tier = 5
 	s.level = 50
 	t.check(GodNight.awaken_state(s) == "", "level 50: no Awaken")
@@ -274,7 +274,7 @@ static func _mission_book_rite(t) -> void:
 	t.check(m.goal_label == "The Sapling ripens" and m.director == CubeDirector and m.lose == "Dawn comes, or too few believers are left.", "its goal label, director and lose line")
 	t.check(m.objectives().size() == 2, "the tree's growth and Dawn")
 	t.check(MissionBook.is_dev("cube_t1") and MissionBook.is_dev("capital_sandbox") and not MissionBook.is_dev("warning"), "is_dev: the rite and the sandbox")
-	t.check(MissionBook.rite_missions().map(func(d: MissionDef) -> String: return d.id) == ["cube_t1"], "rite_missions is the Cube alone")
+	t.check(MissionBook.rite_missions().map(func(d: MissionDef) -> String: return d.id) == ["cube_t1", "cube_t2", "cube_t3", "cube_t4"], "rite_missions is the Cube's four chambers")
 	t.check(not RiteBook.has("first_taste") and not RiteBook.at_level(10).has("shards"), "the town rite is gone")
 	var in_dev := false
 	for d in MissionBook.dev_missions():

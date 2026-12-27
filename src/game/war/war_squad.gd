@@ -44,6 +44,35 @@ const TURN_RATE := 1.6
 const WHEEL_RUN := 1.8
 ## A company of our line wheels while it walks to its place (face_to): its outermost man goes no faster round its lead than this, so that he walks and does not run.
 const FACED_WHEEL := 0.5
+## Marching and turning like men (M2 to M4): a body that stands abreast and must face TURN_WALK (20 degrees) or more off its front takes the new front at once, and its men walk to their places in it, each from where he
+## stands (_face_anew). Less is eased round as ever: that reads as dressing. While its men are on the way its lead goes at HALF_STEP of its pace, until TURN_HOME of its living are in their places.
+const TURN_WALK := 0.35
+const HALF_STEP := 0.5
+const TURN_HOME := 0.9
+## The last man of a walked turn shall be in his place in TURN_SPAN times the time the body took to wheel there: the men with the long way go that much faster. (Meanwhile the body marches at the half step, which it did not
+## do as it wheeled: a longer turn makes the host late.)
+const TURN_SPAN := 1.1
+## A fighter this near his place at the end of a turn's walk is drawn onto it at his own pace, and one this near it is there.
+const TURN_NEAR := 0.2
+const TURN_THERE := 0.03
+## A turn's walk is late half a second after its last man should have been in his place. It is over, wherever he is, TURN_WAIT seconds and once more the time it should have taken after that.
+const TURN_WAIT := 3.0
+## M8: a body in contact turns as it always did. With a foe within FOE_AT_HAND of a squad's middle it is in contact as soon as one of its men fights. With none so near (its men shoot, or fight at one end of its front) it
+## is when this share of its living, ranks and all, are at blows, or half of its fighters (a deep body whose whole front fights comes to a sixth of its living); with fewer its men walk their turn, and who fights fights on and comes after.
+const FOE_AT_HAND := 4.0
+const CONTACT_SHARE := 0.2
+const CONTACT_FRONT := 0.5
+## A man whose blows reach further than this shoots.
+const SHOOTS_FROM := 3.0
+## While its men are on their way to a new front a body takes another only when that lies this far (45 degrees) off the one they go to; less waits until they are there.
+const TURN_AGAIN := PI / 4.0
+## A body whose place goes another way than it faces, by more than WarRanks.OWN_WAY, turns about for it when it has ABOUT_FAR to go, or has gone ABOUT_AFTER so already: a shorter step it gives with its face to the
+## front (M1). It faces front again when it has stood for ABOUT_STOOD seconds.
+const ABOUT_FAR := 0.6
+const ABOUT_AFTER := 0.3
+const ABOUT_STOOD := 0.25
+## See _turn_go.
+const GOES_STRAIGHT := -2.0
 ## A figure further than this from its slot hurries (runs) to it; a squad whose figures are further than HOLD_BACK_AT from their slots on average
 ## sets its lead's pace down to HOLD_BACK so the figures catch up (no blob drift).
 const CATCH_UP := 0.8
@@ -99,6 +128,8 @@ var face_to := Vector2.ZERO
 ## Crusade War 4 (the Battle Line, Task 8): the way our front lies for a foot body of Halcyon's that has a place there. Set: in line it faces that way on the march and while it presses, and does not turn to its nearest
 ## foe. Its ranks stand far behind its lead, and one man of ours at its flank swung them round through the body beside it. Vector2.ZERO: it turns to its foes. A block reads its first member's.
 var front_to := Vector2.ZERO
+## The front the squad turns to now (ZERO: it stands as it is); a block's member reads the block's (WarBattalion.want_front). For the traces (tools/dev/march_trace.gd).
+var want_front := Vector2.ZERO
 var bearer: Person
 var priest: Person
 var prophet: Person
@@ -352,6 +383,15 @@ var _slot_of := {}
 ## Whether a foe is near enough that the squad stands as a line (with a margin back to column), and the way to the nearest foe (ZERO: none seen).
 var _formed := false
 var _foe_dir := Vector2.ZERO
+## How far the nearest foe was from its middle at the last look (INF: it saw none).
+var _foe_off := INF
+var _foe_at := Vector2.INF  # where that foe stood at the look (INF for none)
+## The turn that is being walked (turn_walk): whether the squad still waits for its last men, the seconds after which it waits no more, those in which the last man should be there, and the fighters on their way: instance id -> Vector2(the look clock at which he
+## starts, -1 once he goes, GOES_STRAIGHT while he goes with no route, the way having been open at the last look; his pace).
+var _turning := false
+var _turn_left := 0.0
+var _turn_span := 0.0
+var _turn_go := {}
 ## The lead's pace share while figures straggle behind their slots.
 var _pace_scale := 1.0
 ## Where its living ranks stood at its last look, in its frame (x across, y back; rank_box_now): its wheel's pace (rank_reach, wheel_rate).
@@ -363,6 +403,16 @@ var _box_layout := -1
 var _lead_speed := 0.0
 var _block_march := -1.0
 var _way := Vector2.ZERO
+## The way its place goes when it has turned about for it (_goes, ABOUT_FAR); how far it has gone off its front so, and how long it has stood since. The ranks are drawn by it: no rule asks for it.
+var _about := Vector2.ZERO
+var _about_went := 0.0
+var _about_stood := 0.0
+## The road of its own it marches on in column, with ranks behind it and no block round it (WarBattalion.Trail): each row turns where the squad's lead turned (M5). null: it is on none. `_road_lead` is where the lead stood
+## when the road was last followed: set down elsewhere, the squad's road starts anew.
+var _road: WarBattalion.Trail = null
+## It came to that road out of a block's column: it keeps the block's close gaps as long as it goes in column (nobody moves at the hand-over), and stands at its own when it forms.
+var _road_close := false
+var _road_lead := Vector2.INF
 ## A broken squad (its fled over BREAK_SHARE) runs for `rout_to` (INF: away from its facing) until it rallies; the order it had waits here.
 var rout_to := Vector2.INF
 var _broken := false
@@ -504,6 +554,7 @@ func order(o: Order, at: Variant = Vector2.INF) -> void:
 			ranks_stand()
 			ranks_let_go()  # (the lead is set down where he is told: the ranks walk after him; the same order again at the lead is no new order, I1)
 		_lead = lead_to
+		_road_anew()
 	_look_in = 0.0  # (a press walks its lead the last of the way to its point in _advance: set down there, the squad's ranks sprang forward)
 
 
@@ -536,6 +587,7 @@ func step(delta: float) -> void:
 	if offstage:
 		return
 	_advance(delta)
+	_turn_step(delta)
 	if hazard_check.is_valid() and not anchor.is_valid():
 		_hz_in -= delta
 		if _hz_in <= 0.0:
@@ -560,8 +612,12 @@ func step(delta: float) -> void:
 ## to face the foe once it stands as a line, else the way it marches.
 func _advance(delta: float) -> void:
 	if anchor.is_valid():  # a battalion's member: its lead and facing are the block's
+		_road = null
+		_road_close = false
 		follow_block()
 		return
+	_keep_road()
+	var from := _lead
 	var to := _point()
 	if halted and _halt_at != Vector2.INF and (current_order == Order.MARCH or current_order == Order.CHARGE):
 		to = _halt_at  # (CW4 B2: held at a hazard's edge)
@@ -573,7 +629,7 @@ func _advance(delta: float) -> void:
 				var v := (to - _lead)
 				want = v.normalized()
 				var speed := WarPace.lead_speed(_slowest(), _pace_scale, current_order, _rides(), v.length())
-				moved = minf(speed * delta, v.length())
+				moved = minf(speed * _step_share() * delta, v.length())
 				_lead += want * moved
 			_lead_speed = moved / delta if delta > 0.0 else 0.0
 		Order.GUARD, Order.CREW:
@@ -589,17 +645,96 @@ func _advance(delta: float) -> void:
 			if to != Vector2.INF and _lead != to:
 				var left := _lead.distance_to(to)
 				var pace := WarPace.march_speed(_slowest(), 1.0) if face_to == Vector2.ZERO else WarBattleLine.WALK * _slowest() * clampf(left / FACED_EASE, 0.35, 1.0)
-				moved = minf(pace * delta, left)
+				moved = minf(pace * (_step_share() if face_to == Vector2.ZERO else 1.0) * delta, left)  # (a company of our line follows its place, which the line moves for all of them together: it keeps the line's step while its men turn)
 				_lead = _lead.move_toward(to, moved)
 			_lead_speed = moved / delta if delta > 0.0 else 0.0
 		_:
 			_lead_speed = 0.0
+	if _road != null:
+		_follow_road(delta)
+		return
+	goes(_lead - from, _lead.distance_to(to) if to != Vector2.INF else 0.0, delta)
 	if face_to != Vector2.ZERO and (current_order == Order.HOLD or current_order == Order.PRESS):
 		want = face_to
 	elif _shape != WarFormation.Shape.COLUMN and (_foe_dir != Vector2.ZERO or front_to != Vector2.ZERO) and (current_order == Order.MARCH or current_order == Order.CHARGE or current_order == Order.PRESS):
 		want = _foe_dir if front_to == Vector2.ZERO else front_to
+	want_front = want
 	if want != Vector2.ZERO:
 		_turn(want, delta)
+
+
+# --- A road of its own (M5) ----------------------------------------------------
+
+## A plain squad with ranks that marches in column goes along a road of its own, as a block in column does: laid straight behind it when it falls into column or is set down somewhere, or taken over from the block that let it
+## go (take_road). Its ranks were a stiff grid behind the lead, which swung round with it at every bend.
+func _keep_road() -> void:
+	if _shape != WarFormation.Shape.COLUMN or ranks == null:
+		_road_close = false
+		if _road != null:
+			_road = null
+			column_trail = Callable()
+			column_back = Callable()
+			column_straight = Callable()
+	elif _road == null or _lead != _road_lead:
+		var laid := WarBattalion.Trail.new()
+		laid.lay(_lead, facing)
+		take_road(laid)
+
+
+## The lead has been set down: the road behind it starts anew there.
+func _road_anew() -> void:
+	if _road != null and _lead != _road_lead:
+		_road.lay(_lead, facing)
+		_road_lead = _lead
+
+
+## The squad's lead stands on `road` from now on, at its near end, and its ranks follow it along that. `close`: it was on it in a block's column (_road_close).
+func take_road(road: WarBattalion.Trail, close := false) -> void:
+	_road = road
+	_road_close = _road_close or close
+	_road_lead = _lead
+	column_trail = _road_points
+	column_back = _road_back
+	column_straight = _road.straight
+
+
+func _road_points(backs: PackedFloat32Array) -> PackedVector2Array:
+	return _road.points(_lead, backs) if _road != null else PackedVector2Array()
+
+
+func _road_back() -> float:
+	return 0.0
+
+
+## The lead has gone on: the road goes with it, and the front swings to the way it runs there as a block's member's does in column (WarBattalion.SWING_RUN).
+func _follow_road(delta: float) -> void:
+	_road.follow(_lead)
+	_road_lead = _lead
+	_about = Vector2.ZERO
+	var d := _lead - _road.at(_lead, 0.5)
+	want_front = d.normalized() if d.length_squared() > 0.0001 else facing
+	var most := WarBattalion.SWING_RUN / maxf(front_reach(), 0.01) * delta
+	facing = facing.rotated(clampf(facing.angle_to(want_front), -most, most))
+
+
+## The squad's place has moved by `step_` in this frame and has `left` to go (a block's member is told by the block): one that goes another way than the squad faces, and not for a few steps only, has its men turn about and walk
+## there (M3). A body in contact keeps its face to the foe.
+func goes(step_: Vector2, left: float, delta: float) -> void:
+	var far := step_.length()
+	if far <= 0.05 * delta:
+		_about_stood += delta
+		if _about_stood >= ABOUT_STOOD:
+			_about = Vector2.ZERO
+			_about_went = 0.0
+		return
+	_about_stood = 0.0
+	if absf(facing.angle_to(step_)) <= WarRanks.OWN_WAY or ranks == null or _shape == WarFormation.Shape.COLUMN or touches():
+		_about = Vector2.ZERO
+		_about_went = 0.0
+		return
+	_about_went += far
+	if _about != Vector2.ZERO or left > ABOUT_FAR or _about_went > ABOUT_AFTER:
+		_about = step_ / far
 
 
 ## Crusade War 4 (B2): one look at the hazards for a plain squad on the march: a hit holds the lead short of the edge and tells the director once.
@@ -690,6 +825,7 @@ func fall_back(to: Vector2) -> void:
 	ranks_let_go()
 	_lead = to
 	_halt_at = to
+	_road_anew()
 
 
 ## Tells the director this squad (or its block) has halted at a hazard.
@@ -717,7 +853,7 @@ func _drain_sends() -> void:
 	for i in n:
 		var row: Array = _send_to[i]
 		var p: Person = row[0] if is_instance_valid(row[0]) else null
-		if p != null and p.is_alive():
+		if p != null and p.is_alive() and not _waits_to_turn(p):
 			p.send_to_post(row[1], false, bool(row[2]))
 	_send_to = _send_to.slice(n)
 	_send_at.clear()
@@ -766,27 +902,290 @@ func _lock(delta: float) -> void:
 		var d := p.ground_pos.distance_to(slot)
 		if d >= LOCK_REACH:
 			continue
+		var turner: Variant = _turn_go.get(p.get_instance_id()) if not _turn_go.is_empty() else null
+		if turner != null and (float(turner.x) >= 0.0 or (d >= TURN_NEAR and _turn_left > _turn_span + TURN_WAIT)):
+			continue  # (he waits for his moment, or walks to his place in the new front by himself; one who should long be there, held up by a wall's corner, is taken along as a man of a block always is)
 		var np := slot if d < 0.06 else p.ground_pos.lerp(slot, k)
+		if turner != null:
+			np = p.ground_pos.move_toward(slot, float(turner.y) * delta)
+			p.show_walk(LOOK)
 		if _lane_walk > 0.0 and d >= 0.06:
 			np = p.ground_pos.move_toward(np, WarRanks.STEP_PACE * delta)
 			p.show_walk(LOOK)
 		if hazards_live and hazard_check.is_valid() and not (hazard_check.call(np, np) as Dictionary).is_empty():
 			continue  # (CW4 B2: never onto ground inside a pit, a crack or fire: he holds at the lip)
-		p.be_carried(np)
-		p.held_on_post()
-		if d > LOCK_JUMP:  # only a real jump is a warp: the audit still sees a locked figure's pace
+		if d > LOCK_JUMP and turner == null:  # only a real jump is a warp: the audit still sees a locked figure's pace
 			p.warps += 1
-		p._sync_position()
+		_carry(p, np)
+		if turner != null:
+			p.post_straight(np, facing, true)  # (his own feet rest meanwhile)
 
 
-## The facing wheels toward `want` at TURN_RATE (slower for a squad that carries ranks: wheel_rate of its farthest rank).
+## Figure `p` is moved to `to` by his squad, not by his own feet: the route he walked is spent up to his post.
+func _carry(p: Person, to: Vector2) -> void:
+	p.be_carried(to)
+	p.held_on_post()
+	p._sync_position()
+
+
+## The facing wheels toward `want` at TURN_RATE (slower for a squad that carries ranks: wheel_rate of its farthest rank). A turn of TURN_WALK or more is walked instead (_face_anew), when the squad can;
+## while its men are on their way, one of TURN_AGAIN or more.
 func _turn(want: Vector2, delta: float) -> void:
 	var diff := facing.angle_to(want)
 	var rate := wheel_rate(rank_reach(Vector2.ZERO)) if carries_ranks() else TURN_RATE
 	if face_to != Vector2.ZERO and current_order == Order.PRESS:
 		rate = minf(TURN_RATE, FACED_WHEEL / maxf(maxf(rank_reach(Vector2.ZERO), front_reach()), 0.01))
+	if absf(diff) >= TURN_WALK and carries_ranks() and turn_ready():
+		if not _turning or absf(diff) >= TURN_AGAIN:
+			_face_anew(want.normalized(), absf(diff) / rate)
+		return
+	if _turning and absf(diff) < TURN_WALK:
+		return  # (it dresses its front when its men have come to their places: eased round now, those who stand already would be drawn along backwards)
 	var step := clampf(diff, -rate * delta, rate * delta)
 	facing = facing.rotated(step)
+
+
+# --- A turn is walked (marching and turning like men, M2 to M4) ----------------
+
+## Whether the squad's men are still on their way to their places in a new front, more than a few of them.
+func turning() -> bool:
+	return _turning
+
+
+## Whether figure `p` stands and waits for his moment to walk to his place in the new front.
+func _waits_to_turn(p: Person) -> bool:
+	return not _turn_go.is_empty() and (_turn_go.get(p.get_instance_id(), Vector2(-1.0, 0.0)) as Vector2).x >= 0.0
+
+
+func _step_share() -> float:
+	return HALF_STEP if _turning else 1.0
+
+
+## Whether the squad's men may walk to a new front now: it stands abreast, all its fighters on the map and in its hands, and it is not in contact (M8: a body in contact wheels as ever). A loose mob of Halcyon's and the
+## riders turn as they always did.
+func turn_ready() -> bool:
+	return turn_stops() == &""
+
+
+## Why the squad's men may not walk to a new front now (turn_ready), &"" when they may. A block asks `in_block`: it counts who fights over all its members (WarBattalion._turn_stops).
+func turn_stops(in_block := false) -> StringName:
+	if _shape == WarFormation.Shape.COLUMN:
+		return &"column"
+	if figures_coming():  # (ranks who are still beyond the map's edge walk to their new places there, unseen)
+		return &"coming"
+	if _broken:
+		return &"broken"
+	if loose and side == SIDE_HALCYON:
+		return &"mob"
+	if _unit0 == WarUnits.H10:
+		return &"rider"
+	if ranks != null and ranks.detached():
+		return &"detached"
+	return &"fights" if not in_block and touches() else &""
+
+
+## Whether the squad is in contact (M8, FOE_AT_HAND).
+func touches() -> bool:
+	return (foe_at_hand() and fighting() > 0) or in_contact(at_blows(), living(), alive_count())
+
+
+## Whether a body with no foe at hand, of `alive_` living men, `front` of them fighters and `fights` of those at blows, is in contact (CONTACT_SHARE, CONTACT_FRONT).
+static func in_contact(fights: int, front: int, alive_: int) -> bool:
+	return fights > 0 and (float(fights) >= CONTACT_SHARE * float(alive_) or float(fights) >= CONTACT_FRONT * float(front))
+
+
+## The squad faces `want` from now on, `seconds` being the time it took to wheel there. One that chooses its own ground turns round the end man of its front row on the side it turns to (M3): its lead moves so that his
+## place stays where it is. Any other keeps the lead it is given, and so does one of whom any man fights: a body does not shift its ground before a foe. One with ranks still beyond the map's edge neither shifts nor waits for
+## its men at the half step: it has its hour on the road.
+func _face_anew(want: Vector2, seconds: float) -> void:
+	var was := turn_begin()
+	var pivot := _lead
+	if side == SIDE_HALCYON and face_to == Vector2.ZERO and front_to == Vector2.ZERO and fighting() == 0 and not _coming:
+		var end := front_end(signf(facing.angle_to(want)))
+		var stays := _lead + in_world(end, facing)
+		if lead_may_turn(_lead, stays - in_world(end, want), current_order, _point(), halted) and faces_after(stays - in_world(end, want), want, [self]):
+			pivot = stays
+			_lead = stays - in_world(end, want)
+	facing = want
+	turn_walk(was, pivot, seconds, _coming)
+
+
+## A place in a body's frame (x across, y back) as an offset in the world, for the way it faces.
+static func in_world(l: Vector2, face: Vector2) -> Vector2:
+	return Vector2(-face.y, face.x) * l.x - face * l.y
+
+
+## The place in the frame of the end man of the front row on side `s` (1: the squad's right, -1: its left).
+func front_end(s: float) -> Vector2:
+	var all := _tmpl.duplicate()
+	if ranks != null:
+		for i in ranks.size():
+			if ranks.is_living(i):
+				all.append(ranks.local[i])
+	var front := INF
+	for v in all:
+		front = minf(front, v.y)
+	var end := Vector2.ZERO
+	var most := -INF
+	for v in all:
+		if v.y <= front + 0.1 and v.x * s > most:
+			most = v.x * s
+			end = v
+	return end
+
+
+## Whether a turning body's lead may go from `from` to `to`, so that it turns round its end man, on order `o` to `goal`: it is on its way somewhere (a body that holds, or stands at the point it presses, would only have to
+## walk back), the ground there is open and on the field with no hazard on the way, and its goal does not come to lie another way.
+func lead_may_turn(from: Vector2, to: Vector2, o: int, goal: Vector2, halted_: bool) -> bool:
+	if (o != Order.MARCH and o != Order.CHARGE and o != Order.PRESS) or halted_ or not WarField.MAP.has_point(to):
+		return false
+	if goal != Vector2.INF:
+		if from.distance_to(goal) <= from.distance_to(to) * 2.0 or absf(from.direction_to(goal).angle_to(to.direction_to(goal))) >= TURN_WALK:
+			return false
+	var grid: WalkGrid = _d.crowd._grid if _d != null and _d.crowd != null else null
+	if grid != null and not grid.open_ground(to) and grid.open_ground(from):
+		return false
+	return not hazards_live or not hazard_check.is_valid() or (hazard_check.call(from, to) as Dictionary).is_empty()
+
+
+## Whether a body of `squads` that faces `want` from a lead at `to` still has the foes it sees before it, less than TURN_WALK off its front. Turned round its end man a wide body leaves a foe near its flank beside it, and
+## would have to turn again, and again: it turns round its lead.
+static func faces_after(to: Vector2, want: Vector2, squads: Array) -> bool:
+	var seen := Vector2.ZERO
+	for sq: WarSquad in squads:
+		if sq._foe_dir != Vector2.ZERO and sq._foe_at != Vector2.INF:
+			seen += to.direction_to(sq._foe_at)
+	return seen == Vector2.ZERO or absf(want.angle_to(seen)) < TURN_WALK
+
+
+## Before the squad's front or lead is set anew for a walked turn: whoever rests stands up, and the answer is where each rank stands (turn_walk).
+func turn_begin() -> PackedVector2Array:
+	wake_all_rest()
+	return rank_points_now()
+
+
+## The squad's front and lead have been set anew, `was` is what turn_begin() answered: every man walks from where he stands to his place, rank and fighter by the same rules, each after his wait (WarRanks.wait_of, by his
+## distance from `pivot`) and at his own pace, so that the last is there in TURN_SPAN times `seconds`. A fighter goes no faster than one who closes a gap (WarPace.dress_cap): his speed is not the turn's to raise.
+## `forming`: the body forms abreast out of a column. Its men walk in the same way, each at his own step and in his own time, and the body does not wait for them at the half step, as it never did.
+func turn_walk(was: PackedVector2Array, pivot: Vector2, seconds: float, forming := false) -> void:
+	var span := seconds * TURN_SPAN
+	if forming:
+		_turn_left = maxf(_turn_left, TURN_WAIT + 0.5)
+	else:
+		_turning = true
+		_turn_span = span
+		_turn_left = span * 2.0 + TURN_WAIT + 0.5
+	_ranks_turn(was, pivot, span, forming)
+	var most := _turn_most()
+	for p in _members:
+		if not is_instance_valid(p) or not p.is_alive() or p.parked or p.is_down() or flees(p) or held(p):
+			continue
+		var id := p.get_instance_id()
+		var slot := slot_of(p)
+		var far := p.ground_pos.distance_to(slot) if slot != Vector2.INF else 0.0
+		if far <= TURN_THERE:
+			_turn_go.erase(id)
+			continue
+		var i := out_place(p)
+		var k: int = i if i >= 0 else int(_slot_of[p])
+		var wait := WarRanks.wait_of(k, p.ground_pos.distance_to(pivot))
+		var pace := clampf(maxf(WarRanks.STEP_PACE * WarRanks.pace_of(k), far / maxf(span - wait, 0.1)), WarPace.DRESS_MIN, most)
+		if p.mind == Person.Mind.FIGHT:
+			_turn_go[id] = Vector2(-1.0, pace)  # (he fights on where he is, and comes after)
+			continue
+		var starts := _look_clock + wait
+		if _turn_go.has(id):
+			starts = maxf(minf(starts, (_turn_go[id] as Vector2).x), -1.0)  # (he is on his way already, or waits for his moment; whether his new way is open is yet to be asked)
+		_turn_go[id] = Vector2(starts, pace)
+		if starts >= 0.0:
+			p.post_straight(p.ground_pos, p.ground_pos.direction_to(slot))  # (he stands, facing the way he is to go, until it is his turn, as the ranks do)
+
+
+## The ranks' part of a walked turn (turn_walk), `span` being the time their last man has for it.
+func _ranks_turn(was: PackedVector2Array, pivot: Vector2, span: float, forming: bool) -> void:
+	if ranks == null or was.size() != ranks.size():
+		return
+	var limit := ranks.run_max
+	ranks.run_max = 0.0  # (as in walk_from: their new places are asked for, not walked to)
+	if rank_layer != null:
+		rank_layer.resync()
+		rank_layer.sync_geometry()
+	ranks.set_frame(_lead, facing)  # (the new places are first asked for in turn_from, which must know how each man stood before)
+	ranks.turn_time = span
+	ranks.turn_from(was, pivot, forming)
+	ranks.run_max = limit
+	if rank_layer != null:
+		rank_layer.mark_dirty()
+
+
+## Fighter `p` of a turn, at `pace`, goes to his place `slot` straight, as the ranks beside him go, when the way there is open; false when he must go by a route.
+func _walks_straight(p: Person, slot: Vector2, pace: float) -> bool:
+	var open := _straight_there(p, slot)
+	_turn_go[p.get_instance_id()] = Vector2(GOES_STRAIGHT if open else -1.0, pace)
+	if open and p.ground_pos.distance_to(slot) >= TURN_NEAR:
+		p.post_straight(slot, facing, true)
+	return open
+
+
+## The fastest a fighter walks to his place in a new front: as one who closes a gap.
+func _turn_most() -> float:
+	if _rides():
+		return WarPace.dress_cap(WarPace.gallop_speed(_slowest(), 1.0))
+	return maxf(WarPace.DRESS_MIN, WarPace.march_speed(_slowest(), 1.0) * (WarPace.DRESS_CAP + WarPace.CLOSE_GAIN * WarPace.CLOSE_MAX))
+
+
+## The turn goes on: each fighter sets off when his wait is over (one who has met a foe goes on when he is done with him), and who has come to his place, runs or has gone is of it no more. The squad waits for its last men no longer once TURN_HOME of its living are in their
+## places, when it breaks, or when the time is long past.
+func _turn_step(delta: float) -> void:
+	if not _turning and _turn_go.is_empty():
+		return
+	_turn_left -= delta
+	if _turn_left <= 0.0 or _broken or current_order == Order.ROUT or current_order == Order.GUARD or current_order == Order.CREW:
+		_turning = false
+		_turn_go.clear()
+		return
+	var there := TURN_THERE if anchor.is_valid() or hold_line else TURN_NEAR  # (nobody draws the men of any other squad onto their places)
+	var seen := false
+	if not _turn_go.is_empty():
+		for p in _members:
+			if not is_instance_valid(p):
+				continue
+			var id := p.get_instance_id()
+			var go: Variant = _turn_go.get(id)
+			if go == null:
+				continue
+			var slot := slot_of(p)
+			var fights := p.mind == Person.Mind.FIGHT
+			if not p.is_alive() or (p.mind != Person.Mind.POST and not fights) or slot == Vector2.INF or (float(go.x) < 0.0 and p.ground_pos.distance_to(slot) <= there):
+				_turn_go.erase(id)
+				continue
+			seen = true
+			if fights:
+				_turn_go[id] = Vector2(-1.0, float(go.y))
+				continue
+			var sets_off := float(go.x) >= 0.0 and _look_clock >= float(go.x)
+			if sets_off:
+				_cap(p, float(go.y))
+				if not _walks_straight(p, slot, float(go.y)):
+					_queue_send(p, slot, true)
+			elif float(go.x) == GOES_STRAIGHT and p._path.is_empty() and p.ground_pos.distance_to(slot) >= TURN_NEAR:  # (his place goes on with the body: he keeps walking to where it is now. Whether the way is open is asked again at every look)
+				p.post_straight(slot, facing, true)
+		if not seen:
+			_turn_go.clear()
+	if _turning:
+		var n := turn_count()
+		_turning = float(n.x) < TURN_HOME * float(n.y)
+
+
+## Its living as a turn counts them: x of them are not on their way to a place in the new front, y there are in all.
+func turn_count() -> Vector2i:
+	var n := Vector2i.ZERO
+	for p in _members:
+		if is_instance_valid(p) and p.state != DummyEnemy.State.DEAD:
+			n += Vector2i(0 if p.mind != Person.Mind.FIGHT and _turn_go.has(p.get_instance_id()) else 1, 1)
+	if ranks != null:
+		n += Vector2i(ranks.count_alive() - ranks.turning_count(), ranks.count_alive())
+	return n
 
 
 func _slowest() -> float:
@@ -920,7 +1319,12 @@ func _look() -> void:
 		var blow: float = _blow.get(p, 0.0)
 		var foe: Person = null
 		var lash := _leash_for(p)  # (CW3-4: -1 for a figure that is not tethered; else how far from his slot he may go)
-		if lash >= 0.0:
+		var turner: Variant = _turn_go.get(p.get_instance_id()) if not _turn_go.is_empty() else null
+		if lash >= 0.0 and turner != null:
+			lash = maxf(lash, LEASH_FIGHT)  # (on his way to a new front he fights where he is met, whatever row he is of; the leash stays where the fight began, so he follows nobody)
+			if p.mind != Person.Mind.FIGHT or p.leash.is_empty():
+				p.leash = {"at": p.ground_pos, "r": lash}
+		elif lash >= 0.0:
 			p.leash = {"at": slot, "r": lash}
 		elif not p.leash.is_empty():
 			p.leash = {}
@@ -932,6 +1336,13 @@ func _look() -> void:
 				var threats := _threats(p, foes)  # (CW3 fix wave: a row behind the fighting ones still strikes back at a foe at his own blade who came from behind or the flank, or who has just hit him)
 				if not threats.is_empty():
 					foe = _nearest(p, threats, slot, lash + p.fight_reach if lash >= 0.0 else -1.0)
+			if foe == null and turner != null:
+				var met := _threats(p, foes)  # (M8: a foe at his blade comes before his place, whichever side he stands on)
+				var on: Variant = p.fight_target if p.mind == Person.Mind.FIGHT else null
+				if not met.is_empty():
+					foe = _nearest(p, met)
+				elif is_instance_valid(on) and lash >= 0.0 and (on as Person).is_alive() and (on as Person).ground_pos.distance_to(p.leash.at) <= lash + p.fight_reach:
+					foe = on  # (a blow has thrown them apart: he is not done with him)
 		if foe != null:
 			if not _rank_aim.is_empty():
 				_rank_aim.erase(p.get_instance_id())
@@ -944,14 +1355,25 @@ func _look() -> void:
 			p.stop_fighting()
 		if p.fight_reach > 1.0:
 			_aim_at_ranks(p, blow)
-		if gallop > 0.0:
+		if _waits_to_turn(p):
+			continue  # (he has yet to set off: _turn_step sends him)
+		if turner != null:
+			_cap(p, float(turner.y))
+			if _walks_straight(p, slot, float(turner.y)):
+				continue  # (a route planned anew at every look leads back to the cell behind him)
+			if p.mind == Person.Mind.POST and p._path.is_empty() and p.ground_pos.distance_to(slot) >= TURN_NEAR:
+				if float(turner.x) == GOES_STRAIGHT:
+					p.post_straight(p.ground_pos, facing)  # (his straight way has just been closed: he stands until his route begins, and takes no step more toward a fire)
+				_queue_send(p, slot, true)  # (his route is spent, or has yet to begin: he does not walk on without one)
+				continue
+		elif gallop > 0.0:
 			_cap(p, WarPace.dress_cap(gallop))
 		elif current_order == Order.CREW:
 			_cap(p, WarPace.crew_cap(_lead_speed, DummyEnemy.WALK_SPEED * p.pace, p.ground_pos.distance_to(_lead)))
 		else:
 			var with := maxf(_lead_speed, march) if face_to != Vector2.ZERO else _lead_speed  # (a man left behind by his company makes up the way when it stands too)
 			_cap(p, WarPace.dress_cap(with, march, p.ground_pos.distance_to(slot)))
-		var aim := slot + (way() * MARCH_LEAD if current_order == Order.MARCH else Vector2.ZERO)  # a figure stops short of its post: aim a step ahead of a moving slot
+		var aim := slot + (_ahead() * MARCH_LEAD if current_order == Order.MARCH else Vector2.ZERO)  # a figure stops short of its post: aim a step ahead of a moving slot
 		if not _out.is_empty() and out_place(p) >= 0 and _off_the_grid(p, aim):
 			p.post_straight(aim, facing, current_order == Order.CHARGE or p.ground_pos.distance_to(slot) > CATCH_UP)
 			continue
@@ -966,7 +1388,7 @@ func _look() -> void:
 			p.stand_face = facing  # a block's figure stands on its spot facing the block's way, never shifting about (and so does a man out of the ranks, among ranks who stand still)
 	_look_done()
 	_pace_scale = 1.0
-	if not active.is_empty() and current_order == Order.MARCH:
+	if not active.is_empty() and current_order == Order.MARCH and not _turning:  # (a turning squad goes at the half step already)
 		var mean := behind / float(active.size())  # (A6: the awake only: a man at rest stands on his slot, and the lead waits for the front as it did with every man awake)
 		if mean > HOLD_BACK_AT:  # the lead waits for the ranks to dress: down to HOLD_BACK of its pace at 0.8 units of mean slot error
 			_pace_scale = lerpf(1.0, HOLD_BACK, clampf((mean - HOLD_BACK_AT) / 0.5, 0.0, 1.0))
@@ -1038,6 +1460,17 @@ func _look_perched() -> void:
 func _off_the_grid(p: Person, aim: Vector2) -> bool:
 	if p.grid == null or (p.grid.open_ground(aim) and p.grid.open_ground(p.ground_pos)):
 		return false
+	return not hazards_live or not hazard_check.is_valid() or (hazard_check.call(p.ground_pos, aim) as Dictionary).is_empty()
+
+
+## Whether `p` can walk to `aim` in a straight line, as the ranks do: open ground all the way and no hazard, or ground off the grid that only the ranks' way leads over.
+func _straight_there(p: Person, aim: Vector2) -> bool:
+	if p.grid == null or _off_the_grid(p, aim):
+		return true
+	var n := ceili(p.ground_pos.distance_to(aim) / WalkGrid.CELL)
+	for k in n + 1:
+		if not p.grid.open_ground(p.ground_pos.lerp(aim, float(k) / maxf(n, 1.0))):
+			return false
 	return not hazards_live or not hazard_check.is_valid() or (hazard_check.call(p.ground_pos, aim) as Dictionary).is_empty()
 
 
@@ -1213,6 +1646,7 @@ func _run(p: Person, to: Vector2) -> void:
 func _pick_shape(foes: Array[Person], at: Vector2) -> void:
 	if current_order == Order.GUARD or current_order == Order.CREW or current_order == Order.ROUT:
 		_foe_dir = Vector2.ZERO
+		_foe_off = INF
 		return
 	var near := INF
 	var near_pos := Vector2.INF
@@ -1222,6 +1656,8 @@ func _pick_shape(foes: Array[Person], at: Vector2) -> void:
 			near = d
 			near_pos = q.ground_pos
 	_foe_dir = (near_pos - at).normalized() if near_pos != Vector2.INF and near <= FORM_LEAVE else Vector2.ZERO
+	_foe_at = near_pos if _foe_dir != Vector2.ZERO else Vector2.INF
+	_foe_off = near
 	_formed = near <= (FORM_LEAVE if _formed else FORM_RANGE)
 	var column := current_order == Order.MARCH and not _formed and wide_files == 0
 	var want_shape: int = int(shape_from.call()) if shape_from.is_valid() else WarFormation.shape_for(_unit0, column)
@@ -1236,7 +1672,10 @@ func _pick_shape(foes: Array[Person], at: Vector2) -> void:
 		_bend.clear()
 		_slot_of.clear()
 		ranks_resync()
-		walk_from(was)
+		if _shape == WarFormation.Shape.COLUMN:
+			walk_from(was)
+		else:
+			_ranks_turn(was, _lead, 0.0, true)  # (out of the column each man goes his own way to his place in the line)
 		var to := _point()
 		_dir_for_sort = _foe_dir if _foe_dir != Vector2.ZERO else ((to - _lead).normalized() if current_order == Order.MARCH and to != Vector2.INF and to != _lead else facing)
 
@@ -1363,6 +1802,7 @@ func _rank_of_slot(k: int) -> int:
 ## or who struck him within the last two seconds.
 func _threats(p: Person, foes: Array[Person]) -> Array[Person]:
 	_scratch.clear()
+	var all_round := not _turn_go.is_empty() and _turn_go.has(p.get_instance_id())  # (a man on his way to a new front has no side covered)
 	var reach := p.fight_reach + 0.6
 	var reach2 := reach * reach
 	var now: float = _d.crowd.clock() if _d != null and _d.crowd != null else 0.0
@@ -1374,7 +1814,7 @@ func _threats(p: Person, foes: Array[Person]) -> Array[Person]:
 		for j in _look_at.size():
 			var to := _look_at[j] - at
 			var dd := to.length_squared()
-			if dd <= reach2 and _look_foes[j].is_alive() and (_look_foes[j] == hitter or to.dot(facing) < 0.5 * sqrt(dd)):
+			if dd <= reach2 and _look_foes[j].is_alive() and (all_round or _look_foes[j] == hitter or to.dot(facing) < 0.5 * sqrt(dd)):
 				_scratch.append(_look_foes[j])
 		return _scratch
 	for q in foes:
@@ -1384,7 +1824,7 @@ func _threats(p: Person, foes: Array[Person]) -> Array[Person]:
 		var d2 := off.length_squared()
 		if d2 > reach2 or not q.is_alive():
 			continue
-		if q == hitter or off.dot(facing) < 0.5 * sqrt(d2):
+		if all_round or q == hitter or off.dot(facing) < 0.5 * sqrt(d2):
 			_scratch.append(q)
 	return _scratch
 
@@ -1683,9 +2123,9 @@ func _up_of(file: int) -> int:
 	return _up[file] if file < _up.size() else 0
 
 
-## Whether the squad stands at a block's close gaps: in a block, or a squad set tight (our companies).
+## Whether the squad stands at a block's close gaps: in a block, in column on the road it came to in one, or a squad set tight (our companies).
 func close_gaps() -> bool:
-	return in_battalion() or tight
+	return in_battalion() or tight or (_road_close and _shape == WarFormation.Shape.COLUMN)
 
 
 ## Whether the squad is one of a company of our line.
@@ -2002,8 +2442,15 @@ func set_block_speeds(now: float, march: float, way_ := Vector2.ZERO) -> void:
 	_way = way_
 
 
-## The way the squad walks: as it faces, but for a block's member on his way back or across to his place in a column that stands.
+## The way the squad's men are drawn: as it faces, but for a block's member on his way back or across to his place in a column that stands, and for a body that has turned about to go to its place (goes()).
 func way() -> Vector2:
+	if _way != Vector2.ZERO and anchor.is_valid():
+		return _way
+	return _about if _about != Vector2.ZERO else facing
+
+
+## The way a figure aims ahead of his slot on the march.
+func _ahead() -> Vector2:
 	return _way if _way != Vector2.ZERO and anchor.is_valid() else facing
 
 
@@ -2024,13 +2471,15 @@ func slot_of(p: Person) -> Vector2:
 	return _slot_world(int(_slot_of[p]))
 
 
-## The places of the men who are in them, as a part of the squad's body (CrusadeDirector._body_points): each at rest, and with `within` of 0 or more each awake who stands that near his place. Whoever flees, is down or is
+## The places of the men who are in them, as a part of the squad's body (CrusadeDirector._body_points): each at rest, and with `within` of 0 or more each awake who stands that near his place; one who walks to his
+## place in a new front (turn_walk) counts where he is, as the ranks who turn do. Whoever flees, is down or is
 ## in the god's hand is none of it. (flees(), held() and slot_of() written out: the director asks this of a hundred and more men at every look.)
 func placed_men(within: float) -> PackedVector2Array:
 	var out := PackedVector2Array()
 	var across := Vector2(-facing.y, facing.x)
 	var plain := _bend.is_empty()
 	var none_rest := _rest_at.is_empty()
+	var turns := not _turn_go.is_empty()
 	for p in _members:
 		if not is_instance_valid(p) or p.state == DummyEnemy.State.DEAD:
 			continue
@@ -2039,6 +2488,9 @@ func placed_men(within: float) -> PackedVector2Array:
 			continue
 		var m := p.mind
 		if m == Person.Mind.PANIC or m == Person.Mind.FLEE or m == Person.Mind.CONFUSED or p.is_down() or p.held_by_god() or p.whisper_held():
+			continue
+		if turns and not rests and _turn_go.has(p.get_instance_id()):
+			out.append(p.ground_pos)
 			continue
 		var s: int = _slot_of.get(p, -1)
 		var slot: Vector2
@@ -2126,6 +2578,15 @@ func fighting() -> int:
 	return n
 
 
+## How many of its fighters fight a foe at hand: one who shoots is not in contact with whom he shoots at.
+func at_blows() -> int:
+	var n := 0
+	for p in _members:
+		if is_instance_valid(p) and p.state != DummyEnemy.State.DEAD and p.mind == Person.Mind.FIGHT and p.fight_reach <= SHOOTS_FROM:
+			n += 1
+	return n
+
+
 ## (Here and in the counts below the state is read where is_alive() would be asked: they are made of every squad many times a look.)
 func members() -> Array[Person]:
 	var live: Array[Person] = []
@@ -2187,6 +2648,7 @@ func reslot() -> void:
 func snap(lead_: Vector2, face: Vector2) -> void:
 	_lead = lead_
 	facing = face.normalized() if face != Vector2.ZERO else facing
+	_road_anew()
 	ranks_resync()
 	if ranks != null:
 		ranks.set_down()  # (placed, never walked)
@@ -2244,6 +2706,11 @@ func pace_scale() -> float:
 
 func foe_dir() -> Vector2:
 	return _foe_dir
+
+
+## Whether its nearest foe was at hand at the last look (FOE_AT_HAND).
+func foe_at_hand() -> bool:
+	return _foe_off <= FOE_AT_HAND
 
 
 ## Whether a living foe stands within `r` of one of its men, figure or rank (a column that waits to form asks).
@@ -2508,14 +2975,19 @@ func _able(p: Person) -> bool:
 	return p.is_alive() and not (p.is_down() or p.is_frozen() or p.held_by_god() or p.whisper_held() or p.mind == Person.Mind.PANIC or p.mind == Person.Mind.FLEE or p.mind == Person.Mind.CONFUSED)
 
 
-## `p`, the man of rank `i` (which is OUT: WarRanks.send_out), fights with the squad from his own place for a while; `why` is a Wake.
-func adopt_out(p: Person, i: int, phase: float, why: int) -> void:
+## `p`, the man of rank `i` (which is OUT: WarRanks.send_out), fights with the squad from his own place for a while; `why` is a Wake. `turns` is the pace of one who was on his way to his place in a new front, 0 for any
+## other: he goes on with that walk as a fighter does (_turn_go), so he fights where he is met and not at a place far off; woken by a foe he stands until the squad's next look has seen whom he fights.
+func adopt_out(p: Person, i: int, phase: float, why: int, turns := 0.0) -> void:
 	_members.append(p)
 	if not _rank_k.has(i):
 		_rank_k[i] = _started + _woken
 		_woken += 1
 	_enter(p, _rank_k[i])
 	_out[p.get_instance_id()] = {"p": p, "i": i, "why": why, "quiet": 0.0}
+	if turns > 0.0:
+		var pace := clampf(turns, WarPace.DRESS_MIN, _turn_most())
+		_turn_go[p.get_instance_id()] = Vector2(_look_clock + LOOK if why == Wake.CONTACT else -1.0, pace)
+		_turn_left = maxf(_turn_left, p.ground_pos.distance_to(ranks.world_of(i)) / pace + TURN_WAIT)
 	p.set_walk_phase(phase)
 
 
@@ -2531,7 +3003,7 @@ func release_to_rank(p: Person) -> bool:
 	var ahead := facing
 	if rank_layer != null:
 		clock = rank_layer.clock_of(i) - ranks.phase[i]
-		ahead = rank_layer.row_dir(i)
+		ahead = rank_layer.place_dir(i)
 	if ranks.put_back(ranks.slot[i], p.ground_pos, p.health, maxf(p._anim, 0.25) - clock, ahead) != i:
 		return false
 	_out.erase(id)
@@ -2552,6 +3024,7 @@ func _forget(p: Person) -> void:
 	_own_file.erase(id)
 	_rank_aim.erase(id)
 	_on.erase(id)
+	_turn_go.erase(id)
 	if not _auras.is_empty():
 		_auras = _auras.filter(func(a: Array) -> bool: return not is_same(a[0], p))
 	if _send_at.has(p):
@@ -2908,7 +3381,7 @@ func _come_on(delta: float) -> void:
 			_d.crowd.unpark(p, at)
 			p.post = at
 			p.post_straight(at, facing, false)
-			p.face_toward(way() if way() != Vector2.ZERO else facing)
+			p.face_toward(_ahead())
 			p.show_walk(LOOK)
 			p.modulate.a = 0.0
 			_fading[p.get_instance_id()] = p
@@ -3013,7 +3486,7 @@ func walk_from(was: PackedVector2Array) -> void:
 	if rank_layer != null:
 		rank_layer.resync()
 	_sync_ranks()
-	ranks.walk_from(was, rank_layer.row_dir if rank_layer != null else func(_i: int) -> Vector2: return facing)
+	ranks.walk_from(was, rank_layer.place_dir if rank_layer != null else func(_i: int) -> Vector2: return facing)
 	ranks.run_max = pace
 	if rank_layer != null:
 		rank_layer.mark_dirty()

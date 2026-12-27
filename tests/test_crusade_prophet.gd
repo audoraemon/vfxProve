@@ -176,7 +176,33 @@ static func _past_our_front(t) -> void:
 	d._waits.erase(b[2])
 	b[2].place_at(d.prophet.ground_pos + F.orthogonal() * 4.0, F.orthogonal() * -1.0)
 	Wrap._book(d, "_at_prophet")[b[2]] = true
-	var lg := _go(s, SOON)
+	var dbg := {"n": 0}
+	var lg := _go(s, SOON, func() -> void:
+		dbg.n += 1
+		if int(dbg.n) % 5 != 1:
+			return
+		var who := {}
+		var near := INF
+		var goes := 0
+		var men := 0
+		for sq in b[2].members():
+			goes += sq._turn_go.size() if "_turn_go" in sq else 0
+			for p in sq.members():
+				men += 1
+				near = minf(near, p.ground_pos.distance_to(d.prophet.ground_pos))
+				var ft: Variant = p.fight_target if p.mind == Person.Mind.FIGHT else null
+				if is_instance_valid(ft):
+					var k := "PROPHET" if ft == d.prophet else "?"
+					for o: WarSquad in d.ours + d.host_reserve:
+						if o.members().has(ft):
+							k = "%s/%s" % [d._role.get(o, "-"), o.block_place]
+					who[k] = int(who.get(k, 0)) + 1
+		print("DXP %.1f lead %s face %s arr %d turning %s clash %s order %d prophet %s men %d near %.2f goes %d fights %s blows %s" % [d.elapsed, b[2].lead().snappedf(0.1), b[2].facing.snappedf(0.01), b[2].arrangement(), b[2].turning() if b[2].has_method("turning") else "-", b[2].clash.on if "clash" in b[2] else "-", b[2].current_order(), d.prophet.ground_pos.snappedf(0.1), men, near, goes, who, b[2].members().map(func(m: WarSquad) -> Vector2i: return m.blows if "blows" in m else Vector2i(-1, -1))])
+		if int(dbg.n) % 25 == 1:
+			for sq in b[2].members():
+				for p in sq.members():
+					var ft: Variant = p.fight_target if p.mind == Person.Mind.FIGHT else null
+					print("DXM   row %d at %s slot %s mind %d to %s d %.2f leash %s go %s" % [sq.fight_row(p), p.ground_pos.snappedf(0.1), sq.slot_of(p).snappedf(0.1), p.mind, ft.ground_pos.snappedf(0.1) if is_instance_valid(ft) else "-", p.ground_pos.distance_to(ft.ground_pos) if is_instance_valid(ft) else -1.0, p.leash, sq._turn_go.get(p.get_instance_id()) if "_turn_go" in sq else "-"]))
 	t.check(Wrap._book(d, "_places").size() == 2 and not Wrap._book(d, "_places").has(b[2]), "(the front is held, and two others have its places)")
 	t.check(float(lg.struck) <= SOON and Wrap._book(d, "_at_prophet").has(b[2]), "the body behind our line goes on for him (struck after %.1f s; %s)" % [lg.struck, _told(d, b)])
 	d.prophet.health = 1.0

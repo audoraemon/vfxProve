@@ -9,6 +9,9 @@ const Deploy := preload("res://tests/test_war_deploy.gd")
 
 
 static func run(t) -> void:
+	for hardy in [false, true]:
+		for sd in range(1, 9):
+			_dx(sd, hardy)
 	_on_the_wall(t)
 	_surplus_archers(t)
 	_reach_and_cover(t)
@@ -233,6 +236,49 @@ static func _stand_layouts(t) -> void:
 	t.check(bad_blocker == 0 and bad_map == 0, "the crossbows' flank stands (every figure) are off the blockers and the ford and on the map in all 72 layouts (%d, %d; %s)" % [bad_blocker, bad_map, first])
 	t.check(bad_lane == 0, "and clear of the rider lane (%d)" % bad_lane)
 	t.check(bad_line == 0, "and 0.8 clear of our line, its flank guard and the wall (%d; %s)" % [bad_line, first])
+
+
+static func _dx(sd: int, hardy: bool) -> void:
+	var s := Tools._world(1, sd, CrusadeMuster.make("aldermere", 198, 0))
+	var d: CrusadeDirector = s.d
+	if hardy:
+		d.prophet.health = 1.0e9
+	var log := {}
+	var st := {"dead": -1.0}
+	Tools._go(s, 230.0, func() -> void:
+		if float(st.dead) < 0.0 and (not is_instance_valid(d.prophet) or not d.prophet.is_alive()):
+			st.dead = d.elapsed
+		for sq in d.halcyon:
+			if String(d._role[sq]) != "shoot" or sq.alive() == 0:
+				continue
+			var id := sq.get_instance_id()
+			if not log.has(id):
+				log[id] = {"at": sq.lead(), "start": -1.0, "ford": -1.0, "sent": -1.0, "there": -1.0, "best": INF, "best_t": -1.0, "own": -1.0, "last": Vector2.INF}
+			var l: Dictionary = log[id]
+			l.last = sq.centre()
+			if float(l.start) < 0.0 and sq.lead().distance_to(l.at) > 1.0:
+				l.start = snappedf(d.elapsed, 0.1)
+			if float(l.start) >= 0.0 and float(l.own) < 0.0 and d.block_of(sq) == null:
+				l.own = snappedf(d.elapsed, 0.1)
+			if float(l.ford) < 0.0 and sq.lead().x >= WarField.STREAM_X - 3.3:
+				l.ford = snappedf(d.elapsed, 0.1)
+			if d._routes.has(sq):
+				var r: Dictionary = d._routes[sq]
+				if not r.has("shoot_i") and (r.pts as Array).size() == 1:
+					for k in 2:
+						if (r.pts[0] as Vector2).distance_to(WarDeploy.FLANK_SHOT[k]) < 2.0:
+							if float(l.sent) < 0.0:
+								l.sent = snappedf(d.elapsed, 0.1)
+							var far: float = sq.centre().distance_to(WarDeploy.FLANK_SHOT[k])
+							if far < float(l.best):
+								l.best = far
+								l.best_t = snappedf(d.elapsed, 0.1)
+							if far < 6.0 and float(l.there) < 0.0:
+								l.there = snappedf(d.elapsed, 0.1))
+	for id: int in log:
+		var l: Dictionary = log[id]
+		print("DXW hardy %s seed %d end %.1f phase %d (%s) prophet %.1f | starts %.1f own %.1f ford %.1f sent %.1f there %.1f best %.2f at %.1f last %s" % [hardy, sd, d.elapsed, d.phase, d.reason(), st.dead, l.start, l.own, l.ford, l.sent, l.there, l.best, l.best_t, (l.last as Vector2).snappedf(0.1)])
+	Tools._done(s)
 
 
 ## At the gate Halcyon's crossbows split to the two flank stands (one squad to the nearer, two to one each); each to its own end of the line.

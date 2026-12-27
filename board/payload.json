@@ -7,12 +7,12 @@
    "embeds": [
     {
      "title": "KAK project board",
-     "description": "**v0.12** is the latest release (`kak-sight-calm`)\n**13** in progress · **42** to do · **240** done\n**163** active branches besides Develop-Main\n\n**Since the last update** (<t:1798354119:f>)\n• Done: Four strange things in the crowd",
+     "description": "**v0.12** is the latest release (`kak-sight-calm`)\n**13** in progress · **42** to do · **240** done\n**176** active branches besides Develop-Main",
      "color": 15249483,
      "footer": {
       "text": "Updated"
      },
-     "timestamp": "2026-12-27T13:48:39+07:00"
+     "timestamp": "2026-12-27T15:02:57+07:00"
     },
     {
      "title": "feat/crusade-battle-line",
@@ -20,28 +20,18 @@
      "color": 5016537
     },
     {
-     "title": "ci/feat-cube-tiers-b",
-     "description": "22 commits not in Develop-Main · last commit today\n> dev: the Cube's bots, probe and gate take a chamber\n\n_No Ledger task points at this branch._",
-     "color": 5016537
-    },
-    {
      "title": "feat/cube-tiers",
-     "description": "22 commits not in Develop-Main · last commit today · local only\n> dev: play and photograph every chamber of the Cube\n\n**In progress** (1)\n• The Cube: Awaken rites for Tier 3, 4 and 5",
-     "color": 5016537
-    },
-    {
-     "title": "feat/cube-tiers-b",
-     "description": "22 commits not in Develop-Main · last commit today · local only\n> dev: the Cube's bots, probe and gate take a chamber\n\n_No Ledger task points at this branch._",
+     "description": "33 commits not in Develop-Main · last commit today · local only\n> test: Tier 4 powers audited in the Cube\n\n**In progress** (1)\n• The Cube: Awaken rites for Tier 3, 4 and 5",
      "color": 5016537
     },
     {
      "title": "feat/crusade-march",
-     "description": "21 commits not in Develop-Main · last commit today · local only\n> test: the review of the walked turn: men out of the ranks, holes, fire, columns, wide bodies and contact\n\n**In progress** (1)\n• Crusade War: blocks march and turn like men",
+     "description": "23 commits not in Develop-Main · last commit today · local only\n> feat: a squad with ranks that marches in column by itself goes row by row along its own road\n\n**In progress** (1)\n• Crusade War: blocks march and turn like men",
      "color": 5016537
     },
     {
      "title": "feat/crusade-march-column",
-     "description": "21 commits not in Develop-Main · last commit today · local only\n> test: the review of the walked turn: men out of the ranks, holes, fire, columns, wide bodies and contact\n\n_No Ledger task points at this branch._",
+     "description": "23 commits not in Develop-Main · last commit today · local only\n> feat: a squad with ranks that marches in column by itself goes row by row along its own road\n\n_No Ledger task points at this branch._",
      "color": 5016537
     },
     {
@@ -58,14 +48,7 @@
      "title": "ci/battle-line",
      "description": "1 commit not in Develop-Main · last commit today\n> ci: check run of the battle-line\n\n_No Ledger task points at this branch._",
      "color": 5016537
-    }
-   ]
-  },
-  {
-   "allowed_mentions": {
-    "parse": []
-   },
-   "embeds": [
+    },
     {
      "title": "ci/war-focus-2b0",
      "description": "1 commit not in Develop-Main · last commit today\n> ci: focus 2b0\n\n_No Ledger task points at this branch._",
@@ -75,7 +58,14 @@
      "title": "ci/war-focus-m1",
      "description": "1 commit not in Develop-Main · last commit today\n> ci: focus m1\n\n_No Ledger task points at this branch._",
      "color": 5016537
-    },
+    }
+   ]
+  },
+  {
+   "allowed_mentions": {
+    "parse": []
+   },
+   "embeds": [
     {
      "title": "ci/war-focus-t2",
      "description": "1 commit not in Develop-Main · last commit today\n> ci: focus t2\n\n_No Ledger task points at this branch._",
@@ -84,6 +74,26 @@
     {
      "title": "ci/war-focus-t2b_1",
      "description": "1 commit not in Develop-Main · last commit today\n> ci: focus t2b_1\n\n_No Ledger task points at this branch._",
+     "color": 5016537
+    },
+    {
+     "title": "ci/war-focus-t2b_10",
+     "description": "1 commit not in Develop-Main · last commit today\n> ci: focus t2b_10\n\n_No Ledger task points at this branch._",
+     "color": 5016537
+    },
+    {
+     "title": "ci/war-focus-t2b_11",
+     "description": "1 commit not in Develop-Main · last commit today\n> ci: focus t2b_11\n\n_No Ledger task points at this branch._",
+     "color": 5016537
+    },
+    {
+     "title": "ci/war-focus-t2b_12",
+     "description": "1 commit not in Develop-Main · last commit today\n> ci: focus t2b_12\n\n_No Ledger task points at this branch._",
+     "color": 5016537
+    },
+    {
+     "title": "ci/war-focus-t2b_13",
+     "description": "1 commit not in Develop-Main · last commit today\n> ci: focus t2b_13\n\n_No Ledger task points at this branch._",
      "color": 5016537
     },
     {
@@ -105,7 +115,14 @@
      "title": "ci/war-focus-t2b_6",
      "description": "1 commit not in Develop-Main · last commit today\n> ci: focus t2b_6\n\n_No Ledger task points at this branch._",
      "color": 5016537
-    },
+    }
+   ]
+  },
+  {
+   "allowed_mentions": {
+    "parse": []
+   },
+   "embeds": [
     {
      "title": "ci/war-focus-t2b_7",
      "description": "1 commit not in Develop-Main · last commit today\n> ci: focus t2b_7\n\n_No Ledger task points at this branch._",
@@ -115,14 +132,7 @@
      "title": "ci/war-focus-t2b_8",
      "description": "1 commit not in Develop-Main · last commit today\n> ci: focus t2b_8\n\n_No Ledger task points at this branch._",
      "color": 5016537
-    }
-   ]
-  },
-  {
-   "allowed_mentions": {
-    "parse": []
-   },
-   "embeds": [
+    },
     {
      "title": "ci/war-focus-t2b_base",
      "description": "1 commit not in Develop-Main · last commit today\n> ci: focus t2b_base\n\n_No Ledger task points at this branch._",
@@ -162,7 +172,14 @@
      "title": "ci/war-focus-v1_coming",
      "description": "1 commit not in Develop-Main · last commit today\n> ci: focus v1_coming\n\n_No Ledger task points at this branch._",
      "color": 5016537
-    },
+    }
+   ]
+  },
+  {
+   "allowed_mentions": {
+    "parse": []
+   },
+   "embeds": [
     {
      "title": "ci/war-focus-v1_form",
      "description": "1 commit not in Develop-Main · last commit today\n> ci: focus v1_form\n\n_No Ledger task points at this branch._",
@@ -172,14 +189,7 @@
      "title": "ci/war-focus-v1_rest",
      "description": "1 commit not in Develop-Main · last commit today\n> ci: focus v1_rest\n\n_No Ledger task points at this branch._",
      "color": 5016537
-    }
-   ]
-  },
-  {
-   "allowed_mentions": {
-    "parse": []
-   },
-   "embeds": [
+    },
     {
      "title": "ci/war-focus-v1_span",
      "description": "1 commit not in Develop-Main · last commit today\n> ci: focus v1_span\n\n_No Ledger task points at this branch._",
@@ -206,6 +216,68 @@
      "color": 5016537
     },
     {
+     "title": "ci/war-focus-v3_H",
+     "description": "1 commit not in Develop-Main · last commit today\n> ci: focus v3_H\n\n_No Ledger task points at this branch._",
+     "color": 5016537
+    },
+    {
+     "title": "ci/war-focus-v3_again",
+     "description": "1 commit not in Develop-Main · last commit today\n> ci: focus v3_again\n\n_No Ledger task points at this branch._",
+     "color": 5016537
+    },
+    {
+     "title": "ci/war-focus-v3_any",
+     "description": "1 commit not in Develop-Main · last commit today\n> ci: focus v3_any\n\n_No Ledger task points at this branch._",
+     "color": 5016537
+    }
+   ]
+  },
+  {
+   "allowed_mentions": {
+    "parse": []
+   },
+   "embeds": [
+    {
+     "title": "ci/war-focus-v3_base",
+     "description": "1 commit not in Develop-Main · last commit today\n> ci: focus v3_base\n\n_No Ledger task points at this branch._",
+     "color": 5016537
+    },
+    {
+     "title": "ci/war-focus-v3_coming",
+     "description": "1 commit not in Develop-Main · last commit today\n> ci: focus v3_coming\n\n_No Ledger task points at this branch._",
+     "color": 5016537
+    },
+    {
+     "title": "ci/war-focus-v3_form",
+     "description": "1 commit not in Develop-Main · last commit today\n> ci: focus v3_form\n\n_No Ledger task points at this branch._",
+     "color": 5016537
+    },
+    {
+     "title": "ci/war-focus-v3_road",
+     "description": "1 commit not in Develop-Main · last commit today\n> ci: focus v3_road\n\n_No Ledger task points at this branch._",
+     "color": 5016537
+    },
+    {
+     "title": "ci/war-focus-v3_span",
+     "description": "1 commit not in Develop-Main · last commit today\n> ci: focus v3_span\n\n_No Ledger task points at this branch._",
+     "color": 5016537
+    },
+    {
+     "title": "ci/war-focus-v4_H",
+     "description": "1 commit not in Develop-Main · last commit today\n> ci: focus v4_H\n\n_No Ledger task points at this branch._",
+     "color": 5016537
+    },
+    {
+     "title": "ci/war-focus-v4_base",
+     "description": "1 commit not in Develop-Main · last commit today\n> ci: focus v4_base\n\n_No Ledger task points at this branch._",
+     "color": 5016537
+    },
+    {
+     "title": "ci/war-focus-v4_share",
+     "description": "1 commit not in Develop-Main · last commit today\n> ci: focus v4_share\n\n_No Ledger task points at this branch._",
+     "color": 5016537
+    },
+    {
      "title": "feat/staging",
      "description": "merged into Develop-Main · last commit today\n> feat: Day light with linen highlights\n\n**To do** (4)\n• Play test: sharper people in the town — **needs you**\n• Play test: the new UI font — **needs you**\n• Play test: Tarot Mission Cards (oil paintings) — **needs you**\n• Staging: wishes_t1.tsv rows stale (14 bad, 4 flips)",
      "color": 5016537
@@ -214,7 +286,14 @@
      "title": "ci/battle-line-lab-ab1",
      "description": "1 commit not in Develop-Main · last commit yesterday\n> ci: battle lab ab1\n\n_No Ledger task points at this branch._",
      "color": 5016537
-    },
+    }
+   ]
+  },
+  {
+   "allowed_mentions": {
+    "parse": []
+   },
+   "embeds": [
     {
      "title": "ci/battle-line-lab-ab2",
      "description": "1 commit not in Develop-Main · last commit yesterday\n> ci: battle lab ab2\n\n_No Ledger task points at this branch._",
@@ -229,14 +308,7 @@
      "title": "ci/battle-line-lab-bank2",
      "description": "1 commit not in Develop-Main · last commit yesterday\n> ci: battle lab bank2\n\n_No Ledger task points at this branch._",
      "color": 5016537
-    }
-   ]
-  },
-  {
-   "allowed_mentions": {
-    "parse": []
-   },
-   "embeds": [
+    },
     {
      "title": "ci/battle-line-lab-before",
      "description": "1 commit not in Develop-Main · last commit yesterday\n> ci: battle lab before\n\n_No Ledger task points at this branch._",
@@ -271,7 +343,14 @@
      "title": "ci/battle-line-lab-blow-60",
      "description": "1 commit not in Develop-Main · last commit yesterday\n> ci: battle lab blow-60\n\n_No Ledger task points at this branch._",
      "color": 5016537
-    },
+    }
+   ]
+  },
+  {
+   "allowed_mentions": {
+    "parse": []
+   },
+   "embeds": [
     {
      "title": "ci/battle-line-lab-blow-65",
      "description": "1 commit not in Develop-Main · last commit yesterday\n> ci: battle lab blow-65\n\n_No Ledger task points at this branch._",
@@ -286,14 +365,7 @@
      "title": "ci/battle-line-lab-dt-new",
      "description": "1 commit not in Develop-Main · last commit yesterday\n> ci: battle lab dt-new\n\n_No Ledger task points at this branch._",
      "color": 5016537
-    }
-   ]
-  },
-  {
-   "allowed_mentions": {
-    "parse": []
-   },
-   "embeds": [
+    },
     {
      "title": "ci/battle-line-lab-dt-old",
      "description": "1 commit not in Develop-Main · last commit yesterday\n> ci: battle lab dt-old\n\n_No Ledger task points at this branch._",
@@ -328,7 +400,14 @@
      "title": "ci/battle-line-lab-frames2",
      "description": "1 commit not in Develop-Main · last commit yesterday\n> ci: battle lab frames2\n\n_No Ledger task points at this branch._",
      "color": 5016537
-    },
+    }
+   ]
+  },
+  {
+   "allowed_mentions": {
+    "parse": []
+   },
+   "embeds": [
     {
      "title": "ci/battle-line-lab-frames3",
      "description": "1 commit not in Develop-Main · last commit yesterday\n> ci: battle lab frames3\n\n_No Ledger task points at this branch._",
@@ -343,14 +422,7 @@
      "title": "ci/battle-line-lab-frames6",
      "description": "1 commit not in Develop-Main · last commit yesterday\n> ci: battle lab frames6\n\n_No Ledger task points at this branch._",
      "color": 5016537
-    }
-   ]
-  },
-  {
-   "allowed_mentions": {
-    "parse": []
-   },
-   "embeds": [
+    },
     {
      "title": "ci/battle-line-lab-micro1",
      "description": "1 commit not in Develop-Main · last commit yesterday\n> ci: battle lab micro1\n\n_No Ledger task points at this branch._",
@@ -385,7 +457,14 @@
      "title": "ci/battle-line-lab-plain4",
      "description": "1 commit not in Develop-Main · last commit yesterday\n> ci: battle lab plain4\n\n_No Ledger task points at this branch._",
      "color": 5016537
-    },
+    }
+   ]
+  },
+  {
+   "allowed_mentions": {
+    "parse": []
+   },
+   "embeds": [
     {
      "title": "ci/battle-line-lab-plain5",
      "description": "1 commit not in Develop-Main · last commit yesterday\n> ci: battle lab plain5\n\n_No Ledger task points at this branch._",
@@ -400,14 +479,7 @@
      "title": "ci/battle-line-lab-plain7",
      "description": "1 commit not in Develop-Main · last commit yesterday\n> ci: battle lab plain7\n\n_No Ledger task points at this branch._",
      "color": 5016537
-    }
-   ]
-  },
-  {
-   "allowed_mentions": {
-    "parse": []
-   },
-   "embeds": [
+    },
     {
      "title": "ci/battle-line-lab-plain8",
      "description": "1 commit not in Develop-Main · last commit yesterday\n> ci: battle lab plain8\n\n_No Ledger task points at this branch._",
@@ -442,7 +514,14 @@
      "title": "ci/battle-line-lab-prof-g",
      "description": "1 commit not in Develop-Main · last commit yesterday\n> ci: battle lab prof-g\n\n_No Ledger task points at this branch._",
      "color": 5016537
-    },
+    }
+   ]
+  },
+  {
+   "allowed_mentions": {
+    "parse": []
+   },
+   "embeds": [
     {
      "title": "ci/battle-line-lab-prof-h",
      "description": "1 commit not in Develop-Main · last commit yesterday\n> ci: battle lab prof-h\n\n_No Ledger task points at this branch._",
@@ -457,14 +536,7 @@
      "title": "ci/battle-line-lab-prof-m",
      "description": "1 commit not in Develop-Main · last commit yesterday\n> ci: battle lab prof-m\n\n_No Ledger task points at this branch._",
      "color": 5016537
-    }
-   ]
-  },
-  {
-   "allowed_mentions": {
-    "parse": []
-   },
-   "embeds": [
+    },
     {
      "title": "ci/battle-line-lab-prof-q",
      "description": "1 commit not in Develop-Main · last commit yesterday\n> ci: battle lab prof-q\n\n_No Ledger task points at this branch._",
@@ -499,7 +571,14 @@
      "title": "ci/battle-line-lab-screen-g",
      "description": "1 commit not in Develop-Main · last commit yesterday\n> ci: battle lab screen-g\n\n_No Ledger task points at this branch._",
      "color": 5016537
-    },
+    }
+   ]
+  },
+  {
+   "allowed_mentions": {
+    "parse": []
+   },
+   "embeds": [
     {
      "title": "ci/battle-line-lab-screen-h",
      "description": "1 commit not in Develop-Main · last commit yesterday\n> ci: battle lab screen-h\n\n_No Ledger task points at this branch._",
@@ -514,14 +593,7 @@
      "title": "ci/battle-line-lab-screen-k",
      "description": "1 commit not in Develop-Main · last commit yesterday\n> ci: battle lab screen-k\n\n_No Ledger task points at this branch._",
      "color": 5016537
-    }
-   ]
-  },
-  {
-   "allowed_mentions": {
-    "parse": []
-   },
-   "embeds": [
+    },
     {
      "title": "ci/battle-line-lab-screen-new",
      "description": "1 commit not in Develop-Main · last commit yesterday\n> ci: battle lab screen-new\n\n_No Ledger task points at this branch._",
@@ -556,7 +628,14 @@
      "title": "ci/battle-line-lab-suites4",
      "description": "1 commit not in Develop-Main · last commit yesterday\n> ci: battle lab suites4\n\n_No Ledger task points at this branch._",
      "color": 5016537
-    },
+    }
+   ]
+  },
+  {
+   "allowed_mentions": {
+    "parse": []
+   },
+   "embeds": [
     {
      "title": "ci/battle-line-lab-suites5",
      "description": "1 commit not in Develop-Main · last commit yesterday\n> ci: battle lab suites5\n\n_No Ledger task points at this branch._",
@@ -571,14 +650,7 @@
      "title": "ci/battle-line-lab-why1",
      "description": "1 commit not in Develop-Main · last commit yesterday\n> ci: battle lab why1\n\n_No Ledger task points at this branch._",
      "color": 5016537
-    }
-   ]
-  },
-  {
-   "allowed_mentions": {
-    "parse": []
-   },
-   "embeds": [
+    },
     {
      "title": "ci/battle-line-lab-why2",
      "description": "1 commit not in Develop-Main · last commit yesterday\n> ci: battle lab why2\n\n_No Ledger task points at this branch._",
@@ -613,7 +685,14 @@
      "title": "ci/mission-talk-lab-t12",
      "description": "1 commit not in Develop-Main · last commit yesterday\n> ci: battle lab t12\n\n_No Ledger task points at this branch._",
      "color": 5016537
-    },
+    }
+   ]
+  },
+  {
+   "allowed_mentions": {
+    "parse": []
+   },
+   "embeds": [
     {
      "title": "ci/mission-talk-lab-t13",
      "description": "1 commit not in Develop-Main · last commit yesterday\n> ci: battle lab t13\n\n_No Ledger task points at this branch._",
@@ -628,14 +707,7 @@
      "title": "ci/mission-talk-lab-t3",
      "description": "1 commit not in Develop-Main · last commit yesterday\n> ci: battle lab t3\n\n_No Ledger task points at this branch._",
      "color": 5016537
-    }
-   ]
-  },
-  {
-   "allowed_mentions": {
-    "parse": []
-   },
-   "embeds": [
+    },
     {
      "title": "ci/mission-talk-lab-t4",
      "description": "1 commit not in Develop-Main · last commit yesterday\n> ci: battle lab t4\n\n_No Ledger task points at this branch._",
@@ -670,7 +742,14 @@
      "title": "ci/mission-talk-lab-trial",
      "description": "1 commit not in Develop-Main · last commit yesterday\n> ci: battle lab trial\n\n_No Ledger task points at this branch._",
      "color": 5016537
-    },
+    }
+   ]
+  },
+  {
+   "allowed_mentions": {
+    "parse": []
+   },
+   "embeds": [
     {
      "title": "ci/mission-talk-lab-wishes",
      "description": "1 commit not in Develop-Main · last commit yesterday\n> ci: battle lab wishes\n\n_No Ledger task points at this branch._",
@@ -685,14 +764,7 @@
      "title": "feat/bl-trial",
      "description": "43 commits not in Develop-Main · last commit 2 days ago · local only\n> ci: a stalled checkout gives up and tries again\n\n_No Ledger task points at this branch._",
      "color": 5016537
-    }
-   ]
-  },
-  {
-   "allowed_mentions": {
-    "parse": []
-   },
-   "embeds": [
+    },
     {
      "title": "ci/battle-line-lab-b60",
      "description": "1 commit not in Develop-Main · last commit 2 days ago\n> ci: battle lab b60\n\n_No Ledger task points at this branch._",
@@ -727,7 +799,14 @@
      "title": "ci/battle-line-lab-bl-3",
      "description": "1 commit not in Develop-Main · last commit 2 days ago\n> ci: battle lab bl-3\n\n_No Ledger task points at this branch._",
      "color": 5016537
-    },
+    }
+   ]
+  },
+  {
+   "allowed_mentions": {
+    "parse": []
+   },
+   "embeds": [
     {
      "title": "ci/battle-line-lab-bl-4",
      "description": "1 commit not in Develop-Main · last commit 2 days ago\n> ci: battle lab bl-4\n\n_No Ledger task points at this branch._",
@@ -742,14 +821,7 @@
      "title": "ci/battle-line-lab-bl-6",
      "description": "1 commit not in Develop-Main · last commit 2 days ago\n> ci: battle lab bl-6\n\n_No Ledger task points at this branch._",
      "color": 5016537
-    }
-   ]
-  },
-  {
-   "allowed_mentions": {
-    "parse": []
-   },
-   "embeds": [
+    },
     {
      "title": "ci/battle-line-lab-bl-7",
      "description": "1 commit not in Develop-Main · last commit 2 days ago\n> ci: battle lab bl-7\n\n_No Ledger task points at this branch._",
@@ -784,7 +856,14 @@
      "title": "ci/battle-line-lab-kn-1",
      "description": "1 commit not in Develop-Main · last commit 2 days ago\n> ci: battle lab kn-1\n\n_No Ledger task points at this branch._",
      "color": 5016537
-    },
+    }
+   ]
+  },
+  {
+   "allowed_mentions": {
+    "parse": []
+   },
+   "embeds": [
     {
      "title": "ci/battle-line-lab-kn-2",
      "description": "1 commit not in Develop-Main · last commit 2 days ago\n> ci: battle lab kn-2\n\n_No Ledger task points at this branch._",
@@ -799,14 +878,7 @@
      "title": "ci/battle-line-lab-kn-4",
      "description": "1 commit not in Develop-Main · last commit 2 days ago\n> ci: battle lab kn-4\n\n_No Ledger task points at this branch._",
      "color": 5016537
-    }
-   ]
-  },
-  {
-   "allowed_mentions": {
-    "parse": []
-   },
-   "embeds": [
+    },
     {
      "title": "ci/battle-line-lab-kn-5",
      "description": "1 commit not in Develop-Main · last commit 2 days ago\n> ci: battle lab kn-5\n\n_No Ledger task points at this branch._",
@@ -841,7 +913,14 @@
      "title": "ci/battle-line-lab-pace-fine2",
      "description": "1 commit not in Develop-Main · last commit 2 days ago\n> ci: battle lab pace-fine2\n\n_No Ledger task points at this branch._",
      "color": 5016537
-    },
+    }
+   ]
+  },
+  {
+   "allowed_mentions": {
+    "parse": []
+   },
+   "embeds": [
     {
      "title": "ci/battle-line-lab-pace-new",
      "description": "1 commit not in Develop-Main · last commit 2 days ago\n> ci: battle lab pace-new\n\n_No Ledger task points at this branch._",
@@ -856,14 +935,7 @@
      "title": "ci/battle-line-lab-pace-time",
      "description": "1 commit not in Develop-Main · last commit 2 days ago\n> ci: battle lab pace-time\n\n_No Ledger task points at this branch._",
      "color": 5016537
-    }
-   ]
-  },
-  {
-   "allowed_mentions": {
-    "parse": []
-   },
-   "embeds": [
+    },
     {
      "title": "ci/battle-line-lab-pace-time2",
      "description": "1 commit not in Develop-Main · last commit 2 days ago\n> ci: battle lab pace-time2\n\n_No Ledger task points at this branch._",
@@ -898,7 +970,14 @@
      "title": "feat/crusade-war-2",
      "description": "merged into Develop-Main · last commit 9 days ago · local only\n> fix: the crew nudge skips freed War Priests and Standard Bearers before typing them\n\n_No Ledger task points at this branch._",
      "color": 7041664
-    },
+    }
+   ]
+  },
+  {
+   "allowed_mentions": {
+    "parse": []
+   },
+   "embeds": [
     {
      "title": "feat/crusade-war",
      "description": "merged into Develop-Main · last commit 12 days ago · local only\n> feat: Crusade War round 2: tight marching ranks, Passage 3/3, NIGHT crop tone, ANY KEY caption\n\n_No Ledger task points at this branch._",
@@ -913,14 +992,7 @@
      "title": "feat/descend-transition",
      "description": "merged into Develop-Main · last commit 21 days ago · local only\n> fix: descend transition r23 review: procedural sound provenance checks the script writes and seeds its own cue; wind + whoosh lowered so their mix si…\n\n**To do** (1)\n• Descend transition polish pass (user picks 6-11)",
      "color": 7041664
-    }
-   ]
-  },
-  {
-   "allowed_mentions": {
-    "parse": []
-   },
-   "embeds": [
+    },
     {
      "title": "feat/wish-clarity",
      "description": "3 commits not in Develop-Main · last commit 30 days ago · local only\n> test: re-record the 70 references the fair-life merge moves on the Veil landing\n\n_No Ledger task points at this branch._",

@@ -1,11 +1,9 @@
 {
- "hash": "fe7b28bde0afb77a",
- "updated": "2026-12-27T13:48:39+07:00",
+ "hash": "a8985fb2c5912a01",
+ "updated": "2026-12-27T15:02:57+07:00",
  "changes": {
-  "date": "<t:1798354119:f>",
-  "items": [
-   "Done: Four strange things in the crowd"
-  ]
+  "date": "<t:1798358577:f>",
+  "items": []
  },
  "snapshot": {
   "project": {
@@ -2745,43 +2743,27 @@
     "pushed": false
    },
    {
-    "name": "ci/feat-cube-tiers-b",
-    "ahead": 22,
-    "behind": 4,
-    "date": "2026-12-27",
-    "subject": "dev: the Cube's bots, probe and gate take a chamber",
-    "pushed": true
-   },
-   {
     "name": "feat/cube-tiers",
-    "ahead": 22,
+    "ahead": 33,
     "behind": 4,
     "date": "2026-12-27",
-    "subject": "dev: play and photograph every chamber of the Cube",
-    "pushed": false
-   },
-   {
-    "name": "feat/cube-tiers-b",
-    "ahead": 22,
-    "behind": 4,
-    "date": "2026-12-27",
-    "subject": "dev: the Cube's bots, probe and gate take a chamber",
+    "subject": "test: Tier 4 powers audited in the Cube",
     "pushed": false
    },
    {
     "name": "feat/crusade-march",
-    "ahead": 21,
+    "ahead": 23,
     "behind": 0,
     "date": "2026-12-27",
-    "subject": "test: the review of the walked turn: men out of the ranks, holes, fire, columns, wide bodies and contact",
+    "subject": "feat: a squad with ranks that marches in column by itself goes row by row along its own road",
     "pushed": false
    },
    {
     "name": "feat/crusade-march-column",
-    "ahead": 21,
+    "ahead": 23,
     "behind": 0,
     "date": "2026-12-27",
-    "subject": "test: the review of the walked turn: men out of the ranks, holes, fire, columns, wide bodies and contact",
+    "subject": "feat: a squad with ranks that marches in column by itself goes row by row along its own road",
     "pushed": false
    },
    {
@@ -2838,6 +2820,38 @@
     "behind": 0,
     "date": "2026-12-27",
     "subject": "ci: focus t2b_1",
+    "pushed": true
+   },
+   {
+    "name": "ci/war-focus-t2b_10",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-27",
+    "subject": "ci: focus t2b_10",
+    "pushed": true
+   },
+   {
+    "name": "ci/war-focus-t2b_11",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-27",
+    "subject": "ci: focus t2b_11",
+    "pushed": true
+   },
+   {
+    "name": "ci/war-focus-t2b_12",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-27",
+    "subject": "ci: focus t2b_12",
+    "pushed": true
+   },
+   {
+    "name": "ci/war-focus-t2b_13",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-27",
+    "subject": "ci: focus t2b_13",
     "pushed": true
    },
    {
@@ -3006,6 +3020,94 @@
     "behind": 0,
     "date": "2026-12-27",
     "subject": "ci: focus v2_D",
+    "pushed": true
+   },
+   {
+    "name": "ci/war-focus-v3_H",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-27",
+    "subject": "ci: focus v3_H",
+    "pushed": true
+   },
+   {
+    "name": "ci/war-focus-v3_again",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-27",
+    "subject": "ci: focus v3_again",
+    "pushed": true
+   },
+   {
+    "name": "ci/war-focus-v3_any",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-27",
+    "subject": "ci: focus v3_any",
+    "pushed": true
+   },
+   {
+    "name": "ci/war-focus-v3_base",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-27",
+    "subject": "ci: focus v3_base",
+    "pushed": true
+   },
+   {
+    "name": "ci/war-focus-v3_coming",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-27",
+    "subject": "ci: focus v3_coming",
+    "pushed": true
+   },
+   {
+    "name": "ci/war-focus-v3_form",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-27",
+    "subject": "ci: focus v3_form",
+    "pushed": true
+   },
+   {
+    "name": "ci/war-focus-v3_road",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-27",
+    "subject": "ci: focus v3_road",
+    "pushed": true
+   },
+   {
+    "name": "ci/war-focus-v3_span",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-27",
+    "subject": "ci: focus v3_span",
+    "pushed": true
+   },
+   {
+    "name": "ci/war-focus-v4_H",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-27",
+    "subject": "ci: focus v4_H",
+    "pushed": true
+   },
+   {
+    "name": "ci/war-focus-v4_base",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-27",
+    "subject": "ci: focus v4_base",
+    "pushed": true
+   },
+   {
+    "name": "ci/war-focus-v4_share",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-27",
+    "subject": "ci: focus v4_share",
     "pushed": true
    },
    {

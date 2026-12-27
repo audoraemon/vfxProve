@@ -15,6 +15,7 @@ static func run(t) -> void:
 	_elbow_room(t)
 	_lets_go_at_once(t)
 	_after_the_crowd(t)
+	_powers_count_the_true_place(t)
 
 
 static func _one_owner(t) -> void:
@@ -255,4 +256,34 @@ static func _after_the_crowd(t) -> void:
 		p.keep_at(at, PeopleArt.Facing.NE)
 		most = maxf(most, p.foot_px().distance_to(spot))
 	t.check(p.ground_pos != at and most <= 1.0, "kept through %d frames of walking (%f px off)" % [8, most])
+	TT._end(w)
+
+
+## A power that picks people counts one who kneels where the rules have them; everybody else where they are seen.
+static func _powers_count_the_true_place(t) -> void:
+	var w := TT._town(2)
+	var crowd: Crowd = w[1]
+	var a: Person = w[3][0]
+	var b: Person = w[3][1]
+	var press: Vector2 = w[4] + Vector2(0.0, 2.0)
+	TT._stand(a, press + Vector2(-0.5, 0.0))  # truly farther from the press than `b`, drawn nearer than `b`
+	TT._stand(b, press + Vector2(0.4, 0.0))
+	var drawn := press + Vector2(0.3, 0.0)
+	for kneels: bool in [true, false]:
+		if kneels:
+			a.keep_at(drawn, PeopleArt.Facing.SE)
+		else:
+			a.let_go()
+			a.elbow = Iso.ground_to_screen(drawn) - Iso.ground_to_screen(a.ground_pos)  # drawn aside, on their knees no more
+			a.elbow_to = a.elbow
+			a._sync_drawn()
+		t.check(a.seen_ground().distance_to(drawn) < 0.05, "drawn 0.8 from where they are")
+		var want := b if kneels else a
+		var how := "one who kneels at the true place" if kneels else "one only drawn aside by sight"
+		var near := DominionParts.near(crowd._field, press, 0.6)
+		t.check(near.size() == 2 and near[0] == want, "near(): %s" % how)
+		t.check(MindWhisperFx.pick(crowd._field, press) == want, "Mind Whisper's pick: %s" % how)
+		t.check(MindWhisperFx.foe_at(crowd._field, press) == want, "Mind Whisper's foe: %s" % how)
+		t.check(BoundFx.nearest(crowd._field, press, BoundFx.PICK_R) == want, "Bound in Law: %s" % how)
+		t.check(EmberFx.pick_person(crowd._field, press) == want, "Ember: %s" % how)
 	TT._end(w)

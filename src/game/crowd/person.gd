@@ -4427,6 +4427,12 @@ func keep_at(at: Vector2, face: int) -> void:
 	_sync_drawn()
 
 
+## Grief is shown only: who kneels may be drawn a step from where the rules have him, and a power that picks people counts
+## him there, at his true place.
+func aim_ground() -> Vector2:
+	return ground_pos if kept else seen_ground()
+
+
 ## He is kept no longer, and steps back to his true place as one who makes way does (ElbowRoom.glide()).
 func let_go() -> void:
 	if not kept:

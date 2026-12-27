@@ -17,7 +17,7 @@ const WORDS := "A STONE-BREAKER COMES - HE BREAKS THE FIRST GATE ON HIS ROAD"
 const ROW := "A gate breaks"
 const KNOCK := &"msn_knock"
 const KNOCK_DB := 0.0
-const DUST := Color(0.80, 0.76, 0.84)
+const DUST := Color(0.94, 0.89, 0.78)
 
 ## Each maze's cell road with every gate down (each cell's next one toward the court), by its instance id: the layout never changes, and the
 ## Plan asks every frame.
@@ -61,6 +61,18 @@ func setup(d: CubeDirector) -> CubeRule:
 		_view.z_index = 3
 		d._art.add_child(_view)
 	return self
+
+
+## While a breaker walks to a raised gate or hammers it.
+func wants_step() -> bool:
+	var d := _d
+	if d == null or d.phase != CubeDirector.Phase.FIGHT:
+		return false
+	for id: int in _men:
+		var mark := int(_men[id].mark)
+		if mark >= 0 and d.raised[mark] and _man(id) != null:
+			return true
+	return false
 
 
 func begin_wave() -> void:
@@ -254,17 +266,34 @@ func teardown() -> void:
 	_view = null
 
 
-## The hammers (look only): one at each breaker's side, swinging while he strikes.
+## Whether the Plan has a gate to mark (gate_note()).
+func _marked() -> Array[int]:
+	var out: Array[int] = []
+	var d := _d
+	if d == null or d.phase != CubeDirector.Phase.PLAN:
+		return out
+	for i in d.raised.size():
+		if d.raised[i] and gate_note(i) != "":
+			out.append(i)
+	return out
+
+
+## The hammers (look only): one at each breaker's side, swinging while he strikes; in the Plan, a great one over the gate marked for him,
+## its cells ringed in red, so the mark reads wherever the drawn roads run.
 class Hammers extends Node2D:
 	const HAFT := Color(0.45, 0.30, 0.18)
 	const HEAD := Color(0.62, 0.64, 0.72)
 	const EDGE := Color(0.10, 0.08, 0.14)
+	const MARK := Color(1.0, 0.36, 0.26)
+	## The Plan's hammer over the marked gate, this far above its middle (px) and this many times the man's.
+	const MARK_UP := 62.0
+	const MARK_SCALE := 2.0
 	var rule: WeakRef
 	var _shown := false
 
 	func _process(_delta: float) -> void:
 		var r := rule.get_ref() as CubeBreaker
-		var any := r != null and r._d != null and r._d.phase == CubeDirector.Phase.FIGHT and not r._men.is_empty()
+		var any := r != null and r._d != null and (r._d.phase == CubeDirector.Phase.FIGHT and not r._men.is_empty() or not r._marked().is_empty())
 		if any or _shown:
 			_shown = any
 			queue_redraw()
@@ -274,6 +303,20 @@ class Hammers extends Node2D:
 		if r == null or not _shown:
 			return
 		var t := Time.get_ticks_msec() * 0.001
+		for i in r._marked():
+			var slot: Dictionary = r._d.maze.slots()[i]
+			var rect: Rect2 = slot.rect
+			var ring := PackedVector2Array()
+			for at: Vector2 in [rect.position, Vector2(rect.end.x, rect.position.y), rect.end, Vector2(rect.position.x, rect.end.y), rect.position]:
+				ring.append(Iso.ground_to_screen(at))
+			var beat := 0.75 + 0.25 * sin(t * 4.0)
+			draw_polyline(ring, Color(MARK, beat), 3.0)
+			var top := Iso.ground_to_screen(slot.at) + Vector2(0.0, -MARK_UP)
+			draw_circle(top, 17.0, Color(EDGE, 0.85))
+			draw_arc(top, 17.0, 0.0, TAU, 32, Color(MARK, beat), 2.0)
+			_hammer(top + Vector2(-5.0, 9.0), 0.55 + 0.2 * sin(t * 4.0), MARK_SCALE)
+		if r._d.phase != CubeDirector.Phase.FIGHT:
+			return
 		for id: int in r._men:
 			var p := r._man(id)
 			if p == null:
@@ -283,11 +326,15 @@ class Hammers extends Node2D:
 			var angle := lerpf(0.5, -1.1, f / 0.8) if f < 0.8 else lerpf(-1.1, 1.3, (f - 0.8) / 0.2)
 			if int(r._men[id].gate) < 0:
 				angle = 0.25 + 0.04 * sin(t * 3.0)
-			var hand := p.foot_px() + Vector2(6.0, -8.0)
-			var tip := hand + Vector2(0.0, -11.0).rotated(angle)
-			draw_line(hand, tip, EDGE, 3.0)
-			draw_line(hand, tip, HAFT, 1.0)
-			draw_set_transform(tip, angle, Vector2.ONE)
-			draw_rect(Rect2(-5.0, -3.0, 10.0, 6.0), EDGE)
-			draw_rect(Rect2(-4.0, -2.0, 8.0, 4.0), HEAD)
-			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+			_hammer(p.foot_px() + Vector2(5.0, -7.0), angle, 1.0)
+
+
+	## A hammer held at `hand`, its haft turned `angle` from upright.
+	func _hammer(hand: Vector2, angle: float, size: float) -> void:
+		var tip := hand + Vector2(0.0, -10.0 * size).rotated(angle)
+		draw_line(hand, tip, EDGE, 3.0 * size)
+		draw_line(hand, tip, HAFT, size)
+		draw_set_transform(tip, angle, Vector2(size, size))
+		draw_rect(Rect2(-4.0, -3.0, 8.0, 5.0), EDGE)
+		draw_rect(Rect2(-3.0, -2.0, 6.0, 3.0), HEAD)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

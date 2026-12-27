@@ -1602,15 +1602,18 @@ static func town_talk_past(mission: Mission, slot: GodSlot, town: String) -> voi
 
 
 ## --play=<id> [--god=<type>] [--city=<id>] (Tier 1 rework G7, P14; Tier 2 plan 1, S19; Cube Awaken Task 11): the night of that Tier 1 board mission,
-## new Tier 2 mission, Awaken rite id (RiteBook: cube_t1) or the crusade (`crusade`) at once, on user://test_play.cfg (never kak_save.cfg). With --god the night opens with that god's keys of the mission's tier at level 1
+## new Tier 2 mission, Awaken rite id (RiteBook: cube_t1 to cube_t4) or the crusade (`crusade`) at once, on user://test_play.cfg (never kak_save.cfg). With --god the night opens with that god's keys of the mission's tier at level 1
 ## (play_tier()); without it the god select shows first and its pick starts the night. Any other id is refused with an error and the title opens.
 ## With --hidden also the missions off the World Map: the retired ones (TierBook.RETIRED) and the Hunts (play tests only).
 func _play_begin(args: PackedStringArray) -> void:
 	var city := Battlefield.arg_value(args, "--city")
 	_play_id = play_id(Battlefield.arg_value(args, "--play"), city, "--hidden" in args)
 	if _play_id == "":
+		var rites := PackedStringArray()
+		for r: Dictionary in RiteBook.RITES:
+			rites.append(String(r.id))
 		push_error("KAK --play=%s is not a Tier 1 board mission, a new Tier 2 mission or a rite (one of %s, %s)" % [Battlefield.arg_value(args, "--play"),
-			", ".join(TierBook.missions(1) + TierBook.missions(2)), RiteBook.SAPLING])
+			", ".join(TierBook.missions(1) + TierBook.missions(2)), ", ".join(rites)])
 		go_to(Screen.TITLE)
 		return
 	if city != "":
@@ -1626,6 +1629,12 @@ func _play_begin(args: PackedStringArray) -> void:
 		go_to(Screen.TITLE)
 		return
 	_play_start(type)
+
+
+## The Cube chamber a photograph shows: --cube-chamber=<id> (CubeChamber.IDS), The Sapling for none or an unknown one.
+static func show_chamber(args: PackedStringArray) -> String:
+	var id := Battlefield.arg_value(args, "--cube-chamber")
+	return id if id in CubeChamber.IDS else CubeChamber.T1
 
 
 ## The play night itself: the god's real tree at level 1, its keys of the mission's tier and below only (a Tier 1 night: its two Tier 1
@@ -2194,17 +2203,19 @@ func _show_endless(show: String) -> void:
 	_in_endless = true
 	god_slot = 1
 	var hunt_id := hunt_of_show(show)
+	# The rite's screens show one chamber of the Cube (--cube-chamber) to a god at that chamber's cap.
+	var chamber := CubeChamber.for_id(show_chamber(OS.get_cmdline_user_args()))
 	match show:
 		"bar-hidden", "bar-open":
 			god = _show_bar_god()
 		"hub-unwritten":
-			god = _show_god(20, 2)  # capped at the next cap, no rite written there yet: the dim Awaken
+			god = _show_god(20, 2)  # capped at 20: every cap has its rite now, so the state is set by hand once the hub is up
 		"hub-gifts", "prepare-gifts":
 			god = _show_god(12, 2)  # past the Sapling, holding its gift
 			god.gifts = PackedStringArray([RiteBook.WATCHFUL_BELL])
 		_:
 			var capped := show in ["hub-capped", "hub-awaken", "prepare-rite", "results-rite-won", "results-rite-lost", "pause-rite", "cube-plan", "cube-fight"]
-			god = _show_god(10 if capped else 7)
+			god = _show_god(chamber.level, chamber.tier) if capped else _show_god(7)
 	if hunt_id != "":
 		god = _show_god(10, int(HuntBook.row(hunt_id).tier))  # the god of the Hunt's tier (god P5)
 		god.notice = GodSlot.NOTICE_MAX
@@ -2385,8 +2396,10 @@ func _show_endless(show: String) -> void:
 		"hub-awaken", "hub-unwritten", "hub-gifts":
 			_hub_line = ""
 			go_to(Screen.HUB)
+			if show == "hub-unwritten" and _screen_node is GodChamber:
+				(_screen_node as GodChamber).status.awaken = "unwritten"  # the chamber draws from its status every frame
 		"prepare-rite":
-			mission_id = RiteBook.SAPLING
+			mission_id = chamber.id
 			loadout = GodNight.night_loadout(god)
 			go_to(Screen.PREPARE)
 		"prepare-gifts":
@@ -2398,21 +2411,21 @@ func _show_endless(show: String) -> void:
 			# The rite's results as banking makes them (god P3, P2's Task 4 M5): GodNight.bank() on the fixture god, from a result shaped
 			# like the director's -- never a hand-written "god" entry.
 			var won := show == "results-rite-won"
-			result = {"mission": RiteBook.SAPLING, "won": won, "reason": "ripened" if won else "dawn", "time": 197.0 if won else 360.0,
-				"goal": {"label": "The Sapling ripens", "done": won}, "bonuses": [], "best": false,
-				"rite": {"id": RiteBook.SAPLING, "growth": 100 if won else 63, "stage": "Sapling", "parties": 3 if won else 4}}
+			result = {"mission": chamber.id, "won": won, "reason": "ripened" if won else "dawn", "time": 197.0 if won else chamber.dawn,
+				"goal": {"label": "The %s ripens" % chamber.stage, "done": won}, "bonuses": [], "best": false,
+				"rite": {"id": chamber.id, "growth": 100 if won else 63, "stage": chamber.stage, "parties": 3 if won else 4}}
 			loadout = GodNight.night_loadout(god)
-			god.in_night = RiteBook.SAPLING
-			bank_god_night(god, RiteBook.SAPLING, loadout, result)
+			god.in_night = chamber.id
+			bank_god_night(god, chamber.id, loadout, result)
 			go_to(Screen.RESULTS)
 		"cube-plan", "cube-fight":
-			mission_id = RiteBook.SAPLING
+			mission_id = chamber.id
 			loadout = GodNight.night_loadout(god)
 			god.in_night = mission_id
 			go_to(Screen.MISSION)
 		"pause-rite":
 			# The rite's pause menu with Abandon's confirm up: it says the rite is lost and what that costs (god P3, MS §1).
-			mission_id = RiteBook.SAPLING
+			mission_id = chamber.id
 			loadout = GodNight.night_loadout(god)
 			god.in_night = mission_id
 			go_to(Screen.MISSION)
@@ -2476,6 +2489,10 @@ func _stage_cube(show: String) -> void:
 				break
 			await get_tree().process_frame
 		_cube_look()
+		if OS.get_cmdline_user_args().has("--cube-end=breaker"):
+			# The Plan's mark on the gate the next breaker will reach, the camera on it (--cube-look overrides).
+			_raise_breakers_gate(d)
+			_cube_look_at(_raised_gate_at(d))
 		if OS.get_cmdline_user_args().has("--cube-toggle"):
 			# Dev only (art round E's clip): the raised gate stone sinks, then rises again, on camera.
 			for i in d.maze.slots().size():
@@ -2487,11 +2504,16 @@ func _stage_cube(show: String) -> void:
 					await _pass(1.5)
 					break
 		return
+	if OS.get_cmdline_user_args().has("--cube-end=breaker"):
+		_raise_breakers_gate(d)
 	d.begin()
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--cube-end="):
 			# Dev only (art round F): the rite's end, ripe (`won`) or unripe at dawn (`lost`), a moment after it comes.
 			await _pass(3.0)
+			if arg.ends_with("bearer") or arg.ends_with("breaker") or arg.ends_with("gaze"):
+				await _stage_cube_rule(d, arg.get_slice("=", 1))
+				return
 			if arg.ends_with("awaken"):
 				# Dev only (first review): the rite won for real, with the awakening scene that follows it.
 				_cube_look()
@@ -2571,6 +2593,94 @@ func _stage_cube(show: String) -> void:
 		if arg.begins_with("--cube-hold="):
 			hold = float(arg.trim_prefix("--cube-hold="))  # dev only: a longer look for a clip
 	await _pass(hold)
+
+
+## Plan, for --cube-end=breaker: every gate lowered, then the gate the next wave's breaker will reach raised.
+func _raise_breakers_gate(d: CubeDirector) -> void:
+	var rule := d.rule(&"breaker") as CubeBreaker
+	if rule == null:
+		return
+	for i in d.maze.slots().size():
+		if d.raised[i]:
+			d.toggle_gate(i)
+	var up: Array = []
+	up.resize(d.maze.slots().size())
+	up.fill(true)
+	for g in d.chamber.groups_at(d.parties_sent):
+		if bool(g.breaker):
+			var gate := int(CubeBreaker.first_gate(d.maze, d.maze.entrance_spawns()[int(g.entrance)], up).gate)
+			if gate >= 0:
+				d.toggle_gate(gate)
+			return
+
+
+## --cube-end=bearer|breaker|gaze: the rule's own moment, the camera on it (--cube-look overrides). `bearer`: his light on a man asleep beside
+## him. `breaker`: a few blows into the gate (--cube-hold counts on from the first; 10 s breaks it). `gaze`: the seen death that fills it.
+func _stage_cube_rule(d: CubeDirector, what: String) -> void:
+	var at := d.maze.tree_at()
+	match what:
+		"bearer":
+			var rule := d.rule(&"bearer") as CubeBearer
+			if rule == null:
+				return
+			await _until(func() -> bool: return rule.bearer() != null, 60.0)
+			await _pass(6.0)
+			await _banners_out()
+			var b := rule.bearer()
+			if b == null:
+				return
+			for p in d.marchers():
+				if p != b:
+					p.ground_pos = d.snap(b.ground_pos + Vector2(2.0, -0.6))
+					p.sleep(20.0)
+					break
+			at = b.ground_pos
+		"breaker":
+			var rule := d.rule(&"breaker") as CubeBreaker
+			if rule == null:
+				return
+			await _until(func() -> bool: return rule.breaks_in() >= 0.0, 150.0)
+			at = _raised_gate_at(d)
+			await _banners_out()
+		"gaze":
+			var rule := d.rule(&"gaze") as CubeGaze
+			if rule == null:
+				return
+			await _until(func() -> bool: return d.marchers().size() >= 4, 30.0)
+			await _pass(3.0)
+			await _banners_out()
+			var men := d.marchers()
+			if men.size() >= 2:
+				# A witness at his side, so the death is seen for certain.
+				men[1].ground_pos = d.snap(men[0].ground_pos + Vector2(1.0, 0.0))
+				rule.value = CubeGaze.FULL - CubeGaze.SEEN
+				d.crowd._field.kill(men[0], &"smite")
+	_cube_look_at(at)
+	await _pass(_cube_hold(1.0))
+
+
+## Waits until the HUD's banners are gone, so a photograph is not covered (bounded in frames).
+func _banners_out() -> void:
+	for _frame in 1200:
+		if _mission._hud.banners().is_empty():
+			break
+		await get_tree().process_frame
+
+
+## _cube_look(), the camera on `at` when --cube-look names no point.
+func _cube_look_at(at: Vector2) -> void:
+	_cube_look()
+	if Battlefield.arg_value(OS.get_cmdline_user_args(), "--cube-look") == "":
+		_mission._bf.camera.position = Iso.ground_to_screen(at).round()
+
+
+## The middle of the last raised gate, the tree with none up.
+func _raised_gate_at(d: CubeDirector) -> Vector2:
+	var at := d.maze.tree_at()
+	for i in d.raised.size():
+		if d.raised[i]:
+			at = d.maze.slots()[i].at
+	return at
 
 
 ## The seconds a Cube clip holds (dev only, --cube-hold=N), `usual` without the flag.

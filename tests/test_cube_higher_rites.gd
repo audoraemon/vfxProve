@@ -3,6 +3,7 @@ extends RefCounted
 ## from the god, banked with their tier and gift, survive a save and have their words. The Sapling's def is what it was.
 
 const Rite := preload("res://tests/test_god_rite.gd")
+const Rig := preload("res://tests/cube_rig.gd")
 
 const FILE := "user://test_cube_higher_rites_%s.cfg"
 ## Chamber id, god tier, level, name, stage, gift, plate's tier words.
@@ -37,6 +38,13 @@ static func run(t) -> void:
 	_sapling_def(t)
 	_dev_tab(t)
 	_four_gifts(t)
+	_play(t)
+	_shows(t)
+	_next_line(t)
+	_hint_sapling(t)
+	_hint_bearer(t)
+	_hint_breaker(t)
+	_hint_unseen(t)
 	GodTree.dev_fill = false
 	City.use(&"aldermere")
 	Hud.reset_session()
@@ -263,3 +271,108 @@ static func _four_gifts(t) -> void:
 					words = String(r[1])
 			t.check(words == "slower bell, weaker walls, faster plagues, quicker panic", "%s: the GIFTS row says all four in short (%s)" % [id, words])
 		prep.free()
+
+
+static func _play(t) -> void:
+	t.check(Game.play_id("cube_t3", "") == "cube_t3" and Game.play_id("cube_t4", "") == "cube_t4", "--play takes a higher rite's id")
+	t.check(Game.play_tier("cube_t2") == 2 and Game.play_tier("cube_t3") == 3, "its tier is the chamber's")
+	t.check(Game.play_might_tier("cube_t4", "ruin", false, false) == 4, "and so is its Might")
+
+
+static func _shows(t) -> void:
+	for id: String in CubeChamber.IDS:
+		t.check(Game.show_chamber(PackedStringArray(["--cube-chamber=" + id])) == id, "--cube-chamber=%s photographs that chamber" % id)
+	t.check(Game.show_chamber(PackedStringArray()) == "cube_t1" and Game.show_chamber(PackedStringArray(["--cube-chamber=cube_t9"])) == "cube_t1",
+		"none or an unknown one: The Sapling")
+
+
+## The HUD's two long sentences are two rows each in a higher chamber (one row widens the panel over the clock); The Sapling's are one.
+static func _next_line(t) -> void:
+	for id: String in CubeChamber.IDS:
+		var s := Rig.world(id)
+		var d: CubeDirector = s.d
+		var rows := Array(d.hud_rows()).filter(func(x: String) -> bool: return x.begins_with("NEXT") or x.begins_with("FROM THE"))
+		if id == "cube_t1":
+			t.check(rows == [d.next_line()] and d.hud_rows() == d.hud_lines(), "%s: one row (%s)" % [id, rows])
+		else:
+			t.check(rows.size() == 2 and rows[1].begins_with("FROM THE ") and "%s %s" % rows == d.next_line(), "%s: two rows (%s)" % [id, rows])
+			d.begin()
+			d._force_lit(true)
+			var held := Array(d.hud_rows())
+			var i := held.find("THE TREE IS NOT GROWING -")
+			t.check(i >= 0 and held[i + 1] == CubeDirector.WHY_LIT, "%s: why it does not grow, on its own row (%s)" % [id, held])
+		Rig.done(s)
+
+
+## The step line's words for the chamber's own mission (the rig wears The Sapling's mission frame).
+static func _step_now(s: Dictionary) -> String:
+	s.def.id = (s.d as CubeDirector).chamber.id
+	return String(MissionSteps.current(s.rules).get("t", ""))
+
+
+static func _hint_sapling(t) -> void:
+	var s := Rig.world("cube_t1")
+	var d: CubeDirector = s.d
+	t.check(d.hint_phases() == PackedStringArray(["plan", "stop"]) and d.hint_phase() == "plan", "The Sapling: its two phases")
+	d.begin()
+	Rig.step(s, 3.0)
+	t.check(d.hint_phase() == "stop", "The Sapling: stop in the Fight")
+	Rig.done(s)
+	for row: Array in ROWS:
+		var id := String(row[0])
+		var own := MissionBook.cube_rite(id).make_director().hint_phases()
+		var want := {"cube_t2": ["plan", "stop", "bearer"], "cube_t3": ["plan", "stop", "bearer", "breaker"], "cube_t4": ["plan", "stop", "bearer", "breaker", "unseen"]}
+		t.check(own == PackedStringArray(want[id]), "%s: its director's phases before setup (%s)" % [id, own])
+
+
+static func _hint_bearer(t) -> void:
+	var s := Rig.world("cube_t2")
+	var d: CubeDirector = s.d
+	Rig.wave(s, [{"entrance": 0, "soldiers": 3, "bearer": true}])
+	d.lone = true
+	t.check(d.hint_phase() == "plan", "a Plan is a plan")
+	d.begin()
+	Rig.step(s, 3.0)
+	var rule := d.rule(&"bearer") as CubeBearer
+	t.check(d.hint_phase() == "bearer" and _step_now(s) == "Put out the lantern", "a bearer in the maze: the lantern's step (%s)" % _step_now(s))
+	rule.bearer().die(&"smite")
+	Rig.step(s, 0.2)
+	t.check(d.hint_phase() == "stop" and _step_now(s) == "Stop the inquisitors", "he is dead: the inquisitors' step (%s)" % _step_now(s))
+	Rig.done(s)
+
+
+static func _hint_breaker(t) -> void:
+	var s := Rig.world("cube_t3")
+	var d: CubeDirector = s.d
+	var gate := int(CubeBreaker.first_gate(d.maze, d.maze.entrance_spawns()[0], _all_up(d)).gate)
+	d.toggle_gate(gate)
+	Rig.wave(s, [{"entrance": 0, "soldiers": 3, "bearer": true, "breaker": true}])
+	d.lone = true
+	d.begin()
+	Rig.step(s, 3.0)
+	t.check(d.hint_phase() == "breaker" and _step_now(s) == "Stop the breaker", "walking to a raised gate: his step, before the lantern's (%s)" % _step_now(s))
+	var limit := Rig.until(s, 200.0, func() -> bool: return not d.raised[gate])
+	t.check(limit < 200.0 and d.hint_phase() == "bearer", "the gate is down and none is ahead: the lantern's again (%s, %.0f s)" % [d.hint_phase(), limit])
+	Rig.done(s)
+
+
+static func _hint_unseen(t) -> void:
+	var s := Rig.world("cube_t4")
+	var d: CubeDirector = s.d
+	Rig.wave(s, [{"entrance": 0, "soldiers": 3}])
+	d.lone = true
+	d.begin()
+	Rig.step(s, 3.0)
+	var gaze := d.rule(&"gaze") as CubeGaze
+	gaze.value = 49.0
+	t.check(d.hint_phase() == "stop", "the Gaze under 50: stop (%s)" % d.hint_phase())
+	gaze.value = 50.0
+	t.check(d.hint_phase() == "unseen" and _step_now(s) == "Kill unseen", "at 50: kill unseen (%s)" % _step_now(s))
+	Rig.done(s)
+
+
+static func _all_up(d: CubeDirector) -> Array:
+	var up := []
+	up.resize(d.maze.slots().size())
+	up.fill(true)
+	return up

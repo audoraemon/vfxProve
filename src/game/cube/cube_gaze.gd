@@ -16,6 +16,8 @@ const LINE := "HALCYON'S GAZE %d%%"
 const WARNING := "HALCYON WATCHES - DEATHS HIS MEN SEE FILL HIS GAZE"
 const BANNER := "HALCYON LOOKS INTO THE CUBE - THE TREE STOPS FOR %d SECONDS"
 const CUE_DB := 0.0
+## From this much the player's step is to kill unseen.
+const WARY := 50.0
 
 var value := 0.0
 var _look := 0.0
@@ -44,6 +46,11 @@ func looking() -> float:
 func shining() -> bool:
 	var d := _d
 	return _look > 0.0 and d != null and d.phase != CubeDirector.Phase.WON and d.phase != CubeDirector.Phase.LOST
+
+
+func wants_step() -> bool:
+	var d := _d
+	return d != null and d.phase == CubeDirector.Phase.FIGHT and value >= WARY
 
 
 func begin_wave() -> void:

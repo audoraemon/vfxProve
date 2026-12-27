@@ -711,8 +711,15 @@ func next_line() -> String:
 	return NEXT_LINE % [groups.size(), men, side] if groups.size() > 1 else NEXT_ONE % [men, side]
 
 
+## The HUD's rows: hud_lines(), and in a higher chamber its two long sentences broken in two, where one row would widen the panel over the
+## clock and TAB at 1280 x 720. The Sapling's words stay as they are.
 func hud_rows() -> PackedStringArray:
-	return hud_lines()
+	if chamber.id == CubeChamber.T1:
+		return hud_lines()
+	var out := PackedStringArray()
+	for line in hud_lines():
+		out.append_array(line.replace(" FROM THE ", "\nFROM THE ").replace(NOT_GROWING, NOT_GROWING.strip_edges() + "\n").split("\n"))
+	return out
 
 
 ## Open Believer Gate `i` (§6.4): free in Plan; in the Fight it costs the chamber's `switch_cost` Might, and with no gauge (draft mode) it is
@@ -802,13 +809,25 @@ func refused_words(_slot: int, reason: String) -> String:
 	return PLAN_REFUSED if reason == "plan" and phase == Phase.PLAN else ""
 
 
-## "plan" while gates are shaped; "stop" in the Fight (a party ends straight into the next Plan, so the Fight always has the inquisitor to stop).
+## "plan" while gates are shaped; in the Fight the foremost rule's own phase (CubeRule.HINT_PHASES) while it wants the step, else "stop" (a
+## party ends straight into the next Plan, so the Fight always has the inquisitor to stop).
 func hint_phase() -> String:
-	return "plan" if phase == Phase.PLAN else "stop"
+	if phase == Phase.PLAN:
+		return "plan"
+	for id: StringName in CubeRule.HINT_PHASES:
+		var r := rule(id)
+		if r != null and r.wants_step():
+			return CubeRule.HINT_PHASES[id]
+	return "stop"
 
 
+## The chamber's own (MissionBook.cube_rite() hands a higher chamber over before setup); without one, The Sapling's two.
 func hint_phases() -> PackedStringArray:
-	return PackedStringArray(["plan", "stop"])
+	var out := PackedStringArray(["plan", "stop"])
+	if chamber != null:
+		for id: StringName in chamber.rules:
+			out.append(CubeRule.HINT_PHASES[id])
+	return out
 
 
 func tags() -> Array[MapTag]:

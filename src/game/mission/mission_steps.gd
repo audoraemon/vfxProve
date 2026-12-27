@@ -263,24 +263,24 @@ const STEPS := {
 		{"t": "Shape the maze", "ph": ["plan"]},
 		{"t": "Stop the inquisitor"},
 	],
-	# The higher Awakens' chambers (higher Awakens §3): each adds its rule's step.
+	# The higher Awakens' chambers (higher Awakens §3): each adds its rule's step, shown while that rule wants it (CubeRule.HINT_PHASES).
 	"cube_t2": [
 		{"t": "Shape the maze", "ph": ["plan"]},
 		{"t": "Stop the inquisitors"},
-		{"t": "Put out the lantern"},
+		{"t": "Put out the lantern", "ph": ["bearer"]},
 	],
 	"cube_t3": [
 		{"t": "Shape the maze", "ph": ["plan"]},
 		{"t": "Stop the inquisitors"},
-		{"t": "Put out the lantern"},
-		{"t": "Stop the breaker"},
+		{"t": "Put out the lantern", "ph": ["bearer"]},
+		{"t": "Stop the breaker", "ph": ["breaker"]},
 	],
 	"cube_t4": [
 		{"t": "Shape the maze", "ph": ["plan"]},
 		{"t": "Stop the inquisitors"},
-		{"t": "Put out the lantern"},
-		{"t": "Stop the breaker"},
-		{"t": "Kill unseen"},
+		{"t": "Put out the lantern", "ph": ["bearer"]},
+		{"t": "Stop the breaker", "ph": ["breaker"]},
+		{"t": "Kill unseen", "ph": ["unseen"]},
 	],
 
 	# --- the rest (free play, the Lantern campaign) ---

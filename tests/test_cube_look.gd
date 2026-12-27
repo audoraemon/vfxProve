@@ -107,6 +107,10 @@ static func _arches(t) -> void:
 			var jambs := art.door_jambs(g)
 			t.check(jambs.size() == 2 and jambs[0].end.x < spawns[k].x and jambs[1].position.x > spawns[k].x \
 					and is_equal_approx(jambs[0].end.y, face) and is_equal_approx(jambs[1].end.y, face), "%s %s: a jamb either side of the way in" % [id, side])
+			# C12c: the jambs stand clear of the whole way in (the gap in the outer wall), so no marcher walks through one.
+			var clear := (maze.chamber.pitch - maze.chamber.wall) * 0.5
+			t.check(jambs[0].end.x <= spawns[k].x - clear + 0.001 and jambs[1].position.x >= spawns[k].x + clear - 0.001,
+				"%s %s: the opening is the corridor's (%s)" % [id, side, str(jambs)])
 		art.free()
 
 

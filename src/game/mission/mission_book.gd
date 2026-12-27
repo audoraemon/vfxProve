@@ -1194,6 +1194,9 @@ static func cube_rite(chamber_id: String) -> MissionDef:
 		"Believers chant to grow the tree; a burning Lantern stone stops it.",
 		String(CUBE_BRIEFS[chamber_id])]))
 	m.tier = chamber.tier
+	if chamber_id != CubeChamber.T1:
+		# The director knows its chamber before setup, so it can name the chamber's own hint phases.
+		m.tune = func(d: MissionDirector) -> void: (d as CubeDirector).chamber = chamber
 	m.goal = "Grow the %s before dawn" % stage
 	m.goal_label = "The %s ripens" % stage
 	m.lose = String(row.lose_line)

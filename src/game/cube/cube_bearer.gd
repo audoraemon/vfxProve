@@ -37,8 +37,8 @@ class Glow extends Node2D:
 			return
 		if not lamp:
 			var ring := CubeArt._ring(p.ground_pos, CubeBearer.RADIUS, 48)
-			draw_colored_polygon(ring.slice(0, -1), Color(CubeBearer.LIGHT, 0.09))
-			draw_polyline(ring, Color(CubeBearer.LIGHT, 0.6), 2.0)
+			draw_colored_polygon(ring.slice(0, -1), Color(CubeBearer.LIGHT, 0.13))
+			draw_polyline(ring, Color(CubeBearer.LIGHT, 0.85), 2.0)
 			return
 		var foot := (p.foot_px() + Vector2(6.0, 0.0)).round()
 		var top := foot + Vector2(0.0, -30.0)
@@ -47,6 +47,9 @@ class Glow extends Node2D:
 		draw_circle(top, 5.0, Color(CubeBearer.LIGHT, 0.28))
 		draw_rect(Rect2(top + Vector2(-3.0, -4.0), Vector2(6.0, 8.0)), Color(0.20, 0.14, 0.10))
 		draw_rect(Rect2(top + Vector2(-2.0, -3.0), Vector2(4.0, 6.0)), CubeBearer.LIGHT)
+		# Its pointed cap and the drop under it: a lantern, not a sign.
+		draw_colored_polygon(PackedVector2Array([top + Vector2(-5.0, -4.0), top + Vector2(0.0, -9.0), top + Vector2(5.0, -4.0)]), Color(0.20, 0.14, 0.10))
+		draw_rect(Rect2(top + Vector2(-1.0, 4.0), Vector2(2.0, 2.0)), Color(0.88, 0.69, 0.29))
 
 
 func setup(d: CubeDirector) -> CubeRule:
@@ -92,6 +95,10 @@ func shown() -> Person:
 func in_light(p: Person) -> bool:
 	var b := bearer()
 	return b != null and p.ground_pos.distance_to(b.ground_pos) <= RADIUS
+
+
+func wants_step() -> bool:
+	return shown() != null
 
 
 func begin_wave() -> void:

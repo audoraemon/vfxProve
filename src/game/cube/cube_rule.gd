@@ -4,6 +4,9 @@ extends RefCounted
 ## here every one is neutral, and a rule overrides what it needs. A rule keeps no strong reference to the night, and any person it remembers
 ## it keeps by instance id or checks with is_instance_valid(). No random number.
 
+## The director's hint phase (MissionDirector.hint_phase(), MissionSteps' "ph") each rule may claim in the Fight, the foremost first.
+const HINT_PHASES := {&"breaker": "breaker", &"bearer": "bearer", &"gaze": "unseen"}
+
 ## The id it was made for (CubeDirector.rule()).
 var id: StringName = &""
 
@@ -61,6 +64,11 @@ func order(_p: Person, _party: CubeParty, _force: bool) -> bool:
 ## The wave is over and the night is going back to Plan.
 func end_wave() -> void:
 	pass
+
+
+## Whether the step the player reads now is this rule's (HINT_PHASES).
+func wants_step() -> bool:
+	return false
 
 
 ## Why the tree does not grow now, in capitals, or "".

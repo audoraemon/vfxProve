@@ -64,12 +64,14 @@ const LOOKS := {
 ## The one arch painting runs along ground y, so it fits the west and east walls only. It cannot be turned onto the north and south
 ## ones (mirrored it breaks the light's side, sheared its depth edges run the wrong way and its feet come to spikes), so those doors
 ## are built from the wall and pillar pieces: two jambs cut from the wall kit, a ring of the wall's stone over them, a lantern pillar
-## each side. Ground units along the wall: the opening's half width, a jamb's width; px: the jambs' height and the ring's rise.
-const DOOR_HALF := 0.75
+## each side. Ground units along the wall: the opening's half width (the whole gap in the outer wall, so nobody walks through a jamb), a
+## jamb's width; px: the ring's rise over the jambs and its thickness. The door is several parts (the far jamb, each stone, the near jamb),
+## each sorted where it stands, so a marcher goes under it and not through it.
+const DOOR_HALF := 1.75
 const DOOR_JAMB := 0.55
-const DOOR_RISE := 26.0
-const DOOR_BAND := 16.0
-const DOOR_STONES := 11
+const DOOR_RISE := 34.0
+const DOOR_BAND := 14.0
+const DOOR_STONES := 15
 ## The door's depth (ground units), thinner than the wall so its top reads as an arch and not a vault.
 const DOOR_DEEP := 0.5
 const DOOR_STONE := Color(0.90, 0.85, 0.87)
@@ -683,6 +685,8 @@ func setup(m: CubeMaze) -> CubeArt:
 			&"north": at = Vector2(spawns[k].x, -at.y)
 			&"south": at = Vector2(spawns[k].x, at.y)
 		_add_part(&"arch", k, at)
+		if maze.entrance_side(k) == &"north" or maze.entrance_side(k) == &"south":
+			_add_door(k)
 	for i in maze.slots().size():
 		var p := _add_part(&"gate", i, (maze.slots()[i].rect as Rect2).get_center())
 		p.on = false
@@ -1735,6 +1739,8 @@ class Floor extends Node2D:
 func _draw_part(p: Part) -> void:
 	match p.kind:
 		&"arch": _draw_arch(p)
+		&"door_stone": _draw_door_stone(p)
+		&"door_near": _draw_door_near(p)
 		&"gate": _draw_gate(p)
 		&"believer": _draw_believer(p)
 		&"seats": _draw_seats(p)
@@ -1809,16 +1815,34 @@ func door_jambs(g: Vector2) -> Array[Rect2]:
 	return [Rect2(g.x - DOOR_HALF - DOOR_JAMB, g.y - DOOR_DEEP, DOOR_JAMB, DOOR_DEEP), Rect2(g.x + DOOR_HALF, g.y - DOOR_DEEP, DOOR_JAMB, DOOR_DEEP)]
 
 
-## A door on a wall that runs along ground x: the camera sees its south face (lit) and the far jamb's side of the opening.
+## The built door's other parts: its stones (&"door_stone", index k * DOOR_STONES + stone, far first) and its near jamb. The &"arch" part
+## is the far jamb.
+func _add_door(k: int) -> void:
+	var g: Vector2 = arch_placement(k).g
+	var jambs := door_jambs(g)
+	# Sorted at its nearer corner, as what stands on it.
+	var far := _part(&"arch", k)
+	far.position = Iso.ground_to_screen(jambs[0].end)
+	for i in DOOR_STONES:
+		var x := g.x - cos(PI * (float(i) + 0.5) / float(DOOR_STONES)) * (DOOR_HALF + DOOR_JAMB * 0.5)
+		_add_part(&"door_stone", k * DOOR_STONES + i, Vector2(x, g.y))
+	_add_part(&"door_near", k, jambs[1].end)
+
+
+## A door on a wall that runs along ground x: the camera sees its south face (lit) and the far jamb's side of the opening. The far jamb, its
+## pillar and flowers.
 func _draw_door(p: Part, g: Vector2) -> void:
 	var jambs := door_jambs(g)
 	_door_jamb(p, jambs[0])
-	_door_ring(p, g)
-	_door_jamb(p, jambs[1])
-	# The far pillar stands behind its jamb's end, the near one before its own.
-	_sprite(p, "pillar_lantern", Vector2(jambs[0].position.x - 0.25, g.y - 0.1))
-	_sprite(p, "pillar_lantern", Vector2(jambs[1].end.x + 0.25, g.y - 0.1))
+	_sprite(p, "pillar_lantern", Vector2(jambs[0].position.x - 0.1, g.y + 0.1))
 	_sprite_up(p, "flowers_big", Vector2(g.x - DOOR_HALF - 0.2, g.y - 0.15), WALL_H + 19.0)
+
+
+func _draw_door_near(p: Part) -> void:
+	var g: Vector2 = arch_placement(p.index).g
+	var jambs := door_jambs(g)
+	_door_jamb(p, jambs[1])
+	_sprite(p, "pillar_lantern", Vector2(jambs[1].end.x + 0.1, g.y + 0.1))
 	_sprite_up(p, "flowers_small", Vector2(g.x + DOOR_HALF + 0.25, g.y - 0.15), WALL_H + 9.0)
 
 
@@ -1841,8 +1865,11 @@ func _door_jamb(p: Part, r: Rect2) -> void:
 		prism(p, r, WALL_H, p.position, WALL_EAST, WALL_SOUTH, WALL_TOP, GOLD)
 
 
-## The ring over the jambs, stone by stone from the far side: each stone's top, its underside where the camera sees it, its face.
-func _door_ring(p: Part, g: Vector2) -> void:
+## One stone of the ring over the jambs: its top, its underside where the camera sees it, its face; the keystone carries a gold star.
+func _draw_door_stone(p: Part) -> void:
+	@warning_ignore("integer_division")
+	var g: Vector2 = arch_placement(p.index / DOOR_STONES).g
+	var k := p.index % DOOR_STONES
 	var back := Iso.ground_to_screen(Vector2(0.0, -DOOR_DEEP))
 	var middle := _local(p, g) + Vector2(0.0, -WALL_H)
 	var along := Iso.ground_to_screen(Vector2(1.0, 0.0))
@@ -1850,25 +1877,27 @@ func _door_ring(p: Part, g: Vector2) -> void:
 		return middle + along * (-cos(a) * half) + Vector2(0.0, -sin(a) * rise)
 	var out_half := DOOR_HALF + DOOR_JAMB
 	var out_rise := DOOR_RISE + DOOR_BAND
-	for k in DOOR_STONES:
-		var a0 := PI * float(k) / float(DOOR_STONES)
-		var a1 := PI * float(k + 1) / float(DOOR_STONES)
-		var i0: Vector2 = at.call(a0, DOOR_HALF, DOOR_RISE)
-		var i1: Vector2 = at.call(a1, DOOR_HALF, DOOR_RISE)
-		var o0: Vector2 = at.call(a0, out_half, out_rise)
-		var o1: Vector2 = at.call(a1, out_half, out_rise)
-		var shade := 0.06 * float(k % 2)
-		p.draw_colored_polygon(PackedVector2Array([o0, o1, o1 + back, o0 + back]), WALL_TOP.darkened(shade + 0.06))
-		p.draw_line(o0, o0 + back, Color(RIM_DARK, 0.4), 1.0)
-		# The underside, seen on the far half only (the near half's faces away).
-		if k < DOOR_STONES / 2:
-			p.draw_colored_polygon(PackedVector2Array([i0, i1, i1 + back, i0 + back]), DOOR_STONE * SHADE_FACE)
-		p.draw_colored_polygon(PackedVector2Array([i0, i1, o1, o0]), DOOR_STONE.darkened(shade + 0.10 * float(k) / float(DOOR_STONES)))
-		p.draw_line(i0, o0, Color(RIM_DARK, 0.55), 1.0)
-		p.draw_line(i0, i1, TRIM, 2.0)
-		p.draw_line(i0.lerp(o0, 0.7), i1.lerp(o1, 0.7), TRIM, 1.0)
-		p.draw_line(o0, o1, RIM_LIT, 1.0)
-		p.draw_line(o0 + back, o1 + back, RIM_DARK, 1.0)
+	var a0 := PI * float(k) / float(DOOR_STONES)
+	var a1 := PI * float(k + 1) / float(DOOR_STONES)
+	var i0: Vector2 = at.call(a0, DOOR_HALF, DOOR_RISE)
+	var i1: Vector2 = at.call(a1, DOOR_HALF, DOOR_RISE)
+	var o0: Vector2 = at.call(a0, out_half, out_rise)
+	var o1: Vector2 = at.call(a1, out_half, out_rise)
+	var shade := 0.06 * float(k % 2)
+	p.draw_colored_polygon(PackedVector2Array([o0, o1, o1 + back, o0 + back]), WALL_TOP.darkened(shade + 0.06))
+	p.draw_line(o0, o0 + back, Color(RIM_DARK, 0.4), 1.0)
+	# The underside, seen on the far half only (the near half's faces away).
+	if k < DOOR_STONES / 2:
+		p.draw_colored_polygon(PackedVector2Array([i0, i1, i1 + back, i0 + back]), DOOR_STONE * SHADE_FACE)
+	p.draw_colored_polygon(PackedVector2Array([i0, i1, o1, o0]), DOOR_STONE.darkened(shade + 0.10 * float(k) / float(DOOR_STONES)))
+	p.draw_line(i0, o0, Color(RIM_DARK, 0.55), 1.0)
+	p.draw_line(i0, i1, TRIM, 2.0)
+	p.draw_line(i0.lerp(o0, 0.7), i1.lerp(o1, 0.7), TRIM, 1.0)
+	p.draw_line(o0, o1, RIM_LIT, 1.0)
+	p.draw_line(o0 + back, o1 + back, RIM_DARK, 1.0)
+	@warning_ignore("integer_division")
+	if k != DOOR_STONES / 2:
+		return
 	# The keystone's gold star.
 	var c: Vector2 = at.call(PI * 0.5, DOOR_HALF + DOOR_JAMB * 0.5, DOOR_RISE + DOOR_BAND * 0.5)
 	for d: Vector2 in [Vector2(0.0, -7.0), Vector2(0.0, 7.0), Vector2(-6.0, 0.0), Vector2(6.0, 0.0), Vector2(-3.0, -3.0), Vector2(3.0, 3.0)]:

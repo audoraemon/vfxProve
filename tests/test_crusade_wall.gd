@@ -239,6 +239,7 @@ static func _stand_layouts(t) -> void:
 static func _crossbow_stands(t) -> void:
 	var s := Tools._world(1, 1, CrusadeMuster.make("aldermere", 198, 0))
 	var d: CrusadeDirector = s.d
+	d.prophet.health = 1.0e6  # (the crossbows' stand is asked for here, reached about 40 s after they are sent, not whether he outlives the uncast battle: on some fields it ends before)
 	var assigned := {}  # stand index -> true
 	var split_squads := {}
 	var seen := {"best": INF}  # (a lambda keeps its own copy of a number: the shared one is in a dictionary)

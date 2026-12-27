@@ -276,6 +276,7 @@ static func _company_lost(t) -> void:
 		if c.state == S.TURN_IN and not c.touching and c.at.distance_to(c.home) > 1.5 and in_line.call():
 			break
 	t.check(c.state == S.TURN_IN and not c.touching and in_line.call(), "(the left company is on its way round, the right one stands in line)")
+	_dbg(d, b, right, "lost A")
 	for sq: WarSquad in Co.company(d, "left").squads:
 		for i in sq.ranks.size() if sq.ranks != null else 0:
 			d.hurt_rank(sq, i, 999.0, &"frenzy")
@@ -284,6 +285,7 @@ static func _company_lost(t) -> void:
 			Co.fell(d, sq, p)
 	Dir._run(s, 0.5)
 	t.check(c.alive == 0 and c.state == S.STAND, "it is killed whole (%d left)" % c.alive)
+	_dbg(d, b, right, "lost B")
 	t.check(in_line.call(), "(the right one stands in line, waiting: %s)" % S.keys()[right.state])
 	for sq: WarSquad in Co.company(d, "right").squads:
 		sq.wake_all_rest()
@@ -301,6 +303,23 @@ static func _company_lost(t) -> void:
 				lg.fights = int(lg.fights) + 1)
 	t.check(int(lg.frames) > roundi(50.0 / Dir.DT) and int(lg.fights) * 2 > int(lg.frames), "60 s on the centre still fights (%d of %d frames)" % [lg.fights, lg.frames])
 	Dir._done(s)
+
+
+static func _dbg(d: CrusadeDirector, b: WarBattalion, c: WarBattleLine.Company, what: String) -> void:
+	var o := d.battle_line()._origin
+	for body: Dictionary in d._bodies_near():
+		var m := WarBattleLine._measure(body, o, F)
+		if m.is_empty():
+			continue
+		var pose := WarBattleLine.side_pose(c, body, F)
+		print("DBG %s t%.2f body %d lo %.3f hi %.3f near %.3f lead %.3f face %s pose %s c.at %s" % [what, d.elapsed, body.id, m.lo, m.hi, m.near, m.lead, str(body.face), str(pose), str(c.at)])
+	for sq in b.members():
+		var off := 0.0
+		for i in sq.ranks.size() if sq.ranks != null else 0:
+			if sq.ranks.is_living(i):
+				var l: Vector2 = sq.ranks.local[i]
+				off = maxf(off, sq.rank_world(i).distance_to(sq.lead() + Vector2(-sq.facing.y, sq.facing.x) * l.x - sq.facing * l.y))
+		print("DBG   sq shape %d face %s lead %s fights %d of %d alive %d step %d off %.2f front_to %s turning %s" % [sq.shape(), str(sq.facing), str(sq.lead()), sq.fighting(), sq.living(), sq.alive_count(), sq.ranks.stepping() if sq.ranks != null and sq.ranks.has_method("stepping") else -1, off, str(sq.front_to), str(sq.turning())])
 
 
 static func _with_pits(s: Dictionary) -> void:
@@ -376,6 +395,13 @@ static func _pit_on_turn(t) -> void:
 	_drop(s, [])
 
 
+static func c_state(d: CrusadeDirector, sq: WarSquad) -> String:
+	for i in d._companies.size():
+		if (d._companies[i].squads as Array).has(sq):
+			return "%s %s" % [d._battle_companies[i].name, S.keys()[d._battle_companies[i].state]]
+	return "?"
+
+
 ## Every living man of ours by a name of his own ("squad:p:id" a fighter, "squad:r:row" a rank): where he stands, and how far off his place.
 static func _where(d: CrusadeDirector) -> Dictionary:
 	var out := {}
@@ -448,6 +474,17 @@ static func _opens_behind(t, kind: String, back: bool) -> void:
 			var still: bool = last.has(k) and (now[k][0] as Vector2).distance_to(last[k][0]) < 0.05 and not bool(now[k][2]) and (now[k][0] as Vector2).distance_to(now[k][1]) > 0.6
 			still = still and d.hazards.blocks(now[k][1], now[k][1], WarHazards.HAZARD_MARGIN + 0.3, true).is_empty()
 			stood_for[k] = int(stood_for.get(k, 0)) + 1 if still else 0
+			if int(stood_for[k]) >= 3:
+				var parts := k.split(":")
+				var sq_: WarSquad = d.ours[int(parts[0])]
+				var more := ""
+				if parts[1] == "r":
+					var i_ := int(parts[2])
+					more = "loose %d turns %d way %d start %.2f now %.2f needs %.2f shut %.2f" % [sq_.ranks.loose[i_], sq_.ranks._turns[i_], sq_.ranks.on_way[i_], sq_.ranks._start[i_], sq_.ranks._now, sq_.ranks._needs[i_], sq_.ranks._shut[i_]]
+				else:
+					var p_ := instance_from_id(int(parts[2])) as Person
+					more = "mind %d path %d anchor %s go %s cap %.2f" % [p_.mind, p_._path.size(), str(p_.anchor), str(sq_._turn_go.get(int(parts[2]), "-")), p_.speed_cap]
+				print("DBG still %s t%.1f %s %d s at %s place %s | %s | sq fights %d turning %s face %s to %s c %s" % [what, d.elapsed, k, stood_for[k], str(now[k][0]), str(now[k][1]), more, sq_.fighting(), str(sq_.turning()), str(sq_.facing), str(sq_.face_to), str(c_state(d, sq_))])
 			lg.still = maxi(int(lg.still), int(stood_for[k]))
 		last.clear()
 		last.merge(now))

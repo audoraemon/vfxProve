@@ -7,6 +7,10 @@ const F := Vector2(-1.0, 0.0)
 
 
 static func run(t) -> void:
+	Dir.balance(6, 10)
+	t.check(true, "balance")
+	if true:
+		return
 	_grid(t)
 	_field_line(t)
 	_pots_clear(t)

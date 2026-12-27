@@ -5570,8 +5570,8 @@ func _column_look(col: WarSquad) -> void:
 	var stood := float(_road_hold.get(col, 0.0))
 	b.wait = stood < ROAD_PATIENCE and _column_holds(col, b)
 	_road_hold[col] = stood + (LOOK if b.wait else 0.0)  # (in all: held again and again, a column never came up)
-	if r.is_empty():
-		return
+	if r.is_empty() or to.turning():
+		return  # (the men of its block walk to a new front: it falls in when they are there. Its rear lies elsewhere at once, and whether the column is past it is asked when the block stands there)
 	var stands := _stands(to) or _escorting(to)
 	var rear := _rear_of(to)
 	var way: Vector2 = to.facing
@@ -5935,7 +5935,7 @@ func hurt_rank(sq: WarSquad, i: int, amount: float, kind: StringName) -> bool:
 		return false
 	var f := sq.ranks.file_of(i)
 	var at := sq.rank_world(i)
-	var facing := WarRankLayer.facing_index(sq.facing)
+	var facing := sq.rank_layer.face_of(i) if sq.rank_layer != null else WarRankLayer.facing_index(sq.facing)  # (as he is drawn: on his way to a new front, or in a column on a bend, he has a way of his own)
 	if not sq.ranks.hurt(i, amount):
 		return false
 	if crowd != null and crowd.remains != null:

@@ -3326,6 +3326,7 @@ func _flow_test() -> void:
 	await _flow_part(step, errors, _flow_world)
 	await _flow_part(step, errors, _flow_lantern)
 	await _flow_part(step, errors, _flow_rite)
+	await _flow_part(step, errors, _flow_higher_rite)
 	_veteran()
 	(_screen_node as MissionBoard).choose(MissionBook.LAST_JUDGEMENT)
 	step.call(screen == Screen.PREPARE and _screen_node is PrepareScreen
@@ -5248,23 +5249,161 @@ func _flow_rite(step: Callable) -> void:
 	_flow_ended = true
 
 
+## A level-20 god through The Young Tree (higher Awakens §8), after `_flow_rite()` and on the same slot 1: it starts and ends on the board with
+## `dev` restored. A fixture (tier 2, level 20, the bar full, Notice 0, the Watchful Bell): the hub offers Awaken; Prepare names the rite and its
+## gift; the Cube's second chamber (three entrances, eight gate slots) opens in its Plan; `grow(100)` wins Tier 3 and Walls that Hold; the hub then
+## shows two gifts and no Awaken, and the next night's def carries both.
+func _flow_higher_rite(step: Callable) -> void:
+	var was := dev
+	var disk := FileAccess.get_file_as_bytes(save_path)
+	var out := func() -> void:
+		dev = was
+		GodTree.dev_fill = false
+		go_to(Screen.BOARD)
+	var god_file := func() -> GodSlot: return GodSlot.read(GodSlot.path(god_slot, god_base))
+	var both := PackedStringArray([RiteBook.WATCHFUL_BELL, RiteBook.WALLS_THAT_HOLD])
+	dev = true
+	go_to(Screen.BOARD)
+	(_screen_node as MissionBoard).click(MissionBoard.ENDLESS_RECT.get_center())
+	var slots := _screen_node as SlotScreen
+	var fx: GodSlot = god_file.call() if slots != null else null
+	if fx == null or fx.in_tree().size() < 2:
+		step.call(false, "slot 1 holds a god with two abilities in the tree for the higher rite's walk (%s)" % [fx.in_tree() if fx != null else "no file"])
+		out.call()
+		return
+	var pair := PackedStringArray([fx.in_tree()[0], fx.in_tree()[1]])
+	fx.tier = 2
+	fx.level = fx.cap()
+	fx.divine_power = fx.need()
+	fx.notice = 0
+	fx.sealed = ""
+	fx.seal_nights = 0
+	fx.in_night = ""
+	fx.before_hunt = ""
+	fx.gifts = PackedStringArray([RiteBook.WATCHFUL_BELL])
+	fx.loadout = pair.duplicate()
+	fx.write(GodSlot.path(god_slot, god_base))
+	slots.click(slots.button_rect(0, "continue").get_center())
+	var hub := _screen_node as GodChamber
+	step.call(screen == Screen.HUB and hub != null and god != null and god.tier == 2 and god.level == 20 and god.capped() and god.notice == 0
+		and hub.status.awaken_shown() and not hub.status.awaken_dim()
+		and hub.status.gifts_line() == GodChamber.GIFTS_LINE % RiteBook.gift_name(RiteBook.WATCHFUL_BELL),
+		"Continue on the level-20 fixture: Tier 2, the bar full, Notice 0, the Watchful Bell, and the hub offers Awaken (%s)" % [hub.lines() if hub != null else []])
+	if hub == null or god == null:
+		out.call()
+		return
+	var night0 := god.night
+	var points0 := god.points
+	if not await _flow_enter_rite(step, hub, RiteBook.YOUNG):
+		out.call()
+		return
+	var d := _mission.rules().director as CubeDirector
+	var rules := _mission.rules()
+	var def_now := rules.mission
+	step.call(god.in_night == RiteBook.YOUNG and def_now.tier == 2 and d != null and d.rite_id() == RiteBook.YOUNG and d.phase == CubeDirector.Phase.PLAN
+		and d.layer != null and d.maze.entrance_spawns().size() == 3 and d.maze.slots().size() == 8,
+		"MANIFEST: The Young Tree (in_night %s, Tier %d) opens in its Plan with three entrances and eight gate slots" % [god.in_night, def_now.tier])
+	if d == null or d.layer == null:
+		out.call()
+		return
+	var left0 := rules.time_left
+	await _pass(1.0)
+	step.call(d.phase == CubeDirector.Phase.PLAN and is_equal_approx(rules.time_left, left0),
+		"its Plan holds the clock over a second (%.2f -> %.2f)" % [left0, rules.time_left])
+	var free := d.stones_free()
+	var fits := d.maze.reaches_with([7] as Array[int])
+	d.layer.handle(_flow_key(KEY_8))
+	var refused := _mission._hud.banners().has(CubeDirector.NO_ROUTE)
+	step.call(d.raised[7] and d.stones_free() == free - 1 if fits else not d.raised[7] and d.stones_free() == free and refused,
+		"gate key 8 raises the eighth slot, or is refused in words (raised %s, refused %s)" % [d.raised[7], refused])
+	d.layer.handle(_flow_key(KEY_ENTER))
+	var first := int(d.chamber.party_at(0).soldiers) + 1
+	var came := await _until(func() -> bool: return d.phase == CubeDirector.Phase.FIGHT and d.party() != null and d.party().left() >= first, 3.0)
+	step.call(came and d.parties_sent == 1 and rules.time_left <= left0,
+		"Enter begins The Young Tree's Fight: the first party (%d men) is in within 3 s" % first)
+
+	d.grow(100.0)
+	var decided := await _until(func() -> bool: return god.in_night == "", 6.0)
+	var won_file: GodSlot = god_file.call()
+	step.call(decided and god.tier == 3 and god.points == points0 + 2 and god.cap() == 30 and not god.capped() and god.gifts == both
+		and god.notice == 0 and god.night == night0 + 1 and won_file != null and won_file.tier == 3 and won_file.gifts == both and won_file.in_night == "",
+		"the Young Tree banked and written at the decision: Tier 3, +2 points, the cap 30, both gifts (tier %d, %s)" % [god.tier, god.gifts])
+	var up := await _until(func() -> bool: return screen == Screen.RESULTS, 24.0)
+	var banked: Dictionary = result.get("god", {})
+	var rite: Dictionary = banked.get("rite", {})
+	var lines := ResultsScreen.god_lines(result)
+	var stolen := false
+	for line in lines:
+		stolen = stolen or line.begins_with("Stolen: " + RiteBook.gift_name(RiteBook.WALLS_THAT_HOLD))
+	step.call(up and bool(rite.get("won", false)) and String(rite.get("gift", "")) == RiteBook.WALLS_THAT_HOLD and lines.has("Tier 3: Wrath") and stolen
+		and String(result.get("reason", "")) == "ripened",
+		"its results say \"Tier 3: Wrath\" and Walls that Hold (%s)" % [", ".join(lines)])
+	var res := _screen_node as ResultsScreen
+	if not up or res == null:
+		out.call()
+		return
+	res.action.emit("continue")
+	hub = _screen_node as GodChamber
+	var shown := hub.status.gifts_line() if hub != null else ""
+	step.call(screen == Screen.HUB and hub != null and not hub.status.awaken_shown()
+		and shown == GodChamber.GIFTS_LINE % ", ".join(PackedStringArray([RiteBook.gift_name(both[0]), RiteBook.gift_name(both[1])])),
+		"Continue: the hub has no Awaken and shows two gifts (\"%s\")" % shown)
+	if hub == null:
+		out.call()
+		return
+	_flow_descend(hub)
+	var prep := _screen_node as PrepareScreen
+	var next_def := GodNight.def_for(god, mission_id, night_town, night_tier) if prep != null else null
+	step.call(screen == Screen.PREPARE and next_def != null and not prep.is_rite() and next_def.gifts == both,
+		"the next night's def carries both gifts (%s)" % [next_def.gifts if next_def != null else PackedStringArray()])
+	if prep == null:
+		out.call()
+		return
+	_on_prepare_action("back", prep)
+	hub = _screen_node as GodChamber
+	if hub == null:
+		step.call(false, "Back from Prepare is the hub after the higher rite")
+		out.call()
+		return
+	hub.click(hub.menu_rect("title").get_center())
+	step.call(screen == Screen.TITLE and god == null and FileAccess.get_file_as_bytes(save_path) == disk,
+		"the higher rite left the board's save alone: the file's bytes are what they were")
+	out.call()
+	step.call(screen == Screen.BOARD and _screen_node is MissionBoard and not (_screen_node as MissionBoard).dev and not GodTree.dev_fill,
+		"the board is rebuilt after the higher rite without the DEV tab, the dev fill off")
+	_flow_ended = true
+
+
 ## Awaken from the hub, Prepare's rite page, MANIFEST and into the night past its intro (FLOW, god P3): the rite's header and rows are checked,
-## nothing is drafted (the rite takes the whole tree). False (and a failed step) when the screens do not come up.
-func _flow_enter_rite(step: Callable, hub: GodChamber) -> bool:
+## nothing is drafted (the rite takes the whole tree). `id` is the rite the god's level opens, The Sapling's by default; a higher rite's page must
+## also name it, the tier it opens and its gift. False (and a failed step) when the screens do not come up.
+func _flow_enter_rite(step: Callable, hub: GodChamber, id := RiteBook.SAPLING) -> bool:
 	hub.click(hub.menu_rect("awaken").get_center())
 	var prep := _screen_node as PrepareScreen
 	var labels := PackedStringArray()
 	var if_lost := ""
+	var rite_named := ""
+	var if_won := ""
 	if prep != null:
 		for row: Array in prep.brief_rows():
 			labels.append(String(row[0]))
 			if String(row[0]) == "IF LOST":
 				if_lost = String(row[1])
-	step.call(screen == Screen.PREPARE and prep != null and mission_id == RiteBook.SAPLING and prep.header_text() == PrepareScreen.RITE_HEADER
+			elif String(row[0]) == "RITE":
+				rite_named = String(row[1])
+			elif String(row[0]) == "IF WON":
+				if_won = String(row[1])
+	step.call(screen == Screen.PREPARE and prep != null and mission_id == id and prep.header_text() == PrepareScreen.RITE_HEADER
 		and labels == PackedStringArray(["RITE", "WIN", "LOSE", "IF WON", "IF LOST"]) and if_lost == "Lantern Notice +25%; the god stays capped",
 		"Awaken opens THE AWAKENING RITE (%s): its five rows and IF LOST \"%s\"" % [", ".join(labels), if_lost])
-	if prep == null or mission_id != RiteBook.SAPLING:
+	if prep == null or mission_id != id:
 		return false
+	if id != RiteBook.SAPLING:
+		var row := RiteBook.row(id)
+		var next_tier := god.tier + 1
+		step.call(rite_named == String(row.name) and if_won.contains("Tier %d: %s" % [next_tier, TierBook.tier_name(next_tier)])
+			and if_won.contains(RiteBook.gift_name(String(row.gift))),
+			"Prepare names %s and its gift (\"%s\")" % [rite_named, if_won])
 	_on_prepare_action("manifest", prep)
 	await _until(func() -> bool: return _mission_up(null), 15.0)
 	await _past_intro()

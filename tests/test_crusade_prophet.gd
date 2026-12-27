@@ -20,6 +20,8 @@ const SOON := 10.0
 
 static func run(t) -> void:
 	await t.process_frame  # (the hazards' registry reads the tree's group)
+	for k in 14:
+		_dxr(k)
 	_alone(t)
 	_rallies(t)
 	_past_our_front(t)
@@ -165,6 +167,54 @@ static func _rallies(t) -> void:
 		at_it += 1 if Wrap._at_place(d, body) else 0
 	t.check(at_it >= 1, "before the company that is back a body presses at its place (%d)" % at_it)
 	t.check(Wrap._book(d, "_at_prophet").is_empty(), "none is sent after him any more (%s)" % _told(d, b))
+	TD._done(s)
+
+
+static func _dxr(n: int) -> void:
+	var s := _pressed()
+	var d: CrusadeDirector = s.d
+	var b: Array[WarBattalion] = s.b
+	_go(s, 0.7 * n)
+	_fell(d, ["left", "right"])
+	var scare := {"next": d.elapsed}
+	_go(s, 8.0, func() -> void:
+		if d.elapsed < float(scare.next):
+			return
+		scare.next = d.elapsed + 1.0
+		for sq: WarSquad in Re.Co.company(d, "centre").squads:
+			for p in sq.members():
+				if p.mind == Person.Mind.FIGHT:
+					p.stop_fighting()
+		Re._frighten(d, "centre", 12.0))
+	for i in 40:
+		if not d._front_now().is_empty():
+			break
+		_go(s, 1.0)
+	var at := d.elapsed
+	var pr := func() -> String:
+		var p := d.prophet
+		var near := 0
+		for sq in d.halcyon:
+			for q in sq.members():
+				near += 1 if q.is_alive() and q.ground_pos.distance_to(p.ground_pos) < 1.0 else 0
+		var ps: WarSquad = null
+		for sq in d.ours:
+			if sq.members().has(p):
+				ps = sq
+		return "%s mind %d hp %.0f near %d order %s lead %s slot %s leash %s" % [p.ground_pos.snappedf(0.1), p.mind, p.health, near, WarSquad.Order.keys()[ps.current_order] if ps else "-", ps.lead().snappedf(0.1) if ps else "-", ps.slot_of(p).snappedf(0.1) if ps else "-", p.leash]
+	print("DXS %d rallied %.1f prophet %s" % [n, at, pr.call()])
+	_go(s, 2.0)
+	var clear := -1.0
+	for k in 25:
+		_go(s, 1.0)
+		if clear < 0.0 and Wrap._book(d, "_at_prophet").is_empty():
+			clear = d.elapsed - at
+		if k % 8 == 0:
+			print("DXS   +%d prophet %s | %s" % [k + 3, pr.call(), " | ".join(b.map(func(x: WarBattalion) -> String: return "%s %s ap %s" % [WarSquad.Order.keys()[x.current_order()], x.lead().snappedf(0.1), Wrap._book(d, "_at_prophet").has(x)]))])
+	var at_it := 0
+	for body in b:
+		at_it += 1 if Wrap._at_place(d, body) else 0
+	print("DXS %d END none sent after him: %s (first after %.0f s), at its place %d" % [n, Wrap._book(d, "_at_prophet").is_empty(), clear, at_it])
 	TD._done(s)
 
 

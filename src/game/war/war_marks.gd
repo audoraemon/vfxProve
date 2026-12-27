@@ -1,5 +1,6 @@
 class_name WarMarks
 extends Node2D
+const BenchProf := preload("res://src/core/bench_prof.gd")
 ## The War Field's side marks (Crusade War spec 10.1, CW30-CW32): one node, one `_draw` a frame, below the figures and above the ground.
 ## Every squad has a ground ring and a pennant in its side's colour (gold for Halcyon, the god's for ours); a figure away from its squad
 ## (the Champion, a priest, a bearer, the Prophet, the ram, a straggler over WarSquad.STRAGGLE) carries its own ring; a turned or raised
@@ -235,6 +236,7 @@ func _collect() -> void:
 		var outs := s._out  # (s.out_place(p) and s.role_of(p), without a call for every man)
 		var roles := s._role
 		var parts := s.has_parts()
+		var turns := s._turn_go
 		var sum := Vector2.ZERO
 		var n := 0
 		# One walk of the roster (Crusade War 4 A5: the marks are collected every frame, over every figure): the squad's middle, and the figures that carry a ring of their own, kept
@@ -261,6 +263,8 @@ func _collect() -> void:
 			var plain: bool = not parts or roles.get(p, "") == ""
 			if plain and out < 0 and at.distance_to(lead) <= WarSquad.STRAGGLE:
 				continue  # (in his place: s.straggler(p), with his place read once)
+			if plain and not turns.is_empty() and turns.has(p.get_instance_id()):
+				continue  # (on his way to his place in a new front: he has not strayed)
 			_fig_who.append(p)
 			_fig_out.append(out if plain else -2)
 		var c := sum / float(n) if n > 0 else (s.shown_centre() if men.is_empty() else Vector2.INF)  # (a column of ranks alone is marked at the middle of those on the map)
@@ -393,6 +397,13 @@ func _draw_shadows(c: CanvasItem, wall: bool) -> void:
 
 
 func _draw() -> void:
+	var t__ := BenchProf.begin()
+	BenchProf.tally(&"n:mk:_draw", 1)
+	_draw__raw()
+	BenchProf.add(&"mk:_draw", t__)
+
+
+func _draw__raw() -> void:
 	_collect()
 	var z := _zoom()
 	if not _shadow_at.is_empty():

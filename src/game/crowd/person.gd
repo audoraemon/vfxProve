@@ -4511,6 +4511,13 @@ static func cut_height(info: Array, taller: int) -> float:
 ## Discord's swirl and Mind Whisper's eye, placed for the sprite's taller body.
 ## The atlas and the default shader are every person's, so the whole crowd stays one draw batch.
 func _draw_sprite(lift: int, top_only: int) -> void:
+	var t__ := BenchProf.begin()
+	BenchProf.tally(&"n:pe:_draw_sprite", 1)
+	_draw_sprite__raw(lift, top_only)
+	BenchProf.add(&"pe:_draw_sprite", t__)
+
+
+func _draw_sprite__raw(lift: int, top_only: int) -> void:
 	# PeopleArt.frame_rect(), silhouette_rect() and foot(), from the design's cached table (PeopleArt.info()).
 	_design()
 	var code := _pose_drawn if _pose_drawn >= 0 else _sprite_pose_code()

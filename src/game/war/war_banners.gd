@@ -1,5 +1,6 @@
 class_name WarBanners
 extends Node2D
+const BenchProf := preload("res://src/core/bench_prof.gd")
 ## The banner at the front of every column (Crusade War polish round, lane F): a pole and a flag in the squad's colours (Halcyon's ivory and gold with
 ## the sun-cross, our god's colour), carried by the figure in the squad's first slot so it leads the column and stands at the middle of the front rank
 ## when the squad forms a line. One node, one `_draw` a frame, above the figures. The flag streams behind the march and ripples; nothing is allocated per frame.
@@ -54,6 +55,13 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
+	var t__ := BenchProf.begin()
+	BenchProf.tally(&"n:bn:_draw", 1)
+	_draw__raw()
+	BenchProf.add(&"bn:_draw", t__)
+
+
+func _draw__raw() -> void:
 	drawn = 0
 	if _d == null:
 		return

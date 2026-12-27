@@ -6,6 +6,7 @@ const Dir := preload("res://tests/test_crusade_director.gd")
 const Comp := preload("res://tests/test_crusade_companies.gd")
 const SQ := preload("res://tests/test_war_squad.gd")
 const HZ := preload("res://tests/test_war_hazards.gd")
+const March := preload("res://tests/test_war_march.gd")
 const STEP := 1.0 / 60.0
 
 
@@ -13,6 +14,11 @@ static func run(t) -> void:
 	_points(t)
 	_records(t)
 	_answers(t)
+	_roads(t)
+	_columns(t)
+	_bodies(t)
+	_veil(t)
+	_steps(t)
 
 
 static func _store(hz: WarHazards) -> WarRanks:
@@ -28,7 +34,8 @@ static func _store(hz: WarHazards) -> WarRanks:
 	return r
 
 
-## A pit opens under a standing block, a wave of fire goes by, men fall, step out and fall in again, the block marches, turns and is laid anew.
+## A pit opens under a standing block, a wave of fire goes by, men fall, step out and fall in again, the block marches, turns and is laid anew; its lead is set down elsewhere, and at last it goes on over the
+## field's edge, faster than a man may run.
 static func _points(t) -> void:
 	var hz := WarHazards.new().setup(null, HZ.ShutGrid.new())
 	var twins: Array[WarRanks] = [_store(hz), _store(hz)]
@@ -38,6 +45,7 @@ static func _points(t) -> void:
 	rng.seed = 11
 	var bad := ""
 	var kept := 0
+	var went := 0
 	var loose := 0
 	for f in 1500:
 		if f == 200:
@@ -56,14 +64,23 @@ static func _points(t) -> void:
 			lead += face * 0.03
 		if f == 420 or f == 1200:
 			face = face.rotated(0.3)
+		if f > 1210 and f < 1260:
+			face = face.rotated(0.02)
+		if f >= 1260 and f <= 1400:  # (nobody falls any more: it marches on whole, and wheels a little as it goes)
+			lead += face * 0.02
+			face = face.rotated(0.004)
+		if f == 1150:
+			lead += Vector2(0.6, 1.0)
+		if f > 1400:
+			lead += Vector2(0.0, 0.3)
 		var one := rng.randi() % 60
 		var from := Vector2(rng.randf_range(-3.0, 3.0), rng.randf_range(-3.0, 3.0))
 		for r in twins:
 			r.set_frame(lead, face)
-			if f % 40 == 7:
+			if f % 40 == 7 and f < 1260:
 				if r.is_living(one):
 					r.kill(one)
-			elif f % 40 == 19:
+			elif f % 40 == 19 and f < 1260:
 				if r.is_living(one):
 					r.send_out(one)
 			elif f % 40 == 33:
@@ -71,7 +88,7 @@ static func _points(t) -> void:
 					if r.state[i] == WarRanks.State.OUT:
 						r.put_back(r.slot[i], r.pos[i] + from, 1.5, 0.0)
 						break
-			if f == 650 or f == 1300:
+			if f == 650 or f == 1240:
 				r.walk_next = true
 				r.set_locals(r._tpl.duplicate(), PackedFloat32Array())
 			if r == twins[1]:
@@ -80,9 +97,13 @@ static func _points(t) -> void:
 			r.advance(STEP)
 			if r == twins[1]:
 				r._placed_lead = Vector2.INF
+				r._placed_cur = PackedVector2Array()
 				r._box_l_ok = false
-			elif r._stale and lead == r._placed_lead and face == r._placed_facing and r.cur == r._placed_cur:
-				kept += 1
+			elif r._stale and r.cur == r._placed_cur:
+				if lead == r._placed_lead and face == r._placed_facing:
+					kept += 1
+				elif r._frame_inside():
+					went += 1
 			r.refresh()
 		var a := twins[0]
 		var b := twins[1]
@@ -93,6 +114,7 @@ static func _points(t) -> void:
 			break
 	t.check(bad == "", "a store that keeps the points of its standing men has the points of one that makes them all anew (%s)" % ("1500 frames" if bad == "" else bad))
 	t.check(kept > 100 and loose > 1000, "and it did keep them, with men on their own feet (%d frames, %d men and frames)" % [kept, loose])
+	t.check(went > 60 and not twins[0]._frame_inside() and not WarField.MAP.grow(-1.0).has_point(lead), "nor did it ask after each man where the frame alone had gone on (%d frames), up to the field's edge" % went)
 
 
 ## A company's layer: men walk to their places one by one, some fall, a pit opens: the record of the men on their way alone is the whole record.
@@ -124,6 +146,8 @@ static func _records(t) -> void:
 				r._touch()
 		if f == 130 or f == 260:
 			r.kill(rng.randi() % r.size())
+		if f >= 500 and f < 560:  # (the company goes on a little, whole)
+			sq._lead += Vector2(0.013, 0.004)
 		r.advance(STEP)
 		quick += 1 if a._placed_as_recorded(sq.lead(), Vector2i(r.first_slot - r.seat0, r.files)) else 0
 		a._rebuild()
@@ -131,14 +155,14 @@ static func _records(t) -> void:
 		b._rebuild()
 		var same := a.position == b.position and a._order == b._order and a._box == b._box and a.strips().size() == b.strips().size()
 		for i in a._order:
-			same = same and a._rel[i] == b._rel[i] and a._gait[i] == b._gait[i]
+			same = same and a._rel[i] == b._rel[i] and a._gait[i] == b._gait[i] and a._faces[i] == b._faces[i]
 		for k in a.strips().size():
 			var x := a.strips()[k]
 			var y := b.strips()[k]
 			same = same and x.order == y.order and x.position == y.position and x.front == y.front
 			var picture := [x.order.duplicate(), x.position]
 			for i in x.order:
-				picture.append([a._rel[i], a._gait[i]])
+				picture.append([a._rel[i], a._gait[i], a._faces[i]])
 			if seen.get(k, []) != picture and not x.stale:
 				missed = "frame %d, strip %d" % [f, k]
 			still += 0 if x.stale else 1
@@ -247,3 +271,248 @@ static func _crossing(eng_at: Vector2, on: PackedVector2Array, at: Vector2, face
 	if cut[0] == INF:
 		return {}
 	return {"x": cut[0], "lean": (cut[1] - cut[0]) / CrusadeDirector.WAY_DEEP if cut[1] != INF else 0.0, "ahead": (eng_at - at).dot(face)}
+
+
+## A road measured once for everybody who stands on it is the road walked afresh by each: while the lead goes on between two of its points, drops one, turns a corner or stands, and when the road is laid anew.
+static func _roads(t) -> void:
+	var road := WarBattalion.Trail.new()
+	var lead := Vector2(-3.0, 7.0)
+	var way := Vector2(0.8, 0.6)
+	road.lay(lead, way)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 3
+	var bad := ""
+	var kept := 0
+	for f in 900:
+		if f % 150 == 149:
+			way = way.rotated(rng.randf_range(-2.0, 2.0))
+		if f % 7 != 0:  # (now and then he stands)
+			lead += way * rng.randf_range(0.0, 0.12)
+		if f % 3 != 0 and f != 400 and f != 401:  # (he is asked for his road before it is told of him, and after)
+			road.follow(lead)
+		if f == 400:  # (laid anew where he stands, the way he came from another one)
+			road.lay(lead, way)
+		if f == 401:
+			road.lay(lead, -way)
+		var backs := PackedFloat32Array([rng.randf_range(0.0, 3.0), 0.0, rng.randf_range(0.0, 9.0), -1.0, rng.randf_range(0.0, 40.0), 1.0, rng.randf_range(55.0, 75.0), 1.0])
+		if f % 5 != 0:  # (most frames nobody stands far behind)
+			backs.resize(4)
+		kept += 1 if road._measured == road._laid and road._line[0] == lead else 0
+		var ones := PackedVector2Array()
+		if f % 2 == 0:  # (one by one before all of them at once, and after: whichever comes first measures the road)
+			for back in backs:
+				ones.append(road.at(lead, back))
+		var pts := road.points(lead, backs)
+		if f % 2 == 1:
+			for back in backs:
+				ones.append(road.at(lead, back))
+		for k in backs.size():
+			var due := _walked(road, lead, backs[k])
+			if pts[k] != due or ones[k] != due:
+				bad = "frame %d, %.3f behind: %s and %s, due %s" % [f, backs[k], pts[k], ones[k], due]
+	t.check(bad == "" and kept > 20, "a road measured once is the road walked afresh, to the last digit (%s; %d frames kept)" % ["900 frames" if bad == "" else bad, kept])
+
+
+## The point of `road` `back` units behind `lead`, walked down from him.
+static func _walked(road: WarBattalion.Trail, lead: Vector2, back: float) -> Vector2:
+	if back <= 0.0:
+		return lead
+	var prev := lead
+	var left := back
+	for i in WarBattalion.TRAIL_POINTS:
+		var q := road.pts[posmod(road.head - i, WarBattalion.TRAIL_POINTS)]
+		var seg := prev.distance_to(q)
+		if seg >= left:
+			return prev.lerp(q, left / seg) if seg > 0.0001 else q
+		left -= seg
+		prev = q
+	return prev + road._past() * left
+
+
+## A column on the road: it stands, goes round a corner and stands again, men fall and those behind them step up, some walk on their own feet. What its layer keeps of its rows and of its men's places in them
+## is what they would be made anew.
+static func _columns(t) -> void:
+	var a := March._long_column()
+	var b: WarBattalion = a[1]
+	var sq: WarSquad = a[2]
+	var log := _log()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 9
+	March._go_column(a, 1.0, func() -> void: _twin(log, sq, a[3], rng))
+	b.order(WarSquad.Order.MARCH, March.CORNER + Vector2(0.0, 9.0))
+	March._go_column(a, 9.0, func() -> void: _twin(log, sq, a[3], rng))
+	b.order(WarSquad.Order.HOLD, sq.lead())
+	March._go_column(a, 2.0, func() -> void: _twin(log, sq, a[3], rng))
+	for back: float in [1.75, 0.5]:  # (another place in the block's column, with the same rows)
+		b._off[sq] = Vector2(0.0, back)
+		March._go_column(a, 0.5, func() -> void: _twin(log, sq, a[3], rng))
+		t.check(absf(float(sq.column_back.call()) - back) < 0.001, "(the column went %.2f behind the block's lead)" % float(sq.column_back.call()))
+	_told(t, log, "a column's")
+	t.check((a[3] as WarRankLayer).in_trail() and int(log.faces) > 1, "(it was on the road throughout, its rows facing %d ways)" % log.faces)
+	(log.other as WarRankLayer).free()
+	March._end_column(a)
+
+
+## A squad with its ranks in lines: it charges, turns and stands.
+static func _bodies(t) -> void:
+	var a := March._lone(WarSquad.SIDE_HALCYON)
+	var sq: WarSquad = a[1]
+	sq.ranks.run_max = 0.0  # (two layers ask for the points in one frame, and a man held to his pace is given no more time by the second)
+	var log := _log()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4
+	var each := func() -> void: _twin(log, sq, sq.rank_layer, rng)
+	sq.order(WarSquad.Order.CHARGE, March.MID + Vector2(9.0, 0.0))
+	March._go(a[0], [], 5.0, each)
+	sq.order(WarSquad.Order.CHARGE, March.MID + Vector2(9.0, 6.0))
+	March._go(a[0], [], 5.0, each)
+	_told(t, log, "a body's")
+	t.check(int(log.steps) > 20, "nor is the whole record made where men only set off or came to their places (%d frames)" % log.steps)
+	(log.other as WarRankLayer).free()
+	March._over(a[0])
+
+
+## A body comes on over the edge of the map, goes back behind it and comes on again: at every frame those before the veil are drawn, each as far faded in as he is past it, and the others are not; and once they
+## all are well past it, it is drawn again only where its picture has changed.
+static func _veil(t) -> void:
+	var a := March._lone(WarSquad.SIDE_HALCYON)
+	var sq: WarSquad = a[1]
+	var r := sq.ranks
+	var edge := March.MID.x + 1.0
+	r.veil_x = edge
+	r._touch()
+	var layer := sq.rank_layer
+	layer.mark_dirty()
+	var log := {"bad": "", "hidden": 0, "half": 0, "whole": 0, "again": 0, "f": 0, "last": 0.0}
+	var each := func() -> void:
+		log.f += 1
+		layer._rebuild()
+		var drawn := {}
+		for i in layer._order:
+			drawn[i] = true
+		var fading := false
+		log.last = INF
+		for i in r.size():
+			if not r.is_living(i):
+				continue
+			var past := r.pos[i].x - edge
+			log.last = minf(log.last, past)
+			var due := clampf(past / WarRankLayer.FADE_GROUND, 0.0, 1.0)
+			log.hidden += 1 if past < 0.0 else 0
+			log.half += 1 if due > 0.0 and due < 1.0 else 0
+			fading = fading or due < 1.0
+			if drawn.has(i) != (past >= 0.0) or (past >= 0.0 and layer._lit_faded(i).a != Color(1.0, 1.0, 1.0, due).a):
+				log.bad = "frame %d: rank %d, %.3f past it, is drawn %s" % [log.f, i, past, str(layer._lit_faded(i).a) if drawn.has(i) else "not at all"]
+		if layer._veiling != fading:
+			log.bad = "frame %d: the layer takes them for %s" % [log.f, "fading in" if layer._veiling else "whole"]
+		if not fading:
+			log.whole += 1
+			log.again += 1 if not layer._fade.is_empty() else 0
+	for to: float in [17.0, -6.0, 17.0]:
+		sq.order(WarSquad.Order.CHARGE, March.MID + Vector2(to, 0.0))
+		March._go(a[0], [], 24.0, each)
+	t.check(log.bad == "" and int(log.hidden) > 1000 and int(log.half) > 100, "whoever comes on over the map's edge is drawn as far as he is past it (%s; %d men and frames behind it, %d fading in)" % ["at every frame" if log.bad == "" else log.bad, log.hidden, log.half])
+	t.check(int(log.whole) > 300 and int(log.again) == 0, "and a body well past it is drawn as one that never had a veil (%d frames, %d otherwise; the last man ends %.1f past it)" % [log.whole, log.again, log.last])
+	March._over(a[0])
+
+
+## A man of a body that stands sets off and is in his place again, on the pixel he stood on: only how he is drawn changes, both times, and he is drawn again.
+static func _steps(t) -> void:
+	var a := March._lone(WarSquad.SIDE_HALCYON)
+	var sq: WarSquad = a[1]
+	var r := sq.ranks
+	var layer := sq.rank_layer
+	sq.order(WarSquad.Order.HOLD, sq.lead())
+	March._go(a[0], [], 3.0, func() -> void: pass)
+	layer.mark_dirty()
+	layer._lead_rec = Vector2.INF
+	layer._rebuild()
+	var bad := ""
+	var n := 0
+	for i in r.size():
+		if r.state[i] != WarRanks.State.IN_RANK or r.loose[i] == 1:
+			continue
+		n += 1
+		var stood := _picture(layer)
+		layer._key_at.resize(r.size() + 1)
+		r._untie(i, r.pos[i])
+		r._touch()
+		layer._stirred = false
+		layer._rebuild()
+		if _picture(layer) == stood or not layer._stirred or not layer._walkers.has(i):
+			bad = "rank %d sets off" % i
+		r._tie(i)
+		r.state[i] = WarRanks.State.IN_RANK
+		r._stepping -= 1
+		r._touch()
+		layer._stirred = false
+		layer._rebuild()
+		if _picture(layer) != stood or not layer._stirred or layer._walkers.has(i):
+			bad = "rank %d is in his place" % i
+		if layer._key_at.size() == r.size():
+			bad = "rank %d: the whole record was made" % i
+	t.check(n > 10 and bad == "", "a man who sets off, or has come to his place, is drawn anew and nobody else is looked up (%d men%s)" % [n, "" if bad == "" else ": " + bad])
+	March._over(a[0])
+
+
+static func _log() -> Dictionary:
+	return {"f": 0, "bad": "", "missed": "", "kept": 0, "steps": 0, "faces": 0, "other": null, "state": PackedByteArray()}
+
+
+## One frame of `sq` whose ranks `layer` draws: its record as it makes it, and that of another layer from which everything it keeps is taken before.
+static func _twin(log: Dictionary, sq: WarSquad, layer: WarRankLayer, rng: RandomNumberGenerator) -> void:
+	var r := sq.ranks
+	if log.other == null:
+		log.other = WarRankLayer.new()
+		(log.other as WarRankLayer).setup(sq, r, "crusader_footman", Color.WHITE)
+	var b: WarRankLayer = log.other
+	log.f += 1
+	if log.f % 90 == 45:
+		var i := rng.randi() % r.size()
+		var f := r.file_of(i)
+		r.kill(i)
+		r.settle_file(f)
+	if log.f % 200 == 150:
+		var i := rng.randi() % r.size()
+		if r.is_living(i):
+			r._untie(i, r.pos[i] + Vector2(rng.randf_range(-1.0, 1.0), rng.randf_range(-1.0, 1.0)))
+			r._touch()
+	var was := _picture(layer)
+	layer._stirred = false
+	var same := layer._same_men(Vector2i(r.first_slot - r.seat0, r.files))
+	log.kept += 1 if same else 0
+	layer._rebuild()
+	log.steps += 1 if layer._key_at.size() > r.size() and log.state.size() == r.size() and log.state != r.state else 0
+	log.state = r.state.duplicate()
+	layer._key_at.resize(r.size() + 1)  # (a whole record cuts it to the men there are: longer in the next frame, none has been made since, neither by the squad's own turn nor here)
+	var now := _picture(layer)
+	if now != was and not layer._stirred and log.missed == "":
+		log.missed = "frame %d" % log.f
+	var at := r.pos.duplicate()
+	for k: StringName in [&"_dress", &"_face_idx", &"_anim", &"_trail_mode"]:
+		b.set(k, layer.get(k))
+	b._lead_rec = Vector2.INF
+	b._sync_changes = -1
+	b._row_local = PackedVector2Array()
+	b._stood_off = Vector2.INF
+	b._asked_base = INF
+	b._rebuild()
+	if log.bad == "" and (r.pos != at or _picture(b) != now or b.position != layer.position or b._box != layer._box or b._walkers != layer._walkers):
+		log.bad = "frame %d: %s" % [log.f, "the men stand elsewhere" if r.pos != at else "the men are recorded otherwise"]
+	var ways := {}
+	for f in layer._row_faces:
+		ways[f] = true
+	log.faces = maxi(int(log.faces), ways.size())
+
+
+## Everything a draw takes from a record.
+static func _picture(layer: WarRankLayer) -> Array:
+	var out := [layer._order.duplicate(), layer._face_idx]
+	for i in layer._order:
+		out.append([layer._rel[i], layer._gait[i], layer._faces[i]])
+	return out
+
+
+static func _told(t, log: Dictionary, whose: String) -> void:
+	t.check(log.bad == "" and int(log.kept) > int(log.f) / 3, "%s record of the same men on other ground is the whole record (%s; %d of %d frames)" % [whose, "the same throughout" if log.bad == "" else log.bad, log.kept, log.f])
+	t.check(log.missed == "", "and where it is another picture it is drawn again (%s)" % ("none missed" if log.missed == "" else log.missed))

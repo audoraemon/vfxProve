@@ -122,8 +122,9 @@ static func _def(t, def: MissionDef) -> void:
 
 
 static func _book(t) -> void:
-	t.check(MissionBook.rite_missions().map(func(d: MissionDef) -> String: return d.id) == ["cube_t1"], "R1: cube_t1 is a rite mission")
-	t.check(MissionBook.dev_missions().all(func(d: MissionDef) -> bool: return d.id != "cube_t1"), "and not a dev mission")
+	var rites := ["cube_t1", "cube_t2", "cube_t3", "cube_t4"]
+	t.check(MissionBook.rite_missions().map(func(d: MissionDef) -> String: return d.id) == rites, "R1: the Cube's four chambers are the rite missions")
+	t.check(MissionBook.dev_missions().all(func(d: MissionDef) -> bool: return not rites.has(d.id)), "and none is a dev mission")
 	t.check(MissionBook.get_mission("cube_t1").id == "cube_t1", "get_mission finds it")
 
 

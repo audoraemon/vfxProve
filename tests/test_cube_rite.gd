@@ -52,7 +52,8 @@ static func _bank(t) -> void:
 
 
 static func _retired(t) -> void:
-	t.check(not RiteBook.has("first_taste") and MissionBook.rite_missions().map(func(m: MissionDef) -> String: return m.id) == ["cube_t1"], "the town rite is gone")
+	var rites := MissionBook.rite_missions().map(func(m: MissionDef) -> String: return m.id)
+	t.check(not RiteBook.has("first_taste") and not rites.has("first_taste") and rites == ["cube_t1", "cube_t2", "cube_t3", "cube_t4"], "the town rite is gone (%s)" % [rites])
 	var classes := ProjectSettings.get_global_class_list()
 	t.check(not classes.any(func(c: Dictionary) -> bool: return String(c["class"]) in ["RiteDirector", "FirstTasteDirector", "RiteFlameObjective"]),
 		"its classes are gone")

@@ -288,7 +288,7 @@ static func remembrance() -> MissionDef:
 ## The Awaken rites' missions (god P3, Ruling P3-6): reached by id from the god's hub, and from the board's DEV tab; never listed on the
 ## board, in the campaign or in dev_missions().
 static func rite_missions() -> Array[MissionDef]:
-	var out: Array[MissionDef] = [cube_t1()]
+	var out: Array[MissionDef] = [cube_t1(), cube_rite(CubeChamber.T2), cube_rite(CubeChamber.T3), cube_rite(CubeChamber.T4)]
 	return out
 
 
@@ -1168,31 +1168,49 @@ static func feast(act_id: String) -> MissionDef:
 	return m
 
 
-## The Cube's Tier 1 rite, The Sapling (Cube Awaken §5, R1: a rite mission, reached by id and from the DEV tab): a maze round a sacred tree, a Plan
-## that holds the night while gate stones are raised, then the Fight until the tree ripens or dawn comes. Won by CubeObjective (growth, Task 6),
-## lost at dawn or with too few believers left to ripen it (§5.2). The dawn clock's own line is the HUD rows' (Task 6), so its objective carries no label (R7).
+## The third line of each chamber's brief: The Sapling's goal, then what each higher chamber adds (higher Awakens §3).
+const CUBE_BRIEFS := {
+	CubeChamber.T1: "Grow the Sapling before dawn. Gates move only while you plan.",
+	CubeChamber.T2: "A lantern bearer wakes the frightened and the sleeping near him.",
+	CubeChamber.T3: "A stone-breaker breaks the first raised gate on his road in 10 seconds.",
+	CubeChamber.T4: "Deaths that marchers see fill Halcyon's Gaze; full, it stops the tree.",
+}
+
+
+## The Cube's Tier 1 rite, The Sapling (Cube Awaken §5, R1: a rite mission, reached by id and from the DEV tab).
 static func cube_t1() -> MissionDef:
-	var chamber := CubeChamber.for_id(CubeChamber.T1)
-	var m := _tier1(CubeChamber.T1, "The Sapling", PackedStringArray([
+	return cube_rite(CubeChamber.T1)
+
+
+## The Awaken rite of chamber `chamber_id`, named by its RiteBook row: a maze round a sacred tree, a Plan that holds the night while gate stones are
+## raised, then the Fight until the tree ripens or dawn comes. Won by CubeObjective (growth, Task 6), lost at dawn or with too few believers left to
+## ripen it (§5.2). The dawn clock's own line is the HUD rows' (Task 6), so its objective carries no label (R7).
+static func cube_rite(chamber_id: String) -> MissionDef:
+	var chamber := CubeChamber.for_id(chamber_id)
+	var row := RiteBook.row(chamber_id)
+	var stage := chamber.stage
+	var m := _tier1(chamber_id, String(row.name), PackedStringArray([
 		"Raise gate stones to lengthen Halcyon's road; the tree must stay reachable.",
 		"Believers chant to grow the tree; a burning Lantern stone stops it.",
-		"Grow the Sapling before dawn. Gates move only while you plan."]))
-	m.goal = "Grow the Sapling before dawn"
-	m.goal_label = "The Sapling ripens"
-	m.lose = "Dawn comes, or too few believers are left."
+		String(CUBE_BRIEFS[chamber_id])]))
+	m.tier = chamber.tier
+	m.goal = "Grow the %s before dawn" % stage
+	m.goal_label = "The %s ripens" % stage
+	m.lose = String(row.lose_line)
 	m.lose_titles = {CubeDirector.LOST_NONE: "NO BELIEVER IS LEFT", CubeDirector.LOST_FEW: "TOO FEW ARE LEFT TO CHANT",
 		CubeDirector.LOST_LATE: "DAWN IS TOO NEAR"}
-	m.city = &"cube_t1"
+	m.city = StringName(chamber_id)
 	m.slots = 4  # the default loadout is two keys of each of two types
 	m.dp_capacity = 0
 	m.clock = chamber.dawn
 	m.director = CubeDirector
 	m.camera_at = chamber.map.get_center()
 	m.intro_from = m.camera_at + Vector2(0.0, 10.0)
-	m.intro_banner = "THE SAPLING"
 	m.default_loadout = GodTree.starting("ruin") + GodTree.starting("dominion")
 	m.make_objectives = func() -> Array[Objective]:
-		var out: Array[Objective] = [CubeObjective.new(), ClockObjective.new(false, "", "dawn")]
+		var tree := CubeObjective.new()
+		tree.label = "Grow the %s" % stage
+		var out: Array[Objective] = [tree, ClockObjective.new(false, "", "dawn")]
 		return out
 	return m
 

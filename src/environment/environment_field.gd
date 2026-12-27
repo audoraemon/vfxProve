@@ -52,6 +52,14 @@ var _idle_at := 0
 var _idle_due := 0.0
 ## Bumped whenever a structure is destroyed or rebuilt.
 var destroy_epoch := 0
+## Walls that Hold (higher Awakens §5): every structure's damage_scale, those standing and those added later. Mission sets it from
+## the def's gifts; clear() puts it back.
+var damage_scale := 1.0:
+	set(value):
+		damage_scale = value
+		for s in _structures:
+			if is_instance_valid(s):
+				s.damage_scale = value
 
 
 ## `tag` picks a variant of the kind's art (&"tavern", &"smithy", &"lamp"); see Structure.art_tag.
@@ -60,6 +68,7 @@ func add_structure(rect: Rect2, height: float, kind: Structure.Kind, role := &""
 	s.lights = lights
 	s.fx_parent = fx_parent
 	s.fx_back = fx_back
+	s.damage_scale = damage_scale
 	s.broken.connect(_on_structure_broken)
 	s.idled.connect(_on_idled)
 	s.restored.connect(_on_structure_restored)
@@ -133,6 +142,7 @@ func clear() -> void:
 	_idle.clear()
 	_grid.clear()
 	_fine.clear()
+	damage_scale = 1.0
 	layout_epoch += 1
 
 

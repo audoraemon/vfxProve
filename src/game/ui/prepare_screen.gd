@@ -50,6 +50,8 @@ const PANEL := Rect2(8.0, 40.0, 180.0, 274.0)
 const BADGE := 15.0
 ## The gap between the briefing's widest label and its values.
 const LABEL_GAP := 6.0
+## The tallest the GIFTS row may stand before it says the gifts in short (the CITY row it replaces takes three lines).
+const GIFT_LINES := 3
 ## Where the captains' line ends in the header; it starts this far after the title and the look's word.
 const CAPTION_GAP := 10.0
 const CAPTION_RIGHT := 632.0
@@ -717,7 +719,7 @@ func brief_rows() -> Array:
 	# An ordinary Endless night with stolen gifts shows what they do in place of the city's counts (god P3, Ruling P3-8); a Hunt does not.
 	var city := ["CITY", "%d citizens, %d soldiers, a nine-part fortress" % [Crowd.CITIZENS, Crowd.SOLDIERS]]
 	if god != null and not gift_effects().is_empty():
-		city = ["GIFTS", "; ".join(gift_effects())]
+		city = ["GIFTS", gift_row_words()]
 	var temple := ["TEMPLE", "Its fall resets every cooldown, once"]
 	if read_only:
 		loadout = ["LOADOUT", "Every ability, each cast paid in Might"]  # a gauge night drafts nothing
@@ -796,6 +798,20 @@ func gift_effects() -> PackedStringArray:
 		if RiteBook.gift_effect(g) != "":
 			out.append(RiteBook.gift_effect(g))
 	return out
+
+
+## The GIFTS row's words: the effect lines, or each gift's short words where the lines would stand taller than the CITY row they replace
+## (GIFT_LINES): a god can hold four (higher Awakens §5).
+func gift_row_words() -> String:
+	var full := "; ".join(gift_effects())
+	var room := PANEL.size.x - roundf(UiTheme.width("LOADOUT", UiTheme.SIZE_SMALL) + 4.0 + LABEL_GAP) - 4.0
+	if UiTheme.wrap(full, room, UiTheme.SIZE_SMALL).size() <= GIFT_LINES:
+		return full
+	var short := PackedStringArray()
+	for g in god.gifts:
+		if RiteBook.gift_short(g) != "":
+			short.append(RiteBook.gift_short(g))
+	return ", ".join(short)
 
 
 ## A rite's briefing (god P3, MS §1, preflight R1): RITE (its name only: the full plate with six rows ran past the hint line by 2 px, and the plate's

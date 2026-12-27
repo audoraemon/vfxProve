@@ -61,6 +61,15 @@ var pockets: Array = []
 var _off := {}
 ## Streets a power has cleared through the town (Eminent Domain, open_street()): [origin, dir, length, half] each.
 var _streets: Array = []
+## hold_shut()'s rects, by the holder's key.
+var _held := {}
+## Off in every town: a search with no way is run in full each time it is asked. On (a Cube chamber whose marchers wait at seals): the first
+## failure at a `version` marks the closed-off part, and later asks into or out of it are answered without a search (_mark_dead_end()).
+var remember_dead_ends := false
+## The cells of the closed-off parts found at `_dead_version` (Vector2i -> the part's number), and the parts numbered so far.
+var _dead := {}
+var _dead_version := -1
+var _dead_parts := 0
 
 
 ## `join_pockets` false leaves pockets of open ground the streets cannot reach as they are (tests of the rules for
@@ -203,13 +212,44 @@ func path(from: Vector2, to: Vector2) -> PackedVector2Array:
 	var goal := nearest_walkable(to)
 	if start == Vector2.INF or goal == Vector2.INF:
 		return PackedVector2Array()
+	var a := world_to_id(start)
+	var b := world_to_id(goal)
+	if remember_dead_ends:
+		if _dead_version != version:
+			_dead.clear()
+			_dead_version = version
+		if _dead.get(a, -1) != _dead.get(b, -1):
+			return PackedVector2Array()
+	var t0 := BenchProf.begin()
+	var out := grid.get_point_path(a, b)
 	if BenchProf.on:
-		var t0 := BenchProf.begin()
-		var out := grid.get_point_path(world_to_id(start), world_to_id(goal))
 		BenchProf.add(&"paths", t0)
 		BenchProf.count(&"path_calls")
-		return out
-	return grid.get_point_path(world_to_id(start), world_to_id(goal))
+	if remember_dead_ends and out.is_empty():
+		_mark_dead_end(a, b)
+	return out
+
+
+## No way leads from `a` to `b`: find which of the two is shut in, and number its part. Both are flooded a cell at a time in turn until one
+## runs out, so the cost is that of the smaller part (a sealed court, not the maze round it). 4-way steps join what A* joins (regions()).
+func _mark_dead_end(a: Vector2i, b: Vector2i) -> void:
+	var seen: Array[Dictionary] = [{a: true}, {b: true}]
+	var queues: Array[Array] = [[a], [b]]
+	var heads: Array[int] = [0, 0]
+	while true:
+		for k in 2:
+			if heads[k] >= queues[k].size():
+				_dead_parts += 1
+				for c: Vector2i in queues[k]:
+					_dead[c] = _dead_parts
+				return
+			var from: Vector2i = queues[k][heads[k]]
+			heads[k] += 1
+			for step in STEPS4:
+				var n := from + step
+				if not seen[k].has(n) and grid.is_in_boundsv(n) and not grid.is_point_solid(n):
+					seen[k][n] = true
+					queues[k].append(n)
 
 
 ## The closest exit there is still a route to, or Vector2.INF when the town is sealed.
@@ -469,6 +509,15 @@ func _closed() -> void:
 		on_closed.call()
 
 
+## Ground someone else holds shut (a raised gate in the Cube): a structure that ends on it does not open it. It only records the rect -- the
+## holder stamps it -- and `on` false lets it go. No town holds any.
+func hold_shut(key: int, rect: Rect2, on: bool) -> void:
+	if on:
+		_held[key] = rect
+	else:
+		_held.erase(key)
+
+
 ## A structure taken away (a thorn wall withering, v0.06): its ground opens, a ruin's too.
 func _reopen(s: Structure) -> void:
 	if s in _bridges:
@@ -567,6 +616,9 @@ func _free_ground(s: Structure) -> void:
 		if other != s and is_instance_valid(other) and not other.destroyed and other.walkable \
 				and other.footprint.intersects(area):
 			_open(other)
+	for held: Rect2 in _held.values():
+		if held.intersects(area):
+			stamp(held, true)
 
 
 ## Open ground the streets cannot reach (a corner behind a garden, the yard behind the citadel): every pocket of open

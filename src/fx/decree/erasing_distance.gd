@@ -464,7 +464,7 @@ func _close() -> void:
 			removed += 1
 	_goods.clear()
 	var grid: WalkGrid = ctx.crowd._grid if ctx.crowd != null else null
-	if grid != null:
+	if grid != null and (_director() == null or _director().opens_streets()):
 		grid.open_street(origin, dir, length, lv_crush_w)
 	_lay(froms)
 	ctx.play(&"er_crash", origin)
@@ -520,7 +520,7 @@ func _crack() -> void:
 		var rel := s.center() - origin
 		var from := s.center() - side * signf(rel.dot(side) if absf(rel.dot(side)) > 0.001 else 1.0)
 		if s.hp > keep:
-			s.damage(s.hp - keep, from, &"stone")
+			s.damage(s.hp - keep, from, &"stone", true)
 		s.crack()
 		s.shake(4.0)
 		cracked += 1
@@ -577,11 +577,18 @@ func mound_spots() -> Array[Vector2]:
 	return out
 
 
+## The night's director, or null (a test, free play without one).
+func _director() -> MissionDirector:
+	return ctx.rules.director if ctx.rules != null else null
+
+
 ## The mound: one heap for the fold, one per building taken (`froms`, nearest the press first, each wearing its own
 ## ruins) and one per 3 pieces of decor, HEAP_CAP at most -- the buildings' first. Each goes on the next spot of
 ## mound_spots() that is in the map, dry, clear of standing buildings and not within FOOT of the press (the bodies' pile);
 ## whoever stands where one lands is pushed out first.
 func _lay(froms: Array[Structure]) -> void:
+	if _director() != null and _director().seal_life(INF) < INF:
+		return  # where seals are cut short (the Cube) no mound: no engineer would ever clear it
 	var want: Array = []
 	for s in froms:
 		want.append(s)

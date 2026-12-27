@@ -284,6 +284,8 @@ func _set_down(centre: Vector2) -> void:
 			var want: Vector2 = centre + (f[1] as Vector2)
 			if not ward.open_ground(want) and ward.grid != null:
 				want = ward.grid.nearest_walkable(want, 8)
+			if p != null and want != Vector2.INF and ctx.crowd != null:
+				want = ctx.crowd.send_point(p, want)  # a maze's send rule (Crowd.send_rule); unset: `want` itself
 			if want != Vector2.INF and body.wrap_to(want):
 				spot = want
 				pocket_moved += 1

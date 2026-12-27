@@ -50,7 +50,8 @@ class PileLayer extends Node2D:
 		for p: Pile in mgr.piles:
 			for i in PileManager.visible_pieces(p):
 				var piece: Array = p.pieces[i]
-				draw_colored_polygon(piece[0], piece[1])
+				for stone: Array in SmallProps.stone_layers(piece[0], piece[1]):
+					draw_colored_polygon(stone[0], stone[1])
 
 
 var piles: Array[Pile] = []

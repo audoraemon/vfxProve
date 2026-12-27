@@ -76,8 +76,8 @@ const FLAME_BASE := Vector2i(8, 15)
 ## post, each a 2 px post with an arm and an unlit iron-framed glass; the lit glass is the animated band's, over it. A
 ## torch draws only its bracket and flame (the band).
 const SPRITES := {
-	Prop.LAMP: {"at": Vector2i(0, 0), "size": Vector2i(9, 22), "anchor": Vector2(1, 21), "glass": Rect2(5, 5, 3, 4)},
-	Prop.LANTERN: {"at": Vector2i(12, 0), "size": Vector2i(7, 15), "anchor": Vector2(1, 14), "glass": Rect2(4, 4, 3, 3)},
+	Prop.LAMP: {"at": Vector2i(0, 0), "size": Vector2i(11, 23), "anchor": Vector2(2, 22), "glass": Rect2(6, 6, 3, 4)},
+	Prop.LANTERN: {"at": Vector2i(12, 0), "size": Vector2i(9, 16), "anchor": Vector2(2, 15), "glass": Rect2(5, 5, 3, 3)},
 }
 ## The props' post colours: its sun-side wood, its shaded side and its foot (round 4: light enough not to read as a black
 ## stick by DAY).
@@ -89,7 +89,7 @@ const COL_POST_DARK := Color("5a3620")
 const DAY_SHIFT := Vector2i(24, 0)
 const DAY_WOOD_LIT := Color("b4702a")
 const DAY_WOOD_SHADE := Color("6a3a18")
-const DAY_WOOD_FOOT := Color("4a2c14")
+const FOOT_STONE := Color("8f867a")
 const DAY_IRON := Color("5e4e46")
 const DAY_IRON_LIT := Color("9a8470")
 const DAY_IRON_SHADE := Color("4a3c36")
@@ -280,9 +280,7 @@ static func atlas() -> ImageTexture:
 		return _atlas
 	var img := Image.create(ATLAS.x, ATLAS.y, false, Image.FORMAT_RGBA8)
 	for k: int in SPRITES:
-		var sp: Dictionary = SPRITES[k]
-		_post(img, sp)
-		_post_day(img, sp)
+		_post(img, k)
 	var fl: Array = Structure.COL_FLAME
 	for f in 4:
 		var step: int = [0, 1, 2, 1][f]
@@ -312,48 +310,18 @@ static func atlas() -> ImageTexture:
 	return _atlas
 
 
-## A lamp's or lantern's post into the atlas at its SPRITES entry: a 2 px post from its anchor up to an arm running right
-## to over its glass, a foot, and the glass's iron frame round a dark pane (unlit; NIGHT's lit glass is drawn over it).
-static func _post(img: Image, sp: Dictionary) -> void:
-	var o: Vector2i = sp.at
-	var size: Vector2i = sp.size
-	var g := Rect2i(sp.glass)
-	var top := 1
-	# The post and its foot.
-	_fill(img, o, Rect2i(0, top, 2, size.y - top), COL_POST)
-	_fill(img, o, Rect2i(1, top, 1, size.y - top), COL_POST_DARK)
-	_fill(img, o, Rect2i(0, size.y - 1, 3, 1), COL_POST_DARK)
-	# The arm over the glass, and the hook down to it.
-	_fill(img, o, Rect2i(0, top - 1, g.end.x, 1), COL_POST_DARK)
-	_fill(img, o, Rect2i(0, top, g.end.x - 1, 1), COL_POST)
-	_fill(img, o, Rect2i(g.position.x + g.size.x / 2, top + 1, 1, g.position.y - top - 1), Structure.COL_IRON_CUP)
-	# The glass: an iron frame round a dark pane.
-	_fill(img, o, g, Structure.COL_IRON_CUP)
-	_fill(img, o, g.grow(-1), Color("4a3a2a"))
-
-
-## DAY's lamp or lantern post at its SPRITES entry shifted by DAY_SHIFT: lit wood on the left, shade on the right, a 1 px
-## highlight along the post's top edge and the arm, an iron cap and foot, and a glass of pale sky between iron sides.
-static func _post_day(img: Image, sp: Dictionary) -> void:
-	var o: Vector2i = Vector2i(sp.at) + DAY_SHIFT
-	var size: Vector2i = sp.size
-	var g := Rect2i(sp.glass)
-	var top := 1
-	_fill(img, o, Rect2i(0, top, 2, size.y - top), DAY_WOOD_LIT)
-	_fill(img, o, Rect2i(1, top, 1, size.y - top), DAY_WOOD_SHADE)
-	_fill(img, o, Rect2i(0, size.y - 1, 3, 1), DAY_WOOD_FOOT)
-	_fill(img, o, Rect2i(0, top - 1, g.end.x, 1), DAY_WOOD_SHADE)
-	_fill(img, o, Rect2i(0, top, g.end.x - 1, 1), DAY_WOOD_LIT)
-	_fill(img, o, Rect2i(0, top - 1, 1, 1), DAY_WOOD_LIT.lightened(0.35))
-	_fill(img, o, Rect2i(g.position.x + g.size.x / 2, top + 1, 1, g.position.y - top - 1), DAY_IRON)
-	# The glass: an iron cap and base, a lit iron edge, the pale sky pane, a shaded iron edge; a highlight at the pane's top.
-	_fill(img, o, g, DAY_IRON)
-	var pane := Rect2i(g.position.x + 1, g.position.y + 1, g.size.x - 2, g.size.y - 2)
-	_fill(img, o, Rect2i(g.position.x, pane.position.y, 1, pane.size.y), DAY_IRON_LIT)
-	_fill(img, o, Rect2i(g.end.x - 1, pane.position.y, 1, pane.size.y), DAY_IRON_SHADE)
-	_fill(img, o, pane, DAY_SKY)
-	if pane.size.y > 1:
-		_fill(img, o, Rect2i(pane.position, Vector2i(1, 1)), DAY_SKY_HIGHLIGHT)
+## A lamp or lantern into the atlas at its SPRITES entry, for NIGHT and, DAY_SHIFT beside it, for DAY: outlined wood lit from
+## the left on a foot stone, and an iron lantern hanging from its arm (SmallProps draws it). NIGHT's pane is dark, its lit
+## glass is drawn over it; DAY's shows the sky.
+static func _post(img: Image, prop: int) -> void:
+	var rows: Array = SmallProps.LAMP if prop == Prop.LAMP else SmallProps.LANTERN
+	var at: Vector2i = SPRITES[prop].at
+	var iron := Structure.COL_IRON_CUP
+	var pane := Color("4a3a2a")
+	SmallProps.paint(img, at, rows, {"o": SmallProps.OUTLINE, "L": COL_POST, "D": COL_POST_DARK, "i": iron.lightened(0.2), "I": iron,
+		"x": iron.darkened(0.2), "H": pane, "S": pane, "s": FOOT_STONE, "g": FOOT_STONE.darkened(0.3)})
+	SmallProps.paint(img, at + DAY_SHIFT, rows, {"o": SmallProps.OUTLINE, "L": DAY_WOOD_LIT, "D": DAY_WOOD_SHADE, "i": DAY_IRON_LIT,
+		"I": DAY_IRON, "x": DAY_IRON_SHADE, "H": DAY_SKY_HIGHLIGHT, "S": DAY_SKY, "s": FOOT_STONE, "g": FOOT_STONE.darkened(0.3)})
 
 
 static func _fill(img: Image, o: Vector2i, r: Rect2i, c: Color) -> void:

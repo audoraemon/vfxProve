@@ -27,12 +27,8 @@ const HOME_NEAR := 1.0
 const TURN_BACK := 1.5
 ## Seconds the nearer end man talks to a citizen he turns back.
 const TALK := 1.0
-## The tag and rope colour.
+## The tag colour.
 const COLOUR := Color(0.92, 0.55, 0.3)
-## Posts and rope on the ground drawer: post height, rope height (screen px), rope width.
-const POST_H := 8.0
-const ROPE_H := 6.0
-const ROPE_W := 1.5
 
 ## The cordon jobs that are not over (the lure test loops these; empty means nothing blocks).
 var _live: Array[GuardJobs.Job] = []
@@ -245,7 +241,7 @@ func tags(job: GuardJobs.Job) -> Array[MapTag]:
 	return out
 
 
-## At each end two short posts and a rope between them across the road.
+## At each end two stakes and a rope with rag strips between them across the road (SmallProps).
 func draw_ground(canvas: Node2D) -> void:
 	for job in _live:
 		if not _roped(job):
@@ -256,9 +252,7 @@ func draw_ground(canvas: Node2D) -> void:
 		for e in ends:
 			var s1 := Iso.ground_to_screen(e + across)
 			var s2 := Iso.ground_to_screen(e - across)
-			canvas.draw_line(s1, s1 + Vector2(0.0, -POST_H), COLOUR.darkened(0.4), 2.0)
-			canvas.draw_line(s2, s2 + Vector2(0.0, -POST_H), COLOUR.darkened(0.4), 2.0)
-			canvas.draw_line(s1 + Vector2(0.0, -ROPE_H), s2 + Vector2(0.0, -ROPE_H), COLOUR, ROPE_W)
+			SmallProps.draw_barrier(canvas, s1, s2)
 
 
 func showing() -> bool:

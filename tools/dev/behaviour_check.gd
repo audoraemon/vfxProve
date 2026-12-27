@@ -6,7 +6,8 @@ extends SceneTree
 ##   [--seconds=60] [--shots]
 ##   --talk (Town Talk, Mission Talk): the citizens talk, every talk opened; prints `BEHAVIOUR talks=<n>` and `BEHAVIOUR scenes=<n>`
 ##          (written scenes said out loud: only a speaker on the screen starts one). Without it there is no talk.
-##          Either way the checksum is the same: talk is decoration.
+##          Either way the checksum is the same: talk is decoration. Also `BEHAVIOUR grief ...`: the deaths the town knew of,
+##          the cries, the deaths a grown-up mourned, and of those the ones wept for and not.
 ##   --talk-log (only with --talk): the talk is heard as by a player who looks at whoever speaks, and the night is printed (tools/dev/talk_watch.gd): `MOMENT` the moments
 ##          that began or ended, `SCENE` each line said, `SILENCE` 40 s or more without one; at the end `UNSAID` rows, `QUIET` (how many quiet rows had their moment) and `NEVER` moments.
 ##          The talk layer does not run here, so Town Talk's count (`BEHAVIOUR talks=<n>`) can differ from plain `--talk`.
@@ -996,6 +997,12 @@ func _run() -> void:
 	if TownTalk.enabled:
 		print("BEHAVIOUR talks=%d" % (mission._talk.started if mission._talk != null else 0))  # not in any checksum
 		print("BEHAVIOUR scenes=%d" % (mission._mission_talk.played if mission._mission_talk != null else 0))  # nor this
+		var grief: Grief = mission._grief
+		if grief != null:
+			print("BEHAVIOUR grief deaths=%d cries=%d mourned=%d wept=%d unwept=%d"
+				% [grief.losses.size(), grief.cries, grief.mourned, grief.wept, grief.unwept])
+		else:
+			print("BEHAVIOUR grief deaths=0 cries=0 mourned=0 wept=0 unwept=0")
 	print("BEHAVIOUR checksum=%d" % _checksum())
 	quit()
 

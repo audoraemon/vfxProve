@@ -192,6 +192,8 @@ float mask_lit(vec2 local) {
 	return (lit_slots < 0 || slot_of(m) < lit_slots) ? 1.0 : 0.0;
 }
 
+#include "res://src/environment/art/building_coat.gdshaderinc"
+
 // The draw's modulate (the blight's tint, a fade) alone: the fragment's COLOR comes in already multiplied by the
 // texture, which the lighting below has used once.
 varying vec4 modulate;
@@ -225,6 +227,9 @@ void fragment() {
 			+ lit_at(texture(TEXTURE, uv + vec2(0.0, TEXTURE_PIXEL_SIZE.y)))
 			+ lit_at(texture(TEXTURE, uv - vec2(0.0, TEXTURE_PIXEL_SIZE.y)));
 		glow = n > 1.5;
+	}
+	if (coat > 0 && !glow) {
+		c = coated(c, p, floor(UV / TEXTURE_PIXEL_SIZE) - frame_origin);
 	}
 	if (window_flicker) {
 		// The pixel inside the drawn frame: a still's (or a held strip frame's) texel less its frame's origin; a playing

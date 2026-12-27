@@ -36,6 +36,8 @@ var still := &"intact"
 var frame := 0
 ## The draw's modulate: the blight's tint, a fade.
 var color := Color.WHITE
+## The stills whose shape is no longer the standing building's: its coat goes by colour alone there (BuildingCoat).
+const LOOSE := [&"ruins", &"collapse"]
 var _mat: ShaderMaterial
 ## The clip last handed to the shader (set_cut()); NAN until the first.
 var _cut := [NAN, NAN, NAN]
@@ -107,6 +109,11 @@ func setup(sprite_set: Dictionary, left: Vector2, right: Vector2) -> SpriteView:
 			_mat.set_shader_parameter("face_run", (sprite.get("region", Rect2()) as Rect2).has_area())
 			_mat.set_shader_parameter("face_deck", TownRelief.deck_of(sprite.name))
 			has_face = true
+			var coat: Dictionary = sprite.get("coat", {})
+			for k: String in coat:
+				_mat.set_shader_parameter(k, coat[k])
+			if not coat.is_empty():
+				_mat.set_shader_parameter("coat_windows", SpriteArt.window_mask(sprite))
 	return self
 
 
@@ -257,6 +264,8 @@ func _show(st: StringName, frame_index: int) -> void:
 		f = clampi(frame_index, 0, n - 1) if st == &"collapse" else frame_index % n
 	if st == still and f == frame:
 		return
+	if has_face and (st in LOOSE) != (still in LOOSE):
+		_mat.set_shader_parameter("coat_loose", st in LOOSE)
 	still = st
 	frame = f
 	queue_redraw()

@@ -105,6 +105,9 @@ const ROPE_DARK := Color("4a3220")
 const RAG_STEP := 11
 const RAG := Color("b8452f")
 const RAG_DARK := Color("7e2c20")
+## A window box's leaves and its flowers (geraniums, marigolds, daisies, bellflowers).
+const LEAVES := [Color("4f6b2c"), Color("38502a")]
+const BUDS := [Color("c8503f"), Color("dca640"), Color("e9e0cf"), Color("8a6aa8")]
 const STAKE_LIT := Color("a06a38")
 const STAKE_DARK := Color("65401f")
 
@@ -162,6 +165,27 @@ static func draw_barrier(ci: CanvasItem, a: Vector2, b: Vector2) -> void:
 			ci.draw_rect(Rect2(a.x + i + 1.0, y + 1.0, 1.0, 4.0), RAG_DARK)
 	for at: Vector2 in [a, b]:
 		_stake(ci, at)
+
+
+## A window box on a wall, its middle at `at`, leaning with the wall (`lean` px down a px): leaves over a wooden box and three flowers, each
+## a px higher while it nods (`nods` 1). One draw call.
+static func draw_window_box(ci: CanvasItem, at: Vector2, lean: float, buds: Array[Color], nods: Array[int]) -> void:
+	var pts := PackedVector2Array()
+	var cols := PackedColorArray()
+	var line := func(x: int, up: int, tall: int, c: Color) -> void:
+		var y := at.y + floorf(lean * x) - up
+		pts.append_array([Vector2(at.x + x + 0.5, y), Vector2(at.x + x + 0.5, y + tall)])
+		cols.append(c)
+	for x in range(-5, 6):
+		line.call(x, 0, 4, OUTLINE)
+		if absi(x) < 5:
+			line.call(x, 0, 1, STAKE_LIT)
+			line.call(x, -1, 2, STAKE_DARK)
+			var tall := 1 + (x * x * 7 + int(at.x)) % 3
+			line.call(x, tall, tall, LEAVES[(x + 5) % 2])
+	for i in buds.size():
+		line.call(-3 + 3 * i, 3 + nods[i], 2, buds[i])
+	ci.draw_multiline_colors(pts, cols, 1.0)
 
 
 ## A pointed stake standing at `at`, the rope's turns round it near its top. Plain rects: the ground drawer smooths textures.

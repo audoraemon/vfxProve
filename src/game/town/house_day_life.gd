@@ -591,15 +591,12 @@ func _draw_piece(c: Node2D, p: Plan) -> void:
 			SmallProps.draw_washing(c, ArtKit.pick(p.seed, 57 + i, SmallProps.WASHING.size()), q, p.cloth_col[i], sin(TAU * (sway_t + i / 3.0)) * 1.2)
 	if p.shows_boxes():
 		var at := (Iso.ground_to_screen(p.box_at) - o + Vector2(0.0, -roundf(p.s.height * BOX_UP))).round()
-		c.draw_rect(Rect2(at + Vector2(-4.0, 0.0), Vector2(8.0, 3.0)), ArtKit.WOOD[1])
-		var pts := PackedVector2Array()
-		var cols := PackedColorArray()
+		var buds: Array[Color] = []
+		var nods: Array[int] = []
 		for i in 3:
-			var nod := 1.0 + float(int(sin(TAU * (_clock / NOD + i / 3.0)) > 0.3))
-			pts.append(at + Vector2(-3.0 + 3.0 * i, 0.0))
-			pts.append(at + Vector2(-3.0 + 3.0 * i, -1.0 - nod))
-			cols.append(ArtKit.PRODUCE[ArtKit.pick(p.seed, 61 + i, ArtKit.PRODUCE.size())])
-		c.draw_multiline_colors(pts, cols, 1.0)
+			buds.append(SmallProps.BUDS[ArtKit.pick(p.seed, 61 + i, SmallProps.BUDS.size())])
+			nods.append(int(sin(TAU * (_clock / NOD + i / 3.0)) > 0.3))
+		SmallProps.draw_window_box(c, at, -0.5 if p.box_at.x == p.s.footprint.end.x else 0.5, buds, nods)
 	if p.shows_cat():
 		var at := Iso.ground_to_screen(registry.door_point(p.s) + CAT_SIDE) - o
 		var sh := Animal.sheet(p.cat_breed)

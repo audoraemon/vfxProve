@@ -1,10 +1,12 @@
 {
- "hash": "0b9d3b8221c1ece0",
- "updated": "2026-12-28T03:58:36+07:00",
+ "hash": "fce378995a6c41bf",
+ "updated": "2026-12-28T05:31:08+07:00",
  "changes": {
-  "date": "<t:1798405116:f>",
+  "date": "<t:1798410668:f>",
   "items": [
-   "Done: Grief: the town mourns its dead"
+   "Done: Real light and living water, day and night",
+   "New: Rich ground, soft shadows, town objects and a limestone cathedral",
+   "New: A more natural look in four batches (in progress)"
   ]
  },
  "snapshot": {
@@ -269,9 +271,9 @@
     "title": "The Cube: Awaken rites for Tier 3, 4 and 5",
     "status": "doing",
     "area": "Design",
-    "needs_you": false,
+    "needs_you": true,
     "branch": "feat/cube-tiers",
-    "updated": "2026-12-27",
+    "updated": "2026-12-28",
     "order": 944
    },
    "d01": {
@@ -918,6 +920,15 @@
     "updated": "2026-12-28",
     "order": 1
    },
+   "ground-shadows-objects": {
+    "title": "Rich ground, soft shadows, town objects and a limestone cathedral",
+    "status": "review",
+    "area": "Town",
+    "needs_you": false,
+    "branch": "feat/staging",
+    "updated": "2026-12-28",
+    "order": 956
+   },
    "harvest-b-carter-pick": {
     "title": "Harvest route B under its 150 s floor: a carter picked mid-flight (H8)",
     "status": "done",
@@ -1080,6 +1091,15 @@
     "needs_you": true,
     "updated": "2026-10-15",
     "order": 36
+   },
+   "natural-look": {
+    "title": "A more natural look in four batches",
+    "status": "doing",
+    "area": "Town",
+    "needs_you": false,
+    "branch": "feat/town-houses, feat/natural-trees",
+    "updated": "2026-12-28",
+    "order": 957
    },
    "natural-sound-2": {
     "title": "Natural sound pass 2: ambience, variants, recordings only, distance",
@@ -1394,11 +1414,11 @@
    },
    "real-light-water": {
     "title": "Real light and living water, day and night",
-    "status": "review",
+    "status": "done",
     "area": "Town",
     "needs_you": false,
-    "branch": "feat/staging",
-    "updated": "2026-12-27",
+    "branch": "feat/Develop-Main",
+    "updated": "2026-12-28",
     "order": 955
    },
    "real-path-sweep": {
@@ -2755,6 +2775,14 @@
   },
   "branches": [
    {
+    "name": "feat/crusade-march",
+    "ahead": 101,
+    "behind": 0,
+    "date": "2026-12-28",
+    "subject": "docs: what the marching costs a frame, and how it was checked (MA-16 to MA-18)",
+    "pushed": false
+   },
+   {
     "name": "feat/crusade-march-column",
     "ahead": 97,
     "behind": 0,
@@ -2771,14 +2799,6 @@
     "pushed": false
    },
    {
-    "name": "feat/crusade-march",
-    "ahead": 72,
-    "behind": 3,
-    "date": "2026-12-28",
-    "subject": "perf: what is asked of every man is asked of him in the loop",
-    "pushed": false
-   },
-   {
     "name": "cube-t3-wip-backup",
     "ahead": 63,
     "behind": 7,
@@ -2787,20 +2807,20 @@
     "pushed": false
    },
    {
-    "name": "feat/town-houses",
-    "ahead": 29,
+    "name": "feat/natural-trees",
+    "ahead": 31,
     "behind": 0,
     "date": "2026-12-28",
-    "subject": "test: the Capital's decor fingerprint counts the new practice dummies as the scarecrows they were; nothing else moved",
+    "subject": "feat: natural trees (21 new sets grown by make_trees.py, calmer greens on the old ones) and no pale line round houses and trees",
     "pushed": false
    },
    {
-    "name": "feat/town-objects",
+    "name": "feat/staging",
     "ahead": 29,
     "behind": 0,
     "date": "2026-12-28",
     "subject": "test: the Capital's decor fingerprint counts the new practice dummies as the scarecrows they were; nothing else moved",
-    "pushed": false
+    "pushed": true
    },
    {
     "name": "ci/war-march",
@@ -2808,14 +2828,6 @@
     "behind": 0,
     "date": "2026-12-28",
     "subject": "ci: check run of the war-march",
-    "pushed": true
-   },
-   {
-    "name": "feat/staging",
-    "ahead": 24,
-    "behind": 0,
-    "date": "2026-12-28",
-    "subject": "docs(grief): the rulings made while Grief was built",
     "pushed": true
    },
    {
@@ -2955,6 +2967,22 @@
     "pushed": true
    },
    {
+    "name": "ci/war-focus-cost19",
+    "ahead": 1,
+    "behind": 3,
+    "date": "2026-12-28",
+    "subject": "ci: focus cost19",
+    "pushed": true
+   },
+   {
+    "name": "ci/war-focus-cost20",
+    "ahead": 1,
+    "behind": 3,
+    "date": "2026-12-28",
+    "subject": "ci: focus cost20",
+    "pushed": true
+   },
+   {
     "name": "ci/war-focus-cost7",
     "ahead": 1,
     "behind": 3,
@@ -3088,6 +3116,14 @@
     "behind": 3,
     "date": "2026-12-28",
     "subject": "ci: battle lab red7",
+    "pushed": true
+   },
+   {
+    "name": "ci/war-march-lab-red8",
+    "ahead": 1,
+    "behind": 3,
+    "date": "2026-12-28",
+    "subject": "ci: battle lab red8",
     "pushed": true
    },
    {

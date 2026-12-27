@@ -541,7 +541,7 @@ func _remove(entry: Array) -> void:
 	var crowd: Crowd = ctx.crowd
 	match what:
 		&"person":
-			var p: Person = entry[1]
+			var p: Person = entry[1] if is_instance_valid(entry[1]) else null
 			if not is_instance_valid(p) or not p.is_alive():
 				return
 			# Where he is now decides (C20): sheltering, only with a building the dark takes; out in the open or indoors at home, only

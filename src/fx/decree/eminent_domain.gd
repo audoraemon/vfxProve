@@ -342,7 +342,7 @@ func _tear() -> void:
 		ctx.env.remove_decor(d)
 		removed += 1
 	var grid: WalkGrid = ctx.crowd._grid if ctx.crowd != null else null
-	if grid != null:
+	if grid != null and (_director() == null or _director().opens_streets()):
 		grid.open_street(origin, dir, lv_length, lv_half_w)
 	for e in people:
 		if not is_instance_valid(e) or not e.is_alive():
@@ -580,11 +580,18 @@ func _plan(gone: Array[Structure]) -> void:
 		pl.ok = ok
 
 
+## The night's director, or null (a test, free play without one).
+func _director() -> MissionDirector:
+	return ctx.rules.director if ctx.rules != null else null
+
+
 ## The heaps, side by side: each building's own where it was shoved to (_plan()), then plain heaps in the gaps between
 ## them and the street's ends, each gap split evenly into heaps about HEAP_EVERY apart, sized by order (and
 ## never past the gap's ends), each GAP off the street's edge. None on the water, none in a standing building; whoever
 ## stands where one lands is moved out past it first (as the thrown are).
 func _lay() -> void:
+	if _director() != null and _director().seal_life(INF) < INF:
+		return  # where seals are cut short (the Cube) no heaps: no engineer would ever clear them
 	for way in [1.0, -1.0]:
 		var held: Array[Vector2] = []
 		for pl in _plans:

@@ -512,8 +512,9 @@ const GOD_T1 := preload("res://tools/dev/routes/god_t1.gd")
 const GOD_HUNTS := preload("res://tools/dev/routes/god_hunts.gd")
 ## The per-type policies of the Tier 2 missions (Tier 2 gate): `--god=<type>:2` with no --route on one of GOD_T2.SCENARIOS; `--only-power=<key>` plays its one-power bot.
 const GOD_T2 := preload("res://tools/dev/routes/god_t2.gd")
-## The per-type policies of the Cube's Tier 1 rite (Cube Awaken Task 12): `--scenario=cube_t1 --god=<type>:1`, cases none and play.
-const CUBE_T1 := preload("res://tools/dev/routes/cube_t1.gd")
+## The Cube's chambers (Cube Awaken Task 12, higher Awakens Task 11): `--scenario=cube_tN --god=<type>:N`, cases none, play and probe; each chamber's
+## policies are in tools/dev/routes/<its id>.gd, reached through the kit.
+const CUBE_KIT := preload("res://tools/dev/routes/cube_kit.gd")
 ## The per-type policies of Halcyon's crusade (Crusade War Task 9): `--scenario=crusade --god=<type>:1`, cases none and play (probe is Task 8's audit).
 const CRUSADE_ROUTES := preload("res://tools/dev/routes/crusade.gd")
 const CRUSADE_TRACE := preload("res://tools/dev/crusade_trace.gd")
@@ -692,6 +693,22 @@ func _run() -> void:
 		var cube_type := String(Battlefield.arg_value(args, "--god")).split(":")[0]
 		powers = GodTree.keys_for(cube_type, 1) if cube_type in GodTree.RING else MissionBook.cube_t1().default_loadout
 		mission.mission_id = "cube_t1"
+	elif scenario in CubeChamber.IDS:
+		# Higher Awakens Task 11: a higher chamber takes its own tier's god alone. The kit's loadout, or the def's own with no --god; the probe's
+		# --probe-keys=a,b (key:mode for a mode) are drafted as named.
+		var chamber := CubeChamber.for_id(scenario)
+		var cube_god := String(Battlefield.arg_value(args, "--god"))
+		var cube_parts := cube_god.split(":")
+		if cube_god != "" and (cube_parts.size() != 2 or int(cube_parts[1]) != chamber.tier):
+			print("BEHAVIOUR refused scenario=%s god=%s chamber_tier=%d" % [scenario, cube_god, chamber.tier])
+			quit(1)
+			return
+		powers = CUBE_KIT.loadout(scenario, cube_parts[0]) if cube_parts[0] in GodTree.RING else MissionBook.cube_rite(scenario).default_loadout
+		if Battlefield.arg_value(args, "--case") == "probe" and Battlefield.arg_value(args, "--probe-keys") != "":
+			powers = PackedStringArray()
+			for named in String(Battlefield.arg_value(args, "--probe-keys")).split(",", false):
+				powers.append(named.get_slice(":", 0))
+		mission.mission_id = scenario
 	elif scenario == "crusade":
 		# Crusade War Task 8: the War Field with the type's keys up to the tier (--god=<type>:<tier>), else the def's own loadout.
 		var war_parts := String(Battlefield.arg_value(args, "--god")).split(":")
@@ -870,7 +887,7 @@ func _run() -> void:
 		print("BEHAVIOUR god=%s:%d%s" % [god_type, god_tier, " route=god" if god_route else (" route=hunt" if hunt_route else "")])  # god P1, C6: the type and tier the loadout was held to; not in any checksum
 		var pool: MightPool = mission._rules.might
 		print("BEHAVIOUR might=%d/%d" % [int(pool.capacity), roundi(pool.refill_seconds)])  # the gauge the bots pay from; not in any checksum
-	if route == "b" or god_type != "" or Battlefield.arg_value(args, "--case") == "toll" or scenario in ["panic", "bread", "hunt", "bishop", "armoury", "eye", "heart", "cube_t1", "crusade"] or scenario in GOD_HUNTS.SCENARIOS:
+	if route == "b" or god_type != "" or Battlefield.arg_value(args, "--case") == "toll" or scenario in ["panic", "bread", "hunt", "bishop", "armoury", "eye", "heart", "crusade"] or scenario in CubeChamber.IDS or scenario in GOD_HUNTS.SCENARIOS:
 		mission._bf.ctx.impact.hitstop_enabled = false  # v0.11 M3-M6: Smite's and Heaven Splitter's hit-stop is wall clock; an exact replay needs none
 	mission._intro_left = 0.0
 	mission._rules.set_process(true)
@@ -973,8 +990,8 @@ func _run() -> void:
 			await _heart(Battlefield.arg_value(args, "--case"))
 		"omens":
 			await _god_route(scenario, "", Battlefield.arg_value(args, "--case"), "")
-		"cube_t1":
-			await _cube_t1(Battlefield.arg_value(args, "--case"))
+		_ when scenario in CubeChamber.IDS:
+			await _cube(scenario, Battlefield.arg_value(args, "--case"))
 		"crusade":
 			await _crusade(Battlefield.arg_value(args, "--case"))
 		"warning":
@@ -5910,39 +5927,44 @@ func _checksum() -> int:
 	return h
 
 
-## Cube Awaken Task 9: the Tier 1 audit. `--scenario=cube_t1 --case=probe --god=<type>:1` plays the Sapling's Fight with the type's two Tier 1 keys and
-## casts each at three spots (a corridor knot of the party, the ring beside the seated believers, the Lantern stone), one CUBEPROBE line a cast.
-## Free play (no clock, no Might, no cooldown). Not in any checksum.
-const CUBE_SPOTS := ["corridor", "ring", "stone"]
+## The Cube's audit (Cube Awaken Task 9, higher Awakens Task 11). `--scenario=cube_tN --case=probe --god=<type>:N [--probe-keys=a,b]` plays the
+## chamber's Fight and casts each key at four spots (a corridor knot of the party, the ring beside the seated believers, the Lantern stone, a
+## marcher beside a raised gate), one CUBEPROBE line a cast. In the Sapling the party is the night's own; in a higher chamber it is one group by
+## the west door with the chamber's bearer and breaker in it. Free play (no clock, no Might, no cooldown). Not in any checksum.
+## streets: wall and raised-gate cells the cast opened (walls_ok, gates_ok: it opened none); sealed: the longest the road from a door to the stone stayed shut (watched up to CUBE_SEAL_MAX).
+const CUBE_SPOTS := ["corridor", "ring", "stone", "gate"]
 ## Seconds each cast is watched (at least; a longer effect is watched to its end, up to CUBE_WATCH_MAX).
 const CUBE_WATCH := 3.0
 const CUBE_WATCH_MAX := 8.0
+## A shut road is watched this long before the probe gives up on it (the higher chambers' seals fall after 60).
+const CUBE_SEAL_MAX := 75.0
 
 
-func _cube_t1(which: String) -> void:
+func _cube(chamber_id: String, which: String) -> void:
 	match which:
 		"probe":
 			await _cube_probe()
 		"none", "play":
-			await _cube_play(which)
+			await _cube_play(chamber_id, which)
 		_:
-			print("BEHAVIOUR cube_t1 no case=%s (cases: none, play, probe)" % which)
+			print("BEHAVIOUR %s no case=%s (cases: none, play, probe)" % [chamber_id, which])
 
 
-## The gate's two cases (Task 12): the Cube played to the end through _scripted(), a look every LOOK_FRAMES. `none` presses Begin in every Plan and casts
-## nothing; `play` is CUBE_T1's policy of the `--god=<type>:1` (the loadout, hit-stop off and the gauge of a level-10 Tier 1 god with nothing bought, 6 Might,
-## are set before the night starts; the dawn is the chamber's 360 s).
-func _cube_play(which: String) -> void:
+## The gate's two cases: the Cube played to the end through _scripted(), a look every LOOK_FRAMES. `none` presses Begin in every Plan and casts
+## nothing; `play` is the chamber's policy of the `--god=<type>:N` (the loadout, hit-stop off and the tier's Might gauge are set before the night
+## starts; the dawn is the chamber's).
+func _cube_play(chamber_id: String, which: String) -> void:
 	var god_type := String(Battlefield.arg_value(OS.get_cmdline_user_args(), "--god")).split(":")[0]
-	if which == "play" and not god_type in CUBE_T1.FILLED:
-		print("BEHAVIOUR refused scenario=cube_t1 case=play (needs --god=<type>:1, type one of %s)" % ",".join(CUBE_T1.FILLED))
+	if which == "play" and (not god_type in GodTree.RING or CUBE_KIT.policy(chamber_id) == null):
+		print("BEHAVIOUR refused scenario=%s case=play (needs --god=<type>:%d, type one of %s, and tools/dev/routes/%s.gd)" % [chamber_id,
+			CubeChamber.for_id(chamber_id).tier, ",".join(GodTree.RING), chamber_id])
 		return
 	var memo := {}
-	await _scripted("cube_t1", "play",
+	await _scripted(chamber_id, "play",
 		func() -> String:
 			var ctx := _route_ctx(memo)
-			return CUBE_T1.act_none(self, ctx) if which == "none" else CUBE_T1.act(god_type, self, ctx),
-		func() -> String: return CUBE_T1.state(self, _route_ctx(memo)))
+			return CUBE_KIT.act_none(self, ctx) if which == "none" else CUBE_KIT.act(chamber_id, god_type, self, ctx),
+		func() -> String: return CUBE_KIT.state(self, _route_ctx(memo)))
 
 
 func _cube_probe() -> void:
@@ -5952,94 +5974,215 @@ func _cube_probe() -> void:
 	var field: EnemyField = mission._bf.ctx.field
 	var grid: WalkGrid = crowd.walk_grid()
 	var slots := _slots(rules)
+	var higher := d.chamber.id != CubeChamber.T1
 	rules.free_play = true
+	var refused := [""]
+	rules.cast_refused.connect(func(_slot: int, reason: String) -> void: refused[0] = reason)
 	if "--no-send-rule" in OS.get_cmdline_user_args():
 		crowd.send_rule = Callable()  # the audit's "before": the Cube without its send rule
-	# Plan: two gates up (the maze keeps its way in), so a raised gate is among the things a power may not open.
-	for g in [3, 0]:
+	var raise: Array = [3, 0]
+	if higher:
+		d.chamber.parties = [{"entrance": 0, "soldiers": 3, "bearer": d.chamber.rules.has(&"bearer"), "breaker": d.chamber.rules.has(&"breaker")}]
+		raise = CUBE_KIT.plan_gates(d.chamber.id, [0])
+	# Plan: gates up (the maze keeps its way in), so a raised gate is among the things a power may not open.
+	for g: int in raise:
 		d.toggle_gate(g)
+	var stone := d.snap(d.maze.stone_at())
 	d.begin()
 	var tree := d.maze.tree_at()
 	var ring_to := tree + Vector2(2.6, 0.0)
-	var walls := d.maze.walls()
-	var gate_rects: Array[Rect2] = []
-	for i in d.raised.size():
-		if d.raised[i]:
-			gate_rects.append(d.maze.slots()[i].rect as Rect2)
-	var solid0 := _cube_cells(grid, walls)
-	var gates0 := _cube_cells(grid, gate_rects)
+	var solid0 := _cube_cells(grid, d.maze.walls())
+	var gates0 := {}
+	for g: int in raise:
+		if d.raised[g]:
+			gates0[g] = _cube_cells(grid, [d.maze.slots()[g].rect] as Array[Rect2])
+	var modes := {}
+	var only := {}
+	for named in String(Battlefield.arg_value(OS.get_cmdline_user_args(), "--probe-keys")).split(",", false):
+		only[named.get_slice(":", 0)] = true
+		if named.contains(":"):
+			modes[named.get_slice(":", 0)] = named.get_slice(":", 1)
 	var keys: Array[String] = ["none"]  # the control: nothing cast, what the party does by itself in the same minutes
 	for k: String in rules.loadout:
-		if k != "" and slots.has(k):
+		if k != "" and slots.has(k) and (only.is_empty() or only.has(k)):
 			keys.append(k)
+	var last: FxTimeline = null
 	for key: String in keys:
 		for spot_name: String in CUBE_SPOTS:
+			# The last cast is over first (it holds the powers, or would fall on the new party); one that lasts the night is left after CUBE_SEAL_MAX.
+			var idle := 0.0
+			while (rules.busy_left() > 0.0 or (is_instance_valid(last) and not last.finished)) and idle < CUBE_SEAL_MAX:
+				await _frames(30)
+				idle += 0.5
 			# A fresh party for every cast: the old one leaves, the next is sent in.
-			await _cube_fresh_party(d, spot_name)
+			await _cube_fresh_party(d, spot_name, raise)
 			var party := d.party()
 			var spot := _cube_spot(d, spot_name)
 			_cube_gather(d, grid, spot, spot_name)
-			if key == "raise":
+			if spot_name == "gate" and CUBE_KIT.breaker(d) != null:
+				await _frames(60)  # the breaker is at his stand again and counting
+			var row := PowerBook.get_power(key)
+			var mode := String(modes.get(key, ""))
+			if mode == "" and not (row.get("modes", []) as Array).is_empty():
+				mode = String(row.modes[0].key)
+			if Rules.needs_of(key, mode) != "":
 				_cube_body(field, d, spot, spot_name)
+			var at := spot
+			if key == "bound" or key == "saint":
+				at = _cube_person(d, spot, null, spot)  # these are laid on a person
 			var sample := _cube_sample(d, spot)
 			var before := {}
 			for p in sample:
 				before[p] = {"at": p.ground_pos, "road": d._road(p.ground_pos, tree), "marcher": party != null and party.is_member(p), "mind": p.mind}
-			var extra := {}
-			match key:
-				"skylift", "whisper":
-					extra = {"to": ring_to}
-				"windfall":
-					extra = {"dir": Vector2(1, 0), "mode": "stone"}
-			var fx: FxTimeline = rules.cast(slots[key], spot, extra) if key != "none" else null
+			var extra := _cube_extra(d, key, at, ring_to)
+			if mode != "":
+				extra["mode"] = mode
+			var shut0 := _cube_cells_opened(d, grid, solid0, gates0)
+			var rules0 := _cube_rules_state(d)
+			refused[0] = ""
+			var fx: FxTimeline = rules.cast(slots[key], at, extra) if key != "none" else null
 			var cast_ok := fx != null
+			last = fx
 			var watch := clampf(fx.duration + 0.5 if fx != null else CUBE_WATCH, CUBE_WATCH, CUBE_WATCH_MAX)
-			await _frames(roundi(watch * 60.0))
-			print(_cube_line(d, grid, key, spot_name, cast_ok, sample, before, watch, solid0, gates0))
+			var seal := {"run": 0.0, "longest": 0.0}
+			var waited := 0.0
+			while waited < watch - 0.001:
+				var chunk := minf(watch - waited, 0.5)
+				await _frames(roundi(chunk * 60.0))
+				waited += chunk
+				_cube_seal(d, grid, stone, seal, chunk)
+			var line := _cube_line(d, grid, key, spot_name, cast_ok, String(refused[0]), sample, before, watch, solid0, gates0, shut0, rules0)
+			while float(seal.run) > 0.0 and waited < CUBE_SEAL_MAX:
+				await _frames(30)
+				waited += 0.5
+				_cube_seal(d, grid, stone, seal, 0.5)
+			print("%s sealed=%.1f%s" % [line, float(seal.longest), "+" if float(seal.run) > 0.0 else ""])
 			await _frames(60)
 	print("CUBEPROBE done")
 
 
+## What a second click, a drag or a lane takes (the modes are the caller's). A send goes to the ring beside the tree, the worst place for the night.
+func _cube_extra(d: CubeDirector, key: String, at: Vector2, ring_to: Vector2) -> Dictionary:
+	match key:
+		"skylift", "whisper", "walker", "gravecall":
+			return {"to": ring_to}
+		"windfall":
+			return {"dir": Vector2(1, 0), "mode": "stone"}
+		"mirror":
+			return {"dir": Vector2(1, 0), "length": 4.0, "to": ring_to}
+		"erase", "eminent", "tsunami":
+			return {"dir": Vector2(1, 0), "to": at + Vector2(3.0, 0.0)}
+		"sanctuary":
+			return {"to": at + Vector2(3.0, 2.0)}
+		"bound":
+			var first: Person = null
+			for p in _cube_people(d):
+				if p.ground_pos.is_equal_approx(at):
+					first = p
+			return {"to": _cube_person(d, at, first, at + Vector2(1.0, 0.0))}
+	return {}
+
+
+func _cube_people(d: CubeDirector) -> Array[Person]:
+	var out: Array[Person] = d.marchers()
+	out.append_array(d.believers.all())
+	return out
+
+
+## Where the person nearest `at` stands (not `skip`), else `fallback`.
+func _cube_person(d: CubeDirector, at: Vector2, skip: Person, fallback: Vector2) -> Vector2:
+	var best: Person = null
+	for p in _cube_people(d):
+		if p != skip and p.is_alive() and (best == null or p.ground_pos.distance_to(at) < best.ground_pos.distance_to(at)):
+			best = p
+	return best.ground_pos if best != null else fallback
+
+
+## Adds `dt` to the run of shut road while any door has no road to the stone.
+func _cube_seal(d: CubeDirector, grid: WalkGrid, stone: Vector2, seal: Dictionary, dt: float) -> void:
+	var shut := d.maze.entrance_spawns().any(func(spawn: Vector2) -> bool: return not grid.reaches(d.snap(spawn), stone))
+	seal.run = float(seal.run) + dt if shut else 0.0
+	seal.longest = maxf(float(seal.longest), float(seal.run))
+
+
+## Wall cells and cells of gates still raised that are open now: [walls, gates].
+func _cube_cells_opened(d: CubeDirector, grid: WalkGrid, solid0: Dictionary, gates0: Dictionary) -> Array[int]:
+	var gates := 0
+	for g: int in gates0:
+		if d.raised[g]:
+			gates += _cube_opened(grid, gates0[g])
+	return [_cube_opened(grid, solid0), gates]
+
+
+## The chamber's rules as they stand: {"gaze": value, "broke": gates broken this wave}.
+func _cube_rules_state(d: CubeDirector) -> Dictionary:
+	var gaze := d.rule(&"gaze") as CubeGaze
+	var breaker := d.rule(&"breaker") as CubeBreaker
+	return {"gaze": gaze.value if gaze != null else 0.0, "broke": breaker.broken().size() if breaker != null else 0}
+
+
 ## The old party leaves (each member walks out of the maze at once), the next Begin sends a new one in, and for the corridor it marches until its
 ## inquisitor is 14 units down the road from his entrance. The tree grows from nothing again so a ripe tree never ends the probe.
-func _cube_fresh_party(d: CubeDirector, spot_name: String) -> void:
+func _cube_fresh_party(d: CubeDirector, spot_name: String, raise: Array) -> void:
 	d.growth.value = 0.0
 	if d.party() != null:
 		for p: Person in d.party().members():
 			d.party()._leave(p)
 		await _frames(10)
+	var higher := d.chamber.id != CubeChamber.T1
+	if higher:
+		# A long audit must not run into dawn or out of believers, and each cast starts with an empty Gaze.
+		(mission._rules as Rules).time_left = d.chamber.dawn
+		d.believers.reserve = d.chamber.reserve
+		var gaze := d.rule(&"gaze") as CubeGaze
+		if gaze != null:
+			gaze.value = 0.0
+			gaze._look = 0.0
 	if d.phase != CubeDirector.Phase.FIGHT:
+		for g: int in raise:
+			if not d.raised[g]:
+				d.toggle_gate(g)  # the breaker's, or one the last wave left down
 		d.begin()
 	await _frames(4 * 60)
 	if spot_name != "corridor" or d.party() == null:
 		return
 	var waited := 0
 	var inq := d.party().inquisitor
+	var second := 0 if higher else 1  # (a higher chamber's probe party comes in by the west door alone)
 	while waited < 40 * 60 and is_instance_valid(inq) and inq.is_alive() and d._road(inq.ground_pos, d.maze.entrance_spawns()[0]) < 14.0 \
-			and d._road(inq.ground_pos, d.maze.entrance_spawns()[1]) < 14.0:
+			and d._road(inq.ground_pos, d.maze.entrance_spawns()[second]) < 14.0:
 		await _frames(30)
 		waited += 30
 
 
-## Ring and stone: the party stands round the spot (on the nearest walkable cells), so the cast meets it where the party would be.
+## Ring, stone and gate: the party stands round the spot (on the nearest walkable cells), so the cast meets it where the party would be.
 func _cube_gather(d: CubeDirector, grid: WalkGrid, spot: Vector2, spot_name: String) -> void:
 	if spot_name == "corridor" or d.party() == null:
 		return
+	# The staging is not a power's send: the maze's send rule would turn anyone moved toward the tree back up the road.
+	var crowd: Crowd = mission._crowd
+	var send := crowd.send_rule
+	crowd.send_rule = Callable()
 	var i := 0
 	for p: Person in d.party().members():
-		var at := grid.nearest_walkable(spot + Vector2.from_angle(TAU * float(i) / 4.0) * 1.5, 12)
+		# At a gate, close round the spot, so nobody is set down on its other side.
+		var at := grid.nearest_walkable(spot + Vector2.from_angle(TAU * float(i) / 4.0) * (0.6 if spot_name == "gate" else 1.5), 12)
 		p.fold(at)  # as a power sets him down: his old road is dropped and planned again from here (a bare ground_pos would walk the old road, through walls)
 		i += 1
+	crowd.send_rule = send
 
 
-## Where `name`'s cast lands: the party's densest knot, a seat's floor beside the tree, the Lantern stone.
+## Where `name`'s cast lands: the party's densest knot, a seat's floor beside the tree, the Lantern stone (the nearest open spot where its own
+## cell is closed), or beside a raised gate on the side of the longer road (the breaker's gate and stand while he is bound for one).
 func _cube_spot(d: CubeDirector, name: String) -> Vector2:
 	match name:
 		"ring":
 			var seated := d.believers.seated()
 			return seated[0].ground_pos if not seated.is_empty() else d.maze.tree_at() + Vector2(1.5, 0.0)
 		"stone":
-			return d.maze.stone_at()
+			return d.maze.stone_at() if d._grid.walkable(d.maze.stone_at()) else d.snap(d.maze.stone_at())
+		"gate":
+			return _cube_gate_spot(d)
 	var best := d.maze.entrance_spawns()[0]
 	var best_n := -1
 	var party := d.party()
@@ -6054,6 +6197,25 @@ func _cube_spot(d: CubeDirector, name: String) -> Vector2:
 			best_n = n
 			best = p.ground_pos
 	return best
+
+
+## Beside a raised gate: the breaker's own stand while he is bound for one, else the first raised gate's side with the longer road to the tree.
+func _cube_gate_spot(d: CubeDirector) -> Vector2:
+	var breaker := d.rule(&"breaker") as CubeBreaker
+	if breaker != null:
+		for id: int in breaker._men:
+			var mark := int(breaker._men[id].mark)
+			if mark >= 0 and d.raised[mark]:
+				return d.snap(breaker._men[id].stand)
+	for i in d.raised.size():
+		if d.raised[i]:
+			var slot: Dictionary = d.maze.slots()[i]
+			var size: Vector2 = (slot.rect as Rect2).size
+			var across := Vector2(1, 0) if size.x < size.y else Vector2(0, 1)
+			var a := d.snap(slot.at + across * CubeBreaker.STAND_BACK)
+			var b := d.snap(slot.at - across * CubeBreaker.STAND_BACK)
+			return a if d._road(a, d.maze.tree_at()) >= d._road(b, d.maze.tree_at()) else b
+	return d.maze.tree_at()
 
 
 ## Raise the Dead needs a body: the person nearest the spot (a marcher, else a believer) falls there.
@@ -6113,8 +6275,8 @@ func _cube_opened(grid: WalkGrid, solid: Dictionary) -> int:
 	return n
 
 
-func _cube_line(d: CubeDirector, grid: WalkGrid, key: String, spot_name: String, cast_ok: bool, sample: Array, before: Dictionary, watch: float,
-		solid0: Dictionary, gates0: Dictionary) -> String:
+func _cube_line(d: CubeDirector, grid: WalkGrid, key: String, spot_name: String, cast_ok: bool, why: String, sample: Array, before: Dictionary,
+		watch: float, solid0: Dictionary, gates0: Dictionary, shut0: Array[int], rules0: Dictionary) -> String:
 	var in_wall := 0
 	var walled := PackedStringArray()
 	var closer := 0.0
@@ -6142,8 +6304,19 @@ func _cube_line(d: CubeDirector, grid: WalkGrid, key: String, spot_name: String,
 		if moved > 1.0 + d.chamber.pace * watch * 1.3:
 			displaced += 1
 			closer += float(b.road) - d._road(p.ground_pos, d.maze.tree_at())
-	var opened := _cube_opened(grid, solid0)
-	var gates_open := _cube_opened(grid, gates0)
+	var open := _cube_cells_opened(d, grid, solid0, gates0)
+	var more := open[0] + open[1] - shut0[0] - shut0[1]
+	var ruled := ""
+	var now := _cube_rules_state(d)
+	if d.rule(&"bearer") != null:
+		var b := CUBE_KIT.bearer(d)
+		ruled += " bearer=%s" % (Person.Mind.keys()[b.mind] if b != null else "gone")
+	if d.rule(&"breaker") != null:
+		var k := CUBE_KIT.breaker(d)
+		ruled += " breaker=%s breaks_in=%.1f broke=%d->%d" % [Person.Mind.keys()[k.mind] if k != null else "gone",
+			(d.rule(&"breaker") as CubeBreaker).breaks_in(), rules0.broke, now.broke]
+	if d.rule(&"gaze") != null:
+		ruled += " gaze=%d->%d" % [int(rules0.gaze), int(now.gaze)]
 	var minds := {}
 	if party != null:
 		for s: Variant in party.soldiers:
@@ -6155,9 +6328,9 @@ func _cube_line(d: CubeDirector, grid: WalkGrid, key: String, spot_name: String,
 		inq = Person.Mind.keys()[party.inquisitor.mind] if party.inquisitor.is_alive() else "dead"
 	elif party != null:
 		inq = "out"
-	return "CUBEPROBE key=%s spot=%s cast=%s in_wall=%d closer_to_tree=%.1f walls_ok=%s gates_ok=%s marchers_hit=%d believers_hit=%d inq=%s soldiers=%s displaced=%d walled=%s" % [
-		key, spot_name, str(cast_ok).to_lower(), in_wall, closer / maxf(displaced, 1.0), str(opened == 0).to_lower(),
-		str(gates_open == 0).to_lower(), marchers_hit, believers_hit, inq, minds, displaced, ",".join(walled)]
+	return "CUBEPROBE key=%s spot=%s cast=%s why=%s streets=%d%s in_wall=%d closer_to_tree=%.1f walls_ok=%s gates_ok=%s marchers_hit=%d believers_hit=%d inq=%s soldiers=%s displaced=%d walled=%s" % [
+		key, spot_name, str(cast_ok).to_lower(), why if why != "" else "-", more, ruled, in_wall, closer / maxf(displaced, 1.0), str(open[0] <= shut0[0]).to_lower(),
+		str(open[1] <= shut0[1]).to_lower(), marchers_hit, believers_hit, inq, minds, displaced, ",".join(walled)]
 
 
 ## Crusade War Task 8: the powers' audit. `--scenario=crusade --case=probe --god=<type>:<tier>` plays the battle with the type's keys up to the tier (free play: no

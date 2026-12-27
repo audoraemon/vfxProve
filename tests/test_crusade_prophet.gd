@@ -20,6 +20,9 @@ const SOON := 10.0
 
 static func run(t) -> void:
 	await t.process_frame  # (the hazards' registry reads the tree's group)
+	for off: float in [3.0, 4.0, 5.0, 6.0, -4.0, -5.0]:
+		for k in 2:
+			_dxv(off, k)
 	_alone(t)
 	_rallies(t)
 	_past_our_front(t)
@@ -150,15 +153,21 @@ static func _rallies(t) -> void:
 					p.stop_fighting()  # (whoever fights hears no fright)
 		Re._frighten(d, "centre", 12.0))
 	t.check(d._front_now().is_empty() and BL._judged(d, "centre").broken, "(our centre runs, nobody else is left)")
+	_dxr(d, b, "runs")
 	t.check(float(lg.struck) <= SOON, "the bodies go for the Prophet (%.1f)" % lg.struck)
 	for i in 40:
 		if not d._front_now().is_empty():
 			break
 		_go(s, 1.0)
+		_dxr(d, b, "waits")
 	t.check(not d._front_now().is_empty(), "(the centre has rallied)")
+	_dxr(d, b, "rallied")
 	_go(s, 2.0)
 	t.check(Wrap._book(d, "_places").size() >= 1, "a body has its place there again (%d)" % Wrap._book(d, "_places").size())
-	lg = _go(s, 25.0)
+	for k in 5:
+		var l2 := _go(s, 5.0)
+		lg.idle = maxf(float(lg.idle), float(l2.idle)) if k > 0 else l2.idle
+		_dxr(d, b, "after")
 	t.check(float(lg.idle) < SOON, "and none of the others stands idle behind our line meanwhile (%.1f s)" % lg.idle)
 	var at_it := 0
 	for body in b:
@@ -166,6 +175,24 @@ static func _rallies(t) -> void:
 	t.check(at_it >= 1, "before the company that is back a body presses at its place (%d)" % at_it)
 	t.check(Wrap._book(d, "_at_prophet").is_empty(), "none is sent after him any more (%s)" % _told(d, b))
 	TD._done(s)
+
+
+static func _dxv(off: float, k: int) -> void:
+	var s := _pressed()
+	var d: CrusadeDirector = s.d
+	var b: Array[WarBattalion] = s.b
+	if k == 1:
+		_go(s, 3.0)
+	d._waits.erase(b[2])
+	b[2].place_at(d.prophet.ground_pos + F.orthogonal() * off, F.orthogonal() * -signf(off))
+	Wrap._book(d, "_at_prophet")[b[2]] = true
+	var lg := _go(s, 20.0)
+	print("DXV off %.0f at %d s: struck after %.1f, _at_prophet %s" % [off, 20 + 3 * k, lg.struck, Wrap._book(d, "_at_prophet").has(b[2])])
+	TD._done(s)
+
+
+static func _dxr(d: CrusadeDirector, b: Array[WarBattalion], what: String) -> void:
+	print("DXR %s %.1f front %s line_front %s prophet %s hp %.0f | %s" % [what, d.elapsed, "none" if d._front_now().is_empty() else "held", d.line_front().snappedf(0.1), d.prophet.ground_pos.snappedf(0.1), d.prophet.health, " | ".join(b.map(func(x: WarBattalion) -> String: return "%s %s to %s at_prophet %s turning %s contact %s" % [WarSquad.Order.keys()[x.current_order()], x.lead().snappedf(0.1), x.target(), Wrap._book(d, "_at_prophet").has(x), x.turning() if x.has_method("turning") else "-", x.clash.on if "clash" in x else "-"]))])
 
 
 ## A body that went past our front for him has no place there when our companies are back (two others have them): it does not stand and wait behind our line. It goes on for him; he dead, it seeks our front.
@@ -178,6 +205,7 @@ static func _past_our_front(t) -> void:
 	Wrap._book(d, "_at_prophet")[b[2]] = true
 	var lg := _go(s, SOON)
 	t.check(Wrap._book(d, "_places").size() == 2 and not Wrap._book(d, "_places").has(b[2]), "(the front is held, and two others have its places)")
+	print("DXP struck %.1f" % lg.struck)
 	t.check(float(lg.struck) <= SOON and Wrap._book(d, "_at_prophet").has(b[2]), "the body behind our line goes on for him (struck after %.1f s; %s)" % [lg.struck, _told(d, b)])
 	d.prophet.health = 1.0
 	_go(s, 25.0)

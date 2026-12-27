@@ -1,5 +1,6 @@
 class_name WarBattleLine
 extends RefCounted
+const BenchProf := preload("res://src/core/bench_prof.gd")
 ## The battle line's judgement (Crusade War 4 round 2, spec 7): where each of our three companies should stand now and what it is doing, from plain facts.
 ## Pure: no node, no director, no RNG. The director feeds `look` the bodies (the dead, the broken and the engines' crews left out) and each company's
 ## `alive` and `broken`, and orders the squads to `at`, facing `face`. `at` is the middle of the company's front row; it moves at a walk.
@@ -180,6 +181,13 @@ static func side_pose(c: Company, body: Dictionary, facing: Vector2) -> Dictiona
 ## One look, `dt` seconds after the last: sets every company's `state`, `at` and `face`. Returns what began: {"kind": "out" | "turn" | "back",
 ## "company"}; `company` is the turning company's name, and "" for the whole line's step out and walk home.
 func look(dt: float, bodies: Array[Dictionary]) -> Array[Dictionary]:
+	var t__ := BenchProf.begin()
+	var r__: Array[Dictionary] = look__raw(dt, bodies)
+	BenchProf.add(&"bl:look", t__)
+	return r__
+
+
+func look__raw(dt: float, bodies: Array[Dictionary]) -> Array[Dictionary]:
 	_measured_of = []
 	_measured.clear()
 	var events: Array[Dictionary] = []

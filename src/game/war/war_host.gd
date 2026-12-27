@@ -1,5 +1,6 @@
 class_name WarHost
 extends RefCounted
+const BenchProf := preload("res://src/core/bench_prof.gd")
 ## The waking and the sleeping of the Great Host (Crusade War 4, spec 5.2): a rank becomes a Person when he steps up, when a power reaches for the ground he stands on, or when a foe is at his blade; once it is
 ## quiet round him he falls back into the ranks. The Persons come from a pool made at the start (Crowd.park), so a power that wakes a hundred men makes none. Each ranked squad is a Block, the host an
 ## EnemyField's queries ask (EnemyField.rank_hosts). Owned by the director; one a night.
@@ -151,6 +152,7 @@ func wake(sq: WarSquad, i: int, why: int) -> Person:
 	var phase := layer.clock_of(i) if layer != null else float(ranks.phase[i])
 	var walking := layer != null and layer.anim_of(i) != WarRankLayer.ANIM_IDLE
 	var word := ranks.free_state() if ranks.held_left() > 0.0 else -1
+	var face := layer.face_way(i) if layer != null and not ranks.detached() else Vector2.ZERO  # (the way he is drawn: a column's row has its own)
 	var r := ranks.take(i) if why == WarSquad.Wake.STEP_UP else ranks.send_out(i)
 	var p := _figure(sq, at)
 	if p.ground_pos != at:  # (a figure is made on open ground; the men of a block stand where their slots are, a tree's edge or not, and he takes the rank's own place)
@@ -160,7 +162,7 @@ func wake(sq: WarSquad, i: int, why: int) -> Person:
 		p._target = at
 		p._sync_position()
 	p.bounds = p.bounds.expand(at)  # (his place may be off the map's edge: the first step he takes there must not pull him onto it)
-	p.face_toward(r.facing)
+	p.face_toward(face if face != Vector2.ZERO else r.facing)
 	_d.dress_woken(sq, p)
 	p.health = float(r.hp)
 	if p.lights != null:
@@ -168,9 +170,9 @@ func wake(sq: WarSquad, i: int, why: int) -> Person:
 	if walking:
 		p.show_walk(WarSquad.LOOK)  # (the rank was walking: so is he, on the same cell)
 	if why == WarSquad.Wake.STEP_UP:
-		sq.adopt(p, -1, phase)
+		sq.adopt(p, -1, phase, float(r.turns))
 	else:
-		sq.adopt_out(p, i, phase, why)
+		sq.adopt_out(p, i, phase, why, float(r.turns))
 	if word >= 0:
 		_obey(p, ranks, word)
 	if layer != null:
@@ -259,6 +261,12 @@ func _running() -> PackedInt64Array:
 
 ## Whoever no running power can remember any more is made blank and waits for his next waking, as many at one look as fall in at one.
 func _end_rests() -> void:
+	var t__ := BenchProf.begin()
+	_end_rests__raw()
+	BenchProf.add(&"host:_end_rests", t__)
+
+
+func _end_rests__raw() -> void:
 	if _resting.is_empty():
 		return
 	var running := _running()
@@ -279,6 +287,13 @@ func _end_rests() -> void:
 
 ## One look at the whole host: the quiet fall back in, then the foes at a blade wake ranks.
 func look() -> void:
+	var t__ := BenchProf.begin()
+	BenchProf.tally(&"n:host:look", 1)
+	look__raw()
+	BenchProf.add(&"host:look", t__)
+
+
+func look__raw() -> void:
 	if blocks.is_empty():
 		return
 	_end_rests()
@@ -317,6 +332,13 @@ func look() -> void:
 
 ## `box` (the ranks' bounds) with every living man of `sq` out of the ranks in it.
 func _with_out(sq: WarSquad, box: Rect2) -> Rect2:
+	var t__ := BenchProf.begin()
+	var r__: Rect2 = _with_out__raw(sq, box)
+	BenchProf.add(&"host:_with_out", t__)
+	return r__
+
+
+func _with_out__raw(sq: WarSquad, box: Rect2) -> Rect2:
 	var rows := sq.out_rows()
 	for id: int in rows:
 		var v: Variant = rows[id].p
@@ -329,6 +351,12 @@ func _with_out(sq: WarSquad, box: Rect2) -> Rect2:
 ## A rank steps to its new place in a straight line; one with more than a row to go (a whole file has fallen, and the rear closes the line) wakes and walks there as a fighter does, round a fire or
 ## through it, and falls back in when he is there. With the pool dry he steps.
 func _wake_walkers(sq: WarSquad) -> void:
+	var t__ := BenchProf.begin()
+	_wake_walkers__raw(sq)
+	BenchProf.add(&"host:_wake_walkers", t__)
+
+
+func _wake_walkers__raw(sq: WarSquad) -> void:
 	for i in sq.ranks.take_far():
 		if _pool.is_empty():
 			return
@@ -337,6 +365,13 @@ func _wake_walkers(sq: WarSquad) -> void:
 
 ## The living figures of either side on their feet on the ground (the men on the wall's deck strike nobody below it): [ours, Halcyon's].
 func _standing() -> Array[Array]:
+	var t__ := BenchProf.begin()
+	var r__: Array[Array] = _standing__raw()
+	BenchProf.add(&"host:_standing", t__)
+	return r__
+
+
+func _standing__raw() -> Array[Array]:
 	var ours: Array[Person] = []
 	var theirs: Array[Person] = []
 	var all: Array[DummyEnemy] = _d.crowd._field._enemies
@@ -354,6 +389,13 @@ func _standing() -> Array[Array]:
 
 
 static func _points(men: Array[Person]) -> PackedVector2Array:
+	var t__ := BenchProf.begin()
+	var r__: PackedVector2Array = _points__raw(men)
+	BenchProf.add(&"host:_points", t__)
+	return r__
+
+
+static func _points__raw(men: Array[Person]) -> PackedVector2Array:
 	var out := PackedVector2Array()
 	for p in men:
 		out.append(p.ground_pos)
@@ -362,6 +404,13 @@ static func _points(men: Array[Person]) -> PackedVector2Array:
 
 ## The box round `at`, a hair wider (Block.NOWHERE for none).
 static func _box_of(at: PackedVector2Array) -> Rect2:
+	var t__ := BenchProf.begin()
+	var r__: Rect2 = _box_of__raw(at)
+	BenchProf.add(&"host:_box_of", t__)
+	return r__
+
+
+static func _box_of__raw(at: PackedVector2Array) -> Rect2:
 	if at.is_empty():
 		return Block.NOWHERE
 	var lo := at[0]
@@ -377,6 +426,14 @@ var _asked: WarSquad
 
 
 func _sleep_quiet(sq: WarSquad, near: Array[Person], most: int) -> int:
+	var t__ := BenchProf.begin()
+	BenchProf.tally(&"n:host:_sleep_quiet", 1)
+	var r__: int = _sleep_quiet__raw(sq, near, most)
+	BenchProf.add(&"host:_sleep_quiet", t__)
+	return r__
+
+
+func _sleep_quiet__raw(sq: WarSquad, near: Array[Person], most: int) -> int:
 	var n := 0
 	var rows := sq.out_rows()
 	sq.note_foes(near)
@@ -402,6 +459,14 @@ func _sleep_quiet(sq: WarSquad, near: Array[Person], most: int) -> int:
 ## quiet while his way back is a straight walk (A6: the rank he becomes walks it), or while he stands still: one who has no way back goes the rest as a rank.
 ## `noted`: `sq` has the foes of `near` noted (WarSquad.note_foes).
 func _quiet(sq: WarSquad, p: Person, near: Array[Person], row: Dictionary, noted := false) -> bool:
+	var t__ := BenchProf.begin()
+	BenchProf.tally(&"n:host:_quiet", 1)
+	var r__: bool = _quiet__raw(sq, p, near, row, noted)
+	BenchProf.add(&"host:_quiet", t__)
+	return r__
+
+
+func _quiet__raw(sq: WarSquad, p: Person, near: Array[Person], row: Dictionary, noted := false) -> bool:
 	if p.mind != Person.Mind.POST or p.state != DummyEnemy.State.WANDER or p.fight_target != null:
 		return false
 	if p.wait > 0.0 or p.is_down() or p.is_frozen() or p.held_by_god() or p.whisper_held() or p.burning() or p.sick_left > 0.0 or p.badge_left > 0.0 or p.scorched_left > 0.0:
@@ -445,6 +510,13 @@ func _straight_home(p: Person, to: Vector2) -> bool:
 
 
 func _wake_at_blades(sq: WarSquad, near: Array[Person]) -> void:
+	var t__ := BenchProf.begin()
+	BenchProf.tally(&"n:host:_wake_at_blades", 1)
+	_wake_at_blades__raw(sq, near)
+	BenchProf.add(&"host:_wake_at_blades", t__)
+
+
+func _wake_at_blades__raw(sq: WarSquad, near: Array[Person]) -> void:
 	var left := CONTACT_WAKES_PER_LOOK
 	var front := sq.fighting_front()
 	var reach := WAKE_FIGHT_R if front >= 0 else CONTACT_WAKE_R

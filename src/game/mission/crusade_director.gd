@@ -724,6 +724,13 @@ func block_of(sq: WarSquad) -> WarBattalion:
 
 ## What walks the road for `sq`: its block (while it is a member, even the last one, a plain squad now), else the squad.
 func _mover(sq: WarSquad) -> Variant:
+	var t__ := BenchProf.begin()
+	var r__: Variant = _mover__raw(sq)
+	BenchProf.add(&"dir:_mover", t__)
+	return r__
+
+
+func _mover__raw(sq: WarSquad) -> Variant:
 	for b in battalions:
 		if b.members().has(sq):
 			return b
@@ -1180,6 +1187,12 @@ func _begin_route(sq: Variant) -> void:  # a squad, or a block (it answers `orde
 
 
 func _follow_routes() -> void:
+	var t__ := BenchProf.begin()
+	_follow_routes__raw()
+	BenchProf.add(&"dir:_follow_routes", t__)
+
+
+func _follow_routes__raw() -> void:
 	for sq: Variant in _go_at.keys():
 		if elapsed >= float(_go_at[sq]):
 			_go_at.erase(sq)
@@ -1523,6 +1536,12 @@ func _commander_tags(out: Array[MapTag]) -> void:
 
 ## Each frame the figures giving way glide along the walk at DECK_PACE, their walk clip shown (CW3-17, CW3-24).
 func _wall_step(delta: float) -> void:
+	var t__ := BenchProf.begin()
+	_wall_step__raw(delta)
+	BenchProf.add(&"dir:_wall_step", t__)
+
+
+func _wall_step__raw(delta: float) -> void:
 	if _gliding.is_empty():
 		return
 	for k: int in _gliding.keys():
@@ -1982,6 +2001,13 @@ func _on_killed(e: DummyEnemy, kind: StringName) -> void:
 # --- the step ------------------------------------------------------------------------------------------------------------------------
 
 func step(delta: float) -> void:
+	BenchProf.frame(self)
+	var t__ := BenchProf.begin()
+	step__raw(delta)
+	BenchProf.add(&"dir:step", t__)
+
+
+func step__raw(delta: float) -> void:
 	if phase != Phase.BATTLE or field == null:
 		return
 	if _tags_due:
@@ -2033,6 +2059,13 @@ func _hold_stone_shadow() -> void:
 ## Halcyon's fallen of `sq` that are not yet told, into the morale (each death by the cast that felled him) and the war's count; how many. `leaving`: the squad leaves Halcyon's books now, so those its
 ## own look has not seen yet are told too.
 func _book_fallen(sq: WarSquad, leaving := false) -> int:
+	var t__ := BenchProf.begin()
+	var r__: int = _book_fallen__raw(sq, leaving)
+	BenchProf.add(&"dir:_book_fallen", t__)
+	return r__
+
+
+func _book_fallen__raw(sq: WarSquad, leaving := false) -> int:
 	if leaving:
 		sq.reap()
 	var n := 0
@@ -2055,6 +2088,12 @@ func _book_fallen(sq: WarSquad, leaving := false) -> int:
 ## One look at the field a quarter second apart: the fallen into morale, the fled, the Champion's reach, whispers.
 ## `tags_wait`: the map tags are made anew at the next step and not in this one, which has enough to do (nothing in the battle reads them).
 func _look(dt: float, tags_wait := false) -> void:
+	var t__ := BenchProf.begin()
+	_look__raw(dt, tags_wait)
+	BenchProf.add(&"dir:_look", t__)
+
+
+func _look__raw(dt: float, tags_wait := false) -> void:
 	_work_effects(dt)
 	var deaths := 0
 	var fighting := 0
@@ -2180,6 +2219,12 @@ func battle_line() -> WarBattleLine:
 
 ## One look of the line: what each company has left, where it shall stand, what is told, and its squads' and the Prophet's orders.
 func _battle_look(dt: float) -> void:
+	var t__ := BenchProf.begin()
+	_battle_look__raw(dt)
+	BenchProf.add(&"dir:_battle_look", t__)
+
+
+func _battle_look__raw(dt: float) -> void:
 	if _battle == null or _battle_companies.is_empty():
 		return
 	for i in _battle_companies.size():
@@ -2233,6 +2278,12 @@ func _prophet_at(i: int) -> Vector2:
 ## `sq` stands with company `c`, facing as it does: it walks after `at` (a press: its lead goes there, it is never set down), and holds at `home` once the line stands there and so does its lead. A broken squad
 ## keeps its flight; rallied, it walks to its place in the line as it is then. A squad sent on another errand (a march, a charge) is left to it.
 func _send_to_place(sq: WarSquad, home: Vector2, at: Callable, c: WarBattleLine.Company) -> void:
+	var t__ := BenchProf.begin()
+	_send_to_place__raw(sq, home, at, c)
+	BenchProf.add(&"dir:_send_to_place", t__)
+
+
+func _send_to_place__raw(sq: WarSquad, home: Vector2, at: Callable, c: WarBattleLine.Company) -> void:
 	if sq.broken() or not sq.any_alive() or sq.offstage or (sq.current_order != WarSquad.Order.HOLD and sq.current_order != WarSquad.Order.PRESS):
 		return
 	sq.face_to = c.face
@@ -2246,6 +2297,13 @@ func _send_to_place(sq: WarSquad, home: Vector2, at: Callable, c: WarBattleLine.
 ## Halcyon's bodies near our line, for WarBattleLine: one for each block, and for each squad of no block ({"id" (_body_ids), "pts", "lead", "face", "hw", "deep"}), in the order of the host. The dead, the broken, the turned and
 ## whoever is not yet on the field are left out.
 func _bodies_near() -> Array[Dictionary]:
+	var t__ := BenchProf.begin()
+	var r__: Array[Dictionary] = _bodies_near__raw()
+	BenchProf.add(&"dir:_bodies_near", t__)
+	return r__
+
+
+func _bodies_near__raw() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var movers := []
 	var squads := []
@@ -2287,6 +2345,14 @@ func _bodies_near() -> Array[Dictionary]:
 ## The points of `sq` as a part of its body: a formed squad's men at their places (they lean out of them to strike, and the body does not move with every blow), its ranks at theirs; of riders and shooters
 ## whoever stands with the rest.
 func _body_points(sq: WarSquad) -> PackedVector2Array:
+	var t__ := BenchProf.begin()
+	BenchProf.tally(&"n:dir:_body_points", 1)
+	var r__: PackedVector2Array = _body_points__raw(sq)
+	BenchProf.add(&"dir:_body_points", t__)
+	return r__
+
+
+func _body_points__raw(sq: WarSquad) -> PackedVector2Array:
 	var tied := sq.hold_line or sq.loose
 	var out := sq.placed_men(BODY_PLACE if tied else -1.0)
 	if not tied:
@@ -2389,6 +2455,12 @@ func _on_front(to: Vector2) -> Vector2:
 ## Our front has moved: whoever of Halcyon's foot presses it, walks to press it or has the road's end there goes on to where it stands now. The Siege-master's halted movers, the hunts and the bodies gone round our
 ## end go their own way.
 func _follow_front() -> void:
+	var t__ := BenchProf.begin()
+	_follow_front__raw()
+	BenchProf.add(&"dir:_follow_front", t__)
+
+
+func _follow_front__raw() -> void:
 	if _anchors.is_empty():
 		return
 	var front := line_front()
@@ -2467,6 +2539,12 @@ func _half_squads(i: int) -> Array[WarSquad]:
 
 ## One look of the reserve, after the companies have theirs; `bodies` is _bodies_near().
 func _reserve_look(bodies: Array[Dictionary]) -> void:
+	var t__ := BenchProf.begin()
+	_reserve_look__raw(bodies)
+	BenchProf.add(&"dir:_reserve_look", t__)
+
+
+func _reserve_look__raw(bodies: Array[Dictionary]) -> void:
 	var halves: Array[Dictionary] = []
 	var kept: Array[int] = []
 	for h in _reserve:
@@ -2733,6 +2811,12 @@ func _mover_men(mover: Variant) -> Array[Person]:
 
 
 func _wrap_look(dt: float) -> void:
+	var t__ := BenchProf.begin()
+	_wrap_look__raw(dt)
+	BenchProf.add(&"dir:_wrap_look", t__)
+
+
+func _wrap_look__raw(dt: float) -> void:
 	_wrap_t -= dt
 	if _wrap_t > 0.0 or _anchors.is_empty():
 		return
@@ -3397,6 +3481,13 @@ func _wrap_step(mover: Variant) -> void:
 ## How a body of `mover`'s stands once formed in its arrangement now, from its lead: Vector2(half its width, its depth) over its members' places, their figures' slots and their
 ## ranks (at least 1 by 1).
 func _wrap_shape(mover: Variant) -> Vector2:
+	var t__ := BenchProf.begin()
+	var r__: Vector2 = _wrap_shape__raw(mover)
+	BenchProf.add(&"dir:_wrap_shape", t__)
+	return r__
+
+
+func _wrap_shape__raw(mover: Variant) -> Vector2:
 	var hw := 1.0
 	var deep := 1.0
 	var squads: Array = (mover as WarBattalion).members() if mover is WarBattalion else [mover]
@@ -3569,6 +3660,12 @@ func bearer_marching(b: Person) -> bool:
 
 
 func _count_fled(sq: WarSquad, our_side: bool) -> void:
+	var t__ := BenchProf.begin()
+	_count_fled__raw(sq, our_side)
+	BenchProf.add(&"dir:_count_fled", t__)
+
+
+func _count_fled__raw(sq: WarSquad, our_side: bool) -> void:
 	if our_side:
 		return  # CW-W8: the god's own fear, Discord or whisper on our line costs our host no spirit
 	var now := sq.fled()
@@ -3632,6 +3729,12 @@ func _leave_field() -> void:
 
 
 func _stages() -> void:
+	var t__ := BenchProf.begin()
+	_stages__raw()
+	BenchProf.add(&"dir:_stages", t__)
+
+
+func _stages__raw() -> void:
 	if elapsed >= _second_at - TELEGRAPH and not _told.has(1):
 		_told[1] = true
 		cue.emit(WarSound.COMMANDER_HORN if commander() == WarCommander.ZEALOT else WarSound.HORN, field.camp().get_center())
@@ -4117,6 +4220,12 @@ func _build_bar() -> Dictionary:
 
 ## Rebuilds the HUD's tags, rows, marks and colours (the look tick, and once at the start).
 func _refresh_views(tags_wait := false) -> void:
+	var t__ := BenchProf.begin()
+	_refresh_views__raw(tags_wait)
+	BenchProf.add(&"dir:_refresh_views", t__)
+
+
+func _refresh_views__raw(tags_wait := false) -> void:
 	_tags_due = true
 	if not tags_wait:
 		_make_tags()
@@ -4126,6 +4235,12 @@ func _refresh_views(tags_wait := false) -> void:
 
 
 func _make_tags() -> void:
+	var t__ := BenchProf.begin()
+	_make_tags__raw()
+	BenchProf.add(&"dir:_make_tags", t__)
+
+
+func _make_tags__raw() -> void:
 	_tags_due = false
 	_tags_cache = _build_tags()
 
@@ -4909,7 +5024,13 @@ func _lanes_begin() -> void:  # the last line of _begin, after the banners
 	_engines_begin()
 
 
-func _lanes_step(delta: float) -> void:  # each battle step, right after the squads' step and before the win/loss checks
+func _lanes_step(delta: float) -> void:
+	var t__ := BenchProf.begin()
+	_lanes_step__raw(delta)
+	BenchProf.add(&"dir:_lanes_step", t__)
+
+
+func _lanes_step__raw(delta: float) -> void:  # each battle step, right after the squads' step and before the win/loss checks
 	_host_step(delta)
 	_hazards_step(delta)
 	_works_step(delta)
@@ -4942,7 +5063,7 @@ const COLUMN_FILES := 3
 ## A column falls in when its lead is this near its block's rear and the block stands.
 const JOIN_REACH := 1.5
 ## Crusade War 4 A4 fix 1: no column waits for ever. JOIN_PATIENCE after its road is done a column falls in on the move, whatever its block does and wherever it is: its men walk from where they
-## stand to their places behind the block (take_in: the ranks' own step, no pop), and while they walk the block wheels no faster than its farthest man may (WarSquad.rank_reach). Measured on the
+## stand to their places behind the block (take_in: the ranks' own step, no pop), and while they walk a wheel of the block is no faster than its farthest man may go (WarSquad.rank_reach). Measured on the
 ## commanders' battles (dev, levels 1 and 5, before fix 1): a column that fell in behind a block that stood did so 7 to 22 s after its road was done; the ones that went on longer (38 s, and one
 ## never) followed a block that pressed on. A column beyond the edge gives the road to a wave due at the entry (_wave_due) no more than COLUMN_YIELD after its time, then comes on as any body does
 ## (the entry clear, or ROAD_PATIENCE). Measured before fix 1: the longest yield was 60.3 s, the Siege-master's fourth column at level 5 behind three waves, so the bound changes no battle measured.
@@ -5023,6 +5144,12 @@ func _host_begin() -> void:
 
 
 func _host_step(delta: float) -> void:
+	var t__ := BenchProf.begin()
+	_host_step__raw(delta)
+	BenchProf.add(&"dir:_host_step", t__)
+
+
+func _host_step__raw(delta: float) -> void:
 	var t := BenchProf.begin()
 	if not _roads_planned:
 		_roads_planned = true
@@ -5371,6 +5498,12 @@ func _way_time(mover: Variant, path: Array) -> float:
 
 ## Each frame: a mover whose time has come and that is still beyond the edge comes on once the road at the entry is clear (another body's tail more than COLUMN_GAP on), or after ROAD_PATIENCE.
 func _enter_step(delta: float) -> void:
+	var t__ := BenchProf.begin()
+	_enter_step__raw(delta)
+	BenchProf.add(&"dir:_enter_step", t__)
+
+
+func _enter_step__raw(delta: float) -> void:
 	if _offstage.is_empty():
 		return
 	for mover: Variant in _offstage.duplicate():
@@ -5466,6 +5599,12 @@ func _rear_of(mover: Variant) -> Vector2:
 ## Each look: the columns of ranks hold behind the body ahead of them, fall in behind their block once it stands, find another when it is gone, and go home when there is none; the priests and bearers
 ## of a body that has come past walk with it again; the Siege-master's escort that was still coming on takes its engine; a solo column of the later waves that has formed up is a plain squad again.
 func _road_look() -> void:
+	var t__ := BenchProf.begin()
+	_road_look__raw()
+	BenchProf.add(&"dir:_road_look", t__)
+
+
+func _road_look__raw() -> void:
 	for col in _columns.duplicate():
 		_column_look(col)
 	for sq: WarSquad in _await.keys():
@@ -5570,8 +5709,8 @@ func _column_look(col: WarSquad) -> void:
 	var stood := float(_road_hold.get(col, 0.0))
 	b.wait = stood < ROAD_PATIENCE and _column_holds(col, b)
 	_road_hold[col] = stood + (LOOK if b.wait else 0.0)  # (in all: held again and again, a column never came up)
-	if r.is_empty():
-		return
+	if r.is_empty() or to.turning():
+		return  # (the men of its block walk to a new front: it falls in when they are there. Its rear lies elsewhere at once, and whether the column is past it is asked when the block stands there)
 	var stands := _stands(to) or _escorting(to)
 	var rear := _rear_of(to)
 	var way: Vector2 = to.facing
@@ -5899,6 +6038,14 @@ func forget_woken(_sq: WarSquad, p: Person) -> void:
 ## a man of a front at rest is such a row too, {sq, i, "rest": true} (i his rest row; spec 5.2: a shot that lands in a block hits whoever is there): the front row of a block at rest is shot before
 ## the ranks behind it, as its men awake were.
 func rank_target(side: int, at: Vector2, reach: float) -> Dictionary:
+	var t__ := BenchProf.begin()
+	BenchProf.tally(&"n:dir:rank_target", 1)
+	var r__: Dictionary = rank_target__raw(side, at, reach)
+	BenchProf.add(&"dir:rank_target", t__)
+	return r__
+
+
+func rank_target__raw(side: int, at: Vector2, reach: float) -> Dictionary:
 	var best_sq: WarSquad = null
 	var best_i := -1
 	var best_d := INF
@@ -5935,7 +6082,7 @@ func hurt_rank(sq: WarSquad, i: int, amount: float, kind: StringName) -> bool:
 		return false
 	var f := sq.ranks.file_of(i)
 	var at := sq.rank_world(i)
-	var facing := WarRankLayer.facing_index(sq.facing)
+	var facing := sq.rank_layer.face_of(i) if sq.rank_layer != null else WarRankLayer.facing_index(sq.facing)  # (as he is drawn: on his way to a new front, or in a column on a bend, he has a way of his own)
 	if not sq.ranks.hurt(i, amount):
 		return false
 	if crowd != null and crowd.remains != null:
@@ -5974,7 +6121,7 @@ func _on_rank_killed(sq: WarSquad, i: int, kind: StringName) -> void:
 const REST_KINDS := ["line", "hold", "shoot", "vanguard", "gate", "charge"]
 
 
-## A squad that stands by itself keeps its ranks within this of its lead (the hill, the largest body's goal, is 36 from the field's far edge; a wheel swings the last row the whole of its depth), and
+## A squad that stands by itself keeps its ranks within this of its lead (the hill, the largest body's goal, is 36 from the field's far edge; a turn, walked or wheeled, takes the last row the whole of its depth across), and
 ## within EDGE_KEEP of the field's north and south edges.
 const DEEPEST := 16.0
 ## One that has a place on our front, or waits for one, may stand this deep: it keeps to its own width, clear of the bodies beside it, and does not wheel there (WarSquad.front_to).
@@ -5983,7 +6130,7 @@ const EDGE_KEEP := 0.5
 
 
 ## The ranks of a squad whose formation would stand deeper than DEEPEST, or past the field's edge behind it: more files, fewer rows, at the formation's own gaps ({}: its own layout fits). The last squad of a
-## block takes the columns of ranks of all three in behind it: two hundred men in its own four files were a tail of fifty units, and as it wheeled for the hill the tail swung off the field. In a block
+## block takes the columns of ranks of all three in behind it: two hundred men in its own four files were a tail of fifty units, and as it turned for the hill the tail went off the field. In a block
 ## with others beside it a squad keeps to its own files, and so does one in column, in a wedge or on a bridge. One that has a place on our front, or waits for one, keeps the gaps of the block it is the last of
 ## and that block's width (_front_half; wider only past DEEPEST_PRESS), so its rows stay clear of the bodies beside it, and its outer files stand up beside its fighters: a foe before them wakes them.
 func _deep_layout(sq: WarSquad, n: int) -> Dictionary:
@@ -7014,6 +7161,12 @@ var _prophet_off := INF
 
 
 func _make_way(dt: float, foes: Array[Dictionary]) -> void:
+	var t__ := BenchProf.begin()
+	_make_way__raw(dt, foes)
+	BenchProf.add(&"dir:_make_way", t__)
+
+
+func _make_way__raw(dt: float, foes: Array[Dictionary]) -> void:
 	_way_now.clear()
 	_in_make_way = true
 	var near := false
@@ -7069,6 +7222,12 @@ func _make_way(dt: float, foes: Array[Dictionary]) -> void:
 
 ## Halcyon's bodies at our front open their ranks for an engine that comes up behind them: whoever stands in its way goes behind his body's last row until it has passed.
 func _they_make_way(coming: bool) -> void:
+	var t__ := BenchProf.begin()
+	_they_make_way__raw(coming)
+	BenchProf.add(&"dir:_they_make_way", t__)
+
+
+func _they_make_way__raw(coming: bool) -> void:
 	var deep := {}  # a body's instance id -> how many rows its squads have, one count for all of them
 	var engines := [ram, tower]
 	var roads: Array[PackedVector2Array] = []  # (their ways, empty for one that stays: nothing here moves an engine)
@@ -7142,6 +7301,12 @@ func _way_samples(eng: Variant) -> PackedVector2Array:
 
 ## A squad of one of our companies that stands turned in on a body's side gives up the part of its home end that lies in an engine's way (WarSquad.cede_end) until that has gone by, and fights on with the rest.
 func _cede(sq: WarSquad, near: bool) -> void:
+	var t__ := BenchProf.begin()
+	_cede__raw(sq, near)
+	BenchProf.add(&"dir:_cede", t__)
+
+
+func _cede__raw(sq: WarSquad, near: bool) -> void:
 	var rows := PackedFloat32Array()
 	var across := Vector2(-sq.facing.y, sq.facing.x)
 	var s := -signf(across.dot(_anchors.facing))
@@ -7187,6 +7352,14 @@ func _rolls(eng: Variant) -> bool:
 ## The lanes a body needs now that stands with its front's middle at `at`, facing `face`, `half` to either side and `deep` back: one for each engine whose way goes through it (as WarSquad._lanes). `behind`: a body of
 ## Halcyon's, whose own engines come up behind it. Its lane is no wider than the engine and its crew (across the engine's way, however aslant that runs), for the men who step out of it do not fight meanwhile.
 func _ways_through(at: Vector2, face: Vector2, half: float, deep: float) -> Array[Vector3]:
+	var t__ := BenchProf.begin()
+	BenchProf.tally(&"n:dir:_ways_through", 1)
+	var r__: Array[Vector3] = _ways_through__raw(at, face, half, deep)
+	BenchProf.add(&"dir:_ways_through", t__)
+	return r__
+
+
+func _ways_through__raw(at: Vector2, face: Vector2, half: float, deep: float) -> Array[Vector3]:
 	var ways: Array[Dictionary] = [{}, {}]
 	for i in 2:
 		var eng: Variant = ram if i == 0 else tower
@@ -7254,6 +7427,13 @@ func _way_cuts(eng_at: Vector2, on: PackedVector2Array, at: Vector2, face: Vecto
 ## Where the Prophet stands while the line is at home. An engine whose road goes by him, or by the men who step out of its lane before him, sends him beside it until it has passed: to the nearer side, but not to one where
 ## a foe of `foes` (_bodies_near) stands when the other is free, and clear of the other engine's road too. There he stays.
 func _prophet_place(foes: Array[Dictionary]) -> Vector2:
+	var t__ := BenchProf.begin()
+	var r__: Vector2 = _prophet_place__raw(foes)
+	BenchProf.add(&"dir:_prophet_place", t__)
+	return r__
+
+
+func _prophet_place__raw(foes: Array[Dictionary]) -> Vector2:
 	var f: Vector2 = _anchors.facing
 	var across := Vector2(-f.y, f.x)
 	var post: Vector2 = _anchors.prophet

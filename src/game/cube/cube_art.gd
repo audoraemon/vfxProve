@@ -37,6 +37,42 @@ const STONE_GLOW := Color(0.70, 0.85, 1.0)
 const PLATE := Color(0.88, 0.85, 0.86)
 ## The light the Cube's lanterns, braziers and tree cast (TownPools via CubeCity.look_lights()).
 const FLAME := Color(1.0, 0.74, 0.40)
+const TREE_LIGHT := Color(1.0, 0.82, 0.48)
+## Each chamber's sky and light (higher Awakens §6). `void` the cloud sea's body, `far` its depths, `sky` its crests (The Sapling keeps
+## the painting's own colours and `sky` is the tint over it), `island` the far islands, `mist` the mist and the fog's cast, `light` the
+## lanterns', braziers' and tree's pools, `grade` the screen's (CubeCity.look_grade()), `hum` the pitch of the tree's hum. The Sapling's
+## row is the look it always had.
+const LOOKS := {
+	CubeChamber.T1: {"void": VOID_BLUE, "far": VOID_FAR, "sky": Color(0.85, 0.85, 0.95), "island": ISLAND_TINT, "mist": MIST,
+		"light": FLAME, "hum": 1.0, "grade": {"lift": Vector3(0.0, 0.01, 0.04), "gain": Vector3(0.74, 0.74, 0.86),
+		"warm": Vector3(1.05, 1.0, 0.95), "cool": Vector3(0.96, 0.99, 1.06), "calm": 0.0, "vignette": 0.55}},
+	# Deep blue, cool white gold.
+	CubeChamber.T2: {"void": Color(0.03, 0.08, 0.24), "far": Color(0.01, 0.03, 0.13), "sky": Color(0.20, 0.38, 0.74),
+		"island": Color(0.64, 0.78, 1.0, 0.92), "mist": Color(0.50, 0.64, 0.94),
+		"light": Color(1.0, 0.90, 0.68), "hum": 0.891, "grade": {"lift": Vector3(0.0, 0.01, 0.04), "gain": Vector3(0.68, 0.74, 0.94),
+		"warm": Vector3(1.05, 1.0, 0.95), "cool": Vector3(0.96, 0.99, 1.06), "calm": 0.0, "vignette": 0.55}},
+	# Violet, rose gold.
+	CubeChamber.T3: {"void": Color(0.11, 0.05, 0.22), "far": Color(0.05, 0.02, 0.12), "sky": Color(0.46, 0.26, 0.66),
+		"island": Color(0.90, 0.72, 1.0, 0.92), "mist": Color(0.74, 0.54, 0.90),
+		"light": Color(1.0, 0.66, 0.56), "hum": 0.794, "grade": {"lift": Vector3(0.0, 0.01, 0.04), "gain": Vector3(0.78, 0.68, 0.92),
+		"warm": Vector3(1.05, 1.0, 0.95), "cool": Vector3(0.96, 0.99, 1.06), "calm": 0.0, "vignette": 0.55}},
+	# The gold just before dawn, warm gold.
+	CubeChamber.T4: {"void": Color(0.26, 0.17, 0.14), "far": Color(0.10, 0.07, 0.13), "sky": Color(0.86, 0.58, 0.32),
+		"island": Color(1.0, 0.86, 0.72, 0.92), "mist": Color(0.92, 0.74, 0.58),
+		"light": Color(1.0, 0.76, 0.34), "hum": 0.707, "grade": {"lift": Vector3(0.0, 0.01, 0.04), "gain": Vector3(0.90, 0.78, 0.70),
+		"warm": Vector3(1.05, 1.0, 0.95), "cool": Vector3(0.96, 0.99, 1.06), "calm": 0.0, "vignette": 0.55}}}
+## The one arch painting runs along ground y, so it fits the west and east walls only. It cannot be turned onto the north and south
+## ones (mirrored it breaks the light's side, sheared its depth edges run the wrong way and its feet come to spikes), so those doors
+## are built from the wall and pillar pieces: two jambs cut from the wall kit, a ring of the wall's stone over them, a lantern pillar
+## each side. Ground units along the wall: the opening's half width, a jamb's width; px: the jambs' height and the ring's rise.
+const DOOR_HALF := 0.75
+const DOOR_JAMB := 0.55
+const DOOR_RISE := 26.0
+const DOOR_BAND := 16.0
+const DOOR_STONES := 11
+## The door's depth (ground units), thinner than the wall so its top reads as an arch and not a vault.
+const DOOR_DEEP := 0.5
+const DOOR_STONE := Color(0.90, 0.85, 0.87)
 ## How often a wall piece (one ground unit) carries each decor, out of 100 (its hash, so the same every night): flowers on its top, a
 ## lantern on a wall's end piece, a vine or a banner on a face the camera sees.
 const FLOWERS_BIG := 18
@@ -242,6 +278,8 @@ var _mood_t := 0.0
 var _salute := 0.0
 var _end_t := 0.0
 var awakening: CubeAwakening
+## The built doors' jambs (_door_jamb()), by their ground rect.
+var _jamb_meshes := {}
 
 
 ## One piece that changes or sorts on its own: a gate, a Believer Gate, the tree, the stone, an arch or the seats.
@@ -284,7 +322,9 @@ class Fog extends Node2D:
 		mat.set_shader_parameter("drift2", Vector2(-0.003, 0.004) if high else Vector2(0.005, -0.002))
 		mat.set_shader_parameter("strength", MIST_HIGH if high else MIST_LOW)
 		mat.set_shader_parameter("edge", 0.85 if high else 0.35)
-		mat.set_shader_parameter("tint", Vector3(0.86, 0.86, 1.0) if high else Vector3(0.80, 0.80, 0.98))
+		var cast := CubeArt.look_of(art.maze.chamber).mist as Color
+		var tint := Vector3(0.86, 0.86, 1.0) if high else Vector3(0.80, 0.80, 0.98)
+		mat.set_shader_parameter("tint", tint * Vector3(cast.r / MIST.r, cast.g / MIST.g, cast.b / MIST.b))
 		mat.set_shader_parameter("court", Iso.ground_to_screen(art.maze.court().get_center()))
 		mat.set_shader_parameter("clear_r", art.maze.court().size.x * 32.0)
 		material = mat
@@ -918,6 +958,7 @@ static func _hash(g: Vector2) -> int:
 ## The Cube's light pools (CubeCity.look_lights(), TownPools): every wall lantern, the court's braziers and the tree. Drawn only.
 static func lights(m: CubeMaze) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
+	var light: Color = look_of(m.chamber).light
 	var walls := wall_set(m)
 	var rects: Array[Rect2] = []
 	for r in m.walls():
@@ -925,13 +966,13 @@ static func lights(m: CubeMaze) -> Array[Dictionary]:
 	for d in wall_decor(rects, walls):
 		if d.light:
 			var pos := Iso.ground_to_screen(d.g) + Vector2(0.0, -WALL_H - (46.0 if d.piece == "pillar_lantern" else 18.0))
-			out.append({"pos": pos, "g": d.g, "radius": 44.0, "color": FLAME, "flicker": 0.6, "alpha": 0.55})
+			out.append({"pos": pos, "g": d.g, "radius": 44.0, "color": light, "flicker": 0.6, "alpha": 0.55})
 	var corners := court_corners(m)
 	for i in range(1, COURT_PIECES):
-		out.append({"pos": Iso.ground_to_screen(corners[i]) + Vector2(0.0, -30.0), "g": corners[i], "radius": 60.0, "color": FLAME,
+		out.append({"pos": Iso.ground_to_screen(corners[i]) + Vector2(0.0, -30.0), "g": corners[i], "radius": 60.0, "color": light,
 			"flicker": 1.0, "alpha": 0.7})
 	out.append({"pos": Iso.ground_to_screen(m.tree_at()) + Vector2(0.0, -20.0), "g": m.tree_at(), "radius": 96.0,
-		"color": Color(1.0, 0.82, 0.48), "flicker": 0.2, "alpha": 0.65})
+		"color": TREE_LIGHT * (light / FLAME), "flicker": 0.2, "alpha": 0.65})
 	return out
 
 
@@ -988,8 +1029,10 @@ func set_stage(percent: float) -> void:
 	var p := snappedf(clampf(percent, 0.0, 100.0), 0.5)
 	if is_equal_approx(p, _percent):
 		return
-	if floorf(p / GROWTH_STEP) > floorf(_percent / GROWTH_STEP) and p > 0.0:
-		var big := tree_piece(0, p) != tree_piece(0, _percent)
+	var stage := stage_index(maze.chamber)
+	var big := tree_piece(stage, p) != tree_piece(stage, _percent)
+	# A new painting always bursts (a higher chamber's need not fall on a step of the growth).
+	if (big or floorf(p / GROWTH_STEP) > floorf(_percent / GROWTH_STEP)) and p > _percent:
 		burst(&"bloom", Iso.ground_to_screen(maze.tree_at()) + Vector2(0.0, -40.0), CHANT, 60 if big else 26, 60.0 if big else 34.0)
 	_percent = p
 	var tree := _part(&"tree", 0)
@@ -1178,8 +1221,7 @@ func _process(delta: float) -> void:
 	_form_t = move_toward(_form_t, 1.0, dt / FORM_TIME)
 	if maze == null:
 		return
-	var stage := clampi(CubeChamber.STAGES.find(maze.chamber.stage), 0, CubeChamber.STAGES.size() - 1)
-	var form := tree_piece(stage, _shown)
+	var form := tree_piece(stage_index(maze.chamber), _shown)
 	if form != _form_now:
 		if _form_now != "":
 			_form_from = _form_now
@@ -1498,12 +1540,35 @@ static func _ring(centre: Vector2, radius: float, steps := 32) -> PackedVector2A
 class Void extends Node2D:
 	var art: CubeArt
 	const DRIFT := Vector2(0.004, 0.0015)
+	## The higher chambers' skies: the same cloud painting, its brightness mapped from `far` through `void` to `sky` (a tint alone
+	## cannot turn the blue painting violet or gold).
+	const SKY_SHADER := """shader_type canvas_item;
+uniform vec2 drift;
+uniform vec3 far_c;
+uniform vec3 void_c;
+uniform vec3 sky_c;
+varying vec4 tone;
+void vertex() {
+	UV += TIME * drift;
+	tone = COLOR;
+}
+void fragment() {
+	float k = smoothstep(0.07, 0.36, dot(texture(TEXTURE, UV).rgb, vec3(0.299, 0.587, 0.114)));
+	COLOR = vec4(k < 0.5 ? mix(far_c, void_c, k * 2.0) : mix(void_c, sky_c, k * 2.0 - 1.0), 1.0) * tone;
+}
+"""
 
 	func _ready() -> void:
 		var sh := Shader.new()
 		sh.code = "shader_type canvas_item;\nuniform vec2 drift;\nvoid vertex() { UV += TIME * drift; }\n"
 		var mat := ShaderMaterial.new()
 		mat.shader = sh
+		if CubeArt.look_of(art.maze.chamber).void != CubeArt.VOID_BLUE:
+			sh.code = SKY_SHADER
+			var look := CubeArt.look_of(art.maze.chamber)
+			for key: String in ["far", "void", "sky"]:
+				var c: Color = look[key]
+				mat.set_shader_parameter(key + "_c", Vector3(c.r, c.g, c.b))
 		mat.set_shader_parameter("drift", DRIFT)
 		material = mat
 		var isl := Islands.new()
@@ -1528,11 +1593,13 @@ class Void extends Node2D:
 		if clouds == null:
 			return
 		var pts := CubeArt._poly(art.maze.chamber.map.grow(60.0))
-		draw_colored_polygon(pts, CubeArt.VOID_FAR)
+		var sapling: bool = CubeArt.look_of(art.maze.chamber).void == CubeArt.VOID_BLUE
+		if sapling:  # the higher skies' shader would paint this plain ground too; their clouds are opaque over it
+			draw_colored_polygon(pts, CubeArt.VOID_FAR)
 		var uvs := PackedVector2Array()
 		for q in pts:
 			uvs.append(q / clouds.get_size())
-		var tint := Color(0.85, 0.85, 0.95)
+		var tint: Color = CubeArt.look_of(art.maze.chamber).sky if sapling else Color.WHITE
 		draw_polygon(pts, PackedColorArray([tint, tint, tint, tint]), uvs, clouds)
 
 
@@ -1549,7 +1616,7 @@ class Islands extends Node2D:
 			var at := Iso.ground_to_screen((e[1] as Vector2) * half) + Vector2(0.0, e[2])
 			var sc: float = e[3]
 			draw_set_transform(at, 0.0, Vector2(sc, sc))
-			draw_texture(t, -CubeArt.anchor(e[0]), ISLAND_TINT)
+			draw_texture(t, -CubeArt.anchor(e[0]), CubeArt.look_of(art.maze.chamber).island)
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
@@ -1569,8 +1636,8 @@ class Floor extends Node2D:
 			# The painted cloud sea, drifting (CubeArt.Void, its own node under the floor); the stars over it.
 			_stars(m, half)
 		else:
-			draw_colored_polygon(CubeArt._poly(m.grow(60.0)), CubeArt.VOID_FAR)
-			draw_colored_polygon(CubeArt._poly(m), CubeArt.VOID_BLUE)
+			draw_colored_polygon(CubeArt._poly(m.grow(60.0)), CubeArt.look_of(art.maze.chamber).far)
+			draw_colored_polygon(CubeArt._poly(m), CubeArt.look_of(art.maze.chamber).void)
 			_stars(m, half)
 		# The floor, and the entrance lanes (the walkable strips from each arch out to the map's edge, between the lane walls).
 		var lanes: Array[Rect2] = [floor_rect]
@@ -1640,8 +1707,9 @@ class Floor extends Node2D:
 		var d := Iso.ground_to_screen(Vector2(r.position.x, r.end.y))
 		var c := Iso.ground_to_screen(r.end)
 		var b := Iso.ground_to_screen(Vector2(r.end.x, r.position.y))
-		var clear := Color(CubeArt.MIST, 0.0)
-		var thick := Color(CubeArt.MIST, 0.5)
+		var cast: Color = CubeArt.look_of(art.maze.chamber).mist
+		var clear := Color(cast, 0.0)
+		var thick := Color(cast, 0.5)
 		for e: Array in [[d, c], [c, b]]:
 			var p0: Vector2 = e[0]
 			var p1: Vector2 = e[1]
@@ -1726,8 +1794,94 @@ func believer_face(i: int) -> Dictionary:
 	return {}
 
 
+## Where arch `k` stands: {built (false: the painting, on the west and east walls; true: put together from pieces, on the north and
+## south), g (the ground under the painting's anchor, or the middle of the built door), on the outer wall's face line}.
+func arch_placement(k: int) -> Dictionary:
+	var at := _part(&"arch", k).at
+	var side := maze.entrance_side(k)
+	if side == &"west" or side == &"east":
+		return {"built": false, "g": _along_y("arch", at.x + 0.5, at.y)}
+	return {"built": true, "g": Vector2(at.x, at.y + 0.5)}
+
+
+## The built door's two jambs (ground), the far one first: on the wall's line, either side of the opening round `g`.
+func door_jambs(g: Vector2) -> Array[Rect2]:
+	return [Rect2(g.x - DOOR_HALF - DOOR_JAMB, g.y - DOOR_DEEP, DOOR_JAMB, DOOR_DEEP), Rect2(g.x + DOOR_HALF, g.y - DOOR_DEEP, DOOR_JAMB, DOOR_DEEP)]
+
+
+## A door on a wall that runs along ground x: the camera sees its south face (lit) and the far jamb's side of the opening.
+func _draw_door(p: Part, g: Vector2) -> void:
+	var jambs := door_jambs(g)
+	_door_jamb(p, jambs[0])
+	_door_ring(p, g)
+	_door_jamb(p, jambs[1])
+	# The far pillar stands behind its jamb's end, the near one before its own.
+	_sprite(p, "pillar_lantern", Vector2(jambs[0].position.x - 0.25, g.y - 0.1))
+	_sprite(p, "pillar_lantern", Vector2(jambs[1].end.x + 0.25, g.y - 0.1))
+	_sprite_up(p, "flowers_big", Vector2(g.x - DOOR_HALF - 0.2, g.y - 0.15), WALL_H + 19.0)
+	_sprite_up(p, "flowers_small", Vector2(g.x + DOOR_HALF + 0.25, g.y - 0.15), WALL_H + 9.0)
+
+
+## _sprite(), `up` px above the ground.
+func _sprite_up(p: Part, piece: String, g: Vector2, up: float) -> void:
+	var t := texture(piece)
+	if t != null:
+		p.draw_texture(t, (_local(p, g) + Vector2(0.0, -up) - anchor(piece)).round())
+
+
+func _door_jamb(p: Part, r: Rect2) -> void:
+	var kit := texture("wall_kit")
+	if kit != null:
+		if not _jamb_meshes.has(r):
+			# Kept: a canvas item holds only the mesh's id, and a dropped mesh draws nothing.
+			var one: Array[Rect2] = [r]
+			_jamb_meshes[r] = kit_mesh(one, WALL_H, p.position, kit.get_size(), {_key(r.position): true})
+		p.draw_mesh(_jamb_meshes[r], kit)
+	else:
+		prism(p, r, WALL_H, p.position, WALL_EAST, WALL_SOUTH, WALL_TOP, GOLD)
+
+
+## The ring over the jambs, stone by stone from the far side: each stone's top, its underside where the camera sees it, its face.
+func _door_ring(p: Part, g: Vector2) -> void:
+	var back := Iso.ground_to_screen(Vector2(0.0, -DOOR_DEEP))
+	var middle := _local(p, g) + Vector2(0.0, -WALL_H)
+	var along := Iso.ground_to_screen(Vector2(1.0, 0.0))
+	var at := func(a: float, half: float, rise: float) -> Vector2:
+		return middle + along * (-cos(a) * half) + Vector2(0.0, -sin(a) * rise)
+	var out_half := DOOR_HALF + DOOR_JAMB
+	var out_rise := DOOR_RISE + DOOR_BAND
+	for k in DOOR_STONES:
+		var a0 := PI * float(k) / float(DOOR_STONES)
+		var a1 := PI * float(k + 1) / float(DOOR_STONES)
+		var i0: Vector2 = at.call(a0, DOOR_HALF, DOOR_RISE)
+		var i1: Vector2 = at.call(a1, DOOR_HALF, DOOR_RISE)
+		var o0: Vector2 = at.call(a0, out_half, out_rise)
+		var o1: Vector2 = at.call(a1, out_half, out_rise)
+		var shade := 0.06 * float(k % 2)
+		p.draw_colored_polygon(PackedVector2Array([o0, o1, o1 + back, o0 + back]), WALL_TOP.darkened(shade + 0.06))
+		p.draw_line(o0, o0 + back, Color(RIM_DARK, 0.4), 1.0)
+		# The underside, seen on the far half only (the near half's faces away).
+		if k < DOOR_STONES / 2:
+			p.draw_colored_polygon(PackedVector2Array([i0, i1, i1 + back, i0 + back]), DOOR_STONE * SHADE_FACE)
+		p.draw_colored_polygon(PackedVector2Array([i0, i1, o1, o0]), DOOR_STONE.darkened(shade + 0.10 * float(k) / float(DOOR_STONES)))
+		p.draw_line(i0, o0, Color(RIM_DARK, 0.55), 1.0)
+		p.draw_line(i0, i1, TRIM, 2.0)
+		p.draw_line(i0.lerp(o0, 0.7), i1.lerp(o1, 0.7), TRIM, 1.0)
+		p.draw_line(o0, o1, RIM_LIT, 1.0)
+		p.draw_line(o0 + back, o1 + back, RIM_DARK, 1.0)
+	# The keystone's gold star.
+	var c: Vector2 = at.call(PI * 0.5, DOOR_HALF + DOOR_JAMB * 0.5, DOOR_RISE + DOOR_BAND * 0.5)
+	for d: Vector2 in [Vector2(0.0, -7.0), Vector2(0.0, 7.0), Vector2(-6.0, 0.0), Vector2(6.0, 0.0), Vector2(-3.0, -3.0), Vector2(3.0, 3.0)]:
+		p.draw_line(c, c + d, GOLD, 1.0)
+	p.draw_circle(c, 2.0, GOLD)
+
+
 func _draw_arch(p: Part) -> void:
-	if _sprite(p, "arch", _along_y("arch", p.at.x + 0.5, p.at.y)):
+	var place := arch_placement(p.index)
+	if place.built:
+		_draw_door(p, place.g)
+		return
+	if _sprite(p, "arch", place.g):
 		return
 	# Two pillars either side of the entrance's opening and a lintel over it (the opening is one corridor wide).
 	var half := maze.chamber.pitch * 0.5 - 0.5
@@ -1821,12 +1975,17 @@ static func seat_spot(s: Vector2) -> Vector2:
 	return (s / WALK_CELL).floor() * WALK_CELL + Vector2.ONE * WALK_CELL * 0.5
 
 
+## Where the seats' discs are painted: one a seat of the chamber.
+static func seat_discs(m: CubeMaze) -> Array:
+	return m.seats().map(seat_spot)
+
+
 func _draw_seats(p: Part) -> void:
 	if texture("seat_ring") != null:
 		# The believers kneel on gold-ringed inlays (the concept's court), flush with the floor.
 		# Grouped by kind (the rings, then the untextured halos and candles), so the seats stay a few draw calls.
 		var t := Time.get_ticks_msec() * 0.001
-		var seats := maze.seats().map(seat_spot)
+		var seats := seat_discs(maze)
 		for s: Vector2 in seats:
 			_sprite(p, "seat_ring", s + Vector2(0.15, 0.15))
 		if _growing:
@@ -1868,7 +2027,7 @@ func _draw_seats(p: Part) -> void:
 
 
 func _draw_tree(p: Part) -> void:
-	var stage := clampi(CubeChamber.STAGES.find(maze.chamber.stage), 0, CubeChamber.STAGES.size() - 1)
+	var stage := stage_index(maze.chamber)
 	var piece := tree_piece(stage, _shown)
 	if texture(piece) != null:
 		# Its light is a pool (lights()); the painting carries its own glow. Round F: it breathes while it grows, dims under the
@@ -1901,22 +2060,49 @@ func _draw_tree(p: Part) -> void:
 	p.draw_circle(Vector2(0.0, -th - 14.0 * grow), 16.0 * grow, crown.lightened(0.18))
 
 
-## The tree's painting at growth `percent` of a chamber whose tree is stage `stage`: its own stage's, then from TREE_NEXT on the next
-## stage's (the world tree stays itself), so the night's growth shows.
+## The tree's painting at growth `percent` of a chamber whose tree is stage `stage`. The Sapling: its own, then from TREE_NEXT on
+## the next stage's, so the night's growth shows. A higher chamber: from tree_0 (every rite starts from a new seed) one painting at a
+## time up to its own stage's, each an even share of the growth.
 const TREE_NEXT := 60.0
 
 
+## A chamber with no row of its own (a test's) wears The Sapling's.
+static func look_of(c: CubeChamber) -> Dictionary:
+	return LOOKS.get(c.id, LOOKS[CubeChamber.T1])
+
+
+static func stage_index(c: CubeChamber) -> int:
+	return CubeChamber.STAGES.find(c.stage)
+
+
 static func tree_piece(stage: int, percent: float) -> String:
-	return "tree_%d" % (stage + 1 if percent >= TREE_NEXT and stage < CubeChamber.STAGES.size() - 1 else stage)
+	if stage == 0:
+		return "tree_%d" % (1 if percent >= TREE_NEXT else 0)
+	return "tree_%d" % _painting(stage, percent)
 
 
-## The painting's scale: 0.75 to 1 over each painting's share of the night.
+## The painting's scale: up to 1 over each painting's share of the night.
 static func tree_scale(stage: int, percent: float) -> float:
-	if stage >= CubeChamber.STAGES.size() - 1:
-		return 0.75 + 0.25 * percent / 100.0
-	if percent >= TREE_NEXT:
-		return 0.8 + 0.2 * (percent - TREE_NEXT) / (100.0 - TREE_NEXT)
-	return 0.75 + 0.25 * percent / TREE_NEXT
+	var from := 0.0
+	var to := TREE_NEXT
+	var first := percent < TREE_NEXT
+	if stage == 0:
+		if not first:
+			from = TREE_NEXT
+			to = 100.0
+	else:
+		var share := 100.0 / float(stage + 1)
+		var k := _painting(stage, percent)
+		from = share * k
+		to = from + share
+		first = k == 0
+	var low := 0.75 if first else 0.8
+	return low + (1.0 - low) * (percent - from) / (to - from)
+
+
+## Which of a higher chamber's `stage` + 1 paintings shows at `percent`.
+static func _painting(stage: int, percent: float) -> int:
+	return clampi(int(percent * float(stage + 1) / 100.0), 0, stage)
 
 
 func _draw_stone(p: Part) -> void:

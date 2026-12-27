@@ -95,6 +95,8 @@ func _process(delta: float) -> void:
 			_hum = _play(HUM, tree, 0.0)
 			if _hum != null:
 				_hum_base = _hum.volume_db
+				# A step lower a chamber (CubeArt.LOOKS); Sfx.play() resets the pooled voice's pitch for its next cue.
+				_ctx.sfx.set_voice_pitch(_hum, CubeArt.look_of(d.maze.chamber).hum)
 		if _hum != null:
 			_hum.volume_db = _hum_base + _hum_db
 	elif _held(_hum, HUM):
@@ -126,8 +128,7 @@ func _process(delta: float) -> void:
 		elif _held(_burn, BURN):
 			_ctx.sfx.fade_out(_burn, 0.8)
 	# The tree's next form.
-	var stage := clampi(CubeChamber.STAGES.find(d.maze.chamber.stage), 0, CubeChamber.STAGES.size() - 1)
-	var form := CubeArt.tree_piece(stage, d.growth.value if d.growth != null else 0.0)
+	var form := CubeArt.tree_piece(CubeArt.stage_index(d.maze.chamber), d.growth.value if d.growth != null else 0.0)
 	if form != _form:
 		if _form != "":
 			_play(FORM, tree, 0.0)

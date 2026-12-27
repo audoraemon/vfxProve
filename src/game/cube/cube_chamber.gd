@@ -159,6 +159,10 @@ static func _t4() -> CubeChamber:
 	c.rules = [&"bearer", &"breaker", &"gaze"]
 	c.maze_seed = 20261215
 	c.parties = _waves(["W Sb Nk W", "E Nb Sk E N", "S Wb Ek S W", "N Sb Wk E N S"])
+	# Tuned (Task 18, round 1): this chamber's groups come 18 s apart, not 14: death, decree and dominion lost every night.
+	for wave in c.parties:
+		for i in (wave.follow as Array).size():
+			wave.follow[i]["after"] = 18.0 * (i + 1)
 	return c
 
 

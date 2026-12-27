@@ -122,10 +122,11 @@ static func cast(ctx: Dictionary, key: String, at: Vector2, extra := {}) -> bool
 
 static func who(d: CubeDirector, p: Person) -> String:
 	var what := "soldier"
-	if d.parties().any(func(g: CubeParty) -> bool: return g.inquisitor == p):
-		what = "inquisitor"
-	elif CUBE_KIT.bearer(d) == p:
+	if CUBE_KIT.bearer(d) == p:
 		what = "bearer"
+	for g in d.parties():
+		if g.inquisitor == p:
+			what = "inquisitor"
 	return "the %s at (%.1f, %.1f)" % [what, p.ground_pos.x, p.ground_pos.y]
 
 
@@ -274,8 +275,8 @@ static func act_death(bc, ctx: Dictionary) -> String:
 
 
 # --- dominion -------------------------------------------------------------------------------------------------------------------
-## The madness on a knot and the light holding one with an inquisitor in it, far from the believers; a soldier whispered onto the inquisitor (or
-## the bearer), the inquisitor near the stone whispered off it, soldiers by the tree set on each other, and a knot that forgets its task. The
+## The madness on a knot and the light holding one with an inquisitor in it, far from the believers; a soldier whispered onto the inquisitor,
+## the inquisitor near the stone whispered off it, soldiers by the tree set on each other, and a knot that forgets its task. The
 ## small powers wait while the madness can be had and the Might is wanted for it.
 static func act_dominion(bc, ctx: Dictionary) -> String:
 	var d: CubeDirector = ctx.d
@@ -296,7 +297,11 @@ static func act_dominion(bc, ctx: Dictionary) -> String:
 			foes.append(g.inquisitor)
 	if ready(bc, ctx, "whisper"):
 		for foe in foes:
-			var hand := CUBE_T1._nearest_free(soldiers.filter(func(s: Person) -> bool: return s != foe), foe.ground_pos)
+			var others: Array[Person] = []
+			for s in soldiers:
+				if s != foe:
+					others.append(s)
+			var hand := CUBE_T1._nearest_free(others, foe.ground_pos)
 			if hand != null and hand.ground_pos.distance_to(foe.ground_pos) <= CUBE_T1.WHISPER_CLOSE \
 					and cast(ctx, "whisper", hand.ground_pos, {"target": hand, "order": "attack", "foe": foe}):
 				return "whisper a soldier onto %s" % who(d, foe)

@@ -107,6 +107,12 @@ func _uncovered() -> bool:
 	return true
 
 
+## Whether the Info panel or the legend stands over the night.
+func panel_open() -> bool:
+	var m := _mission()
+	return m != null and (bool(m.call(&"info_open")) or bool(m.call(&"legend_open")))
+
+
 func _input(event: InputEvent) -> void:
 	if handle(event) and is_inside_tree():
 		get_viewport().set_input_as_handled()
@@ -251,8 +257,10 @@ class BeginButton extends CanvasLayer:
 	var layer_ref: CubeLayer
 	var _hit: Control
 	var _hover := false
+	var _covered := false
 
 	func _init() -> void:
+		process_mode = Node.PROCESS_MODE_ALWAYS  # a panel freezes the mission as it opens, and the layer with it: the plate must still see it
 		layer = 6
 		name = "CubeBegin"
 		_hit = Control.new()
@@ -271,6 +279,9 @@ class BeginButton extends CanvasLayer:
 		return Rect2(roundf((view.x - w) * 0.5), Hud.slot_top_in(view) - GAP - H - 14.0, w, H)
 
 	func _process(_delta: float) -> void:
+		if layer_ref != null and layer_ref.panel_open() != _covered:
+			_covered = not _covered
+			layer_ref.sync()
 		var r := plate(UiScale.area())
 		if _hit.position != r.position or _hit.size != r.size:
 			_hit.position = r.position

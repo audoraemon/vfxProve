@@ -13,7 +13,7 @@ const PURPOSE_MAX := 200
 
 ## The ids the book is meant to cover (Tasks 3-4 fill them).
 const IDS := ["warning", "tax_collector", "spoiled_harvest", "lost_lamb", "first_prayers", "three_omens", "feud", "mask", "usurper", "trial", "crusade", "tutorial_warning",
-	"cube_t2", "cube_t3", "cube_t4"]
+	"cube_t1", "cube_t2", "cube_t3", "cube_t4"]
 
 ## The entries, by mission id: {"purpose": String, "cards": [{"title", "text", "spot"}]}. A spot is a key the mission's director answers live
 ## (MissionDirector.info_spot); "" is a card with no picture. Tier 1 (Task 3) and Tier 2 (Task 4) are here.
@@ -134,7 +134,16 @@ const BOOK := {
 			{"title": "The trial runs", "text": "Accuser and Magistrate count as one break. Freeing Hesta counts too. At 3:30 into the night the trial runs 20 seconds.", "spot": ""},
 		],
 	},
-	# The higher Awakens' rites (the Sapling has none: it falls back to its brief and tour). The tree is at the chamber's centre, the Lantern stone south of it.
+	# The Awaken rites. The tree is at the chamber's centre, the Lantern stone south of it.
+	"cube_t1": {
+		"purpose": "Plant a seed in the Cube and grow a Sapling before dawn. Halcyon's parties walk in from both ends to stop it.",
+		"cards": [
+			{"title": "The Sapling", "text": "Your believers chant round it and it grows. Ripen it before dawn, or lose with too few left to chant.", "spot": "@0,0"},
+			{"title": "The Lantern stone", "text": "An inquisitor who lights it stops the tree until he dies or leaves. Stop each one before he gets there.", "spot": "@0,3.4"},
+			{"title": "The gate stones", "text": "Set them while you plan to lengthen the parties' roads. The tree must stay reachable.", "spot": "@-30.5,-15.75"},
+			{"title": "The Believer Gates", "text": "Up to 4 believers come out of the open one every 10 seconds. Press G or click a gate to open the other.", "spot": "@-6.75,-6.75"},
+		],
+	},
 	"cube_t2": {
 		"purpose": "Plant a new seed in the Cube and grow a Young Tree before dawn. Halcyon's parties come from three sides, and one of them brings a lantern.",
 		"cards": [

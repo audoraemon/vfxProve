@@ -163,7 +163,7 @@ Rulings:
 
 ## Final review fix wave
 - Ruling (M3, accepted): Plan freezes the Rules (clock, growth, Might, casts, replacements), not the world. A god's lingering powers (FX timelines, Visitors, fires) keep running while the player plans; Begin is one key, so waiting in Plan costs at most what the player chooses to wait.
-- Ruling (M1, parked): a temporary seal (Thornwall, `THORN_TIME` 25 s) across the party's last road longer than `stuck_seconds` (8 s) turns the file into RETREAT. No Tier 1 god can seal today. Fix before any chamber whose god can seal (count `dry` only when the goal is unreachable with every power structure ignored, and test a seal of `THORN_TIME`).
+- Ruling (M1, parked; settled 2026-12-27, see The higher chambers): a temporary seal (Thornwall, `THORN_TIME` 25 s) across the party's last road longer than `stuck_seconds` (8 s) turns the file into RETREAT. No Tier 1 god can seal today. Fix before any chamber whose god can seal (count `dry` only when the goal is unreachable with every power structure ignored, and test a seal of `THORN_TIME`).
 - Ruling (I1): the layer takes a Believer Gate click only with no power focused (`Mission.aim_focused`), off the drawn HUD (`Mission.hud_owns`) and on the closed gate; anything else reaches the Mission. G is the Fight's switch with a power focused.
 - Ruling (M4): a save closed mid-`first_taste` reads as the Sapling's open night, so the forfeit and the +25% Notice apply.
 - Ruling (M6): the "Keep the believers chanting" step is dropped: Plan shows "Shape the maze", the Fight "Stop the inquisitor".
@@ -187,3 +187,157 @@ The Cube's `--bench` holds the night open (Begin at once, parties keep coming, g
   - PASS rule (fps >= Warning - 1, draw_calls <= Warning): normal 395.7 >= 100.5 and 316 <= 616; whole map 376.9 >= 71.6 and 442 <= 2605.
 
 Chanters carry a BELIEVER profile, so Blight and Evernight skip them as they skip the god's own believers in town (intended).
+
+## The higher chambers (2026-12-27)
+
+Three more rites on the same Cube: The Young Tree (`cube_t2`, god level 20, into Tier 3), The Elder Tree (`cube_t3`, 30, into Tier 4), The Ancient Tree (`cube_t4`, 40, into Tier 5).
+Spec `docs/superpowers/specs/2026-12-27-kak-cube-higher-awakens-design.md`, plan `docs/superpowers/plans/2026-12-27-kak-cube-higher-awakens.md`. The user approved the design and one number on
+2026-12-27: Halcyon's Gaze, full, stops the tree for 12 s and never loses the rite.
+
+### What the player sees
+- The number in an id is the god's tier when it plays the rite. Every rite starts from a new seed; the painted tree climbs one painting at a time from `tree_0` to the chamber's own stage.
+- Entrances: north is added at 20 and 30, south at 40. The north and south arches are the west painting sheared, never flipped (light from the upper left).
+- A road is "long" at 1.5 times its open length, and no legal set of gates makes every road long. The Sapling keeps its own check.
+- The Believer Gate switch costs 4, 5 and 6 Might: a full gauge pays for it twice, as in the Sapling.
+- Marchers wait behind a sealed road, and nothing holds a road longer than 60 s (`seal_life`). The Sapling keeps "they leave after 8 s".
+- Lantern bearer: his light passes through walls, wakes inquisitors and soldiers but never believers, and does not shorten a hold (Whisper, Enthrall, stuns, law). A soldier put to sleep in these
+  chambers stays asleep until a bearer comes near.
+- Stone-breaker: he walks on to the next raised gate after each one he breaks, and ignores believers until none is left on his road. In the pinned layouts that is one gate a wave at most.
+- Halcyon's Gaze: a death counts when a waking marcher who is not blinded sees it within 6.0 on a clear line. Men killed by one blow do not see each other die. The Gaze keeps its value between
+  waves; deaths during the look add nothing.
+- Gifts: Walls that Hold leaves the Citadel and a mission's own buildings alone. Plagues Stay Away changes the pace of plague, madness, Divine Schism's spreading and Anathema's mark, not their
+  chance or reach. With Halcyon's Voice guards and clergy take fright from 20% farther away and freeze 20% shorter; guards still stand fast before ordinary dangers.
+- A rule introduces itself with one banner in the first wave; the hint line shows a rule's step only while that rule matters.
+- Ruling (M1 above) is settled: a road sealed by a power no longer turns the file away in these chambers.
+
+### Powers in the maze
+- Eminent Domain and Erasing Distance open no way through the Cube's walls or gates, and leave no heaps or mound there: law rubble never clears, so it would change a road for the whole rite.
+- Solaris's pit closes after 60 s in the Cube (everywhere else it stays the night), counted on the effect's own time, so a pit laid while planning is partly wasted.
+- A pull (Tornado Tempest and the rest) and the Folded Ward cannot carry a man across a wall; Door to the Deep opens only on open ground.
+- A structure that ends over a raised gate does not reopen the gate (`WalkGrid.hold_shut`).
+- Anathema does nothing in the Cube (no building to mark), and Cloak does nothing for the chanters.
+
+Tier 2 powers in The Young Tree (before the rules above):
+
+| Key | corridor | ring | stone | gate | bearer's light | breaker | Gaze | Verdict | Cube rule needed |
+|---|---|---|---|---|---|---|---|---|---|
+| tornado | party dies (wind), bearer too | die; chanters die | die | die | dies with him | n/a | n/a | **fault** | pull stops at walls (below) |
+| scatter | frightens inquisitor | as control, +1 chanter | 1 dies (orbital) | none | ends the fright | n/a | n/a | fine | - |
+| pestilence | die (plague), bearer too | die; 5 chanters hit (control 7) | no effect | die | dies with him | n/a | n/a | play | - |
+| gravecall | inquisitor/soldiers hit | chanters and party frightened | party frightened | frightened | ends the fright; not the soldiers' stun (a hold) | n/a | n/a | fine | - |
+| slumber | marchers sleep 20 s | as control | sleeps | none seen | wakes them: bearer 3 s, then others 2 s (pinned); 20 s without him | n/a | n/a | play | - |
+| cloak | hides up to 3 from the watch | cloaked chanters still killed | nothing | nothing | no interaction | n/a | n/a | fine (does nothing for the chanters: soldiers fight with TARGET_ONLY) | - |
+| houndgate | party dies (frenzy), bearer too | hounds eat chanters (10) and marchers | 2 die | party dies | dies with him | n/a | n/a | play (a hound hunts anyone, its own words) | - |
+| hellspark | die (fire) | die | die | die | dies with him | n/a | n/a | play | - |
+| redefine | marks only | guards turn on the marked | marks only | marks only | no interaction | n/a | n/a | fine | - |
+| bound | binds two | 1 dies (bound) | binds | binds | no interaction | n/a | n/a | fine | - |
+| madness | inquisitor confused or frenzied | chanters and party hit | as control | inquisitor confused | does not end it (a status; a PANIC outcome it would) | n/a | n/a | play | - |
+| wisp | holds the inquisitor at the light (lure 12-16 s; enthrall 30-40 s); soldiers are hurrying and are not led | as control | 1 hit | nothing | ends a lure near him after 2 s; an Enthrall is a hold and lasts | n/a | n/a | play (walks, never faster than a march; no wave hung) | - |
+
+Tier 3 powers in The Elder Tree (before the rules above):
+
+| Key | corridor | ring | stone | gate | bearer's light | stops the breaker | Gaze | Verdict | Cube rule needed |
+|---|---|---|---|---|---|---|---|---|---|
+| solaris | ok, kills 2 | ok, kills the party | ok, kills 2 | ok, kills the party | nothing to end; dies with the bearer | yes (kills him) | 16 | play (see concern 1) | none required |
+| dragon | ok | ok | ok | not judged: fresh party already wiped (why=plan / no breaker, both seeds) | dies with the bearer | yes (kills) | 24 | play | none |
+| guise | ok | ok | ok | ok | nothing to end | no | no deaths | fine | none |
+| walker | ok | ok | ok | ok | nothing to end | no (first order only walks) | no deaths; its ATTACK kill (grave) would count (code, not run) | fine | none |
+| unseen | ok | ok | ok | ok | nothing to end | no | deaths inside the veil are not seen (code) | fine | none |
+| dreamless | ok | ok | ok | ok | ENDS it: wakes the sleeper, he lives (tested, with control) | not at the gate spot; a sleeping breaker would stop until woken | kind dreamless would count, dreamt is silent (code) | play | none |
+| deep | ok, kills 1 | ok | **FAULT: carries into the trunk** | ok | ends nothing (a carry, not a hold) | yes at gate/corridor (kills) | 8 | **fault** (walls + script error) | two, below |
+| mirror | ok | ok | ok | ok | nothing to end | no | no deaths | fine (folds through Person.fold, so the send rule applies) | none |
+| erase | **FAULT: 8 cells** | ok (no wall under the line) | **FAULT: 7 cells** | **FAULT: 10 cells of a raised gate** | dies with the bearer | yes (crushes) | 0-8 | **fault** | below |
+| disorder | ok | ok | ok | ok | nothing to end | no | no deaths | fine: the maze's flee rule ignores the wanted point, so nobody runs to the tree (tested, with control) | none |
+| clearmind | ok | ok | ok | ok | nothing to end: the trance is no fright or sleep | no | no deaths | fine (it only shields marchers from the god's frights) | none |
+| saint (both modes) | ok | ok | ok | ok; sinner: a frenzy death | does not end a compulsion (by design) | saint: COMPELLED breaker leaves off; sinner: can kill him | sinner frenzy 8 | play | none |
+
+Tier 4 powers in The Ancient Tree (before the rules above; "1 to 3 below" are the three rules above for streets, the Folded Ward and Pocket Square):
+
+| Key | corridor | ring | stone | gate | bearer's light | stops the breaker | Gaze | Verdict | Cube rule needed |
+|---|---|---|---|---|---|---|---|---|---|
+| tsunami | wipes the group | 1 marcher, believers hit | 1 marcher | group dies, walls hold | ends its fright only | yes, kills | 0-8 (all die at once) | fine | - |
+| cinder | wipes | 2 dead, believers hit | 3 dead | group dies | ends fright | yes, kills | <=24 | fine | - |
+| gatebelow | wipes (pit) | 2 dead, believers hit | 4 dead | group dies | ends fright | yes, kills | <=64 | fine | - |
+| pale | wipes | group dies, believers hit | group dies | group dies | ends fright | yes, kills | 16-100: fills with a whole wave in (t=100, 16 or 24 men) | play (12 s stop after a wipe; not useless) | - |
+| dread | no effect on those outside it | same | same | walls hold | no (status, not a mind) | yes, freezes him; count restarts | - | play: wall of dark, held 24.5 s (L1), 34.5 s (L5) | - |
+| shadowplay | nothing on marchers | nothing | nothing | holds | n/a | no | - | fine | - |
+| allroads | nothing by itself in 8 s | - | - | holds | no | no (broke 0->1) | Last Mile takes as `gone`: no Gaze | fine (bent roads are walked, on the grid) | - |
+| foldward | nothing in 8 s | - | - | holds | no | no | - | **FAULT** (NO WAY IN; Pocket Square) | 2 and 3 below |
+| eminent | opens 12 cells | opens 9 | opens 23 | 0 opened at the gate spot | no | no | - | **FAULT** | 1 below |
+| fenced | law only | - | - | holds | no | no | - | fine (first mode only probed; NO LEAVING uses the send rule, pinned by the Tier 1 audit) | - |
+| sanctuary | whole group made a wall | same | same | holds | no (compulsion is a hold) | yes, compels him | - | play: held 39 s (L1), 54.5 s (L5), then they march again | none (L5 is 5 s under the minute) |
+| anathema | marks 0 buildings | 0 | 0 | holds | n/a | no | - | fine, but does nothing in any Cube chamber | - |
+
+### The proof
+- Ruling: a bot brings its type's whole tree up to the chamber's tier, at level 1, because a god's night does (`GodNight.night_loadout()`). The plan had given it the old draft's slots.
+- Ruling: a night won by holding one wave to the end is no proof. The Ancient Tree's winning nights send 3 to 5 waves.
+- The none runs (Begin in every Plan, nothing cast) lose 3 of 3 in each chamber; a type passes with 2 of 3. No number of The Young Tree or The Ancient Tree was tuned.
+
+The Young Tree:
+
+| type | seed | outcome | time s | idle | checksum |
+|---|---|---|---|---|---|
+| ruin | 1/2/3 | win/win/win | 276.0/276.2/275.3 | 14 | 394263758, 485071906, 27599996 |
+| passage | 1/2/3 | win/win/win | 255/255/255 | 20 | 848893644, 961764280, 894364272 |
+| veil | 1/2/3 | win/win/win | 255/255/255 | 10 | 955683825, 326423035, 253921891 |
+| decree | 1/2/3 | win/LOSS(chant_late)/win | 258.2/355.5/257.8 | 25 | 586266041, 211890308, 808317454 |
+| death | 1/2/3 | win/win/win | 255/255/255 | 8 | 363038718, 799462949, 257158842 |
+| dominion | 1/2/3 | LOSS(chant_few)/win/win | 310.8/384.9/273.2 | 15 | 957046144, 237950995, 381579969 |
+
+One power alone, seed 1 ("most" is the most marchers one cast stopped):
+
+| type | key: won alone? / most per cast |
+|---|---|
+| ruin | smite WON 255 s / 4; ember WON 291.9 / 2; tornado lost / 5; scatter lost / 3 |
+| passage | windfall WON 308.8 / 3; hellspark WON 255 / 4; houndgate lost / 6; skylift lost / 0 |
+| veil | doom WON 255 / 3; blight lost / 3; slumber lost / 0; cloak lost / never cast |
+| decree | noleave lost / 0; breath lost / 3; redefine lost / 1; bound lost / 0 |
+| death | deathmark WON 255 / 2; raise lost / 7; pestilence lost / 4; gravecall lost / 2 |
+| dominion | whisper WON 283.4 / 1; discord lost / 0; madness lost / 2; wisp lost / 0 |
+
+The Ancient Tree:
+
+| run | result | time | idle | waves sent | growth | checksum |
+|---|---|---|---|---|---|---|
+| cube_t4_none_1 | lost (chant_late) | 203.7 | 204 | 1 | 13 | 690386522 |
+| cube_t4_none_2 | lost (chant_late) | 203.8 | 204 | 1 | 13 | 961020683 |
+| cube_t4_none_3 | lost (chant_late) | 203.7 | 204 | 1 | 13 | 493267892 |
+| cube_t4_ruin_play_1 | won | 405.9 | 27 | 5 | 100 | 590169227 |
+| cube_t4_ruin_play_2 | lost (chant_late) | 438.6 | 30 | 4 | 95 | 305542949 |
+| cube_t4_ruin_play_3 | won | 345.0 | 30 | 4 | 100 | 460101901 |
+| cube_t4_death_play_1 | won | 321.0 | 5 | 5 | 100 | 845921778 |
+| cube_t4_death_play_2 | won | 321.0 | 5 | 5 | 100 | 405075701 |
+| cube_t4_death_play_3 | won | 321.0 | 5 | 5 | 100 | 411985283 |
+| cube_t4_veil_play_1 | won | 393.2 | 35 | 3 | 100 | 263224485 |
+| cube_t4_veil_play_2 | won | 392.5 | 35 | 3 | 99 | 461978538 |
+| cube_t4_veil_play_3 | won | 391.8 | 35 | 3 | 100 | 918392591 |
+| cube_t4_passage_play_1 | won | 314.2 | 20 | 4 | 100 | 841899401 |
+| cube_t4_passage_play_2 | won | 321.6 | 21 | 4 | 100 | 570537324 |
+| cube_t4_passage_play_3 | won | 311.6 | 20 | 4 | 100 | 840584489 |
+| cube_t4_decree_play_1 | won | 339.9 | 24 | 4 | 100 | 602968356 |
+| cube_t4_decree_play_2 | won | 365.0 | 24 | 4 | 99 | 696146009 |
+| cube_t4_decree_play_3 | won | 341.9 | 24 | 4 | 100 | 455117781 |
+| cube_t4_dominion_play_1 | won | 316.4 | 13 | 4 | 100 | -211789193 |
+| cube_t4_dominion_play_2 | won | 429.2 | 15 | 4 | 100 | -852597521 |
+| cube_t4_dominion_play_3 | lost (chant_few) | 295.2 | 13 | 2 | 58 | 783003197 |
+
+- For the play test: some cheap powers win The Young Tree alone, and Death Mark carries The Ancient Tree (216 of Death's 225 casts) without heeding the Stone-breaker or the Gaze. The rows are not
+  made harder for that: the scripted player never misses, and Decree and Dominion stand at the floor.
+
+### Frame rate (Task 20)
+- The bench of a chamber with rules sends its largest wave, 24 marchers, all at once. PASS rule: the median of The Ancient Tree at least The Warning's minus 1.0, in both views. Normal view 120.6
+  against 72.3; whole map 87.5 against 57.1.
+- A wave behind a sealed road asked for its way over and over (17 to 60 ms every 0.3 s). `WalkGrid.remember_dead_ends` keeps the closed-off part until the grid changes; worst frame headless 39 to
+  67 ms before, 2.6 to 2.9 ms after. On only where marchers wait at seals. A seal that cuts the maze in two large halves was not measured.
+  - The Warning: bench[mission] frames=651 avg_ms=13.83 avg_fps=72.3 worst_ms=38.52 min_fps=26.0 draw_calls=518 primitives=5203 med_ms=12.76 low1_ms=31.68 low1_fps=31.6 bake_ms=0
+  - The Ancient Tree: bench[mission] frames=953 avg_ms=9.45 avg_fps=105.8 worst_ms=31.75 min_fps=31.5 draw_calls=419 primitives=15556 med_ms=8.64 low1_ms=24.14 low1_fps=41.4 bake_ms=0
+  - The Warning: bench[mission] frames=613 avg_ms=14.68 avg_fps=68.1 worst_ms=51.33 min_fps=19.5 draw_calls=517 primitives=5155 med_ms=14.15 low1_ms=35.74 low1_fps=28.0 bake_ms=0
+  - The Ancient Tree: bench[mission] frames=1086 avg_ms=8.30 avg_fps=120.6 worst_ms=34.22 min_fps=29.2 draw_calls=420 primitives=15558 med_ms=7.78 low1_ms=22.89 low1_fps=43.7 bake_ms=0
+  - The Warning: bench[mission] frames=734 avg_ms=12.27 avg_fps=81.5 worst_ms=33.89 min_fps=29.5 draw_calls=521 primitives=5261 med_ms=10.95 low1_ms=30.81 low1_fps=32.5 bake_ms=0
+  - The Ancient Tree: bench[mission] frames=1118 avg_ms=8.05 avg_fps=124.2 worst_ms=24.74 min_fps=40.4 draw_calls=419 primitives=15554 med_ms=7.72 low1_ms=18.41 low1_fps=54.3 bake_ms=0
+  - The Warning: bench[mission-whole] frames=552 avg_ms=16.31 avg_fps=61.3 worst_ms=37.18 min_fps=26.9 draw_calls=2439 primitives=12887 med_ms=15.51 low1_ms=33.39 low1_fps=30.0 bake_ms=0
+  - The Ancient Tree: bench[mission-whole] frames=894 avg_ms=10.07 avg_fps=99.3 worst_ms=28.30 min_fps=35.3 draw_calls=893 primitives=26206 med_ms=9.14 low1_ms=23.09 low1_fps=43.3 bake_ms=0
+  - The Warning: bench[mission-whole] frames=514 avg_ms=17.51 avg_fps=57.1 worst_ms=36.45 min_fps=27.4 draw_calls=2438 primitives=12884 med_ms=16.15 low1_ms=34.32 low1_fps=29.1 bake_ms=0
+  - The Ancient Tree: bench[mission-whole] frames=503 avg_ms=17.91 avg_fps=55.8 worst_ms=46.37 min_fps=21.6 draw_calls=893 primitives=26199 med_ms=17.26 low1_ms=40.20 low1_fps=24.9 bake_ms=0
+  - The Warning: bench[mission-whole] frames=381 avg_ms=23.63 avg_fps=42.3 worst_ms=58.20 min_fps=17.2 draw_calls=2442 primitives=12782 med_ms=21.19 low1_ms=52.79 low1_fps=18.9 bake_ms=0
+  - The Ancient Tree: bench[mission-whole] frames=788 avg_ms=11.43 avg_fps=87.5 worst_ms=30.15 min_fps=33.2 draw_calls=893 primitives=26194 med_ms=10.37 low1_ms=26.80 low1_fps=37.3 bake_ms=0

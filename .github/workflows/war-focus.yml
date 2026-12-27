@@ -1,0 +1,271 @@
+name: war focus
+on: { push: { branches: ["ci/war-focus-**"] } }
+permissions: { contents: read }
+concurrency: { group: "war-focus-${{ github.ref }}", cancel-in-progress: true }
+env:
+  GIT_HTTP_LOW_SPEED_LIMIT: 20000
+  GIT_HTTP_LOW_SPEED_TIME: 60
+  GODOT_VERSION: 4.7.2-stable
+  GODOT_ZIP: Godot_v4.7.2-stable_linux.x86_64.zip
+  GODOT_SHA512: 9aa00f7a605200940bce3027a567b782f49bd8e940dd06ae9e987bd65aee1b1467edd56ed84fcdcbdd44354bf613bdbb4e5d2913e925850368e150c59ed54c65
+  G: ${{ github.workspace }}/../godot/godot
+jobs:
+  g0:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - name: Godot
+        run: |
+          mkdir -p ../godot && cd ../godot
+          curl -fsSL -o godot.zip "https://github.com/godotengine/godot/releases/download/$GODOT_VERSION/$GODOT_ZIP"
+          echo "$GODOT_SHA512  godot.zip" | sha512sum -c -
+          unzip -q godot.zip && mv Godot_v*_linux.x86_64 godot && chmod +x godot && rm godot.zip
+      - uses: actions/cache/restore@v4
+        with:
+          path: .godot
+          key: kak-import-none
+          restore-keys: kak-import-${{ env.GODOT_VERSION }}-
+      - name: Import
+        run: |
+          mkdir -p out
+          timeout 1500 "$G" --headless --path . --import > out/import_0.log 2>&1 || true
+          grep -a -E 'Parse Error|Compile Error' out/import_0.log | head -20 || true
+      - name: Play
+        run: |
+          set +e
+          ( s=$(date +%s); mkdir -p out/.; timeout 3000 "$G" --headless --path . -s res://tests/run_part.gd -- --only=test_war_catapult > out/test_war_catapult.log 2>&1; echo "test_war_catapult rc=$? $(( $(date +%s) - s ))s" > out/test_war_catapult.rc ) &
+          ( s=$(date +%s); mkdir -p out/.; timeout 3000 "$G" --headless --path . -s res://tests/run_part.gd -- --only=test_war_figures > out/test_war_figures.log 2>&1; echo "test_war_figures rc=$? $(( $(date +%s) - s ))s" > out/test_war_figures.rc ) &
+          ( s=$(date +%s); mkdir -p out/.; timeout 3000 "$G" --headless --path . -s res://tests/run_part.gd -- --only=test_war_parts > out/test_war_parts.log 2>&1; echo "test_war_parts rc=$? $(( $(date +%s) - s ))s" > out/test_war_parts.rc ) &
+          ( s=$(date +%s); mkdir -p out/.; timeout 3000 "$G" --headless --path . -s res://tests/run_part.gd -- --only=test_war_sanctum > out/test_war_sanctum.log 2>&1; echo "test_war_sanctum rc=$? $(( $(date +%s) - s ))s" > out/test_war_sanctum.rc ) &
+          ( s=$(date +%s); mkdir -p out/.; timeout 3000 "$G" --headless --path . -s res://tests/run_part.gd -- --only=test_war_wall_walk > out/test_war_wall_walk.log 2>&1; echo "test_war_wall_walk rc=$? $(( $(date +%s) - s ))s" > out/test_war_wall_walk.rc ) &
+          wait; cat out/*.rc
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: focus-0, path: out/, retention-days: 5 }
+  g1:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - name: Godot
+        run: |
+          mkdir -p ../godot && cd ../godot
+          curl -fsSL -o godot.zip "https://github.com/godotengine/godot/releases/download/$GODOT_VERSION/$GODOT_ZIP"
+          echo "$GODOT_SHA512  godot.zip" | sha512sum -c -
+          unzip -q godot.zip && mv Godot_v*_linux.x86_64 godot && chmod +x godot && rm godot.zip
+      - uses: actions/cache/restore@v4
+        with:
+          path: .godot
+          key: kak-import-none
+          restore-keys: kak-import-${{ env.GODOT_VERSION }}-
+      - name: Import
+        run: |
+          mkdir -p out
+          timeout 1500 "$G" --headless --path . --import > out/import_1.log 2>&1 || true
+          grep -a -E 'Parse Error|Compile Error' out/import_1.log | head -20 || true
+      - name: Play
+        run: |
+          set +e
+          ( s=$(date +%s); mkdir -p out/.; timeout 3000 "$G" --headless --path . -s res://tests/run_part.gd -- --only=test_war_colours > out/test_war_colours.log 2>&1; echo "test_war_colours rc=$? $(( $(date +%s) - s ))s" > out/test_war_colours.rc ) &
+          ( s=$(date +%s); mkdir -p out/.; timeout 3000 "$G" --headless --path . -s res://tests/run_part.gd -- --only=test_war_formation > out/test_war_formation.log 2>&1; echo "test_war_formation rc=$? $(( $(date +%s) - s ))s" > out/test_war_formation.rc ) &
+          ( s=$(date +%s); mkdir -p out/.; timeout 3000 "$G" --headless --path . -s res://tests/run_part.gd -- --only=test_war_ram > out/test_war_ram.log 2>&1; echo "test_war_ram rc=$? $(( $(date +%s) - s ))s" > out/test_war_ram.rc ) &
+          ( s=$(date +%s); mkdir -p out/.; timeout 3000 "$G" --headless --path . -s res://tests/run_part.gd -- --only=test_war_scenes > out/test_war_scenes.log 2>&1; echo "test_war_scenes rc=$? $(( $(date +%s) - s ))s" > out/test_war_scenes.rc ) &
+          ( s=$(date +%s); mkdir -p out/.; timeout 3000 "$G" --headless --path . -s res://tests/run_part.gd -- --only=test_war_works > out/test_war_works.log 2>&1; echo "test_war_works rc=$? $(( $(date +%s) - s ))s" > out/test_war_works.rc ) &
+          wait; cat out/*.rc
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: focus-1, path: out/, retention-days: 5 }
+  g2:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - name: Godot
+        run: |
+          mkdir -p ../godot && cd ../godot
+          curl -fsSL -o godot.zip "https://github.com/godotengine/godot/releases/download/$GODOT_VERSION/$GODOT_ZIP"
+          echo "$GODOT_SHA512  godot.zip" | sha512sum -c -
+          unzip -q godot.zip && mv Godot_v*_linux.x86_64 godot && chmod +x godot && rm godot.zip
+      - uses: actions/cache/restore@v4
+        with:
+          path: .godot
+          key: kak-import-none
+          restore-keys: kak-import-${{ env.GODOT_VERSION }}-
+      - name: Import
+        run: |
+          mkdir -p out
+          timeout 1500 "$G" --headless --path . --import > out/import_2.log 2>&1 || true
+          grep -a -E 'Parse Error|Compile Error' out/import_2.log | head -20 || true
+      - name: Play
+        run: |
+          set +e
+          ( s=$(date +%s); mkdir -p out/.; timeout 3000 "$G" --headless --path . -s res://tests/run_part.gd -- --only=test_war_crew_stand > out/test_war_crew_stand.log 2>&1; echo "test_war_crew_stand rc=$? $(( $(date +%s) - s ))s" > out/test_war_crew_stand.rc ) &
+          ( s=$(date +%s); mkdir -p out/.; timeout 3000 "$G" --headless --path . -s res://tests/run_part.gd -- --only=test_war_hazard_march > out/test_war_hazard_march.log 2>&1; echo "test_war_hazard_march rc=$? $(( $(date +%s) - s ))s" > out/test_war_hazard_march.rc ) &
+          ( s=$(date +%s); mkdir -p out/.; timeout 3000 "$G" --headless --path . -s res://tests/run_part.gd -- --only=test_war_ranks > out/test_war_ranks.log 2>&1; echo "test_war_ranks rc=$? $(( $(date +%s) - s ))s" > out/test_war_ranks.rc ) &
+          ( s=$(date +%s); mkdir -p out/.; timeout 3000 "$G" --headless --path . -s res://tests/run_part.gd -- --only=test_war_sound > out/test_war_sound.log 2>&1; echo "test_war_sound rc=$? $(( $(date +%s) - s ))s" > out/test_war_sound.rc ) &
+          ( s=$(date +%s); mkdir -p out/.; timeout 3000 "$G" --headless --path . -s res://tests/run_part.gd -- --only=test_war_works_build > out/test_war_works_build.log 2>&1; echo "test_war_works_build rc=$? $(( $(date +%s) - s ))s" > out/test_war_works_build.rc ) &
+          wait; cat out/*.rc
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: focus-2, path: out/, retention-days: 5 }
+  g3:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - name: Godot
+        run: |
+          mkdir -p ../godot && cd ../godot
+          curl -fsSL -o godot.zip "https://github.com/godotengine/godot/releases/download/$GODOT_VERSION/$GODOT_ZIP"
+          echo "$GODOT_SHA512  godot.zip" | sha512sum -c -
+          unzip -q godot.zip && mv Godot_v*_linux.x86_64 godot && chmod +x godot && rm godot.zip
+      - uses: actions/cache/restore@v4
+        with:
+          path: .godot
+          key: kak-import-none
+          restore-keys: kak-import-${{ env.GODOT_VERSION }}-
+      - name: Import
+        run: |
+          mkdir -p out
+          timeout 1500 "$G" --headless --path . --import > out/import_3.log 2>&1 || true
+          grep -a -E 'Parse Error|Compile Error' out/import_3.log | head -20 || true
+      - name: Play
+        run: |
+          set +e
+          ( s=$(date +%s); mkdir -p out/.; timeout 3000 "$G" --headless --path . -s res://tests/run_part.gd -- --only=test_war_deploy > out/test_war_deploy.log 2>&1; echo "test_war_deploy rc=$? $(( $(date +%s) - s ))s" > out/test_war_deploy.rc ) &
+          ( s=$(date +%s); mkdir -p out/.; timeout 3000 "$G" --headless --path . -s res://tests/run_part.gd -- --only=test_war_hazards > out/test_war_hazards.log 2>&1; echo "test_war_hazards rc=$? $(( $(date +%s) - s ))s" > out/test_war_hazards.rc ) &
+          ( s=$(date +%s); mkdir -p out/.; timeout 3000 "$G" --headless --path . -s res://tests/run_part.gd -- --only=test_war_ranks_once > out/test_war_ranks_once.log 2>&1; echo "test_war_ranks_once rc=$? $(( $(date +%s) - s ))s" > out/test_war_ranks_once.rc ) &
+          ( s=$(date +%s); mkdir -p out/.; timeout 3000 "$G" --headless --path . -s res://tests/run_part.gd -- --only=test_war_speed_audit > out/test_war_speed_audit.log 2>&1; echo "test_war_speed_audit rc=$? $(( $(date +%s) - s ))s" > out/test_war_speed_audit.rc ) &
+          wait; cat out/*.rc
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: focus-3, path: out/, retention-days: 5 }
+  g4:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - name: Godot
+        run: |
+          mkdir -p ../godot && cd ../godot
+          curl -fsSL -o godot.zip "https://github.com/godotengine/godot/releases/download/$GODOT_VERSION/$GODOT_ZIP"
+          echo "$GODOT_SHA512  godot.zip" | sha512sum -c -
+          unzip -q godot.zip && mv Godot_v*_linux.x86_64 godot && chmod +x godot && rm godot.zip
+      - uses: actions/cache/restore@v4
+        with:
+          path: .godot
+          key: kak-import-none
+          restore-keys: kak-import-${{ env.GODOT_VERSION }}-
+      - name: Import
+        run: |
+          mkdir -p out
+          timeout 1500 "$G" --headless --path . --import > out/import_4.log 2>&1 || true
+          grep -a -E 'Parse Error|Compile Error' out/import_4.log | head -20 || true
+      - name: Play
+        run: |
+          set +e
+          ( s=$(date +%s); mkdir -p out/.; timeout 3000 "$G" --headless --path . -s res://tests/run_part.gd -- --only=test_war_field > out/test_war_field.log 2>&1; echo "test_war_field rc=$? $(( $(date +%s) - s ))s" > out/test_war_field.rc ) &
+          ( s=$(date +%s); mkdir -p out/.; timeout 3000 "$G" --headless --path . -s res://tests/run_part.gd -- --only=test_war_line > out/test_war_line.log 2>&1; echo "test_war_line rc=$? $(( $(date +%s) - s ))s" > out/test_war_line.rc ) &
+          ( s=$(date +%s); mkdir -p out/.; timeout 3000 "$G" --headless --path . -s res://tests/run_part.gd -- --only=test_war_ranks_powers > out/test_war_ranks_powers.log 2>&1; echo "test_war_ranks_powers rc=$? $(( $(date +%s) - s ))s" > out/test_war_ranks_powers.rc ) &
+          ( s=$(date +%s); mkdir -p out/.; timeout 3000 "$G" --headless --path . -s res://tests/run_part.gd -- --only=test_war_squad > out/test_war_squad.log 2>&1; echo "test_war_squad rc=$? $(( $(date +%s) - s ))s" > out/test_war_squad.rc ) &
+          wait; cat out/*.rc
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: focus-4, path: out/, retention-days: 5 }
+  g5:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - name: Godot
+        run: |
+          mkdir -p ../godot && cd ../godot
+          curl -fsSL -o godot.zip "https://github.com/godotengine/godot/releases/download/$GODOT_VERSION/$GODOT_ZIP"
+          echo "$GODOT_SHA512  godot.zip" | sha512sum -c -
+          unzip -q godot.zip && mv Godot_v*_linux.x86_64 godot && chmod +x godot && rm godot.zip
+      - uses: actions/cache/restore@v4
+        with:
+          path: .godot
+          key: kak-import-none
+          restore-keys: kak-import-${{ env.GODOT_VERSION }}-
+      - name: Import
+        run: |
+          mkdir -p out
+          timeout 1500 "$G" --headless --path . --import > out/import_5.log 2>&1 || true
+          grep -a -E 'Parse Error|Compile Error' out/import_5.log | head -20 || true
+      - name: Play
+        run: |
+          set +e
+          ( s=$(date +%s); mkdir -p out/.; timeout 3000 "$G" --headless --path . -s res://tests/run_part.gd -- --only=test_war_field_art > out/test_war_field_art.log 2>&1; echo "test_war_field_art rc=$? $(( $(date +%s) - s ))s" > out/test_war_field_art.rc ) &
+          ( s=$(date +%s); mkdir -p out/.; timeout 3000 "$G" --headless --path . -s res://tests/run_part.gd -- --only=test_war_march > out/test_war_march.log 2>&1; echo "test_war_march rc=$? $(( $(date +%s) - s ))s" > out/test_war_march.rc ) &
+          ( s=$(date +%s); mkdir -p out/.; timeout 3000 "$G" --headless --path . -s res://tests/run_part.gd -- --only=test_war_rest > out/test_war_rest.log 2>&1; echo "test_war_rest rc=$? $(( $(date +%s) - s ))s" > out/test_war_rest.rc ) &
+          ( s=$(date +%s); mkdir -p out/.; timeout 3000 "$G" --headless --path . -s res://tests/run_part.gd -- --only=test_war_step_up > out/test_war_step_up.log 2>&1; echo "test_war_step_up rc=$? $(( $(date +%s) - s ))s" > out/test_war_step_up.rc ) &
+          wait; cat out/*.rc
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: focus-5, path: out/, retention-days: 5 }
+  g6:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - name: Godot
+        run: |
+          mkdir -p ../godot && cd ../godot
+          curl -fsSL -o godot.zip "https://github.com/godotengine/godot/releases/download/$GODOT_VERSION/$GODOT_ZIP"
+          echo "$GODOT_SHA512  godot.zip" | sha512sum -c -
+          unzip -q godot.zip && mv Godot_v*_linux.x86_64 godot && chmod +x godot && rm godot.zip
+      - uses: actions/cache/restore@v4
+        with:
+          path: .godot
+          key: kak-import-none
+          restore-keys: kak-import-${{ env.GODOT_VERSION }}-
+      - name: Import
+        run: |
+          mkdir -p out
+          timeout 1500 "$G" --headless --path . --import > out/import_6.log 2>&1 || true
+          grep -a -E 'Parse Error|Compile Error' out/import_6.log | head -20 || true
+      - name: Play
+        run: |
+          set +e
+          ( s=$(date +%s); mkdir -p out/.; timeout 3000 "$G" --headless --path . -s res://tests/run_part.gd -- --only=test_war_field_dressing > out/test_war_field_dressing.log 2>&1; echo "test_war_field_dressing rc=$? $(( $(date +%s) - s ))s" > out/test_war_field_dressing.rc ) &
+          ( s=$(date +%s); mkdir -p out/.; timeout 3000 "$G" --headless --path . -s res://tests/run_part.gd -- --only=test_war_morale > out/test_war_morale.log 2>&1; echo "test_war_morale rc=$? $(( $(date +%s) - s ))s" > out/test_war_morale.rc ) &
+          ( s=$(date +%s); mkdir -p out/.; timeout 3000 "$G" --headless --path . -s res://tests/run_part.gd -- --only=test_war_riders > out/test_war_riders.log 2>&1; echo "test_war_riders rc=$? $(( $(date +%s) - s ))s" > out/test_war_riders.rc ) &
+          ( s=$(date +%s); mkdir -p out/.; timeout 3000 "$G" --headless --path . -s res://tests/run_part.gd -- --only=test_war_tower > out/test_war_tower.log 2>&1; echo "test_war_tower rc=$? $(( $(date +%s) - s ))s" > out/test_war_tower.rc ) &
+          wait; cat out/*.rc
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: focus-6, path: out/, retention-days: 5 }
+  g7:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - name: Godot
+        run: |
+          mkdir -p ../godot && cd ../godot
+          curl -fsSL -o godot.zip "https://github.com/godotengine/godot/releases/download/$GODOT_VERSION/$GODOT_ZIP"
+          echo "$GODOT_SHA512  godot.zip" | sha512sum -c -
+          unzip -q godot.zip && mv Godot_v*_linux.x86_64 godot && chmod +x godot && rm godot.zip
+      - uses: actions/cache/restore@v4
+        with:
+          path: .godot
+          key: kak-import-none
+          restore-keys: kak-import-${{ env.GODOT_VERSION }}-
+      - name: Import
+        run: |
+          mkdir -p out
+          timeout 1500 "$G" --headless --path . --import > out/import_7.log 2>&1 || true
+          grep -a -E 'Parse Error|Compile Error' out/import_7.log | head -20 || true
+      - name: Play
+        run: |
+          set +e
+          ( s=$(date +%s); mkdir -p out/.; timeout 3000 "$G" --headless --path . -s res://tests/run_part.gd -- --only=test_war_field_terrain > out/test_war_field_terrain.log 2>&1; echo "test_war_field_terrain rc=$? $(( $(date +%s) - s ))s" > out/test_war_field_terrain.rc ) &
+          ( s=$(date +%s); mkdir -p out/.; timeout 3000 "$G" --headless --path . -s res://tests/run_part.gd -- --only=test_war_pace > out/test_war_pace.log 2>&1; echo "test_war_pace rc=$? $(( $(date +%s) - s ))s" > out/test_war_pace.rc ) &
+          ( s=$(date +%s); mkdir -p out/.; timeout 3000 "$G" --headless --path . -s res://tests/run_part.gd -- --only=test_war_rig > out/test_war_rig.log 2>&1; echo "test_war_rig rc=$? $(( $(date +%s) - s ))s" > out/test_war_rig.rc ) &
+          ( s=$(date +%s); mkdir -p out/.; timeout 3000 "$G" --headless --path . -s res://tests/run_part.gd -- --only=test_war_wake > out/test_war_wake.log 2>&1; echo "test_war_wake rc=$? $(( $(date +%s) - s ))s" > out/test_war_wake.rc ) &
+          wait; cat out/*.rc
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: focus-7, path: out/, retention-days: 5 }

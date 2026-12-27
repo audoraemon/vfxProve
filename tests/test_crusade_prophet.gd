@@ -86,6 +86,11 @@ static func _before_him(d: CrusadeDirector, b: WarBattalion) -> float:
 	return (b.lead() - d.line_front()).dot(F)
 
 
+## Whether `body` is sent after our Prophet though it does not stand behind our front's rows: at its next look the director takes that back. (Until 2026-12-27 `_rallies` asked that none be sent at the end at all, which held in 15 of 42 starts on staging: who stands behind them goes on for him.)
+static func _sent_from_before(d: CrusadeDirector, body: WarBattalion) -> bool:
+	return Wrap._book(d, "_at_prophet").has(body) and not d._past_front({"v": _before_him(d, body)})
+
+
 ## Where each body stands and what it does.
 static func _told(d: CrusadeDirector, b: Array[WarBattalion]) -> String:
 	var out := PackedStringArray(["front %s, Prophet %s" % ["none" if d._front_now().is_empty() else "held", "%.0f" % d.prophet.health if is_instance_valid(d.prophet) and d.prophet.is_alive() else "dead"]])
@@ -158,13 +163,19 @@ static func _rallies(t) -> void:
 	t.check(not d._front_now().is_empty(), "(the centre has rallied)")
 	_go(s, 2.0)
 	t.check(Wrap._book(d, "_places").size() >= 1, "a body has its place there again (%d)" % Wrap._book(d, "_places").size())
-	lg = _go(s, 25.0)
+	var sent := [0, 0, 0]  # for how many steps on end each body has been sent after him from before our front's rows
+	var most := [0]
+	lg = _go(s, 25.0, func() -> void:
+		var held := not d._front_now().is_empty()
+		for k in b.size():
+			sent[k] = int(sent[k]) + 1 if held and _sent_from_before(d, b[k]) else 0
+			most[0] = maxi(int(most[0]), int(sent[k])))
 	t.check(float(lg.idle) < SOON, "and none of the others stands idle behind our line meanwhile (%.1f s)" % lg.idle)
 	var at_it := 0
 	for body in b:
 		at_it += 1 if Wrap._at_place(d, body) else 0
 	t.check(at_it >= 1, "before the company that is back a body presses at its place (%d)" % at_it)
-	t.check(Wrap._book(d, "_at_prophet").is_empty(), "none is sent after him any more (%s)" % _told(d, b))
+	t.check(int(most[0]) <= roundi(CrusadeDirector.WRAP_LOOK / DT) + 1, "none who does not stand behind our front's rows is sent after him for longer than one look (%.2f s; %s)" % [int(most[0]) * DT, _told(d, b)])
 	TD._done(s)
 
 

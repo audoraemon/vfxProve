@@ -1,0 +1,42 @@
+name: war focus
+on: { push: { branches: ["ci/war-focus-**"] } }
+permissions: { contents: read }
+concurrency: { group: "war-focus-${{ github.ref }}", cancel-in-progress: true }
+env:
+  GIT_HTTP_LOW_SPEED_LIMIT: 20000
+  GIT_HTTP_LOW_SPEED_TIME: 60
+  GODOT_VERSION: 4.7.2-stable
+  GODOT_ZIP: Godot_v4.7.2-stable_linux.x86_64.zip
+  GODOT_SHA512: 9aa00f7a605200940bce3027a567b782f49bd8e940dd06ae9e987bd65aee1b1467edd56ed84fcdcbdd44354bf613bdbb4e5d2913e925850368e150c59ed54c65
+  G: ${{ github.workspace }}/../godot/godot
+jobs:
+  g0:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - name: Godot
+        run: |
+          mkdir -p ../godot && cd ../godot
+          curl -fsSL -o godot.zip "https://github.com/godotengine/godot/releases/download/$GODOT_VERSION/$GODOT_ZIP"
+          echo "$GODOT_SHA512  godot.zip" | sha512sum -c -
+          unzip -q godot.zip && mv Godot_v*_linux.x86_64 godot && chmod +x godot && rm godot.zip
+      - uses: actions/cache/restore@v4
+        with:
+          path: .godot
+          key: kak-import-none
+          restore-keys: kak-import-${{ env.GODOT_VERSION }}-
+      - name: Import
+        run: |
+          mkdir -p out
+          timeout 1500 "$G" --headless --path . --import > out/import_0.log 2>&1 || true
+          grep -a -E 'Parse Error|Compile Error' out/import_0.log | head -20 || true
+      - name: Play
+        run: |
+          set +e
+          ( s=$(date +%s); mkdir -p out/.; timeout 3000 "$G" --headless --path . -s res://tests/run_part.gd -- --only=test_crusade_prophet > out/test_crusade_prophet.log 2>&1; echo "test_crusade_prophet rc=$? $(( $(date +%s) - s ))s" > out/test_crusade_prophet.rc ) &
+          ( s=$(date +%s); mkdir -p out/.; timeout 3000 "$G" --headless --path . -s res://tests/run_part.gd -- --only=test_war_wake > out/test_war_wake.log 2>&1; echo "test_war_wake rc=$? $(( $(date +%s) - s ))s" > out/test_war_wake.rc ) &
+          wait; cat out/*.rc
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: focus-0, path: out/, retention-days: 5 }

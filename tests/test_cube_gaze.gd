@@ -14,6 +14,8 @@ static func run(t) -> void:
 	_never_loses(t)
 	_waits_for_the_fight(t)
 	_hud(t)
+	_rite_over(t)
+	_teardown(t)
 
 
 ## A world with its first group of three soldiers and an inquisitor in the maze, every man but the two the test uses far from them.
@@ -73,7 +75,7 @@ static func _stand(s: Dictionary, spots: Array[Vector2]) -> Array[Person]:
 static func _seen(t) -> void:
 	var cases := {
 		"in sight": 8.0, "a wall between": 0.0, "too far": 0.0, "asleep": 0.0, "an Unseen Hour": 0.0, "cloaked": 0.0,
-		"blind": 0.0, "taken by the Veil": 0.0,
+		"blind": 0.0, "taken by the Veil": 0.0, "the witness in an Unseen Hour": 0.0,
 	}
 	for name: String in cases:
 		var s := _night()
@@ -88,6 +90,9 @@ static func _seen(t) -> void:
 			men[1].mind = Person.Mind.ASLEEP
 		elif name == "an Unseen Hour":
 			(s.crowd as Crowd)._veils.append({"at": spots[0], "r": 1.0, "until": INF})
+		elif name == "the witness in an Unseen Hour":
+			(s.crowd as Crowd)._veils.append({"at": spots[1], "r": 1.0, "until": INF})
+			t.check(not (s.crowd as Crowd).is_veiled(spots[0]), "%s: the dead man is outside it" % name)
 		elif name == "cloaked":
 			men[0].statuses[&"cloak"] = true
 		elif name == "blind":
@@ -144,6 +149,8 @@ static func _look(t) -> void:
 	var gaze := _gaze(s)
 	var banners: Array[String] = s.banners
 	t.check(banners.has(CubeGaze.WARNING), "the first wave says what he watches: %s" % [banners])
+	_keep_away(s)
+	t.check(d.believers.chanting() > 0, "believers chant before the look (%d)" % d.believers.chanting())
 	gaze.value = 12.0 * CubeGaze.SEEN
 	t.check(gaze.value == 96.0 and gaze.looking() == 0.0 and gaze.stops_growth() == "", "twelve leave him looking away")
 	var men := _stand(s, _pair(s, 3.0, 3.0, true))
@@ -156,13 +163,20 @@ static func _look(t) -> void:
 	men = _men(s)
 	men[2].ground_pos = men[0].ground_pos  # a soldier, seen by one (the inquisitor lives: the wave goes on)
 	_kill(s, men[2])
-	Rig.step(s, 11.5)
+	Rig.step(s, 11.5, func() -> void: _keep_away(s))
 	t.check(d.growth.value == g0 and gaze.value == CubeGaze.FULL and gaze.looking() > 0.0, "the tree stands; a death in the look adds nothing (%.2f -> %.2f)" % [g0, d.growth.value])
-	Rig.step(s, 1.0)
+	Rig.step(s, 1.0, func() -> void: _keep_away(s))
 	t.check(gaze.looking() == 0.0 and gaze.value == 0.0 and gaze.stops_growth() == "", "after 12 s he looks away and it is empty (%.0f)" % gaze.value)
-	Rig.step(s, 3.0)
-	t.check(d.believers.chanting() == 0 or d.growth.value > g0, "and the tree grows again (%.2f -> %.2f)" % [g0, d.growth.value])
+	Rig.step(s, 3.0, func() -> void: _keep_away(s))
+	t.check(d.growth.value > g0, "and the tree grows again (%.2f -> %.2f)" % [g0, d.growth.value])
 	Rig.done(s)
+
+
+## Holds every man of the wave at his entrance's side of the maze, far from the chanters.
+static func _keep_away(s: Dictionary) -> void:
+	var d: CubeDirector = s.d
+	for p in d.marchers():
+		p.ground_pos = d.maze.entrance_spawns()[0]
 
 
 static func _never_loses(t) -> void:
@@ -214,4 +228,34 @@ static func _hud(t) -> void:
 	t.check(not d.strip_rows().any(func(r: Dictionary) -> bool: return r.label == CubeGaze.ROW), "nothing to count down yet")
 	_fill(s)
 	t.check(d.strip_rows().any(func(r: Dictionary) -> bool: return r.label == CubeGaze.ROW and r["in"] == 12.0), "the look counts down on the strip: %s" % [d.strip_rows()])
+	Rig.done(s)
+
+
+## Dawn during a look: the rite is over, so nothing counts down and the column goes dark.
+static func _rite_over(t) -> void:
+	var s := _night()
+	var d: CubeDirector = s.d
+	var gaze := _gaze(s)
+	_fill(s)
+	var column := CubeGaze.Column.new()
+	column.gaze = weakref(gaze)
+	t.check(column.target() == 1.0, "lit while he looks")
+	(s.rules as Rules).time_left = 0.0
+	Rig.step(s, 0.05)
+	t.check(d.phase == CubeDirector.Phase.LOST and gaze.looking() > 0.0, "dawn ends the rite in the middle of the look")
+	t.check(not d.strip_rows().any(func(r: Dictionary) -> bool: return r.label == CubeGaze.ROW), "no countdown over the ended night: %s" % [d.strip_rows()])
+	t.check(column.target() == 0.0, "and the column goes dark")
+	column.free()
+	Rig.done(s)
+
+
+static func _teardown(t) -> void:
+	var s := _night()
+	var field: EnemyField = s.field
+	var gaze := _gaze(s)
+	var mine := func() -> int:
+		return field.enemy_killed.get_connections().filter(func(c: Dictionary) -> bool: return (c.callable as Callable).get_object() == gaze).size()
+	t.check(mine.call() == 1, "the Gaze listens for deaths")
+	gaze.teardown()
+	t.check(mine.call() == 0, "and no more after teardown (%d)" % mine.call())
 	Rig.done(s)

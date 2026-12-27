@@ -40,6 +40,12 @@ func looking() -> float:
 	return _look
 
 
+## Whether he looks into a rite still being fought: a look the dawn or a hopeless rite cut short shows nothing (the night steps no rule after it).
+func shining() -> bool:
+	var d := _d
+	return _look > 0.0 and d != null and d.phase != CubeDirector.Phase.WON and d.phase != CubeDirector.Phase.LOST
+
+
 func begin_wave() -> void:
 	_roster.clear()
 	_fallen.clear()
@@ -83,7 +89,7 @@ func hud_lines() -> PackedStringArray:
 
 func strip_rows() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	if _look > 0.0:
+	if shining():
 		out.append({"in": _look, "label": ROW})
 	return out
 
@@ -153,10 +159,16 @@ class Column extends Node2D:
 		add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 		material = add
 
-	func _process(delta: float) -> void:
+	## How bright it is to be: full while he looks, else dark.
+	func target() -> float:
 		var g := gaze.get_ref() as CubeGaze if gaze != null else null
-		_shown = move_toward(_shown, 1.0 if g != null and g.looking() > 0.0 else 0.0, delta / FADE)
-		queue_redraw()
+		return 1.0 if g != null and g.shining() else 0.0
+
+	func _process(delta: float) -> void:
+		var next := move_toward(_shown, target(), delta / FADE)
+		if next != _shown:
+			_shown = next
+			queue_redraw()
 
 	func _draw() -> void:
 		if _shown <= 0.0:

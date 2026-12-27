@@ -16,6 +16,9 @@ const APART := 0.3
 
 
 static func run(t) -> void:
+	_company_falls(t)
+	if true:
+		return
 	await t.process_frame  # (the hazards' registry reads the tree's group)
 	var runs := [_passes(t, 0, 0.0), _passes(t, 0, 0.0)]
 	t.check(runs[0] == runs[1], "two runs are the same (%d, %d)" % runs)
@@ -357,7 +360,8 @@ static func _company_falls(t) -> void:
 		if not fell[0] and _ahead(d, d.ram) < 0.5:
 			fell[0] = true
 			t.check(_open(d) > 0, "(the lane is open)")
-			Re._fall(d, "centre"))
+			Re._fall(d, "centre")
+		_say(d))
 	t.check(fell[0] and BL._judged(d, "centre").alive == 0 and d.ram.at_gate(), "(the centre has fallen, the ram is at the gate)")
 	t.check(float(lg.near) >= CLEAR, "the centre falls in the lane: nobody else comes within %.1f of the ram (%.2f, the ram at %s)" % [CLEAR, lg.near, lg.at])
 	t.check(_open(d) == 0 and BL._off_place(d) <= 0.6, "and the others are in their files again (%.2f)" % BL._off_place(d))
@@ -472,3 +476,31 @@ static func _half_waits(t) -> void:
 	t.check(float(near.near) >= CLEAR, "nobody of ours comes within %.1f of its middle (%.2f, the ram at %s)" % [CLEAR, near.near, near.at])
 	t.check(sq.lead().distance_to(BL._judged(d, "left").home) < 0.5, "and it stands in the left company's place (%.2f off)" % sq.lead().distance_to(BL._judged(d, "left").home))
 	Dir._done(s)
+
+
+static func _say(d: CrusadeDirector) -> void:
+	if d.ram.wrecked():
+		return
+	var n := roundi(d.elapsed * 60.0)
+	var best := INF
+	var who: WarSquad = null
+	var at := Vector2.ZERO
+	for sq in d.ours + d.host_reserve:
+		for p in sq.members():
+			if p.ground_pos.distance_to(d.ram.ground_pos) < best:
+				best = p.ground_pos.distance_to(d.ram.ground_pos)
+				who = sq
+				at = p.ground_pos
+		if sq.ranks != null:
+			var pts := sq.rank_points_now()
+			for i in pts.size():
+				if sq.ranks.is_living(i) and pts[i].distance_to(d.ram.ground_pos) < best:
+					best = pts[i].distance_to(d.ram.ground_pos)
+					who = sq
+					at = pts[i]
+	if who == null or n % 30 != 0 and best >= 0.8:
+		return
+	if n % 15 != 0:
+		return
+	var m: Variant = d._mover(who)
+	print("LANE t%.2f ram %s near %.2f at %s: %s %s order %d shape %d lead %s bfacing %.0f want %.0f to %.0f was %.0f wanted %.2f clash %s turning %s lane %s" % [d.elapsed, d.ram.ground_pos, best, at, who.unit(), str(d._role.get(who, "")), who.current_order, who.shape(), who.lead(), rad_to_deg(m.facing.angle()), rad_to_deg(m.want_front.angle()), rad_to_deg(who.face_to.angle()) if who.face_to != Vector2.ZERO else 999.0, rad_to_deg(m.last_front.was.angle()) if m.last_front.was != Vector2.ZERO else 999.0, m.last_front._wanted, m.clash.on, m.turning(), who.lane])

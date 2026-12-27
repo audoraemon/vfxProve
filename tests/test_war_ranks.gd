@@ -410,7 +410,7 @@ static func _trail_distance(b: WarBattalion, at: Vector2) -> float:
 	var best := INF
 	var prev := b.lead()
 	for i in WarBattalion.TRAIL_POINTS:
-		var q: Vector2 = b._trail[posmod(b._trail_head - i, WarBattalion.TRAIL_POINTS)]
+		var q: Vector2 = b._trail.pts[posmod(b._trail.head - i, WarBattalion.TRAIL_POINTS)]
 		var seg := q - prev
 		var len2 := seg.length_squared()
 		var k := clampf((at - prev).dot(seg) / len2, 0.0, 1.0) if len2 > 0.000001 else 0.0

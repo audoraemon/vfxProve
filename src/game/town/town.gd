@@ -53,6 +53,8 @@ var forest: ForestLayer
 var plant_layer: PlantLayer
 ## The rivers' living water (DAY and NIGHT), or null.
 var water: TownWater
+## The living air (TownAir): clouds, leaves, rain; null where there is none.
+var air: TownAir
 ## Everything this town put into the field, so teardown() can take exactly that back out.
 var _built: Array[Structure] = []
 var _decor: Array[Decor] = []
@@ -193,6 +195,8 @@ func build(env: EnvironmentField, ground: Node2D = null, shake: CameraShake = nu
 	smoke.day = look == Look.DAY
 	smoke.name = "ChimneySmoke"
 	smoke.lights = env.lights
+	if TownAir.on():
+		smoke.as_plumes(look == Look.NIGHT)
 	if env.fx_back != null:
 		env.fx_back.add_child(smoke)
 	if ground != null:
@@ -295,9 +299,32 @@ func _build_look(ground: Node2D) -> void:
 			water.light(pools)
 	if TownRelief.on():
 		_add_look_node(TownPowerLight.new().setup(self))
-	_add_look_node(TownGrade.new().setup(look, light))
+	var grade := TownGrade.new().setup(look, light)
+	_add_look_node(grade)
+	if TownAir.on():
+		_add_air(grade, ground)
 	# The glow over the graded world, under Battlefield's glow layer.
 	_add_look_node(TownBloom.new().setup(look))
+
+
+## The living air (TownAir): the clouds' shadows and the rain in the grade, the wet on the floor under the water, the leaves over the
+## town and on its ground.
+func _add_air(grade: TownGrade, ground: Node2D) -> void:
+	air = TownAir.new().setup(self, look)
+	air.grade = grade
+	grade.mat.set_shader_parameter("cloud", TownAir.CLOUD_NIGHT if look == Look.NIGHT else TownAir.CLOUD_DAY)
+	if ground != null and is_instance_valid(floor_node):
+		for lies: Node2D in [air.make_leaves(true), air.make_wet()]:
+			_add_look_node(lies, ground)
+			ground.move_child(lies, floor_node.get_index() + 1)
+	if _env.fx_back != null:
+		_add_look_node(air.make_leaves(false), _env.fx_back)
+	for n in _look_nodes:
+		if n is TownMist:
+			air.beams = (n as TownMist).beams()
+		elif n is TownShadows:
+			air.shadows.assign([(n as TownShadows).group, (n as TownShadows).tree_group])
+	_add_look_node(air)
 
 
 ## House Life (docs/superpowers/specs/2026-12-01-kak-house-life-design.md): in the DAY and NIGHT looks while HouseLife.on, builds
@@ -442,6 +469,7 @@ func teardown() -> void:
 	_look_nodes.clear()
 	look_decor = null
 	water = null
+	air = null
 	_release_look()
 	_env.clear_decor()
 	for d in _decor:

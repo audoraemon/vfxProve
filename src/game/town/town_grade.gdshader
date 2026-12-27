@@ -89,6 +89,14 @@ uniform float vignette = 0.0;
 // level (a soft shoulder, hue kept); a pixel already past it is left as it was. Overlapping beams and the glow on pale
 // paving or grass can no longer clip toward white. 0: off.
 uniform float lift_cap = 0.0;
+// The living air (TownAir). cloud: how dark the shadows of drifting clouds are on the world (0: none). overcast 0-1: the sky closed before
+// a rain, its light even, cool and dull. rain 0-1: streaks falling through the picture.
+global uniform float idle_time;
+uniform float cloud = 0.0;
+// How far the clouds have drifted (ground units; TownAir keeps it: the idle clock starts over now and then, and they would jump).
+uniform vec2 cloud_drift = vec2(0.0);
+uniform float overcast = 0.0;
+uniform float rain = 0.0;
 
 float bayer4(vec2 p) {
 	ivec2 i = ivec2(mod(p, 4.0));
@@ -137,6 +145,70 @@ float vnoise(vec2 p) {
 	return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
 }
 
+// Whole-number noise (vnoise's sin() differs from card to card and shows its squares when spread this wide).
+float ihash(vec2 p) {
+	uvec2 q = uvec2(ivec2(p)) * uvec2(1597334673u, 3812015801u);
+	return float((q.x ^ q.y) * 1597334673u) * (1.0 / 4294967295.0);
+}
+
+float inoise(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(ihash(i), ihash(i + vec2(1.0, 0.0)), f.x), mix(ihash(i + vec2(0.0, 1.0)), ihash(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+
+// The world pixel this fragment shows (below zoom 1 a block of them, as everywhere here).
+vec2 world_cell(vec2 screen_uv, out float k) {
+	k = max(ceil(1.0 / view_zoom - 0.001), 1.0);
+	return floor((screen_uv * view_size - view_origin) / view_zoom / k);
+}
+
+// How deep in a cloud's shadow the ground is there, 0-1: broad soft shapes that cross the town from the upper left.
+float cloud_at(vec2 screen_uv) {
+	float k;
+	vec2 wp = (world_cell(screen_uv, k) + 0.5) * k;
+	vec2 g = vec2(wp.x / 32.0 + wp.y / 16.0, wp.y / 16.0 - wp.x / 32.0) * 0.5;
+	vec2 q = (g - cloud_drift) / 8.5;
+	float n = 0.68 * inoise(q) + 0.24 * inoise(q * 2.7 + 5.0) + 0.08 * inoise(q * 7.0 + 11.0);
+	return smoothstep(0.54, 0.64, n);
+}
+
+// Rain falling through the picture: thin slanting streaks, near ones longer and brighter, and small splashes where drops strike.
+vec3 rain_on(vec3 o, vec2 screen_uv, float dark) {
+	float k;
+	vec2 c = world_cell(screen_uv, k);
+	float a = 0.0;
+	for (int i = 0; i < 2; i++) {
+		float far = float(i);
+		float u = floor(c.x + c.y * 0.22);
+		float col = floor(u / 3.0) + far * 517.0;
+		if (mod(u, 3.0) < 1.0) {
+			float own = ihash(vec2(col, 7.0));
+			float gap = mix(74.0, 52.0, far);
+			float y = c.y - idle_time * mix(330.0, 240.0, far) * (0.9 + 0.2 * own) + own * 900.0;
+			float n = floor(y / gap);
+			float tail = mix(11.0, 7.0, far);
+			float at = mod(y, gap);
+			if (at < tail && ihash(vec2(col, n)) < 0.34 * rain) {
+				a = max(a, mix(0.30, 0.17, far) * (0.35 + 0.65 * at / tail));
+			}
+		}
+	}
+	vec2 cell = floor(c / vec2(13.0, 9.0));
+	float t = idle_time * 5.0 + ihash(cell) * 9.0;
+	float turn = floor(t);
+	if (ihash(cell + turn * 3.0) < 0.10 * rain) {
+		vec2 at = floor(vec2(2.0 + 9.0 * ihash(cell + turn), 2.0 + 5.0 * ihash(cell + turn * 7.0)));
+		vec2 d = c - cell * vec2(13.0, 9.0) - at;
+		float open = floor(fract(t) * 2.0);
+		if ((open < 1.0 && d == vec2(0.0)) || (open >= 1.0 && abs(d.x) == 1.0 && d.y == -1.0)) {
+			a = max(a, 0.34);
+		}
+	}
+	return mix(o, mix(vec3(0.86, 0.91, 0.94), vec3(0.48, 0.57, 0.76), dark), a);
+}
+
 // Ground units outside a ground rect (Chebyshev; 0 inside), or a large number for no rect.
 float outside(vec2 g, vec4 r) {
 	if (r.z <= 0.0) {
@@ -170,6 +242,7 @@ vec3 atmosphere(vec3 o, vec2 screen_uv) {
 		float p = 1.0 - smoothstep(hw * 0.25, hw, abs(u - centre));
 		// Brighter toward the sun, broken by the drifting mist it cuts through.
 		float toward = 1.0 - smoothstep(0.25, 1.05, screen_uv.x * 0.55 + screen_uv.y * 0.75);
+		toward *= 1.0 - overcast;
 		float mist = 0.65 + 0.35 * vnoise(g * 0.35 + vec2(TIME * 0.05, 0.0));
 		float a = p * (0.55 + 0.45 * hash1(n + 7.0)) * toward * mist * beam;
 		a = floor(a * 10.0 + dith) / 10.0;
@@ -180,7 +253,7 @@ vec3 atmosphere(vec3 o, vec2 screen_uv) {
 		float r = length(q) / sun_radius;
 		// Smooth (round 7): it was cut into 24 steps through a dither fixed to the screen, so every pan slid the roofs
 		// under the pattern and their pixels flickered (glints). A smooth screen-space glow changes by a hair per pixel.
-		float s = sun * (exp(-r * r * 2.5) * 0.85 + 0.15 * exp(-r * 6.0));
+		float s = sun * (1.0 - overcast) * (exp(-r * r * 2.5) * 0.85 + 0.15 * exp(-r * 6.0));
 		o = 1.0 - (1.0 - o) * (1.0 - sun_col * s);
 	}
 	if (lift_cap > 0.0) {
@@ -213,6 +286,15 @@ void fragment() {
 	float blueness = smoothstep(0.08, 0.22, c.b - max(c.r, c.g));
 	float dark = 1.0 - smoothstep(0.55, 0.95, lum);
 	g = mix(g, vec3(glum) * vec3(0.92, 1.0, 1.1), calm * blueness * dark);
+	// The clouds' shadows, before the lamps: what a lamp lights stays lit. A closed sky has no single shadows left.
+	if (cloud > 0.0) {
+		float s = cloud * cloud_at(SCREEN_UV) * (1.0 - overcast);
+		g *= vec3(1.0 - s, 1.0 - 0.90 * s, 1.0 - 0.62 * s);
+		if (overcast > 0.0) {
+			float y = dot(g, vec3(0.299, 0.587, 0.114));
+			g = mix(g, mix(vec3(y), g, 0.80) * mix(vec3(0.87, 0.91, 0.97), vec3(0.84, 0.88, 0.93), step(0.001, light_gain)), overcast);
+		}
+	}
 	// The light map (round 4, NIGHT): each pixel crossfades from its moonlit grade to its lamplit colour by how much light
 	// reaches it, a = 1 - exp(-light * light_gain) (overlapping pools add up smoothly toward 1, never past it), steepened
 	// to light_pow and scaled by light_replace. Between the lights a stays 0: the town keeps the moon's dark blue-grey.
@@ -234,5 +316,9 @@ void fragment() {
 	float ember = smoothstep(0.6, 0.9, c.r) * smoothstep(0.2, 0.45, c.r - c.b) * keep_lit;
 	// Clamped as TownGrade.grade_pixel() is (the framebuffer would clamp it anyway).
 	vec3 o = clamp(mix(g, c, ember), 0.0, 1.0);
-	COLOR = vec4(clamp(atmosphere(o, SCREEN_UV), 0.0, 1.0), 1.0);
+	o = atmosphere(o, SCREEN_UV);
+	if (rain > 0.0) {
+		o = rain_on(o, SCREEN_UV, step(0.001, light_gain));
+	}
+	COLOR = vec4(clamp(o, 0.0, 1.0), 1.0);
 }

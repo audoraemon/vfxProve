@@ -2,7 +2,7 @@ extends SceneTree
 # shots.gd: the light and water test's pictures in one start. -- --look=day|night [--real-light=off] [--city=capital] --out=DIR [--tag=new] [--only=a,b]
 # [--raze=x,y,radius] brings the buildings there down first; [--cast=<power key>:x,y] casts it (<key>:house at the house nearest the view) and takes the
 # [--drawn=1|2] [--again=1] [--fps=1 [--ablaze=1]]; first --only view every [--step=0.12] s for [--burst=14] pictures.
-const SHOTS := {"gate": [Vector2(2.7, 16.0), 1.0], "river": [Vector2(2.0, 22.0), 0.8], "ship": [Vector2(-5.0, 20.5), 1.2],
+const SHOTS := {"woods": [Vector2(-20.5, -6.5), 1.0], "glade": [Vector2(10.4, 18.6), 1.5], "gate": [Vector2(2.7, 16.0), 1.0], "river": [Vector2(2.0, 22.0), 0.8], "ship": [Vector2(-5.0, 20.5), 1.2],
 	"wide": [Vector2(1.0, 19.0), 0.5], "far": [Vector2(2.0, 8.0), 0.3], "market": [Vector2(0.8, 2.0), 1.0], "close": [Vector2(4.4, 13.0), 2.0], "church": [Vector2(0.8, -8.0), 1.0], "streets": [Vector2(9.5, 9.0), 1.3], "fall": [Vector2(-27.0, 3.0), 1.0], "farm": [Vector2(10.0, 27.0), 1.0], "mill": [Vector2(-15.0, 27.5), 1.0], "north": [Vector2(5.0, -26.0), 0.9],
 	# The Capital's.
 	"bridges": [Vector2(9.0, 8.0), 0.6], "harbour": [Vector2(30.0, 3.0), 0.6], "quay": [Vector2(31.5, -2.5), 1.0], "wash": [Vector2(-1.0, 5.5), 1.0],
@@ -31,6 +31,12 @@ func _initialize() -> void:
 	await create_timer(3.0).timeout
 	dbg._hud.visible = false
 	var only := _arg("only").split(",", false)
+	if _arg("hearths") != "":  # everyone at home: every chimney smokes
+		for t in root.find_children("*", "", true, false):
+			if t is Town and t.smoke != null:
+				t.smoke._shown.fill(ChimneySmoke.PLUME_OF[3])
+				t.smoke.set_process(false)
+				t.smoke.queue_redraw()
 	if _arg("fps") != "":
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 		Engine.max_fps = 0

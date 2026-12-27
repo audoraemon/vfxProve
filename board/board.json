@@ -1,11 +1,9 @@
 {
- "hash": "d78500e96e6630d1",
- "updated": "2026-12-27T15:45:51+07:00",
+ "hash": "e30cda3d97c192b1",
+ "updated": "2026-12-27T17:10:23+07:00",
  "changes": {
-  "date": "<t:1798361151:f>",
-  "items": [
-   "New: Grief: the town mourns its dead (in progress)"
-  ]
+  "date": "<t:1798366223:f>",
+  "items": []
  },
  "snapshot": {
   "project": {
@@ -913,7 +911,7 @@
     "title": "Grief: the town mourns its dead",
     "status": "doing",
     "area": "Town",
-    "needs_you": true,
+    "needs_you": false,
     "branch": "feat/grief",
     "updated": "2026-12-27",
     "order": 1
@@ -2754,27 +2752,51 @@
     "pushed": false
    },
    {
-    "name": "feat/cube-tiers",
-    "ahead": 33,
+    "name": "feat/cube-tiers-b",
+    "ahead": 36,
     "behind": 4,
     "date": "2026-12-27",
-    "subject": "test: Tier 4 powers audited in the Cube",
+    "subject": "test: a policy lint for the higher chambers' routes",
+    "pushed": false
+   },
+   {
+    "name": "feat/cube-tiers-c",
+    "ahead": 36,
+    "behind": 4,
+    "date": "2026-12-27",
+    "subject": "test: a policy lint for the higher chambers' routes",
+    "pushed": false
+   },
+   {
+    "name": "feat/cube-tiers-d",
+    "ahead": 36,
+    "behind": 4,
+    "date": "2026-12-27",
+    "subject": "test: a policy lint for the higher chambers' routes",
+    "pushed": false
+   },
+   {
+    "name": "feat/cube-tiers",
+    "ahead": 35,
+    "behind": 4,
+    "date": "2026-12-27",
+    "subject": "feat: the Cube's rules for the higher powers",
     "pushed": false
    },
    {
     "name": "feat/crusade-march",
-    "ahead": 23,
+    "ahead": 34,
     "behind": 0,
     "date": "2026-12-27",
-    "subject": "feat: a squad with ranks that marches in column by itself goes row by row along its own road",
+    "subject": "docs: the comments of the war say when a body wheels and when it walks its turn",
     "pushed": false
    },
    {
-    "name": "feat/crusade-march-column",
-    "ahead": 23,
+    "name": "feat/grief",
+    "ahead": 6,
     "behind": 0,
     "date": "2026-12-27",
-    "subject": "feat: a squad with ranks that marches in column by itself goes row by row along its own road",
+    "subject": "feat(grief): the town cries out for its dead, kneels and speaks of them",
     "pushed": false
    },
    {
@@ -2807,6 +2829,86 @@
     "behind": 0,
     "date": "2026-12-27",
     "subject": "ci: focus 2b0",
+    "pushed": true
+   },
+   {
+    "name": "ci/war-focus-dx-gate",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-27",
+    "subject": "ci: focus dx-gate",
+    "pushed": true
+   },
+   {
+    "name": "ci/war-focus-dx-staging",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-27",
+    "subject": "ci: focus dx-staging",
+    "pushed": true
+   },
+   {
+    "name": "ci/war-focus-fix-bal0",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-27",
+    "subject": "ci: focus fix-bal0",
+    "pushed": true
+   },
+   {
+    "name": "ci/war-focus-fix-bal1",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-27",
+    "subject": "ci: focus fix-bal1",
+    "pushed": true
+   },
+   {
+    "name": "ci/war-focus-fix-final",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-27",
+    "subject": "ci: focus fix-final",
+    "pushed": true
+   },
+   {
+    "name": "ci/war-focus-fix-green1",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-27",
+    "subject": "ci: focus fix-green1",
+    "pushed": true
+   },
+   {
+    "name": "ci/war-focus-fix-green2",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-27",
+    "subject": "ci: focus fix-green2",
+    "pushed": true
+   },
+   {
+    "name": "ci/war-focus-fix-red1",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-27",
+    "subject": "ci: focus fix-red1",
+    "pushed": true
+   },
+   {
+    "name": "ci/war-focus-fix-red2",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-27",
+    "subject": "ci: focus fix-red2",
+    "pushed": true
+   },
+   {
+    "name": "ci/war-focus-fix-red3",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-27",
+    "subject": "ci: focus fix-red3",
     "pushed": true
    },
    {
@@ -2983,6 +3085,14 @@
     "behind": 0,
     "date": "2026-12-27",
     "subject": "ci: focus t2b_base",
+    "pushed": true
+   },
+   {
+    "name": "ci/war-focus-t2b_final",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-27",
+    "subject": "ci: focus t2b_final",
     "pushed": true
    },
    {
@@ -3242,11 +3352,27 @@
     "pushed": true
    },
    {
-    "name": "feat/grief",
+    "name": "ci/war-march",
     "ahead": 1,
     "behind": 0,
     "date": "2026-12-27",
-    "subject": "docs(grief): design of the town's grief, shown only, waiting for approval",
+    "subject": "ci: check run of the war-march",
+    "pushed": true
+   },
+   {
+    "name": "ci/war-march-lab-ma-1",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-27",
+    "subject": "ci: battle lab ma-1",
+    "pushed": true
+   },
+   {
+    "name": "feat/real-light",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-27",
+    "subject": "feat: real light and water, first test behind --real-light",
     "pushed": false
    },
    {

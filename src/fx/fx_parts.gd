@@ -293,9 +293,11 @@ static func emitter(fx: FxTimeline, parent: Node, screen_pos: Vector2, shape: Pi
 	p.spec = spec
 	p.emitting = true
 	var stop_at := fx.t + seconds
+	var id := p.get_instance_id()  # its id, not the node: one that frees itself first (auto_free) is no capture error
 	fx.at(stop_at, func():
-		if is_instance_valid(p):
-			p.emitting = false)
+		var live := instance_from_id(id) as PixelParticles
+		if live != null:
+			live.emitting = false)
 	return p
 
 

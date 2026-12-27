@@ -426,8 +426,10 @@ func _fx_process(delta: float) -> void:
 			_captured.append({"e": e, "t": 0.0, "a": rel.angle() if rel.length() > 0.01 else ctx.rng.randf() * TAU})
 	var keep: Array[Dictionary] = []
 	for c in _captured:
+		if not is_instance_valid(c.e):
+			continue  # freed while in the funnel's grip: a typed assignment of it is a runtime error
 		var e: DummyEnemy = c.e
-		if not is_instance_valid(e) or not e.is_alive():
+		if not e.is_alive():
 			continue
 		c.t += delta
 		var k: float = clampf(c.t / CAPTURE_TIME, 0.0, 1.0)
@@ -557,8 +559,10 @@ func _twins_step(delta: float) -> void:
 				tw.captured.append({"e": e, "t": 0.0, "a": rel.angle() if rel.length() > 0.01 else 0.0})
 		var keep: Array[Dictionary] = []
 		for c in tw.captured:
+			if not is_instance_valid(c.e):
+				continue  # as the parent's
 			var e: DummyEnemy = c.e
-			if not is_instance_valid(e) or not e.is_alive():
+			if not e.is_alive():
 				continue
 			c.t += delta
 			var k: float = clampf(c.t / CAPTURE_TIME, 0.0, 1.0)

@@ -136,16 +136,16 @@ func step(field: EnemyField, crowd: Crowd) -> void:
 			var p := e as Person
 			if p != null and p.inside:
 				continue
-			_look(e)
+			_look(e, crowd)
 	if crowd != null:
 		if crowd.animals != null and is_instance_valid(crowd.animals):
 			for a: Animal in crowd.animals.animals:
 				if is_instance_valid(a) and a.is_alive() and near.has_point(a.ground_pos):
-					_look(a)
+					_look(a, crowd)
 		for pack: Visitors in crowd.visitors:
 			for a in pack.living():
 				if near.has_point(a.ground_pos):
-					_look(a)
+					_look(a, crowd)
 	var last := _was
 	_was = _now
 	_now = last
@@ -184,12 +184,15 @@ func forget() -> void:
 	_now.clear()
 
 
-func _look(body: Object) -> void:
+func _look(body: Object, crowd: Crowd) -> void:
 	var id := body.get_instance_id()
 	var at: Vector2 = body.ground_pos
 	var from: Vector2 = _was.get(id, Vector2.INF)
 	if from != Vector2.INF and crosses(from, at):
 		var land := landing(from, at)
+		var p := body as Person
+		if land != Vector2.INF and p != null and crowd != null and crowd.send_point(p, land).distance_to(land) > 0.001:
+			land = Vector2.INF  # the night will not have him set down there (a maze's send rule): he stops at the edge
 		if land == Vector2.INF:
 			if body.wrap_to(from, false):
 				stopped.append(body)

@@ -1,13 +1,9 @@
 {
- "hash": "fce378995a6c41bf",
- "updated": "2026-12-28T05:31:08+07:00",
+ "hash": "f378a24973ef8b83",
+ "updated": "2026-12-28T06:50:02+07:00",
  "changes": {
-  "date": "<t:1798410668:f>",
-  "items": [
-   "Done: Real light and living water, day and night",
-   "New: Rich ground, soft shadows, town objects and a limestone cathedral",
-   "New: A more natural look in four batches (in progress)"
-  ]
+  "date": "<t:1798415402:f>",
+  "items": []
  },
  "snapshot": {
   "project": {
@@ -2776,10 +2772,10 @@
   "branches": [
    {
     "name": "feat/crusade-march",
-    "ahead": 101,
+    "ahead": 109,
     "behind": 0,
     "date": "2026-12-28",
-    "subject": "docs: what the marching costs a frame, and how it was checked (MA-16 to MA-18)",
+    "subject": "docs: what the speed work had moved, and what proves such work (MA-18)",
     "pushed": false
    },
    {
@@ -2807,27 +2803,43 @@
     "pushed": false
    },
    {
-    "name": "feat/natural-trees",
-    "ahead": 31,
+    "name": "ci/feat-living-air",
+    "ahead": 34,
     "behind": 0,
     "date": "2026-12-28",
-    "subject": "feat: natural trees (21 new sets grown by make_trees.py, calmer greens on the old ones) and no pale line round houses and trees",
-    "pushed": false
-   },
-   {
-    "name": "feat/staging",
-    "ahead": 29,
-    "behind": 0,
-    "date": "2026-12-28",
-    "subject": "test: the Capital's decor fingerprint counts the new practice dummies as the scarecrows they were; nothing else moved",
+    "subject": "feat: the light rain has a soft sound of its own, made drop by drop (amb_rain); birds keep quiet while it falls",
     "pushed": true
    },
    {
+    "name": "feat/living-air",
+    "ahead": 34,
+    "behind": 0,
+    "date": "2026-12-28",
+    "subject": "feat: the light rain has a soft sound of its own, made drop by drop (amb_rain); birds keep quiet while it falls",
+    "pushed": false
+   },
+   {
     "name": "ci/war-march",
-    "ahead": 25,
+    "ahead": 30,
     "behind": 0,
     "date": "2026-12-28",
     "subject": "ci: check run of the war-march",
+    "pushed": true
+   },
+   {
+    "name": "ci/war-march-lab-ma-3",
+    "ahead": 30,
+    "behind": 0,
+    "date": "2026-12-28",
+    "subject": "ci: battle lab ma-3",
+    "pushed": true
+   },
+   {
+    "name": "feat/staging",
+    "ahead": 30,
+    "behind": 0,
+    "date": "2026-12-28",
+    "subject": "feat: each house its own roof, plaster, shutters and moss, town walls with ivy, damp, rain lines and odd stones (BuildingCoat; --coats=off for the old look)",
     "pushed": true
    },
    {

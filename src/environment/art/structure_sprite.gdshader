@@ -324,13 +324,13 @@ void fragment() {
 		}
 	}
 	if (rim_amt > 0.0 && !glow && px.a > 0.5) {
-		// The art's dark outline is the silhouette's first pixel: the rim lights the pixel inside it (its neighbour
-		// opaque, the next one clear) fully, and the outline itself half.
+		// The art's dark outline is the silhouette's first pixel and stays as painted (lit, it read as a sticker's pale edge):
+		// the pixel inside it takes the light in its own colour, less and less toward the ground.
 		float a1 = texture(TEXTURE, uv + rim_dir * TEXTURE_PIXEL_SIZE).a;
 		float a2 = texture(TEXTURE, uv + 2.0 * rim_dir * TEXTURE_PIXEL_SIZE).a;
-		float k = a1 < 0.5 ? 0.5 : (a2 < 0.5 ? 1.0 : 0.0);
-		if (k > 0.0) {
-			c = mix(c, max(c, rim_col), rim_amt * k);
+		if (a1 >= 0.5 && a2 < 0.5) {
+			float high = clamp((-4.0 - p.y) / 24.0, 0.0, 1.0);
+			c += rim_col * (0.06 + 0.45 * dot(c, vec3(0.299, 0.587, 0.114))) * rim_amt * high;
 		}
 	}
 	if (cut_mode == -1 && p.y < line + 2.0) {

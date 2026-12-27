@@ -70,5 +70,17 @@
 	"reeds_4": {"size": [26, 32], "anchor": [13, 28]},
 	"reeds_5": {"size": [26, 32], "anchor": [13, 29]},
 	"reeds_6": {"size": [26, 32], "anchor": [13, 31]},
-	"dummy": {"size": [22, 34], "anchor": [11, 32]}
+	"dummy": {"size": [22, 34], "anchor": [11, 32]},
+	"forest_oak_4": {"size": [58, 62], "anchor": [28, 59]},
+	"forest_oak_5": {"size": [37, 64], "anchor": [18, 61]},
+	"forest_oak_6": {"size": [27, 62], "anchor": [12, 59]},
+	"forest_oak_7": {"size": [48, 57], "anchor": [24, 54]},
+	"forest_pine_3": {"size": [35, 64], "anchor": [16, 61]},
+	"forest_pine_4": {"size": [41, 56], "anchor": [19, 53]},
+	"town_oak_4": {"size": [34, 36], "anchor": [16, 33]},
+	"town_oak_5": {"size": [16, 35], "anchor": [7, 32]},
+	"town_oak_6": {"size": [28, 32], "anchor": [14, 29]},
+	"town_oak_7": {"size": [25, 34], "anchor": [11, 31]},
+	"town_pine_3": {"size": [24, 34], "anchor": [12, 31]},
+	"town_pine_4": {"size": [26, 33], "anchor": [14, 30]}
 }

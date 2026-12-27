@@ -615,10 +615,10 @@ static func _real_trees(t) -> void:
 	# The real decor tree sets (decor_trees.py), at the procedural trees' size (PropArt.tree: the forest's tall
 	# 46..64, the town's 24..32), each with a stump on its own canvas.
 	DecorSprites.reload()
-	t.check(DecorSprites.variants("forest_oak").size() == 3 and DecorSprites.variants("forest_pine").size() == 2,
-		"three forest oak sets and two forest pine sets")
-	t.check(DecorSprites.variants("town_oak").size() == 3 and DecorSprites.variants("town_pine").size() == 2,
-		"three town oak sets and two town pine sets")
+	t.check(DecorSprites.variants("forest_oak").size() == 7 and DecorSprites.variants("forest_pine").size() == 4,
+		"seven forest oak sets and four forest pine sets")
+	t.check(DecorSprites.variants("town_oak").size() == 7 and DecorSprites.variants("town_pine").size() == 4,
+		"seven town oak sets and four town pine sets")
 	for base: String in ["forest_oak", "forest_pine", "town_oak", "town_pine"]:
 		for v: int in DecorSprites.variants(base):
 			var d := DecorSprites.decor_set("%s_%d" % [base, v])
@@ -664,8 +664,9 @@ static func _real_trees(t) -> void:
 	ArtKit.begin()
 	DecorSprites.paint(D.OAK, Vector2(1, 1), Vector2.ZERO, 5, Vector2.ZERO)
 	var q := ArtKit.last_quad()
-	t.check(q[0] == oak.src and q[1] == (Iso.ground_to_screen(Vector2(1, 1)) - oak.anchor).round(),
-		"a forest tree draws its atlas rect at its anchor (got %s)" % [q])
+	# last_quad() works its rect out from fractions of the atlas, so it is a whole pixel only to rounding.
+	t.check((q[0] as Rect2).is_equal_approx(oak.src) and q[1] == (Iso.ground_to_screen(Vector2(1, 1)) - oak.anchor).round(),
+		"a forest tree draws its atlas rect at its anchor (got %s, want %s at %s)" % [q, oak.src, (Iso.ground_to_screen(Vector2(1, 1)) - oak.anchor).round()])
 	ArtKit.begin()
 	DecorSprites.paint(D.OAK, Vector2(1, 1), Vector2.ZERO, 5, Vector2.ZERO, true)
 	var st := ArtKit.segments()

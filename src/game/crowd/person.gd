@@ -2603,7 +2603,7 @@ func wake() -> void:
 
 
 ## Ends a fright, a lure or a sleep now, a deep one too (the Cube's Lantern bearer): a soldier goes back to his post, anyone else recovers at
-## once. False when none held him. A whisper, a compulsion and a stun are not ended.
+## once. False when none held him. A whisper, a compulsion and a stun are not ended, nor a confusion: that is lifted by the private _come_to().
 func come_to() -> bool:
 	if state == State.DEAD or inside or not (mind == Mind.PANIC or mind == Mind.FLEE or mind == Mind.ASLEEP or lured()):
 		return false

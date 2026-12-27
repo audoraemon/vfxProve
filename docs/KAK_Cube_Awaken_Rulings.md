@@ -201,7 +201,7 @@ Spec `docs/superpowers/specs/2026-12-27-kak-cube-higher-awakens-design.md`, plan
 - The Believer Gate switch costs 4, 5 and 6 Might: a full gauge pays for it twice, as in the Sapling.
 - Marchers wait behind a sealed road, and nothing holds a road longer than 60 s (`seal_life`). The Sapling keeps "they leave after 8 s".
 - Lantern bearer: his light passes through walls, wakes inquisitors and soldiers but never believers, and does not shorten a hold (Whisper, Enthrall, stuns, law). A soldier put to sleep in these
-  chambers stays asleep until a bearer comes near.
+  chambers sleeps the power's full time (his party does not wake him while it still marches); a bearer near him cuts it short.
 - Stone-breaker: he walks on to the next raised gate after each one he breaks, and ignores believers until none is left on his road. In the pinned layouts that is one gate a wave at most.
 - Halcyon's Gaze: a death counts when a waking marcher who is not blinded sees it within 6.0 on a clear line. Men killed by one blow do not see each other die. The Gaze keeps its value between
   waves; deaths during the look add nothing.

@@ -3,6 +3,7 @@ extends RefCounted
 ## still here (a pace hold) and its men are set down by hand, so the distances are exact.
 
 const Rig := preload("res://tests/cube_rig.gd")
+const FreedLog := preload("res://tests/freed_log.gd")
 
 ## The pace hold these tests stand the party with.
 const HOLD := 991
@@ -13,6 +14,8 @@ static func run(t) -> void:
 	_wakes(t)
 	_himself(t)
 	_soldier_sleeps(t)
+	_sleep_ends(t)
+	_last_man_slept(t)
 	_dies(t)
 	_holds_last(t)
 	_counts_restart(t)
@@ -123,6 +126,40 @@ static func _soldier_sleeps(t) -> void:
 	Rig.done(s)
 
 
+## His sleep over, he gets up and marches on: the party's orders are his again.
+static func _sleep_ends(t) -> void:
+	var s := _stage()
+	var d: CubeDirector = s.d
+	var man: Person = s.others[0]
+	man.free_pace(HOLD)
+	man.sleep(4.0)
+	var at := man.ground_pos
+	Rig.step(s, 3.0)
+	t.check(man.is_asleep() and man.ground_pos.distance_to(at) < 0.05, "asleep, he lies where he was (mind %d)" % man.mind)
+	Rig.step(s, 2.0)
+	t.check(not man.is_asleep(), "the sleep ends and he gets up (mind %d)" % man.mind)
+	var from := man.ground_pos.distance_to(d.maze.tree_at())
+	Rig.step(s, 4.0)
+	t.check(man.ground_pos.distance_to(d.maze.tree_at()) < from - 1.0, "and marches on (%.1f nearer the tree)" % (from - man.ground_pos.distance_to(d.maze.tree_at())))
+	Rig.done(s)
+
+
+## Every other man of the wave dead and the last one asleep: the wave still ends.
+static func _last_man_slept(t) -> void:
+	var s := _stage()
+	var d: CubeDirector = s.d
+	var man: Person = s.others[0]
+	man.free_pace(HOLD)
+	man.sleep(6.0)
+	for p: Person in (s.party as CubeParty).members():
+		if p != man:
+			p.die(&"smite")
+	t.check(d.phase == CubeDirector.Phase.FIGHT and man.is_asleep(), "one man left, and he sleeps (phase %d)" % d.phase)
+	var took := Rig.until(s, 60.0, func() -> bool: return d.phase == CubeDirector.Phase.PLAN)
+	t.check(took >= 0.0, "the wave ends (%.1f s)" % took)
+	Rig.done(s)
+
+
 static func _himself(t) -> void:
 	var s := _stage()
 	var b: Person = s.b
@@ -205,7 +242,11 @@ static func _freed(t) -> void:
 	(s.field as EnemyField).remove(b)
 	(s.crowd as Crowd).soldiers.erase(b)
 	b.free()
+	var log := FreedLog.new()
+	OS.add_logger(log)
 	Rig.step(s, 6.0)
+	OS.remove_logger(log)
+	t.check(log.n == 0, "freed: no engine complaint (%d %s)" % [log.n, log.first])
 	t.check(rule.bearer() == null and rule.tags().is_empty() and inq.is_asleep(), "freed in the middle of a count: no light, no tag")
 	Rig.done(s)
 

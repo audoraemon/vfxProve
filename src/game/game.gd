@@ -5138,11 +5138,13 @@ func _flow_rite(step: Callable) -> void:
 	await get_tree().process_frame
 	step.call(ask == PauseMenu.rite_line(50) and ask.contains("Lantern Notice +25%") and not is_instance_valid(_pause) and god.in_night == RiteBook.SAPLING,
 		"Pause in the rite: Abandon's confirm says it is lost and costs Notice +25%% (\"%s\"); Stay and Resume return to the night" % ask)
+	var planning := d.phase == CubeDirector.Phase.PLAN
 	d.layer.handle(_flow_key(KEY_ENTER))
 	var first := int(d.chamber.party_at(0).soldiers) + 1
 	var came := await _until(func() -> bool: return d.phase == CubeDirector.Phase.FIGHT and d.party() != null and d.party().left() >= first, 3.0)
-	step.call(came and d.parties_sent == 1 and rules.time_left <= left0,
-		"Enter begins the Fight: the first party (%d men) is in within 3 s and the clock runs" % first)
+	await _pass(0.5)
+	step.call(planning and came and d.parties_sent == 1 and d.phase == CubeDirector.Phase.FIGHT and rules.time_left < left0,
+		"Enter begins the Fight: from the Plan, the first party (%d men) is in within 3 s and the clock runs (%.2f -> %.2f)" % [first, left0, rules.time_left])
 
 	# 4. Won the real way: the tree's growth through the director's own path.
 	d.grow(100.0)
@@ -5316,11 +5318,13 @@ func _flow_higher_rite(step: Callable) -> void:
 	var refused := _mission._hud.banners().has(CubeDirector.NO_ROUTE)
 	step.call(d.raised[7] and d.stones_free() == free - 1 if fits else not d.raised[7] and d.stones_free() == free and refused,
 		"gate key 8 raises the eighth slot, or is refused in words (raised %s, refused %s)" % [d.raised[7], refused])
+	var planning := d.phase == CubeDirector.Phase.PLAN
 	d.layer.handle(_flow_key(KEY_ENTER))
 	var first := int(d.chamber.party_at(0).soldiers) + 1
 	var came := await _until(func() -> bool: return d.phase == CubeDirector.Phase.FIGHT and d.party() != null and d.party().left() >= first, 3.0)
-	step.call(came and d.parties_sent == 1 and rules.time_left <= left0,
-		"Enter begins The Young Tree's Fight: the first party (%d men) is in within 3 s" % first)
+	await _pass(0.5)
+	step.call(planning and came and d.parties_sent == 1 and d.phase == CubeDirector.Phase.FIGHT and rules.time_left < left0,
+		"Enter begins The Young Tree's Fight: from the Plan, the first party (%d men) is in within 3 s and the clock runs (%.2f -> %.2f)" % [first, left0, rules.time_left])
 
 	d.grow(100.0)
 	var decided := await _until(func() -> bool: return god.in_night == "", 6.0)

@@ -3,6 +3,7 @@ extends RefCounted
 ## the count again, a broken gate's stone comes back in the next Plan, and the Plan marks the gate he will reach first.
 
 const Rig := preload("res://tests/cube_rig.gd")
+const FreedLog := preload("res://tests/freed_log.gd")
 
 
 static func run(t) -> void:
@@ -271,7 +272,11 @@ static func _killed_mid_count(t) -> void:
 	(s.crowd as Crowd).soldiers.erase(p)
 	(s.field as EnemyField).remove(p)
 	p.free()
+	var log := FreedLog.new()
+	OS.add_logger(log)
 	Rig.step(s, 8.0)
+	OS.remove_logger(log)
+	t.check(log.n == 0, "freed: no engine complaint (%d %s)" % [log.n, log.first])
 	t.check(d.raised[road[0]] and r.breaks_in() == -1.0, "freed: the gate stands")
 	t.check(not d.tags().any(func(g: MapTag) -> bool: return g.label == CubeBreaker.TAG_MAN or g.label.begins_with("BREAKS")), "no tag")
 	t.check(d.strip_rows().all(func(row: Dictionary) -> bool: return row.label != CubeBreaker.ROW), "no row")

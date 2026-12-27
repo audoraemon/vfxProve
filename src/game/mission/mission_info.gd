@@ -140,7 +140,7 @@ const BOOK := {
 		"cards": [
 			{"title": "The Young Tree", "text": "Your believers chant round it and it grows. Ripen it before dawn, or lose with too few left to chant.", "spot": "@0,0"},
 			{"title": "The Lantern stone", "text": "An inquisitor who lights it stops the tree until he dies or leaves. Stop each one before he gets there.", "spot": "@0,3.4"},
-			{"title": "The lantern bearer", "text": "Near him the frightened, the led and the sleeping come to in 2 seconds. His light dies with him.", "spot": ""},
+			{"title": "The lantern bearer", "text": "Near him the frightened, the led and the sleeping come to in 2 seconds; he does in 3. His light dies with him.", "spot": ""},
 			{"title": "The gate stones", "text": "Set them while you plan to lengthen the parties' roads. The tree must stay reachable.", "spot": ""},
 		],
 	},
@@ -149,7 +149,7 @@ const BOOK := {
 		"cards": [
 			{"title": "The Elder Tree", "text": "Your believers chant round it and it grows. Ripen it before dawn, or lose with too few left to chant.", "spot": "@0,0"},
 			{"title": "The Lantern stone", "text": "An inquisitor who lights it stops the tree until he dies or leaves. Stop each one before he gets there.", "spot": "@0,3.6"},
-			{"title": "The lantern bearer", "text": "Near him the frightened, the led and the sleeping come to in 2 seconds. His light dies with him.", "spot": ""},
+			{"title": "The lantern bearer", "text": "Near him the frightened, the led and the sleeping come to in 2 seconds; he does in 3. His light dies with him.", "spot": ""},
 			{"title": "The stone-breaker", "text": "He walks to the first raised gate on his road and breaks it in 10 seconds. Stop him and he starts again.", "spot": ""},
 			{"title": "A broken gate", "text": "It stays down until that wave is over. Its stone is yours again when you next plan.", "spot": ""},
 		],
@@ -159,8 +159,9 @@ const BOOK := {
 		"cards": [
 			{"title": "The Ancient Tree", "text": "Your believers chant round it and it grows. Ripen it before dawn, or lose with too few left to chant.", "spot": "@0,0"},
 			{"title": "The Lantern stone", "text": "An inquisitor who lights it stops the tree until he dies or leaves. Stop each one before he gets there.", "spot": "@0,3.6"},
-			{"title": "The lantern bearer", "text": "Near him the frightened, the led and the sleeping come to in 2 seconds. His light dies with him.", "spot": ""},
+			{"title": "The lantern bearer", "text": "Near him the frightened, the led and the sleeping come to in 2 seconds; he does in 3. His light dies with him.", "spot": ""},
 			{"title": "The stone-breaker", "text": "He walks to the first raised gate on his road and breaks it in 10 seconds. Stop him and he starts again.", "spot": ""},
+			{"title": "A broken gate", "text": "It stays down until that wave is over. Its stone is yours again when you next plan.", "spot": ""},
 			{"title": "Halcyon's Gaze", "text": "Each death a marcher sees adds 8. Full, it stops the tree for 12 seconds. A death nobody sees adds nothing.", "spot": ""},
 		],
 	},

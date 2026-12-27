@@ -87,7 +87,7 @@ func end_wave() -> void:
 
 
 func stops_growth() -> String:
-	return WHY if _look > 0.0 else ""
+	return WHY if shining() else ""
 
 
 func hud_lines() -> PackedStringArray:

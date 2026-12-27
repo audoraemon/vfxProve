@@ -518,7 +518,17 @@ static func _prophet_and_box(t) -> void:
 	var whole := d._our_line_box()
 	var b := _blocks(d)[0]
 	_put(d, b, 9.0)
-	Dir._run(s, 30.0)
+	for k in 20:
+		Dir._run(s, 1.5)
+		var fd := []
+		var fi := []
+		for m in b.members():
+			fd.append(roundi(rad_to_deg(m.foe_dir().angle())))
+			fi.append([m.fighting(), m.living(), m.alive_count(), m._turning])
+		var ms := []
+		for m in d.battle_line()._measured:
+			ms.append([snappedf(m.lo, 0.1), snappedf(m.hi, 0.1), snappedf(m.near, 0.1), snappedf(m.lead, 0.1)] if not m.is_empty() else [])
+		print("DBG %.1f face %d want %d lead %s order %d turning %s foes %s fights %s measured %s states %s out %.1f stops %s" % [1.5 * (k + 1), roundi(rad_to_deg(b.facing.angle())), roundi(rad_to_deg(b.want_front.angle())), b.lead(), b.current_order(), b.turning(), fd, fi, ms, d._battle_companies.map(func(c: WarBattleLine.Company) -> String: return S.keys()[c.state] + ("!" if c.touching else "")), d.battle_line().out(), b._turn_stops()])
 	var out := d.battle_line().out()
 	var behind := (d.prophet.ground_pos - d.line_front()).dot(-F)
 	t.check(out > 1.0 and absf(behind - WarDeploy.PROPHET_BACK) < 0.7, "the Prophet walks %.2f behind the front, %.2f out" % [behind, out])

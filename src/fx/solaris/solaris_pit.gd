@@ -113,9 +113,9 @@ func _close() -> void:
 	var left := 1.0 - clampf((_age - life) / CLOSE, 0.0, 1.0)
 	_quad.set_param("alpha", left)
 	if left <= 0.0 and not is_queued_for_deletion():
-		for s in _hidden:
-			if is_instance_valid(s):
-				s.visible = true
+		for v: Variant in _hidden:  # untyped: one may have been freed while the pit stood open
+			if is_instance_valid(v):
+				(v as Structure).visible = true
 		_hidden.clear()
 		queue_free()
 

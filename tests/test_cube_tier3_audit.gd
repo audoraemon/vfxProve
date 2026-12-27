@@ -4,6 +4,7 @@ extends RefCounted
 ## FxStage context. A case of a key that misbehaved asserts the Cube rule's outcome beside a control without it (Task 15).
 
 const CR := preload("res://tests/cube_rig.gd")
+const FreedLog := preload("res://tests/freed_log.gd")
 const CP := preload("res://tests/test_cube_party.gd")
 const CW := preload("res://tests/test_cube_powers.gd")
 const FxStage := preload("res://tests/fx_stage.gd")
@@ -226,7 +227,8 @@ static func _deep_carry(t) -> void:
 
 
 ## FxParts.emitter()'s stop event holds the particle node's id, not the node: an emitter that has freed itself by then (Door to the Deep's, in
-## any town) raises no error when the event runs (the runner counts one as a failure), and a living one is still stopped by it. The suite's stage
+## any town) raises no error when the event runs, and a living one is still stopped by it. A freed capture is no script error, so the runner does
+## not count it: FreedLog does. The suite's stage
 ## is not in the tree, so the effect makes no emitters here: the same calls are made on the helper.
 static func _deep_lambda(t) -> void:
 	for freed in [true, false]:
@@ -239,7 +241,11 @@ static func _deep_lambda(t) -> void:
 		var p := FxParts.emitter(fx, holder, Vector2.ZERO, PixelParticles.Shape.SQUARE, [Color.WHITE], 16.0, stop, {"life": Vector2(0.25, 0.6)})
 		if freed:
 			p.free()  # as auto_free does when the last particle dies
+		var log := FreedLog.new()
+		OS.add_logger(log)
 		fx._process(stop + 0.1)
+		OS.remove_logger(log)
+		t.check(log.n == 0, "the stop event names no freed object (freed %s, %d: %s)" % [freed, log.n, log.first])
 		if freed:
 			t.check(fx._events.is_empty(), "the stop event of a freed emitter runs")
 		else:
@@ -284,6 +290,8 @@ static func _solaris(t) -> void:
 			t.check(pit.swallow() == 0 and man.is_alive(), "a man on the closed ground stands")
 		else:
 			t.check(not pit.closed and pit.armed, "control: without the rule it is still open")
+		_play(s, fx, 65.0)
+		t.check(second.ended() and d.phase == CubeDirector.Phase.PLAN, "and the next wave ends too (rule %s, phase %d)" % [rule_on, d.phase])
 		d.chamber.seal_life = life
 		_done(s)
 

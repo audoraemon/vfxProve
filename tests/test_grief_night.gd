@@ -271,6 +271,21 @@ static func _two_out_loud(t) -> void:
 	m._mission_talk.loud = null
 	await TM._end(t, m)
 
+	# A cry off the screen takes nothing from the mission's words.
+	w = await _town(t, MissionBook.WARNING, 5)
+	m = w.m
+	for i in 3:
+		_stand(m, w.p[i], w.at + w.spots[i] + Vector2(25.0, -25.0))
+		w.spots[i] += Vector2(25.0, -25.0)
+	m._mission_talk.loud = _mission_scene(w.p[3], w.p[4])
+	_go(m, 0.5)
+	_kill(w)
+	var cried := _until(m, func() -> bool: return m._grief.loud != null, 3.0)
+	_go(m, 0.3)
+	t.check(cried and _loud(m).size() == 2, "a cry off the screen: the mission's line and the one before stay (%d)" % _loud(m).size())
+	m._mission_talk.loud = null
+	await TM._end(t, m)
+
 
 ## Both out loud with a power aimed, the mission's speaker at the crier's side: two marks there would lie on each other.
 static func _two_marks(t) -> void:

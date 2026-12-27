@@ -65,7 +65,7 @@ const COMFORT: Array = [
 	{"line": "Come. Not here."},
 	{"line": "I'm sorry. I'm so sorry."},
 	{"line": "I knew {name} too."},
-	{"line": "It was quick. Hold on to that."},
+	{"line": "You were loved. Hold on to that."},
 	{"line": "Lean on me when you can."},
 	{"line": "There was nothing you could do."},
 ]
@@ -88,7 +88,7 @@ const LATER: Array = [
 	{"topic": &"grief", "kin": &"both", "lines": ["Hold my hand.", "I have you.", "Don't let go."]},
 	{"topic": &"grief", "kin": &"both", "lines": ["What do we do now?", "Tomorrow, we'll see.", "And tonight?"]},
 	{"topic": &"grief", "kin": &"both", "lines": ["We should go home.", "There's a chair too many there."]},
-	{"topic": &"grief", "kin": &"both", "lines": ["You have {name}'s eyes.", "Don't.", "I'm glad you do."]},
+	{"topic": &"grief", "kin": &"both", "lines": ["{name} talked about you.", "Don't.", "All the time."]},
 	{"topic": &"grief", "kin": &"both", "lines": ["I keep looking round for {name}.", "So do I."]},
 	{"topic": &"grief", "solo": true, "lines": ["I'll leave the door open."]},
 	{"topic": &"grief", "solo": true, "lines": ["{name} would have laughed."]},

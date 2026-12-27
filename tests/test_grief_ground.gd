@@ -181,6 +181,25 @@ static func _elbow_room(t) -> void:
 	was = p.elbow
 	room._gather()
 	t.check(p.elbow == was and was != Vector2.ZERO, "nor out of sight (%s)" % p.elbow)
+	# Let go after the room has gathered them as kept, before they look about them: they still come home.
+	p._seen = true
+	p.let_go()
+	p.elbow = Vector2.ZERO
+	p.elbow_to = Vector2.ZERO
+	p.elbow_moving = false
+	p.keep_at(p.ground_pos + Vector2(0.6, 0.0), PeopleArt.Facing.SE)
+	room._gather()
+	p.let_go()
+	room._look(room._who.find(p))
+	t.check(p.elbow_moving and p.elbow_to == Vector2.ZERO, "let go between: on the way home (%s to %s)" % [p.elbow, p.elbow_to])
+	# And others mind a kept one, whenever the two came.
+	p.keep_at(other.ground_pos, PeopleArt.Facing.SE)
+	other.elbow = Vector2.ZERO
+	other.elbow_to = Vector2.ZERO
+	other.elbow_left = -1.0
+	other._seen = true
+	room.step(0.2)
+	t.check(other.elbow_to != Vector2.ZERO, "others make room beside a kept one (%s)" % other.elbow_to)
 	room.free()
 	TT._end(w)
 

@@ -12,7 +12,8 @@ static func run(t) -> void:
 			_second_line, _child_meanwhile, _grown_meanwhile, _children_near, _evacuation_marks, _cry_leaves, _doom_slices, _chats,
 			_all_let_go, _freed_lent,
 			_comforter_mourns, _cry_first, _comforter_dies, _freed_crier, _one_return, _turns,
-			_hidden, _waits_for_the_open, _seen_crier, _comfort_from_behind]:
+			_hidden, _waits_for_the_open, _seen_crier, _comfort_from_behind,
+			_child_first, _silenced, _faces, _only_the_free_first]:
 		Settings.live_talk = true
 		one.call(t)
 	Settings.live_talk = true
@@ -839,8 +840,8 @@ static func _doom_slices(t) -> void:
 	for i in 20:
 		_kill(w, w.people[i], &"doom")
 	grief.step(0.05)
-	t.check((w.died as Array).size() == Grief.SEARCH_SLICE, "a slice of the dooms judged in one step (%d)" % (w.died as Array).size())
-	_run(w, 0.3)
+	t.check((w.died as Array).size() == 2, "two dooms judged in one step (%d)" % (w.died as Array).size())
+	_run(w, 0.6)
 	t.check((w.died as Array).size() == 20, "all in the next steps (%d)" % (w.died as Array).size())
 	_end(w)
 
@@ -1143,3 +1144,100 @@ static func _one_return(t) -> void:
 	grief._end_cry()
 	t.check(grief._returning.size() == 1, "one entry for one person on the way home (%d)" % grief._returning.size())
 	_end(w)
+
+
+## Whoever lost a child says nothing on their knees, also when a grown-up of the family died after it.
+static func _child_first(t) -> void:
+	var w := _town(3)
+	var grief: Grief = w.grief
+	var p: Array = w.people
+	var child: Person = p[0]
+	var b: Person = p[1]
+	_kin(p)
+	child.profile.role = CitizenProfile.Role.CHILD
+	_busy(b)
+	_busy(p[2])
+	_kill(w, child)
+	_run(w, 2.0)
+	_kill(w, p[2])
+	_run(w, 6.0)
+	_rest(b)
+	_run(w, 1.0)
+	var words := 0
+	for s: MissionTalk.Scene in grief.marks + ([] if grief.loud == null else [grief.loud]):
+		words += s.lines.size()
+	t.check(b.kept and words == 0 and grief.silent(b.get_instance_id()), "a child lost first: on their knees without a word (%d lines)" % words)
+	_end(w)
+
+
+## Nobody cries out where a power has silenced them, nor one the town's own shouts pass over; their weeping is not said out loud.
+static func _silenced(t) -> void:
+	for how: String in ["a place", "the town", "dreaded", "a shadow"]:
+		var w := _town(3)
+		var grief: Grief = w.grief
+		var crowd: Crowd = w.crowd
+		var p: Array = w.people
+		var b: Person = p[1]
+		_kin(p)
+		_busy(b)
+		p[2].inside = true
+		if how == "a place":
+			crowd.hush_at(b.ground_pos, 3.0, 60.0)
+		_kill(w, p[0])
+		if how == "the town":
+			crowd.hush(60.0)
+		elif how != "a place":
+			b.statuses[&"dread" if how == "dreaded" else &"shadow"] = 60.0
+		_run(w, 2.0)
+		t.check(grief.cries == 0 and grief.loud == null and not grief.lost(b.get_instance_id()).is_empty(), "%s: no cry (%d)" % [how, grief.cries])
+		if how == "a place" or how == "the town":
+			_rest(b)
+			_run(w, 1.0)
+			t.check(b.kept and grief.loud == null and grief.marks.size() == 1 and not grief.marks[0].lines.is_empty(),
+				"%s: they weep, the words only in the mark" % how)
+		_busy(b)
+		crowd._clock += 100.0
+		b.statuses.clear()
+		p[2].inside = false
+		_run(w, 1.0)
+		_kill(w, p[2])
+		_run(w, 1.0)
+		t.check(grief.cries == 1 and grief.loud != null, "%s over: a new death is cried for" % how)
+		_end(w)
+
+
+## One who kneels is drawn from the front, on the side of the death.
+static func _faces(t) -> void:
+	var from := Vector2(5.0, 5.0)
+	for one: Array in [[Vector2(1.0, 0.0), PeopleArt.Facing.SE], [Vector2(0.0, -1.0), PeopleArt.Facing.SE],
+			[Vector2(-1.0, 0.0), PeopleArt.Facing.SW], [Vector2(0.0, 1.0), PeopleArt.Facing.SW],
+			[Vector2(-1.0, -1.0), PeopleArt.Facing.SE], [Vector2(1.0, 1.0), PeopleArt.Facing.SE]]:
+		var face := Grief._toward(from, from + one[0])
+		t.check(face == one[1], "a death %s of them: facing %d (%d)" % [one[0], one[1], face])
+
+
+## A death whose only mourner is indoors or dead holds no second mourner of another back.
+static func _only_the_free_first(t) -> void:
+	for how: String in ["indoors", "dead"]:
+		var w := _town(7, 0.3)
+		var grief: Grief = w.grief
+		var p: Array = w.people
+		_kin([p[0], p[1], p[2]], 7)
+		_kin([p[3], p[4]], 8)
+		_kin([p[5], p[6]], 9)
+		for i in [1, 2, 4, 6]:
+			_busy(p[i])
+		for i in [0, 3, 5]:
+			_kill(w, p[i])
+		_run(w, 8.0)
+		t.check(grief.mourned == 3, "%s: three deaths mourned (%d)" % [how, grief.mourned])
+		for i in [4, 6]:
+			if how == "indoors":
+				p[i].inside = true
+			else:
+				p[i].state = DummyEnemy.State.DEAD
+		_rest(p[1])
+		_rest(p[2])
+		_run(w, 1.0)
+		t.check(p[1].kept and p[2].kept, "%s: both mourners of the one death kneel" % how)
+		_end(w)

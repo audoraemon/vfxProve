@@ -84,7 +84,9 @@ const GAZE_EDGE := 0.25
 const CELL := 64.0
 const MASK := 31
 
-enum Way { FIXED, STANDS, HOVERS, WALKS }
+## KEPT: drawn where keep_at() has him. To the others he is as one FIXED; he does not look about him, not even when he has
+## been let go since this look gathered him.
+enum Way { FIXED, STANDS, HOVERS, WALKS, KEPT }
 
 ## Whether there is elbow room at all, and whether even headless or in a scripted run (only tests and dev tools set that).
 static var enabled := true
@@ -273,7 +275,9 @@ func _gather() -> void:
 		var left := INF
 		var end := at
 		var way := Way.STANDS
-		if p.kept or p.talking or p._frozen > 0.0 or p._down_left > 0.0 or p._getup_left > 0.0 or p.mind == Person.Mind.ASLEEP or _in_place(p):
+		if p.kept:
+			way = Way.KEPT
+		elif p.talking or p._frozen > 0.0 or p._down_left > 0.0 or p._getup_left > 0.0 or p.mind == Person.Mind.ASLEEP or _in_place(p):
 			way = Way.FIXED
 		elif _on_his_way(p) and not lanes and _hovers(p, g):
 			way = Way.HOVERS
@@ -343,7 +347,7 @@ func _look(i: int) -> void:
 	if not is_instance_valid(_who[i]):
 		return
 	var p: Person = _who[i]
-	if p.kept:  # drawn where keep_at() has him
+	if p.kept or _way[i] == Way.KEPT:  # one let go since the gathering is on his way home: nothing may stop him
 		return
 	var fresh := p.elbow_left < 0.0  # he has just come into view: he is there already, nobody saw him get there
 	match _way[i]:
@@ -522,7 +526,7 @@ func _look_round(i: int, seconds: float) -> void:
 				var goes := _way[k] == Way.WALKS
 				var unit := UNIT if lanes else Vector2(2.0 / (body.x + _body[k].x), 2.0 / (body.y + _body[k].y))
 				if stands:
-					if not goes and (_way[k] == Way.FIXED or _stood[k] > _stood[i] or (_stood[k] == _stood[i] and k < i)):
+					if not goes and (_way[k] == Way.FIXED or _way[k] == Way.KEPT or _stood[k] > _stood[i] or (_stood[k] == _stood[i] and k < i)):
 						_near((at - _at[k] - _aside[k]) * unit, Vector2.ZERO, 0.0, 0.0, unit)
 					continue
 				var until := _left[k]

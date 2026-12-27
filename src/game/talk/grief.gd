@@ -37,8 +37,9 @@ const COMFORT_CHANCE := 0.6
 ## One who got up is taken back once drawn where they really are, or after this long: a talk picking them on the way
 ## would stop them there.
 const HOME_AFTER := 3.0
-## Deaths whose mourners are looked for in one step: thirty at once would otherwise be one long frame.
-const SEARCH_SLICE := 8
+## Deaths whose mourners are looked for in one step. A search takes up to 0.65 ms in the Capital, so eight at once were a
+## 5 ms frame when many die together; two still look at thirty within 0.75 s.
+const SEARCH_SLICE := 2
 const SEED_OFFSET := 107
 ## One still to weep is asked whether they can, for their mark, at least this often.
 const ASK_WITHIN := 0.25
@@ -383,6 +384,11 @@ func _able(p: Person) -> bool:
 	if _town.has_tag(p) or _town.lent_to(id) == &"mission" or (is_instance_valid(_mission) and _mission.is_named(id)):
 		return false
 	return not _crowd.held_by_mission(p)  # the dearest question last: it asks every mission
+
+
+## Whether the game lets nobody hear `p` shout, as Crowd._voice() has it: in a silenced town or place, a shadow, the dreaded.
+func _mute(p: Person) -> bool:
+	return _crowd.is_hushed() or _crowd.is_hushed_at(p.ground_pos) or (not p.statuses.is_empty() and (p.is_shadow() or p.is_dreaded()))
 
 
 ## _able() of a mourner, asked once a step; false for a freed one.
@@ -778,11 +784,12 @@ func _step_cry(delta: float) -> void:
 		_cry_out(best, best_loss)
 
 
-## The grown-up who mourns `loss`, is able and is not on their knees already: the nearest of those in sight, else the nearest.
+## The grown-up who mourns `loss`, is able, can be heard and is not on their knees already: the nearest of those in sight,
+## else the nearest.
 func _crier(loss: Loss) -> Mourner:
 	var found: Array = []  # [distance, mourner]
 	for m: Mourner in _mourners.values():
-		if m.child or m.down or not m.all.has(loss) or not _fit_now(m):
+		if m.child or m.down or not m.all.has(loss) or not _fit_now(m) or _mute(m.person):
 			continue
 		found.append([m.person.ground_pos.distance_to(loss.at), m])
 	if found.is_empty():
@@ -825,9 +832,10 @@ func _step_waiting(delta: float) -> void:
 			if _at_rest(p) and _fit_now(m):
 				children.append(m)
 			continue
-		for loss: Loss in m.all:
-			if not loss.wept and not loss.closed:
-				firsts[loss] = true
+		if p.is_alive() and not p.inside:  # a death nobody here can weep for holds no second mourner of another back
+			for loss: Loss in m.all:
+				if not loss.wept and not loss.closed:
+					firsts[loss] = true
 		# Cheap questions first: most who wait are walking or running.
 		m.free_for = m.free_for + delta if p.stay_left >= STAY_LEFT and _at_rest(p) and _fit_now(m) else 0.0
 		if m.free_for >= FREE_FOR - _HAIR and not m.all.any(_cry_due):
@@ -884,7 +892,7 @@ func _kneel(m: Mourner) -> void:
 				loss.wept = true
 				wept += 1
 		m.words = PackedStringArray()
-		if not m.loss.child:
+		if not _silent.has(m.id):  # whoever lost a child says nothing, whichever of their dead came last
 			var facts := {"tie": m.tie, "state": _crowd.suspicion.state()}
 			if m.loss.look != &"":
 				facts["look"] = m.loss.look
@@ -895,11 +903,10 @@ func _kneel(m: Mourner) -> void:
 	p.keep_at(m.spot, m.face)
 
 
+## Always from the front: from behind, kneeling can hardly be told from standing. SE when the death lies to the right on
+## the screen or straight up or down, else SW.
 static func _toward(from: Vector2, to: Vector2) -> int:
-	var d := Iso.ground_to_screen(to) - Iso.ground_to_screen(from)
-	if d.y < 0.0:
-		return PeopleArt.Facing.NE if d.x > 0.0 else PeopleArt.Facing.NW
-	return PeopleArt.Facing.SE if d.x >= 0.0 else PeopleArt.Facing.SW
+	return PeopleArt.Facing.SE if Iso.ground_to_screen(to).x >= Iso.ground_to_screen(from).x else PeopleArt.Facing.SW
 
 
 ## The words of one weeping: the first line out loud when nobody else speaks, then perhaps a comfort, then the second.
@@ -914,7 +921,7 @@ func _step_words(m: Mourner, delta: float) -> void:
 			if m != _cry and (silence or m.wait >= WAIT_TO_SPEAK):
 				_wordless(m)
 				_line(s, m.words[0], 0)
-				if silence:
+				if silence and not _mute(m.person):
 					loud = s
 				m.phase = FIRST
 				m.wait = 0.0

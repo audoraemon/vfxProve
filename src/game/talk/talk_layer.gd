@@ -13,7 +13,7 @@ extends Control
 ## speaker that opens as a group's does, and a scene waiting off the screen is a mark beside the HUD's edge arrow.
 ##
 ## Grief's scenes are of the same kind. Its cry or weeping out loud is placed right after the mission's, and while both
-## speak neither shows the line before. Its tear marks are quiet scenes behind the mission's own and before Town Talk's;
+## are on the screen neither shows the line before. Its tear marks are quiet scenes behind the mission's own and before Town Talk's;
 ## one with nothing said is only its mark.
 
 ## Marks on screen at most, and bubbles.
@@ -380,7 +380,9 @@ func _think(xf: Transform2D, view: Vector2) -> void:
 	var taken: Array[Rect2] = []  # every bubble placed, its tail and stem with it, and the marks of the scenes
 	var folded_to: Array[Rect2] = []  # the loud scenes' marks, when they have no words
 	if scene != null:
-		folded_to.append(_place_loud(scene, xf, view, plates, taken, cry == null))
+		# The line before gives way to a cry, but only to one that is on the screen to be seen.
+		var cry_seen := cry != null and not cry.lines.is_empty() and not _anchor(cry.speaker(), cry.voice, xf, view).is_empty()
+		folded_to.append(_place_loud(scene, xf, view, plates, taken, not cry_seen))
 		if _last:
 			var said: Item = _items.get([scene.get_instance_id(), BUBBLE])
 			_mission.voice_last(said != null and said.wanted)

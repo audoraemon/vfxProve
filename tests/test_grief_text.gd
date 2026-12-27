@@ -13,6 +13,7 @@ static func run(t) -> void:
 	_rows(t)
 	_cover(t)
 	_names(t)
+	_true_words(t)
 
 
 static func _rows(t) -> void:
@@ -77,3 +78,10 @@ static func _names(t) -> void:
 				for found: RegExMatch in any.search_all(FileAccess.get_file_as_string(dir.path_join(file))):
 					taken.append("%s in %s" % [found.get_string(), file])
 	t.check(taken.is_empty(), "no name is a word anywhere else in the code: %s" % str(taken))
+
+
+## The game knows no blood likeness, and not every death is quick.
+static func _true_words(t) -> void:
+	var said := str(GriefText.CRY) + str(GriefText.WEEP) + str(GriefText.COMFORT) + str(GriefText.LATER)
+	t.check(not said.contains("eyes."), "nobody has the dead one's eyes")
+	t.check(not GriefText.COMFORT.any(func(row: Dictionary) -> bool: return row.line.contains("quick")), "no comfort calls a death quick")

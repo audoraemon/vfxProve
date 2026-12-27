@@ -418,6 +418,7 @@ const SUITES := [
 	"res://tests/test_war_squad.gd",
 	"res://tests/test_war_formation.gd",
 	"res://tests/test_war_battalion.gd",
+	"res://tests/test_war_march.gd",
 	"res://tests/test_war_ranks.gd",
 	"res://tests/test_war_step_up.gd",
 	"res://tests/test_war_wake.gd",

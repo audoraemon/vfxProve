@@ -1,0 +1,13 @@
+diff --git a/src/game/war/war_battalion.gd b/src/game/war/war_battalion.gd
+index 2861568bc..b032eaeb5 100644
+--- a/src/game/war/war_battalion.gd
++++ b/src/game/war/war_battalion.gd
+@@ -137,7 +137,7 @@ class Trail:
+ 	func at(lead: Vector2, back: float) -> Vector2:
+ 		if back <= 0.0:
+ 			return lead
+-		if _measured != _laid or _line[0] != lead or _far[_far.size() - 1] < back:
++		if _measured != _laid or _far[_far.size() - 1] < back:
+ 			_measure(lead, back)
+ 		var i := _far.bsearch(back)  # (the first point that lies as far back or farther)
+ 		if i >= _far.size():

@@ -1,0 +1,13 @@
+diff --git a/src/game/war/war_ranks.gd b/src/game/war/war_ranks.gd
+index 68ebdcc01..625375854 100644
+--- a/src/game/war/war_ranks.gd
++++ b/src/game/war/war_ranks.gd
+@@ -1364,7 +1364,7 @@ func past_veil(by: float) -> bool:
+ 	if veil_x == -INF:
+ 		return true
+ 	refresh()
+-	return _veiled == 0 and (not _any_shown or _bounds.position.x - veil_x >= by)
++	return _veiled == 0
+ 
+ 
+ ## The world AABB of the living and of the places kept for those who are out (an empty Rect2 when none): what a power's query tests before it looks at a single rank.

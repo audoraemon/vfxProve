@@ -1,0 +1,13 @@
+diff --git a/src/game/war/war_rank_layer.gd b/src/game/war/war_rank_layer.gd
+index a2e45ca90..22f8fff4b 100644
+--- a/src/game/war/war_rank_layer.gd
++++ b/src/game/war/war_rank_layer.gd
+@@ -566,7 +566,7 @@ func _trail_world() -> void:
+ 		_uneven.append(uneven(_uneven.size()))
+ 	var cur := _ranks.cur
+ 	var off := _gap * _dress
+-	if _stood_cur != cur or _stood_local != local or _stood_off != off:  # (where each stands off his row's middle: the men of a column on the march keep it from frame to frame)
++	if _stood_cur != cur or _stood_local != local:  # (where each stands off his row's middle: the men of a column on the march keep it from frame to frame)
+ 		_stood_cur = cur.duplicate()
+ 		_stood_local = _row_local
+ 		_stood_off = off

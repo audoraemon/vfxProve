@@ -1,0 +1,13 @@
+diff --git a/src/game/war/war_ranks.gd b/src/game/war/war_ranks.gd
+index 68ebdcc01..aefe8a672 100644
+--- a/src/game/war/war_ranks.gd
++++ b/src/game/war/war_ranks.gd
+@@ -1041,7 +1041,7 @@ func refresh() -> void:
+ 		_placed_facing = _facing
+ 		_placed_field = field_rect
+ 		_settle(before)
+-		_keep_pace(before, shift, off)
++		_keep_pace(before, 0.0, off)
+ 	elif not _from_trail:
+ 		var across := Vector2(-_facing.y, _facing.x)
+ 		var free_across := Vector2(-_free_facing.y, _free_facing.x)

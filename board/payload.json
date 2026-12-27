@@ -7,12 +7,12 @@
    "embeds": [
     {
      "title": "KAK project board",
-     "description": "**v0.12** is the latest release (`kak-sight-calm`)\n**14** in progress · **42** to do · **239** done\n**144** active branches besides Develop-Main",
+     "description": "**v0.12** is the latest release (`kak-sight-calm`)\n**14** in progress · **42** to do · **239** done\n**164** active branches besides Develop-Main",
      "color": 15249483,
      "footer": {
       "text": "Updated"
      },
-     "timestamp": "2026-12-27T10:17:23+07:00"
+     "timestamp": "2026-12-27T13:47:24+07:00"
     },
     {
      "title": "feat/crusade-battle-line",
@@ -20,60 +20,28 @@
      "color": 5016537
     },
     {
-     "title": "feat/crusade-march",
-     "description": "25 commits not in Develop-Main · last commit today · local only\n> test: the review of the walked turn: men out of the ranks, holes, fire, columns, wide bodies and contact\n\n**In progress** (1)\n• Crusade War: blocks march and turn like men",
-     "color": 5016537
-    },
-    {
-     "title": "feat/crusade-march-column",
-     "description": "25 commits not in Develop-Main · last commit today · local only\n> test: the review of the walked turn: men out of the ranks, holes, fire, columns, wide bodies and contact\n\n_No Ledger task points at this branch._",
-     "color": 5016537
-    },
-    {
-     "title": "feat/cube-tiers-b",
-     "description": "10 commits not in Develop-Main · last commit today · local only\n> feat: the Cube's rule seam; higher chambers' marchers wait behind a seal\n\n_No Ledger task points at this branch._",
-     "color": 5016537
-    },
-    {
-     "title": "feat/cube-tiers-c",
-     "description": "10 commits not in Develop-Main · last commit today · local only\n> feat: the Cube's rule seam; higher chambers' marchers wait behind a seal\n\n_No Ledger task points at this branch._",
-     "color": 5016537
-    },
-    {
-     "title": "feat/cube-tiers-d",
-     "description": "10 commits not in Develop-Main · last commit today · local only\n> feat: the Cube's rule seam; higher chambers' marchers wait behind a seal\n\n_No Ledger task points at this branch._",
+     "title": "ci/feat-cube-tiers-b",
+     "description": "22 commits not in Develop-Main · last commit today\n> dev: the Cube's bots, probe and gate take a chamber\n\n_No Ledger task points at this branch._",
      "color": 5016537
     },
     {
      "title": "feat/cube-tiers",
-     "description": "8 commits not in Develop-Main · last commit today · local only\n> feat: the Cube's rule seam; higher chambers' marchers wait behind a seal\n\n**In progress** (1)\n• The Cube: Awaken rites for Tier 3, 4 and 5",
+     "description": "22 commits not in Develop-Main · last commit today · local only\n> dev: play and photograph every chamber of the Cube\n\n**In progress** (1)\n• The Cube: Awaken rites for Tier 3, 4 and 5",
      "color": 5016537
     },
     {
-     "title": "ci/war-focus-2b0",
-     "description": "5 commits not in Develop-Main · last commit today\n> ci: focus 2b0\n\n_No Ledger task points at this branch._",
+     "title": "feat/cube-tiers-b",
+     "description": "22 commits not in Develop-Main · last commit today · local only\n> dev: the Cube's bots, probe and gate take a chamber\n\n_No Ledger task points at this branch._",
      "color": 5016537
     },
     {
-     "title": "ci/war-focus-m1",
-     "description": "5 commits not in Develop-Main · last commit today\n> ci: focus m1\n\n_No Ledger task points at this branch._",
-     "color": 5016537
-    }
-   ]
-  },
-  {
-   "allowed_mentions": {
-    "parse": []
-   },
-   "embeds": [
-    {
-     "title": "feat/staging",
-     "description": "4 commits not in Develop-Main · last commit today\n> feat: Day light with linen highlights\n\n**To do** (4)\n• Play test: sharper people in the town — **needs you**\n• Play test: the new UI font — **needs you**\n• Play test: Tarot Mission Cards (oil paintings) — **needs you**\n• Staging: wishes_t1.tsv rows stale (14 bad, 4 flips)",
+     "title": "feat/crusade-march",
+     "description": "21 commits not in Develop-Main · last commit today · local only\n> test: the review of the walked turn: men out of the ranks, holes, fire, columns, wide bodies and contact\n\n**In progress** (1)\n• Crusade War: blocks march and turn like men",
      "color": 5016537
     },
     {
-     "title": "feat/people-tidy",
-     "description": "4 commits not in Develop-Main · last commit today · local only\n> feat: Day light with linen highlights\n\n**In progress** (1)\n• Four strange things in the crowd",
+     "title": "feat/crusade-march-column",
+     "description": "21 commits not in Develop-Main · last commit today · local only\n> test: the review of the walked turn: men out of the ranks, holes, fire, columns, wide bodies and contact\n\n_No Ledger task points at this branch._",
      "color": 5016537
     },
     {
@@ -90,6 +58,23 @@
      "title": "ci/battle-line",
      "description": "1 commit not in Develop-Main · last commit today\n> ci: check run of the battle-line\n\n_No Ledger task points at this branch._",
      "color": 5016537
+    }
+   ]
+  },
+  {
+   "allowed_mentions": {
+    "parse": []
+   },
+   "embeds": [
+    {
+     "title": "ci/war-focus-2b0",
+     "description": "1 commit not in Develop-Main · last commit today\n> ci: focus 2b0\n\n_No Ledger task points at this branch._",
+     "color": 5016537
+    },
+    {
+     "title": "ci/war-focus-m1",
+     "description": "1 commit not in Develop-Main · last commit today\n> ci: focus m1\n\n_No Ledger task points at this branch._",
+     "color": 5016537
     },
     {
      "title": "ci/war-focus-t2",
@@ -97,8 +82,137 @@
      "color": 5016537
     },
     {
+     "title": "ci/war-focus-t2b_1",
+     "description": "1 commit not in Develop-Main · last commit today\n> ci: focus t2b_1\n\n_No Ledger task points at this branch._",
+     "color": 5016537
+    },
+    {
+     "title": "ci/war-focus-t2b_3",
+     "description": "1 commit not in Develop-Main · last commit today\n> ci: focus t2b_3\n\n_No Ledger task points at this branch._",
+     "color": 5016537
+    },
+    {
+     "title": "ci/war-focus-t2b_4",
+     "description": "1 commit not in Develop-Main · last commit today\n> ci: focus t2b_4\n\n_No Ledger task points at this branch._",
+     "color": 5016537
+    },
+    {
+     "title": "ci/war-focus-t2b_5",
+     "description": "1 commit not in Develop-Main · last commit today\n> ci: focus t2b_5\n\n_No Ledger task points at this branch._",
+     "color": 5016537
+    },
+    {
+     "title": "ci/war-focus-t2b_6",
+     "description": "1 commit not in Develop-Main · last commit today\n> ci: focus t2b_6\n\n_No Ledger task points at this branch._",
+     "color": 5016537
+    },
+    {
+     "title": "ci/war-focus-t2b_7",
+     "description": "1 commit not in Develop-Main · last commit today\n> ci: focus t2b_7\n\n_No Ledger task points at this branch._",
+     "color": 5016537
+    },
+    {
+     "title": "ci/war-focus-t2b_8",
+     "description": "1 commit not in Develop-Main · last commit today\n> ci: focus t2b_8\n\n_No Ledger task points at this branch._",
+     "color": 5016537
+    }
+   ]
+  },
+  {
+   "allowed_mentions": {
+    "parse": []
+   },
+   "embeds": [
+    {
+     "title": "ci/war-focus-t2b_base",
+     "description": "1 commit not in Develop-Main · last commit today\n> ci: focus t2b_base\n\n_No Ledger task points at this branch._",
+     "color": 5016537
+    },
+    {
+     "title": "ci/war-focus-t2b_m2",
+     "description": "1 commit not in Develop-Main · last commit today\n> ci: focus t2b_m2\n\n_No Ledger task points at this branch._",
+     "color": 5016537
+    },
+    {
+     "title": "ci/war-focus-t2b_red",
+     "description": "1 commit not in Develop-Main · last commit today\n> ci: focus t2b_red\n\n_No Ledger task points at this branch._",
+     "color": 5016537
+    },
+    {
      "title": "ci/war-focus-t2red",
      "description": "1 commit not in Develop-Main · last commit today\n> ci: focus t2red\n\n_No Ledger task points at this branch._",
+     "color": 5016537
+    },
+    {
+     "title": "ci/war-focus-v1_H",
+     "description": "1 commit not in Develop-Main · last commit today\n> ci: focus v1_H\n\n_No Ledger task points at this branch._",
+     "color": 5016537
+    },
+    {
+     "title": "ci/war-focus-v1_again",
+     "description": "1 commit not in Develop-Main · last commit today\n> ci: focus v1_again\n\n_No Ledger task points at this branch._",
+     "color": 5016537
+    },
+    {
+     "title": "ci/war-focus-v1_base",
+     "description": "1 commit not in Develop-Main · last commit today\n> ci: focus v1_base\n\n_No Ledger task points at this branch._",
+     "color": 5016537
+    },
+    {
+     "title": "ci/war-focus-v1_coming",
+     "description": "1 commit not in Develop-Main · last commit today\n> ci: focus v1_coming\n\n_No Ledger task points at this branch._",
+     "color": 5016537
+    },
+    {
+     "title": "ci/war-focus-v1_form",
+     "description": "1 commit not in Develop-Main · last commit today\n> ci: focus v1_form\n\n_No Ledger task points at this branch._",
+     "color": 5016537
+    },
+    {
+     "title": "ci/war-focus-v1_rest",
+     "description": "1 commit not in Develop-Main · last commit today\n> ci: focus v1_rest\n\n_No Ledger task points at this branch._",
+     "color": 5016537
+    }
+   ]
+  },
+  {
+   "allowed_mentions": {
+    "parse": []
+   },
+   "embeds": [
+    {
+     "title": "ci/war-focus-v1_span",
+     "description": "1 commit not in Develop-Main · last commit today\n> ci: focus v1_span\n\n_No Ledger task points at this branch._",
+     "color": 5016537
+    },
+    {
+     "title": "ci/war-focus-v2_A",
+     "description": "1 commit not in Develop-Main · last commit today\n> ci: focus v2_A\n\n_No Ledger task points at this branch._",
+     "color": 5016537
+    },
+    {
+     "title": "ci/war-focus-v2_B",
+     "description": "1 commit not in Develop-Main · last commit today\n> ci: focus v2_B\n\n_No Ledger task points at this branch._",
+     "color": 5016537
+    },
+    {
+     "title": "ci/war-focus-v2_C",
+     "description": "1 commit not in Develop-Main · last commit today\n> ci: focus v2_C\n\n_No Ledger task points at this branch._",
+     "color": 5016537
+    },
+    {
+     "title": "ci/war-focus-v2_D",
+     "description": "1 commit not in Develop-Main · last commit today\n> ci: focus v2_D\n\n_No Ledger task points at this branch._",
+     "color": 5016537
+    },
+    {
+     "title": "feat/staging",
+     "description": "merged into Develop-Main · last commit today\n> feat: Day light with linen highlights\n\n**To do** (4)\n• Play test: sharper people in the town — **needs you**\n• Play test: the new UI font — **needs you**\n• Play test: Tarot Mission Cards (oil paintings) — **needs you**\n• Staging: wishes_t1.tsv rows stale (14 bad, 4 flips)",
+     "color": 5016537
+    },
+    {
+     "title": "feat/people-tidy",
+     "description": "merged into Develop-Main · last commit today · local only\n> feat: Day light with linen highlights\n\n**In progress** (1)\n• Four strange things in the crowd",
      "color": 5016537
     },
     {
@@ -834,7 +948,7 @@
     },
     {
      "title": "feat/Develop-Main",
-     "description": "Main line · last commit 2026-12-27\n> feat: Crusade War 4, round 2: the Battle Line\n\n**In progress** (9)\n• Walkers stuck in alleys (hounds, pets, people) — **needs you** _(quiet since 11-10)_\n• Dominion Tier III and IV (seven powers) — **needs you** _(quiet since 10-04)_\n• Voice of God and Divine Schism (Tier 5 Dominion) — **needs you** _(quiet since 10-03)_\n• Madness Bloom (new power) — **needs you** _(quiet since 10-03)_\n• Divine Congregation (new power) — **needs you** _(quiet since 10-03)_\n• Mirrorfold Passage (new power) — **needs you** _(quiet since 10-03)_\n• Light of Solaris (new power) — **needs you** _(quiet since 10-03)_\n• Move work to the new laptop (BURIN_NITRO) — **needs you** _(quiet since 10-03)_\n• Death's Path: winnable Tier 1 (Spoiled Harvest, The Warning) + Death Mark tune _(quiet since 11-20)_\n\n**To do** (32)\n• Play test the Tier 2 review: Mask, Usurper, Trial — **needs you**\n• Play test: Endless Night with Tier 3-5 hidden — **needs you**\n• Play test Mission Cards + Tier 2 families — **needs you**\n• Play test Tier 2: Feud, Mask, Usurper, Trial — **needs you**\n• Playtest v0.12: Tier 1 in the Capital — **needs you**\n• Playtest v0.11.2 (and listen) — **needs you**\n• Playtest v0.11.1 — **needs you**\n• Natural sound: listen, and the steps only you can do — **needs you**\n• v0.10 decisions for you (a)-(i) — **needs you**\n• Judge the ComfyUI cottage drafts; decide local drafts vs PixelLab generate — **needs you**\n• Playtest v0.07.1: Pestilence and Silent Doom — **needs you**\n• VFX branch conflicts with Develop-Main (person.gd) — **needs you**\n• Playtest the v0.08 loadout model (M2) — **needs you**\n• Playtest v0.08: The Warning and the loadout — **needs you**\n• Playtest v0.09: The Long Night — **needs you**\n• Decide: v0.09.1 follow-ups — **needs you**\n• Battle Line: small leftovers\n• Mission Cards follow-ups\n• Capital hosts the new Tier 2 five\n• Gaze banner understates rise from multi-death strikes\n• Soldier duties: frame-rate bench on a quiet machine\n• Fix Sermon B (Capital) at 0/3 scripted wins\n• Covered-outline: win back the 12-17% fps\n• Bake the whole UI font into one bitmap atlas (win back ~3-6% fps)\n• Re-roll people clips (after PixelLab refill)\n• Enemy heroes and defenses that fight back\n• Elemental combos and building materials\n• More maps and civilization ages\n• World map, progression and upgrades\n• More town responses\n• More abilities: Dread, Mire, Veil of Silence, False Omen, Gorgon's Gaze, Soul Harvest\n• Profile and cache the HUD keepout (v0.11 frame cost)",
+     "description": "Main line · last commit 2026-12-27\n> feat: Day light with linen highlights\n\n**In progress** (9)\n• Walkers stuck in alleys (hounds, pets, people) — **needs you** _(quiet since 11-10)_\n• Dominion Tier III and IV (seven powers) — **needs you** _(quiet since 10-04)_\n• Voice of God and Divine Schism (Tier 5 Dominion) — **needs you** _(quiet since 10-03)_\n• Madness Bloom (new power) — **needs you** _(quiet since 10-03)_\n• Divine Congregation (new power) — **needs you** _(quiet since 10-03)_\n• Mirrorfold Passage (new power) — **needs you** _(quiet since 10-03)_\n• Light of Solaris (new power) — **needs you** _(quiet since 10-03)_\n• Move work to the new laptop (BURIN_NITRO) — **needs you** _(quiet since 10-03)_\n• Death's Path: winnable Tier 1 (Spoiled Harvest, The Warning) + Death Mark tune _(quiet since 11-20)_\n\n**To do** (32)\n• Play test the Tier 2 review: Mask, Usurper, Trial — **needs you**\n• Play test: Endless Night with Tier 3-5 hidden — **needs you**\n• Play test Mission Cards + Tier 2 families — **needs you**\n• Play test Tier 2: Feud, Mask, Usurper, Trial — **needs you**\n• Playtest v0.12: Tier 1 in the Capital — **needs you**\n• Playtest v0.11.2 (and listen) — **needs you**\n• Playtest v0.11.1 — **needs you**\n• Natural sound: listen, and the steps only you can do — **needs you**\n• v0.10 decisions for you (a)-(i) — **needs you**\n• Judge the ComfyUI cottage drafts; decide local drafts vs PixelLab generate — **needs you**\n• Playtest v0.07.1: Pestilence and Silent Doom — **needs you**\n• VFX branch conflicts with Develop-Main (person.gd) — **needs you**\n• Playtest the v0.08 loadout model (M2) — **needs you**\n• Playtest v0.08: The Warning and the loadout — **needs you**\n• Playtest v0.09: The Long Night — **needs you**\n• Decide: v0.09.1 follow-ups — **needs you**\n• Battle Line: small leftovers\n• Mission Cards follow-ups\n• Capital hosts the new Tier 2 five\n• Gaze banner understates rise from multi-death strikes\n• Soldier duties: frame-rate bench on a quiet machine\n• Fix Sermon B (Capital) at 0/3 scripted wins\n• Covered-outline: win back the 12-17% fps\n• Bake the whole UI font into one bitmap atlas (win back ~3-6% fps)\n• Re-roll people clips (after PixelLab refill)\n• Enemy heroes and defenses that fight back\n• Elemental combos and building materials\n• More maps and civilization ages\n• World map, progression and upgrades\n• More town responses\n• More abilities: Dread, Mire, Veil of Silence, False Omen, Gorgon's Gaze, Soul Harvest\n• Profile and cache the HUD keepout (v0.11 frame cost)",
      "color": 3908956
     },
     {

@@ -294,6 +294,8 @@ func _on_killed(enemy: DummyEnemy, kind: StringName) -> void:
 	for m: Mourner in _down.duplicate():
 		if m.id == id:
 			_stand_up(m)  # their body lies where the rules have it, in this same frame
+		elif m.comforter_id == id:
+			_say_no_more(m)
 	if _cry != null and _cry.id == id:
 		_end_cry()
 	if p.soldier or kind == &"gone" or kind == &"grave" or kind == &"borrowed" or Crowd.SILENT_KINDS.has(kind):
@@ -419,6 +421,9 @@ static func _nearer(best: Array, d: float, p: Person) -> Array:
 
 func _mourns(p: Person, loss: Loss, tie: StringName) -> void:
 	var id := p.get_instance_id()
+	for other: Mourner in _down:
+		if other.comforter_id == id:
+			_say_no_more(other)  # they were answering another: now they have their own to weep for
 	var m: Mourner = _mourners.get(id)
 	if m == null:
 		m = Mourner.new()
@@ -556,6 +561,8 @@ func _check_down(delta: float) -> void:
 
 ## Every frame: the ones drawn on a spot are drawn there again, and get up at once when they are no longer on it.
 func _keep() -> void:
+	if _cry != null and not is_instance_valid(_cry.person):
+		_end_cry()
 	for m: Mourner in _down.duplicate():
 		if not is_instance_valid(m.person):
 			_stand_up(m)
@@ -582,9 +589,17 @@ func _stand_up(m: Mourner) -> void:
 		m.person.let_go()
 		if not m.child:
 			m.person.act_off()
-		_returning.append([m.person, m.id, 0.0])
+		_send_home(m)
 	elif m != _cry:
 		_give_back(m.id)  # freed: no step home to wait for
+
+
+## On the list of those on their way back, once only.
+func _send_home(m: Mourner) -> void:
+	for one: Array in _returning:
+		if one[1] == m.id:
+			return
+	_returning.append([m.person, m.id, 0.0])
 
 
 ## Gives back those who have stepped home.
@@ -644,7 +659,7 @@ func _end_cry() -> void:
 		loud = null
 	_wordless(m)  # its line stays in nobody's mark
 	if not m.down:
-		_returning.append([m.person, m.id, 0.0])  # given back at once unless they are still on their way home
+		_send_home(m)  # given back at once unless they are still on their way home
 
 
 ## One cry at a time, CRY_APART from the last: of those due, the one whose crier is on the screen and nearest its middle.
@@ -728,7 +743,7 @@ func _step_waiting(delta: float) -> void:
 			if not loss.wept and not loss.closed:
 				firsts[loss] = true
 		m.free_for = m.free_for + delta if free and p.stay_left >= STAY_LEFT else 0.0
-		if m.free_for >= FREE_FOR - _HAIR:
+		if m.free_for >= FREE_FOR - _HAIR and not m.all.any(_cry_due):
 			ready.append(m)
 	for m: Mourner in ready:
 		if _down.size() >= WEEP_MAX:
@@ -746,6 +761,11 @@ func _step_waiting(delta: float) -> void:
 			_kneel(m)
 
 
+## The cry comes first: nobody kneels while one of their dead is still to be cried out, CRY_LATE after the death at most.
+static func _cry_due(loss: Loss) -> bool:
+	return not loss.cried and not loss.child and not loss.named
+
+
 func _kin_weeps(child: Mourner) -> bool:
 	if not is_instance_valid(child.person):
 		return false
@@ -757,9 +777,6 @@ func _kin_weeps(child: Mourner) -> bool:
 ## `m` goes down on the spot where they stand, turned to the place. A child only stands there.
 func _kneel(m: Mourner) -> void:
 	var p: Person = m.person
-	for other: Mourner in _down:
-		if other.comforter_id == m.id:
-			_say_no_more(other)  # they were answering another: now they weep for their own
 	m.knelt = m.loss
 	m.done = true
 	m.down = true

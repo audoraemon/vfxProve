@@ -10,7 +10,8 @@ static func run(t) -> void:
 			_once, _late, _mission_takes, _many, _child_dies, _child_mourns, _later_talk, _hush, _freed, _evacuation, _option_off,
 			_loud_waits, _comfort, _names,
 			_second_line, _child_meanwhile, _grown_meanwhile, _children_near, _evacuation_marks, _cry_leaves, _doom_slices, _chats,
-			_all_let_go, _freed_lent]:
+			_all_let_go, _freed_lent,
+			_comforter_mourns, _cry_first, _comforter_dies, _freed_crier, _one_return]:
 		Settings.live_talk = true
 		one.call(t)
 	Settings.live_talk = true
@@ -917,3 +918,100 @@ static func _freed_lent(t) -> void:
 		var want: Array = [] if who == 1 else [night[1].get_instance_id()]
 		t.check(talk._lent.keys() == want, "%s freed: nobody left lent but who kneels (%d)" % ["mourner" if who == 1 else "crier", talk._lent.size()])
 		_end(w)
+
+
+## One kneeling and being answered: [world, mourner, comforter, the mourner's scene].
+static func _answered() -> Array:
+	var w := _mourning()
+	var b: Person = w.people[1]
+	var c := _stands_by(w, b)
+	_rest(b)
+	var s := _until_lines(w, b, 2)
+	return [w, b, c, s]
+
+
+static func _comforter_mourns(t) -> void:
+	var night := _answered()
+	var w: Dictionary = night[0]
+	var c: Person = night[2]
+	var s: MissionTalk.Scene = night[3]
+	var grief: Grief = w.grief
+	var talk: TownTalk = w.talk
+	var id := c.get_instance_id()
+	var dead: Person = (w.crowd as Crowd).citizens[2]
+	TT._stand(dead, c.ground_pos + Vector2(0.8, 0.0))
+	_kin([c, dead], 9)
+	c.stay_left = 1.0  # they cry and do not kneel: at rest still, so nothing else would end their answering
+	_kill(w, dead)
+	grief.step(0.05)
+	t.check(s != null and s.people.size() == 1, "one who loses somebody leaves the other's scene at once")
+	var cried := false
+	var ours := true
+	for i in 100:
+		grief.step(0.05)
+		if grief.loud != null and grief.loud.people[0] == c:
+			cried = true
+			ours = ours and talk.lent_to(id) == &"grief" and grief.loud != s and not (s != null and s.people.has(c))
+	t.check(cried and ours, "they cry, ours all the while and in no other scene")
+	_end(w)
+
+
+static func _cry_first(t) -> void:
+	var w := _town(3)
+	var grief: Grief = w.grief
+	var p: Array = w.people
+	_kin(p)
+	_kill(w, p[0])
+	(grief.losses[0] as Grief.Loss).due = 0.74
+	_run(w, 0.7)
+	t.check(not p[1].kept and not p[2].kept and grief.cries == 0, "nobody kneels before the cry")
+	_run(w, 0.2)
+	t.check(grief.cries == 1, "the cry is said (%d)" % grief.cries)
+	_run(w, Grief.CRY_LATE - 0.9)
+	t.check(p[1].kept and p[2].kept, "and they kneel soon after it")
+	_end(w)
+
+
+static func _comforter_dies(t) -> void:
+	var night := _answered()
+	var w: Dictionary = night[0]
+	var s: MissionTalk.Scene = night[3]
+	_kill(w, night[2])
+	t.check(s != null and s.people.size() == 1 and s.lines.is_empty(), "a dead comforter is out of the scene in the same frame")
+	_end(w)
+
+
+static func _freed_crier(t) -> void:
+	var w := _town(2)
+	var grief: Grief = w.grief
+	var b: Person = w.people[1]
+	_kin(w.people)
+	_busy(b)
+	_kill(w, w.people[0])
+	_run(w, 1.0)
+	t.check(grief.loud != null, "they cry")
+	(w.crowd as Crowd).citizens.erase(b)
+	b.free()
+	grief._keep()
+	t.check(grief.loud == null, "a freed crier's cry ends in the same frame")
+	_run(w, 0.2)
+	t.check((w.talk as TownTalk)._lent.is_empty(), "and nobody is left lent")
+	_end(w)
+
+
+static func _one_return(t) -> void:
+	var w := _town(2)
+	var grief: Grief = w.grief
+	var b: Person = w.people[1]
+	_kin(w.people)
+	_busy(b)
+	_kill(w, w.people[0])
+	_run(w, 1.0)
+	_rest(b)
+	_run(w, 0.8)
+	t.check(b.kept and grief.loud != null, "kneeling while their cry is on")
+	b._goal = b.ground_pos + Vector2(4.0, 0.0)
+	grief._keep()
+	grief._end_cry()
+	t.check(grief._returning.size() == 1, "one entry for one person on the way home (%d)" % grief._returning.size())
+	_end(w)

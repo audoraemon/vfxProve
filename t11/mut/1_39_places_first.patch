@@ -1,0 +1,13 @@
+diff --git a/src/game/war/war_host.gd b/src/game/war/war_host.gd
+index df78c0667..a2fd48c36 100644
+--- a/src/game/war/war_host.gd
++++ b/src/game/war/war_host.gd
+@@ -409,7 +409,7 @@ func _sleep_quiet(sq: WarSquad, near: Array[Person], most: int) -> int:
+ ## The place of `p`, a man out of the ranks of the squad whose men are asked now (_sleep_quiet): the first who is asked has the points of all its ranks made, the others' are read from them.
+ func _place_of(sq: WarSquad, p: Person) -> Vector2:
+ 	var i := sq.out_place(p)
+-	if i < 0 or not _laid or sq.has_slot(p):
++	if i < 0 or sq.has_slot(p):
+ 		_laid = _laid or (i >= 0 and not sq.has_slot(p))
+ 		return sq.slot_of(p)
+ 	return sq.ranks.pos[i]

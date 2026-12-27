@@ -1,0 +1,13 @@
+diff --git a/src/game/war/war_rank_layer.gd b/src/game/war/war_rank_layer.gd
+index f0dcab354..f555387d6 100644
+--- a/src/game/war/war_rank_layer.gd
++++ b/src/game/war/war_rank_layer.gd
+@@ -812,7 +812,7 @@ func _placed_as_recorded(lead: Vector2, rows: Vector2i) -> bool:
+ 
+ 
+ func _same_ground(lead: Vector2) -> bool:
+-	return lead == _lead_rec and _sq.facing == _facing_rec and (not _trail_mode or _face_idx == _face_rec)
++	return lead == _lead_rec and _sq.facing == _facing_rec
+ 
+ 
+ ## Whether the men of the last record are those of this one, each with the same place in the body and in the state he was in, or on his way to his place where he was in it, or the other way round (they may have

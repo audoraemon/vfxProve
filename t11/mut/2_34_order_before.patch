@@ -1,0 +1,13 @@
+diff --git a/src/game/war/war_rank_layer.gd b/src/game/war/war_rank_layer.gd
+index f0dcab354..0c2d56445 100644
+--- a/src/game/war/war_rank_layer.gd
++++ b/src/game/war/war_rank_layer.gd
+@@ -919,7 +919,7 @@ func _keep_order(rose: PackedInt32Array) -> bool:
+ 	for i in rose:  # (each still between the two he was between: nobody else has another key)
+ 		var at := _order.find(i)
+ 		var key := _keys_rec[_key_at[i]]
+-		if (at > 0 and _keys_rec[_key_at[_order[at - 1]]] > key) or (at < last and _keys_rec[_key_at[_order[at + 1]]] < key):
++		if (at < last and _keys_rec[_key_at[_order[at + 1]]] < key):
+ 			return _sort_by_keys()
+ 	return true
+ 

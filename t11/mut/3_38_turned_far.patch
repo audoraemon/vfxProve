@@ -1,0 +1,13 @@
+diff --git a/src/game/war/war_squad.gd b/src/game/war/war_squad.gd
+index 0920e1235..a1ada4f09 100644
+--- a/src/game/war/war_squad.gd
++++ b/src/game/war/war_squad.gd
+@@ -1025,7 +1025,7 @@ func _turn(want: Vector2, delta: float) -> void:
+ 	var step := clampf(diff, -rate * delta, rate * delta)
+ 	var was := facing
+ 	facing = facing.rotated(step)
+-	if step == diff and facing == was:  # (what is left of the way is less than the last digit: another call would turn it no further)
++	if absf(diff) < 0.1:  # (what is left of the way is less than the last digit: another call would turn it no further)
+ 		_faced_for = want
+ 		_faced = facing
+ 

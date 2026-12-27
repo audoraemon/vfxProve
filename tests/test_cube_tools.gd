@@ -3,6 +3,7 @@ extends RefCounted
 
 const KIT := preload("res://tools/dev/routes/cube_kit.gd")
 const CUBE_T1 := preload("res://tools/dev/routes/cube_t1.gd")
+const RIG := preload("res://tests/cube_rig.gd")
 
 
 static func run(t) -> void:
@@ -10,6 +11,8 @@ static func run(t) -> void:
 	_plans(t)
 	_loadouts(t)
 	_unknown_chamber(t)
+	_refusals(t)
+	_seal(t)
 
 
 ## In The Sapling the kit plans as its own policy does, for either door.
@@ -48,12 +51,46 @@ static func _loadouts(t) -> void:
 			t.check(GodTree.outside(type, tier, keys).is_empty(), "%s %s: nothing outside tier %d (%s)" % [id, type, tier, ",".join(keys)])
 
 
+## What behaviour_check refuses a Cube run for.
+static func _refusals(t) -> void:
+	for id: String in [CubeChamber.T2, CubeChamber.T3, CubeChamber.T4]:
+		var tier := CubeChamber.for_id(id).tier
+		t.check(KIT.refusal(id, "ruin:%d" % tier) == "", "%s takes a tier %d god" % [id, tier])
+		for god: String in ["ruin:%d" % (tier - 1), "ruin:%d" % (tier + 1), "ruin"]:
+			t.check(KIT.refusal(id, god).contains("chamber_tier=%d" % tier), "%s refuses --god=%s" % [id, god])
+	t.check(KIT.refusal(CubeChamber.T2, "ruin:2", "tornado,scatter") == "", "the type's own keys are probed")
+	t.check(KIT.refusal(CubeChamber.T3, "passage:3", "deep:x,mirror") == "", "a mode after a key is no part of its name")
+	for keys: String in ["tornadoo", "tornado,solaris", "eminent"]:
+		t.check(KIT.refusal(CubeChamber.T2, "ruin:2", keys).contains("probe_keys=" + keys), "cube_t2 ruin:2 refuses --probe-keys=%s" % keys)
+	t.check(KIT.refusal(CubeChamber.T1, "ruin:1", "tornado").contains("probe_keys"), "cube_t1 refuses a key above its tier")
+
+
+## The probe's sealed= counter: a blocker across a door's lane shuts the road, and the stretch is counted until it is lifted.
+static func _seal(t) -> void:
+	var s := RIG.world(CubeChamber.T2)
+	var d: CubeDirector = s.d
+	var grid: WalkGrid = s.grid
+	var stone := d.snap(d.maze.stone_at())
+	var seal := {"run": 0.0, "longest": 0.0}
+	t.check(not KIT.road_shut(d, grid, stone), "every door has its road to start with")
+	var lane := d.maze.lanes()[0]  # the west door's: it runs along x to the maze's edge
+	var bar := Rect2(lane.end.x - 3.0, lane.position.y - 1.0, 1.0, lane.size.y + 2.0)
+	grid.stamp(bar, true)
+	t.check(KIT.road_shut(d, grid, stone), "a blocker across the west lane shuts the road")
+	for i in 3:
+		KIT.seal_step(seal, KIT.road_shut(d, grid, stone), 0.5)
+	grid.stamp(bar, false)
+	KIT.seal_step(seal, KIT.road_shut(d, grid, stone), 0.5)
+	t.check(is_equal_approx(float(seal.longest), 1.5) and float(seal.run) == 0.0, "1.5 s shut was counted, then open (%s)" % str(seal))
+	RIG.done(s)
+
+
 ## A chamber the gate does not know is refused before anything runs.
 static func _unknown_chamber(t) -> void:
 	var script := ProjectSettings.globalize_path("res://tools/dev/cube_gate.sh")
 	var probe: Array = []
 	if OS.execute("bash", ["-c", "test -f '%s'" % script], probe) != 0:
-		t.check(true, "bash cannot be started here, or cannot see the script: the flag is left to the gate's own run")
+		t.check(false, "bash cannot be started here, or cannot see %s: the --chamber flag is NOT checked" % script)
 		return
 	var out: Array = []
 	var code := OS.execute("bash", [script, "--chamber=cube_t9", "--judge=nowhere"], out, true)

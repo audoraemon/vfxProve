@@ -113,6 +113,33 @@ static func loadout(chamber_id: String, type: String) -> PackedStringArray:
 	return keys.slice(maxi(keys.size() - TierBook.slots(tier), 0))
 
 
+## Why behaviour_check will not play `chamber_id` with --god=`god` (and, for the probe, --probe-keys=`probe_keys`), else "". A higher chamber takes
+## its own tier's god alone; a probe key must be one of that type's up to the chamber's tier (with no god, one of the rite's default loadout).
+static func refusal(chamber_id: String, god: String, probe_keys := "") -> String:
+	var tier := CubeChamber.for_id(chamber_id).tier
+	var parts := god.split(":")
+	if chamber_id != CubeChamber.T1 and god != "" and (parts.size() != 2 or int(parts[1]) != tier):
+		return "god=%s chamber_tier=%d" % [god, tier]
+	if probe_keys == "":
+		return ""
+	var allowed := GodTree.keys_for(parts[0], tier) if parts[0] in GodTree.RING else MissionBook.cube_rite(chamber_id).default_loadout
+	for named in probe_keys.split(",", false):
+		if not allowed.has(named.get_slice(":", 0)):
+			return "probe_keys=%s (%s is not one of %s)" % [probe_keys, named.get_slice(":", 0), ",".join(allowed)]
+	return ""
+
+
+## Whether some door has no road to `stone` (on the open ground nearest each spawn). A hold laid on people stamps no cell and shuts nothing here.
+static func road_shut(d: CubeDirector, grid: WalkGrid, stone: Vector2) -> bool:
+	return d.maze.entrance_spawns().any(func(spawn: Vector2) -> bool: return not grid.reaches(d.snap(spawn), stone))
+
+
+## Adds `dt` to `seal`'s running stretch of shut road ({"run", "longest"}); an open road ends the stretch.
+static func seal_step(seal: Dictionary, shut: bool, dt: float) -> void:
+	seal.run = float(seal.run) + dt if shut else 0.0
+	seal.longest = maxf(float(seal.longest), float(seal.run))
+
+
 ## The chamber's own policy file, or null while there is none.
 static func policy(chamber_id: String) -> GDScript:
 	var path := "res://tools/dev/routes/%s.gd" % chamber_id

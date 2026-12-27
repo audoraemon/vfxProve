@@ -593,6 +593,13 @@ func _run() -> void:
 		tier = "prepared"
 	if tier != "":
 		mission.difficulty = ResponseProfile.tier_named(tier)
+	if scenario in CubeChamber.IDS:
+		var probe_keys := String(Battlefield.arg_value(args, "--probe-keys")) if Battlefield.arg_value(args, "--case") == "probe" else ""
+		var why := CUBE_KIT.refusal(scenario, String(Battlefield.arg_value(args, "--god")), probe_keys)
+		if why != "":
+			print("BEHAVIOUR refused scenario=%s %s" % [scenario, why])
+			quit(1)
+			return
 	var powers := PackedStringArray()
 	if scenario == "quiet":
 		powers = PackedStringArray(["doom", "blight", "heaven", "nova"])
@@ -694,15 +701,9 @@ func _run() -> void:
 		powers = GodTree.keys_for(cube_type, 1) if cube_type in GodTree.RING else MissionBook.cube_t1().default_loadout
 		mission.mission_id = "cube_t1"
 	elif scenario in CubeChamber.IDS:
-		# Higher Awakens Task 11: a higher chamber takes its own tier's god alone. The kit's loadout, or the def's own with no --god; the probe's
-		# --probe-keys=a,b (key:mode for a mode) are drafted as named.
-		var chamber := CubeChamber.for_id(scenario)
-		var cube_god := String(Battlefield.arg_value(args, "--god"))
-		var cube_parts := cube_god.split(":")
-		if cube_god != "" and (cube_parts.size() != 2 or int(cube_parts[1]) != chamber.tier):
-			print("BEHAVIOUR refused scenario=%s god=%s chamber_tier=%d" % [scenario, cube_god, chamber.tier])
-			quit(1)
-			return
+		# Higher Awakens Task 11: a higher chamber takes its own tier's god alone (CUBE_KIT.refusal(), above). The kit's loadout, or the def's own
+		# with no --god; the probe's --probe-keys=a,b (key:mode for a mode) are drafted as named.
+		var cube_parts := String(Battlefield.arg_value(args, "--god")).split(":")
 		powers = CUBE_KIT.loadout(scenario, cube_parts[0]) if cube_parts[0] in GodTree.RING else MissionBook.cube_rite(scenario).default_loadout
 		if Battlefield.arg_value(args, "--case") == "probe" and Battlefield.arg_value(args, "--probe-keys") != "":
 			powers = PackedStringArray()
@@ -5929,13 +5930,19 @@ func _checksum() -> int:
 
 ## The Cube's audit (Cube Awaken Task 9, higher Awakens Task 11). `--scenario=cube_tN --case=probe --god=<type>:N [--probe-keys=a,b]` plays the
 ## chamber's Fight and casts each key at four spots (a corridor knot of the party, the ring beside the seated believers, the Lantern stone, a
-## marcher beside a raised gate), one CUBEPROBE line a cast. In the Sapling the party is the night's own; in a higher chamber it is one group by
-## the west door with the chamber's bearer and breaker in it. Free play (no clock, no Might, no cooldown). Not in any checksum.
-## streets: wall and raised-gate cells the cast opened (walls_ok, gates_ok: it opened none); sealed: the longest the road from a door to the stone stayed shut (watched up to CUBE_SEAL_MAX).
+## marcher beside a raised gate), one CUBEPROBE line a cast. The party is one group: in the Sapling the first of the night's waves, in a higher
+## chamber one by the west door with the chamber's bearer and breaker in it. Free play (no clock, no Might, no cooldown). Not in any checksum.
+## The control and every cast are watched the same CUBE_WATCH (at the gate spot of a chamber with the breaker, CUBE_GATE_WATCH: long enough for
+## an undisturbed man to break his gate). streets: wall and raised-gate cells the cast opened (walls_ok, gates_ok: it opened none); cells opened
+## after its line are printed as `CUBEPROBE late`. Before the next cast a power still standing is cut short, what casts built (rubble, heaps) is
+## taken away and the walls and raised gates are stamped whole again, so no cast is judged in another's ruins. sealed: the longest
+## stretch some door had no road to the stone (watched up to CUBE_SEAL_MAX). sealed=0 does not mean nobody was held: a hold laid on people (a
+## law, a sanctuary, a stun) stamps no cell, and a wall that leaves another road is not counted.
 const CUBE_SPOTS := ["corridor", "ring", "stone", "gate"]
-## Seconds each cast is watched (at least; a longer effect is watched to its end, up to CUBE_WATCH_MAX).
-const CUBE_WATCH := 3.0
-const CUBE_WATCH_MAX := 8.0
+## Seconds the control and each cast are watched.
+const CUBE_WATCH := 8.0
+## The gate spot's watch where a breaker comes: past CubeBreaker.BREAK_SECONDS.
+const CUBE_GATE_WATCH := 13.0
 ## A shut road is watched this long before the probe gives up on it (the higher chambers' seals fall after 60).
 const CUBE_SEAL_MAX := 75.0
 
@@ -5980,10 +5987,13 @@ func _cube_probe() -> void:
 	rules.cast_refused.connect(func(_slot: int, reason: String) -> void: refused[0] = reason)
 	if "--no-send-rule" in OS.get_cmdline_user_args():
 		crowd.send_rule = Callable()  # the audit's "before": the Cube without its send rule
+	d.lone = true  # one group a wave, so sending it out ends the wave and every cast gets a fresh one
 	var raise: Array = [3, 0]
 	if higher:
 		d.chamber.parties = [{"entrance": 0, "soldiers": 3, "bearer": d.chamber.rules.has(&"bearer"), "breaker": d.chamber.rules.has(&"breaker")}]
 		raise = CUBE_KIT.plan_gates(d.chamber.id, [0])
+	# The walls' cells, read with every gate down: a raised gate's stamp runs into the walls beside it, and those cells open again when it breaks.
+	var solid0 := _cube_cells(grid, d.maze.walls())
 	# Plan: gates up (the maze keeps its way in), so a raised gate is among the things a power may not open.
 	for g: int in raise:
 		d.toggle_gate(g)
@@ -5991,7 +6001,6 @@ func _cube_probe() -> void:
 	d.begin()
 	var tree := d.maze.tree_at()
 	var ring_to := tree + Vector2(2.6, 0.0)
-	var solid0 := _cube_cells(grid, d.maze.walls())
 	var gates0 := {}
 	for g: int in raise:
 		if d.raised[g]:
@@ -6007,13 +6016,11 @@ func _cube_probe() -> void:
 		if k != "" and slots.has(k) and (only.is_empty() or only.has(k)):
 			keys.append(k)
 	var last: FxTimeline = null
+	var prev := {}  # the last line's key, spot and opened cells
+	var stood: Array = (mission._bf.ctx.env as EnvironmentField).structures().duplicate()  # what the night itself built
 	for key: String in keys:
 		for spot_name: String in CUBE_SPOTS:
-			# The last cast is over first (it holds the powers, or would fall on the new party); one that lasts the night is left after CUBE_SEAL_MAX.
-			var idle := 0.0
-			while (rules.busy_left() > 0.0 or (is_instance_valid(last) and not last.finished)) and idle < CUBE_SEAL_MAX:
-				await _frames(30)
-				idle += 0.5
+			await _cube_settle(d, grid, last, solid0, gates0, prev, stone, stood)
 			# A fresh party for every cast: the old one leaves, the next is sent in.
 			await _cube_fresh_party(d, spot_name, raise)
 			var party := d.party()
@@ -6027,6 +6034,8 @@ func _cube_probe() -> void:
 				mode = String(row.modes[0].key)
 			if Rules.needs_of(key, mode) != "":
 				_cube_body(field, d, spot, spot_name)
+				await _frames(2)  # the Gaze judges the staged death at its next step: it is not the cast's
+				_cube_reset_gaze(d)
 			var at := spot
 			if key == "bound" or key == "saint":
 				at = _cube_person(d, spot, null, spot)  # these are laid on a person
@@ -6043,22 +6052,85 @@ func _cube_probe() -> void:
 			var fx: FxTimeline = rules.cast(slots[key], at, extra) if key != "none" else null
 			var cast_ok := fx != null
 			last = fx
-			var watch := clampf(fx.duration + 0.5 if fx != null else CUBE_WATCH, CUBE_WATCH, CUBE_WATCH_MAX)
+			var watch := CUBE_GATE_WATCH if spot_name == "gate" and d.rule(&"breaker") != null else CUBE_WATCH
 			var seal := {"run": 0.0, "longest": 0.0}
 			var waited := 0.0
 			while waited < watch - 0.001:
 				var chunk := minf(watch - waited, 0.5)
 				await _frames(roundi(chunk * 60.0))
 				waited += chunk
-				_cube_seal(d, grid, stone, seal, chunk)
+				_cube_keep(d)
+				CUBE_KIT.seal_step(seal, CUBE_KIT.road_shut(d, grid, stone), chunk)
 			var line := _cube_line(d, grid, key, spot_name, cast_ok, String(refused[0]), sample, before, watch, solid0, gates0, shut0, rules0)
 			while float(seal.run) > 0.0 and waited < CUBE_SEAL_MAX:
 				await _frames(30)
 				waited += 0.5
-				_cube_seal(d, grid, stone, seal, 0.5)
+				_cube_keep(d)
+				CUBE_KIT.seal_step(seal, CUBE_KIT.road_shut(d, grid, stone), 0.5)
+			prev = {"key": key, "spot": spot_name, "open": _cube_cells_opened(d, grid, solid0, gates0)}
 			print("%s sealed=%.1f%s" % [line, float(seal.longest), "+" if float(seal.run) > 0.0 else ""])
 			await _frames(60)
+	await _cube_settle(d, grid, last, solid0, gates0, prev, stone, stood)
 	print("CUBEPROBE done")
+
+
+## Between casts: the last effect is over (it holds the powers, or would fall on the new party; one that lasts the night is left after
+## CUBE_SEAL_MAX, then cut short), cells it opened after its line are printed under it, and the maze is made whole.
+func _cube_settle(d: CubeDirector, grid: WalkGrid, last: Variant, solid0: Dictionary, gates0: Dictionary, prev: Dictionary, stone: Vector2,
+		stood: Array) -> void:
+	var rules: Rules = mission._rules
+	var idle := 0.0
+	while (rules.busy_left() > 0.0 or (is_instance_valid(last) and not (last as FxTimeline).finished)) and idle < CUBE_SEAL_MAX:
+		await _frames(30)
+		idle += 0.5
+		_cube_keep(d)
+	if prev.is_empty():
+		return
+	var open := _cube_cells_opened(d, grid, solid0, gates0)
+	var late: int = open[0] + open[1] - int(prev.open[0]) - int(prev.open[1])
+	if late > 0:
+		print("CUBEPROBE late key=%s spot=%s streets=%d" % [prev.key, prev.spot, late])
+	if is_instance_valid(last) and not (last as FxTimeline).finished:
+		(last as FxTimeline).end_now()
+		await _frames(2)
+	var env: EnvironmentField = mission._bf.ctx.env
+	for built: Structure in env.structures().duplicate():
+		if not stood.has(built):
+			env.remove(built)
+	grid._streets.clear()  # (an opened street would be opened again by the next fall in it)
+	for w: Rect2 in d.maze.walls():
+		grid.stamp(w.grow(WalkGrid.CELL * 0.5), true)
+	for g in d.raised.size():
+		if d.raised[g]:
+			d._stamp(g, true)
+	var left := _cube_cells_opened(d, grid, solid0, gates0)
+	var shut := CUBE_KIT.road_shut(d, grid, stone)
+	if left[0] + left[1] > 0 or shut:
+		print("CUBEPROBE unmended after key=%s spot=%s open_cells=%d road_shut=%s" % [prev.key, prev.spot, left[0] + left[1], str(shut)])
+
+
+## A long audit must not run into dawn or out of believers (a lost rite refuses every later cast with `why=plan`): topped up in every wait.
+func _cube_keep(d: CubeDirector) -> void:
+	(mission._rules as Rules).time_left = d.chamber.dawn
+	d.believers.reserve = d.chamber.reserve
+
+
+func _cube_reset_gaze(d: CubeDirector) -> void:
+	var gaze := d.rule(&"gaze") as CubeGaze
+	if gaze != null:
+		gaze.value = 0.0
+		gaze._look = 0.0
+		gaze._fallen.clear()
+
+
+## Across the road a party walks at `at` (the way from there to the nearest door, on the maze's axes), so a line laid along it shuts the corridor.
+func _cube_across(d: CubeDirector, at: Vector2) -> Vector2:
+	var door := d.nearest_entrance(at)
+	var path := d._grid.path(d.snap(at), door) if door != Vector2.INF else PackedVector2Array()
+	if path.is_empty():
+		return Vector2(1, 0)
+	var along := d._along(path, 2.0) - at
+	return Vector2(0, 1) if absf(along.x) >= absf(along.y) else Vector2(1, 0)
 
 
 ## What a second click, a drag or a lane takes (the modes are the caller's). A send goes to the ring beside the tree, the worst place for the night.
@@ -6067,7 +6139,7 @@ func _cube_extra(d: CubeDirector, key: String, at: Vector2, ring_to: Vector2) ->
 		"skylift", "whisper", "walker", "gravecall":
 			return {"to": ring_to}
 		"windfall":
-			return {"dir": Vector2(1, 0), "mode": "stone"}
+			return {"dir": _cube_across(d, at), "mode": "stone"}
 		"mirror":
 			return {"dir": Vector2(1, 0), "length": 4.0, "to": ring_to}
 		"erase", "eminent", "tsunami":
@@ -6098,13 +6170,6 @@ func _cube_person(d: CubeDirector, at: Vector2, skip: Person, fallback: Vector2)
 	return best.ground_pos if best != null else fallback
 
 
-## Adds `dt` to the run of shut road while any door has no road to the stone.
-func _cube_seal(d: CubeDirector, grid: WalkGrid, stone: Vector2, seal: Dictionary, dt: float) -> void:
-	var shut := d.maze.entrance_spawns().any(func(spawn: Vector2) -> bool: return not grid.reaches(d.snap(spawn), stone))
-	seal.run = float(seal.run) + dt if shut else 0.0
-	seal.longest = maxf(float(seal.longest), float(seal.run))
-
-
 ## Wall cells and cells of gates still raised that are open now: [walls, gates].
 func _cube_cells_opened(d: CubeDirector, grid: WalkGrid, solid0: Dictionary, gates0: Dictionary) -> Array[int]:
 	var gates := 0
@@ -6118,7 +6183,8 @@ func _cube_cells_opened(d: CubeDirector, grid: WalkGrid, solid0: Dictionary, gat
 func _cube_rules_state(d: CubeDirector) -> Dictionary:
 	var gaze := d.rule(&"gaze") as CubeGaze
 	var breaker := d.rule(&"breaker") as CubeBreaker
-	return {"gaze": gaze.value if gaze != null else 0.0, "broke": breaker.broken().size() if breaker != null else 0}
+	return {"gaze": gaze.value if gaze != null else 0.0, "broke": breaker.broken().size() if breaker != null else 0,
+		"breaks_in": breaker.breaks_in() if breaker != null else -1.0}
 
 
 ## The old party leaves (each member walks out of the maze at once), the next Begin sends a new one in, and for the corridor it marches until its
@@ -6130,14 +6196,8 @@ func _cube_fresh_party(d: CubeDirector, spot_name: String, raise: Array) -> void
 			d.party()._leave(p)
 		await _frames(10)
 	var higher := d.chamber.id != CubeChamber.T1
-	if higher:
-		# A long audit must not run into dawn or out of believers, and each cast starts with an empty Gaze.
-		(mission._rules as Rules).time_left = d.chamber.dawn
-		d.believers.reserve = d.chamber.reserve
-		var gaze := d.rule(&"gaze") as CubeGaze
-		if gaze != null:
-			gaze.value = 0.0
-			gaze._look = 0.0
+	_cube_keep(d)
+	_cube_reset_gaze(d)  # each cast starts with an empty Gaze
 	if d.phase != CubeDirector.Phase.FIGHT:
 		for g: int in raise:
 			if not d.raised[g]:
@@ -6313,8 +6373,8 @@ func _cube_line(d: CubeDirector, grid: WalkGrid, key: String, spot_name: String,
 		ruled += " bearer=%s" % (Person.Mind.keys()[b.mind] if b != null else "gone")
 	if d.rule(&"breaker") != null:
 		var k := CUBE_KIT.breaker(d)
-		ruled += " breaker=%s breaks_in=%.1f broke=%d->%d" % [Person.Mind.keys()[k.mind] if k != null else "gone",
-			(d.rule(&"breaker") as CubeBreaker).breaks_in(), rules0.broke, now.broke]
+		ruled += " breaker=%s breaks_in=%.1f->%.1f broke=%d->%d" % [Person.Mind.keys()[k.mind] if k != null else "gone",
+			rules0.breaks_in, now.breaks_in, rules0.broke, now.broke]
 	if d.rule(&"gaze") != null:
 		ruled += " gaze=%d->%d" % [int(rules0.gaze), int(now.gaze)]
 	var minds := {}

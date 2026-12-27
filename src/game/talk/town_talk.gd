@@ -51,6 +51,10 @@ const LOOK_MARKS := {&"lightning": &"lightning", &"fire": &"fire", &"storm": &"w
 	&"miasma": &"sick", Suspicion.UNNATURAL: &"eye", Suspicion.NOISE: &"eye"}
 
 
+## Another voice has borrowed the one of instance id `id` from `from`: it lets go of him at once.
+signal taken_over(id: int, from: StringName)
+
+
 ## One conversation, or one shout.
 class Talk:
 	## Who is in it, the first speaker first. Untyped: any of them may be freed.
@@ -133,7 +137,7 @@ var _used := {}
 var _busy := {}
 var _rest := {}
 var _tagged := {}
-## Instance ids of those lent to a written scene (Mission Talk).
+## Instance ids of those lent to another voice -> who has him (&"mission", &"grief").
 var _lent := {}
 ## The search under way: who may talk, by grid cell, read a slice a frame and then grouped a slice a frame.
 var _found: Array = []
@@ -300,8 +304,9 @@ func _step(delta: float) -> void:
 	_search(delta)
 
 
-## Gives `p` to a written scene: its talk or shout ends, and no search finds it until take_back().
-func lend(p: Person) -> void:
+## Gives `p` to the voice `by`: its talk or shout ends, and no search finds it until take_back(). One who is asked for takes
+## him from whoever had him.
+func lend(p: Person, by: StringName) -> void:
 	var id := p.get_instance_id()
 	var t: Variant = _busy.get(id)
 	if t != null:
@@ -310,12 +315,21 @@ func lend(p: Person) -> void:
 			_busy.erase(id)
 		else:
 			_end(t, false)
-	_lent[id] = true
+	var from := lent_to(id)
+	_lent[id] = by
+	if from != &"" and from != by:
+		taken_over.emit(id, from)
 
 
-## The one of instance id `id` may be found again (it may have been freed).
-func take_back(id: int) -> void:
-	_lent.erase(id)
+## `by` is done with the one of instance id `id` (he may have been freed): he may be found again. Nothing when another has him.
+func take_back(id: int, by: StringName) -> void:
+	if lent_to(id) == by:
+		_lent.erase(id)
+
+
+## Who has borrowed the one of instance id `id`; &"" for nobody.
+func lent_to(id: int) -> StringName:
+	return _lent.get(id, &"")
 
 
 ## Whether `p` carried a tag when the tags were last collected.

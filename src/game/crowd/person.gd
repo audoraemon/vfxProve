@@ -294,6 +294,8 @@ var elbow_way := Vector2.INF
 var elbow_face := -1
 ## And the way he looks as he stands about with others or before a stall (PeopleArt.Facing), or -1: as the rules have it.
 var elbow_gaze := -1
+## Drawn on one spot, wherever the rules have him (keep_at()): a mourner on his knees. Drawing only, never read by the brain.
+var kept := false
 ## The move a written scene asks of him while somebody speaks (a place in PeopleArt.ANIMS), below 0 for none; act_on() and
 ## act_off() set it. Drawing only, never read by the brain: it shows while he stands and nothing else has his body.
 var acting := -1
@@ -4249,7 +4251,7 @@ func _sprite_pose_code() -> int:
 		facing = PeopleArt.Facing.SE if crew_face > 0 else PeopleArt.Facing.SW
 	if elbow_face >= 0 and (side == 0 or leash.is_empty()):
 		facing = elbow_face
-	var striding := (_stride and not _firm) or _life_t < walk_anim_until
+	var striding := not kept and ((_stride and not _firm) or _life_t < walk_anim_until)  # (one kept on his knees shows no step)
 	if elbow_gaze >= 0 and not striding and mind == Mind.CALM:
 		facing = elbow_gaze
 	var anim := 0
@@ -4334,7 +4336,9 @@ func _sprite_pose_code() -> int:
 	elif acting >= 0 and state == State.WANDER and mind != Mind.PANIC and mind != Mind.FLEE \
 			and not held_by_god() and _act_anim() >= 0:
 		anim = _act_anim()
-		t = minf(_still_t, _life_t - _act_from)
+		t = _life_t - _act_from
+		if not kept:  # (a kept one's shuffle does not begin the move again)
+			t = minf(_still_t, t)
 	else:
 		var shown := _interact_anim()
 		if shown >= 0:
@@ -4402,6 +4406,37 @@ func act_off() -> void:
 		return
 	acting = -1
 	queue_redraw()
+
+
+## Draws him with his feet on the ground point `at`, turned to `face` (PeopleArt.Facing), while the rules have him where he
+## really is: people who look at rest shuffle, and a kneeling one would slide on his knees. Asked every frame until let_go().
+func keep_at(at: Vector2, face: int) -> void:
+	kept = true
+	_lead = Vector2.ZERO  # none of the even walk's lag either, or he would still slide a little
+	_run = Vector2.ZERO
+	_short = Vector2.ZERO
+	_cut_len = 0.0
+	_carried = Vector2.ZERO
+	lag = Vector2.ZERO
+	elbow = Iso.ground_to_screen(at) - Iso.ground_to_screen(ground_pos)
+	elbow_to = elbow
+	elbow_moving = false
+	elbow_face = face
+	elbow_gaze = -1
+	_sync_drawn()
+
+
+## He is kept no longer, and steps back to his true place as one who makes way does (ElbowRoom.glide()).
+func let_go() -> void:
+	if not kept:
+		return
+	kept = false
+	elbow_face = -1
+	elbow_to = Vector2.ZERO
+	elbow_speed = ElbowRoom.over(-elbow, ElbowRoom.STEP)
+	elbow_moving = elbow != Vector2.ZERO
+	# A hair short of SETTLE: with the whole of it, elbow room would take him for one just arriving and leave him where he knelt.
+	elbow_left = ElbowRoom.SETTLE - 0.01
 
 
 ## Town Talk takes him into a conversation, drawn `shift_x` pixels aside. It asks for its own redraw: the shift across

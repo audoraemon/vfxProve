@@ -1,0 +1,182 @@
+extends RefCounted
+## Grief Task 2: a person is lent to one voice at a time, a mission's named people can be told apart, and a mourner is drawn
+## kneeling on one spot while the rules have him where he really is.
+
+const TT := preload("res://tests/test_town_talk.gd")
+
+
+static func run(t) -> void:
+	_one_owner(t)
+	_named(t)
+	_bystander(t)
+	_kneels_on_one_spot(t)
+	_walks_back(t)
+	_elbow_room(t)
+
+
+static func _one_owner(t) -> void:
+	var w := TT._town()
+	var talk: TownTalk = w[2]
+	var p: Person = w[3][0]
+	var id := p.get_instance_id()
+	var heard: Array = []
+	# (no lambda may capture a person: it holds the list of what was heard alone)
+	talk.taken_over.connect(func(who: int, from: StringName) -> void: heard.append([who, from]))
+	t.check(talk.lent_to(id) == &"", "nobody has him")
+	talk.lend(p, &"grief")
+	t.check(talk.lent_to(id) == &"grief" and heard.is_empty(), "grief has him, and nobody lost him")
+	talk.lend(p, &"grief")
+	t.check(heard.is_empty(), "the same voice asking again takes him from nobody")
+	talk.lend(p, &"mission")
+	t.check(heard == [[id, &"grief"]] and talk.lent_to(id) == &"mission", "the mission takes him from grief, once: %s" % str(heard))
+	talk.take_back(id, &"grief")
+	t.check(talk.lent_to(id) == &"mission" and not talk._available(p), "grief cannot give back whom it no longer has")
+	talk.take_back(id, &"mission")
+	t.check(talk.lent_to(id) == &"" and talk._available(p), "the mission gives him back")
+	TT._run(talk, 3.0)
+	t.check(TT._of(talk, p) != null, "and the next search finds him again")
+	TT._end(w)
+
+
+static func _named(t) -> void:
+	var w := TT._town(4, 0.4)
+	var crowd: Crowd = w[1]
+	var p: Array = w[3]
+	var mission := MissionTalk.new()
+	var one: int = (p[0] as Person).get_instance_id()
+	var freed: int = (p[3] as Person).get_instance_id()
+	t.check(not mission.is_named(one), "no casts: nobody is named")
+	var cast := TalkCast.new()
+	cast.put(&"hesta", p[0])
+	cast.put(&"crowd", p[1])
+	cast.put(&"crowd", p[2])
+	cast.put(&"accuser", p[3])
+	mission._casts[0] = cast
+	t.check(mission.is_named(one), "alone in a role: named")
+	t.check(not mission.is_named((p[1] as Person).get_instance_id()) and not mission.is_named((p[2] as Person).get_instance_id()),
+		"two in a role: neither")
+	crowd.citizens.erase(p[3])
+	(p[3] as Person).free()
+	t.check(not mission.is_named(freed), "a freed one is not named")
+	mission.free()
+	TT._end(w)
+
+
+static func _bystander(t) -> void:
+	var w := TT._town(2, 0.4)
+	var talk: TownTalk = w[2]
+	var p: Person = w[3][0]
+	var other: Person = w[3][1]
+	var mission := MissionTalk.new().setup(talk, w[1], 5)
+	t.check(mission._bystander(p.ground_pos, {}) == p, "the nearest stands by")
+	talk.lend(p, &"grief")
+	t.check(mission._bystander(p.ground_pos, {}) == other, "but not one grief holds")
+	mission.leave_town()
+	mission.free()
+	TT._end(w)
+
+
+## What he is shown doing (a place in PeopleArt.ANIMS), and at which frame.
+static func _anim(p: Person) -> int:
+	return (p._sprite_pose_code() >> 2) & 31
+
+
+static func _kneels_on_one_spot(t) -> void:
+	var w := TT._town(1)
+	var p: Person = w[3][0]
+	var pray := PeopleArt.ANIMS.find(&"pray")
+	var at := p.ground_pos
+	var spot := Iso.ground_to_screen(at)
+	var drawn := p.rng.state
+	t.check(not p.kept, "nobody is kept")
+	p.act_on(pray)
+	p.ground_pos = at + Vector2(0.5, 0.0)
+	var truly := p.ground_pos
+	p._lead = Vector2(4.0, 2.0)  # his picture still lags behind the steps he took
+	p.lag = p._lead
+	p.elbow_gaze = PeopleArt.Facing.SW
+	p._stride = false
+	p.keep_at(at, PeopleArt.Facing.NE)
+	t.check(p.kept and p.foot_px().distance_to(spot) <= 1.0, "drawn with his feet on the spot (%s, %s)" % [p.foot_px(), spot])
+	t.check(p.position.distance_to(spot + Vector2(0.0, roundf(p.sort_bias))) <= 1.0, "and the node is there")
+	t.check(p.ground_pos == truly, "the rules have him where he was")
+	t.check(p.seen_ground().distance_to(at) < 0.05, "what follows the picture follows it")
+	t.check(not p.elbow_moving and p.elbow_to == p.elbow, "he takes no step")
+	t.check(p.drawn_facing() == PeopleArt.Facing.NE, "turned to the place")
+	p._life_t += 5.0  # long on his knees
+	p._stride = true
+	p._still_t = 0.0
+	p.walk_anim_until = p._life_t + 1.0
+	t.check(_anim(p) == pray, "kneeling, though his true self shuffles (%d)" % _anim(p))
+	p._design()
+	var last: int = p._design_info[4][pray * 4 + PeopleArt.Facing.NE] - 1
+	t.check(last > 0 and p._sprite_pose_code() >> 7 == last, "and held on his knees: a shuffle does not begin it again (%d of %d)" % [p._sprite_pose_code() >> 7, last])
+	t.check(p.drawn_facing() == PeopleArt.Facing.NE, "still turned there")
+	p.let_go()
+	t.check(not p.kept and p.elbow_face < 0, "let go")
+	t.check(p.rng.state == drawn, "none of it draws a number of his")
+	TT._end(w)
+
+
+static func _walks_back(t) -> void:
+	var w := TT._town(1)
+	var p: Person = w[3][0]
+	var at := p.ground_pos
+	p.let_go()
+	t.check(p.elbow == Vector2.ZERO and not p.elbow_moving and p.elbow_left < 0.0, "one who is not kept is left as he was")
+	p.ground_pos = at + Vector2(0.7, 0.0)
+	p.keep_at(at, PeopleArt.Facing.NW)
+	var far := p.elbow.length()
+	p.let_go()
+	t.check(p.elbow_to == Vector2.ZERO and p.elbow_moving and p.elbow.length() == far, "he sets off to his true place")
+	t.check(is_equal_approx(p.elbow_speed, ElbowRoom.over(-p.elbow, ElbowRoom.STEP)), "at a walker's pace (%f)" % p.elbow_speed)
+	var most := 0.0
+	for i in 180:
+		var was := p.foot_px()
+		if p.elbow_moving:
+			ElbowRoom.glide(p, 1.0 / 60.0)
+		most = maxf(most, was.distance_to(p.foot_px()))
+	t.check(far > 20.0 and p.elbow == Vector2.ZERO, "and gets there (%f px)" % far)
+	t.check(most <= 2.0, "walking, not jumping (%f px at once)" % most)
+	# In the game elbow room looks at him as he goes: it must not leave him where he knelt.
+	p._still_t = 5.0  # he stands about
+	var room := ElbowRoom.new().setup(w[1])
+	p.keep_at(at, PeopleArt.Facing.NW)
+	p.let_go()
+	for i in 30:
+		room.step(0.2)
+	t.check(p.elbow == Vector2.ZERO, "elbow room lets him walk all the way (%s)" % p.elbow)
+	room.free()
+	TT._end(w)
+
+
+static func _elbow_room(t) -> void:
+	var w := TT._town(2, 0.0)
+	var p: Person = w[3][0]
+	var other: Person = w[3][1]
+	var room := ElbowRoom.new().setup(w[1])
+	p._still_t = 0.1  # the later comer: left to elbow room he would be the one to move
+	other._still_t = 5.0
+	p.keep_at(other.ground_pos, PeopleArt.Facing.NE)
+	p.elbow_face = PeopleArt.Facing.NE
+	var was := p.elbow
+	room.step(0.2)
+	t.check(p.elbow == was and p.elbow_to == was and p.elbow_face == PeopleArt.Facing.NE, "elbow room leaves a kept one as he is (%s)" % p.elbow)
+	# Kept after the room has gathered him, before he looks about him.
+	p.let_go()
+	p.elbow = Vector2.ZERO
+	p.elbow_to = Vector2.ZERO
+	p.elbow_moving = false
+	room._gather()
+	p.keep_at(other.ground_pos, PeopleArt.Facing.NE)
+	room._look(room._who.find(p))
+	t.check(p.elbow == Vector2.ZERO and not p.elbow_moving and p.elbow_face == PeopleArt.Facing.NE, "also one kept since it last gathered (%s)" % p.elbow)
+	# Off the screen nobody is drawn aside, but a kept one is not moved for that.
+	p._seen = false
+	p.ground_pos += Vector2(0.5, 0.0)
+	p.keep_at(other.ground_pos, PeopleArt.Facing.NE)
+	was = p.elbow
+	room._gather()
+	t.check(p.elbow == was and was != Vector2.ZERO, "nor out of sight (%s)" % p.elbow)
+	room.free()
+	TT._end(w)

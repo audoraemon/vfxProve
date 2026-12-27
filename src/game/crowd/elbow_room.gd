@@ -259,6 +259,8 @@ func _gather() -> void:
 		var p: Person = e
 		if not p._seen:
 			p.elbow_left = -1.0
+			if p.kept:
+				continue
 			if p.elbow != Vector2.ZERO or p.elbow_moving:  # nobody sees it: he is where he stands, and is asked anew when he comes into view
 				p.sort_bias = p.stand_bias
 				_send(p, Vector2.ZERO, INF)
@@ -271,7 +273,7 @@ func _gather() -> void:
 		var left := INF
 		var end := at
 		var way := Way.STANDS
-		if p.talking or p._frozen > 0.0 or p._down_left > 0.0 or p._getup_left > 0.0 or p.mind == Person.Mind.ASLEEP or _in_place(p):
+		if p.kept or p.talking or p._frozen > 0.0 or p._down_left > 0.0 or p._getup_left > 0.0 or p.mind == Person.Mind.ASLEEP or _in_place(p):
 			way = Way.FIXED
 		elif _on_his_way(p) and not lanes and _hovers(p, g):
 			way = Way.HOVERS
@@ -341,6 +343,8 @@ func _look(i: int) -> void:
 	if not is_instance_valid(_who[i]):
 		return
 	var p: Person = _who[i]
+	if p.kept:  # drawn where keep_at() has him
+		return
 	var fresh := p.elbow_left < 0.0  # he has just come into view: he is there already, nobody saw him get there
 	match _way[i]:
 		Way.FIXED:

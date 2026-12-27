@@ -897,12 +897,12 @@ static func _bystander(t) -> void:
 	for i in 60:
 		w.town.step(0.05)
 	t.check(w.town.talks.size() == 1, "two citizens talk")
-	w.town.lend(w.p[0])
+	w.town.lend(w.p[0], &"mission")
 	t.check(w.town.talks.is_empty(), "lend() ends their talk")
 	for i in 600:
 		w.town.step(0.05)
 	t.check(not w.town.talks.any(func(s: TownTalk.Talk) -> bool: return s.people.has(w.p[0])), "and no search finds him")
-	w.town.take_back(w.p[0].get_instance_id())
+	w.town.take_back(w.p[0].get_instance_id(), &"mission")
 	t.check(w.town._lent.is_empty(), "take_back() gives him back")
 	_end(w)
 	# A role sought at a place, and nobody there.

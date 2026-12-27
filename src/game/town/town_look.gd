@@ -47,6 +47,8 @@ static func ambient(look) -> float:
 static func shadow_colour(look) -> Color:
 	if look == Town.Look.NIGHT:
 		return Color(0.03, 0.05, 0.16, 0.30)
+	if GroundSkin.here():  # on the rich ground's stones the slate read as violet
+		return Color(0.13, 0.13, 0.23, 0.56)
 	return Color(0.14, 0.17, 0.38, 0.58)
 
 

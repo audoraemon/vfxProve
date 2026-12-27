@@ -59,6 +59,8 @@ const FACE_KINDS := [Structure.Kind.HOUSE, Structure.Kind.TEMPLE, Structure.Kind
 const WINDOW_WALL := 255
 ## Flicker is re-read this often (seconds).
 const FLICKER_STEP := 0.1
+## How much of the light the living water swallows (damp()).
+const WET := 0.7
 
 static var _texture: ImageTexture
 static var _lit_cache := {}
@@ -80,7 +82,18 @@ var _wall := PackedByteArray()
 ## Per pool: the front of the building it lights (face_of(): bottom left, front, right, then the tops right, front,
 ## left; world px), or empty.
 var _face: Array[PackedVector2Array] = []
+## A fire of the sprites (TownRelief.flames()): 1 on a roof (no pool on the ground), 2 lower down; the drawn art (F7) has neither. 0 the rest.
+var _aloft := PackedByteArray()
 var _canvas: PoolCanvas
+## The lamps' light on the buildings, by the way each wall faces (TownRelief), or null (--real-light=off).
+## With it a pool lies on the ground only: no second pool up the walls, no lit fronts.
+var relief: TownRelief
+var _wet: Node2D
+## See set_fires().
+var fires: Array = []
+## Frames the buffer is still to be drawn: nothing in it moves by itself, so it is drawn when the view or a light changes (touch()), not
+## every frame. Two, for the relief's atlas may be drawn after it.
+var _stale := 2
 ## The light buffer every pool is drawn into; TownGrade reads its texture.
 var buffer: SubViewport
 var _env: EnvironmentField
@@ -96,6 +109,14 @@ var redraws := 0
 ## The one node every pool draws on: additive, linear filtered (the buffer is smooth; the grade steps it).
 class PoolCanvas extends Node2D:
 	var owner_pools: TownPools
+
+	func _init() -> void:
+		add_to_group(&"decor_art")
+
+	## F7 switched the art: the drawn buildings take the pools up their walls (relief_on()).
+	func art_changed() -> void:
+		queue_redraw()
+		owner_pools.art_changed()
 
 	func _draw() -> void:
 		owner_pools._paint(self)
@@ -242,6 +263,9 @@ static func pools_for(town: Town) -> Array[Dictionary]:
 		out.append({"pos": front + Vector2(0, 3), "radius": clampf(sqrt(float(lit)) * 2.8, WINDOW_MIN, WINDOW_MAX),
 			"color": WINDOW_COLOUR, "flicker": 0.5, "alpha": WINDOW_ALPHA * TownLook.window_pool(town.look), "structure": s,
 			"g": s.footprint.end})
+	# The fires painted into the buildings' art, and the flames kept over it (after the windows: pool_of() finds those first).
+	if TownRelief.on():
+		out.append_array(TownRelief.flames(env))
 	return out
 
 
@@ -258,7 +282,7 @@ func setup(town: Town) -> TownPools:
 	buffer.size = Vector2i(320, 180)
 	# Float light (round 4): overlapping pools add up past 1 and the grade caps the sum smoothly (1 - exp(-light)).
 	buffer.use_hdr_2d = true
-	buffer.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	buffer.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	add_child(buffer)
 	_canvas = PoolCanvas.new()
 	_canvas.name = "PoolCanvas"
@@ -268,7 +292,13 @@ func setup(town: Town) -> TownPools:
 	mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 	_canvas.material = mat
 	buffer.add_child(_canvas)
-	for p in pools_for(town):
+	var all := pools_for(town)
+	if TownRelief.on() and not City.current().pocket():  # (the Cube has no buildings: its walls keep the light they had)
+		relief = TownRelief.new().setup(town, all)
+		add_child(relief)
+		relief.changed.connect(touch)
+		buffer.add_child(relief.canvas())
+	for p in all:
 		# Whole-pixel size: the scale k snaps to 1/48 steps, the top-left to a pixel.
 		var k := maxf(snappedf(float(p.radius) / (TEX.x * 0.5), SCALE_STEP), SCALE_STEP)
 		var sz := Vector2(TEX) * k
@@ -277,6 +307,7 @@ func setup(town: Town) -> TownPools:
 		_sz.append(sz)
 		_col.append(Color(c.r, c.g, c.b, float(p.get("alpha", TORCH_ALPHA))))
 		_on.append(1)
+		_aloft.append((1 if p.aloft else 2) if p.has("aloft") else 0)
 		# A window lights its own front a little (WINDOW_WALL), a torch or a lamp what stands round it fully.
 		_wall.append(WINDOW_WALL if p.get("structure") != null else 255)
 		_face.append(p.get("face", PackedVector2Array()))
@@ -290,6 +321,7 @@ func setup(town: Town) -> TownPools:
 		_env.structure_restored.connect(_on_structure_restored)
 		_env.structure_removed.connect(_on_structure_removed)
 	_refresh()
+	_share_all()
 	return self
 
 
@@ -335,6 +367,19 @@ func pool_alpha(i: int) -> float:
 	return _col[i].a
 
 
+## Every pool with its place and its lamp's ground point, for the water's streaks: {i, pos (px), g}.
+func lamp_points() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for p in _pools:
+		out.append({"i": p.i, "pos": pool_position(p.i), "g": p.g})
+	return out
+
+
+## How strongly pool i burns now against its full strength (0 while it is out).
+func share_of(i: int) -> float:
+	return _on[i] * _col[i].a / maxf(float(_pools[i].alpha), 0.001)
+
+
 ## The light buffer's texture (what TownGrade multiplies the world by).
 func light_texture() -> Texture2D:
 	return buffer.get_texture()
@@ -348,11 +393,26 @@ func follow_view() -> void:
 		return
 	var vp := get_viewport()
 	var size := vp.get_visible_rect().size
-	var want := Vector2i(maxi(int(size.x * BUFFER_SCALE), 1), maxi(int(size.y * BUFFER_SCALE), 1))
+	var share := BUFFER_SCALE
+	if relief_on():
+		# A wall's edge must fall on its own pixel: the buffer has the screen's pixels, at most two to one of the game's.
+		share = clampf(float(vp.get("size").x) / maxf(size.x, 1.0), 1.0, 2.0)
+	var want := Vector2i(maxi(int(size.x * share), 1), maxi(int(size.y * share), 1))
 	if buffer.size != want:
 		buffer.size = want
-	var k := Vector2(want) / size
-	buffer.canvas_transform = Transform2D().scaled(k) * vp.canvas_transform
+		touch()
+	var at := Transform2D().scaled(Vector2(want) / size) * vp.canvas_transform
+	if buffer.canvas_transform != at:
+		buffer.canvas_transform = at
+		touch()
+	if _stale > 0:
+		_stale -= 1
+		buffer.render_target_update_mode = SubViewport.UPDATE_ONCE
+
+
+## Something in the light buffer changed: it is drawn again.
+func touch() -> void:
+	_stale = 2
 
 
 ## The draw node (for tests).
@@ -360,9 +420,57 @@ func canvas() -> Node2D:
 	return _canvas
 
 
+## The living water (TownWater; `polys`, world px) drinks most of the light that falls on it: a lamp shows there as a streak, not as
+## a yellow patch. What stands over it has its own light (TownRelief), laid on top.
+func damp(polys: Array[PackedVector2Array]) -> void:
+	if relief == null:
+		return
+	_wet = Node2D.new()
+	_wet.name = "Wet"
+	for p in polys:
+		var n := Polygon2D.new()
+		n.polygon = p
+		n.color = Color(0, 0, 0, WET)
+		_wet.add_child(n)
+	buffer.add_child(_wet)
+	buffer.move_child(_wet, 1)
+	art_changed()
+
+
+func art_changed() -> void:
+	if _wet != null:
+		_wet.visible = SpriteArt.on()
+	touch()
+
+
+## The fires burning now (TownPowerLight), each [where, world px; radius, px; colour]: they light the ground as a lamp does.
+func set_fires(list: Array) -> void:
+	if list.is_empty() and fires.is_empty():
+		return
+	fires = list
+	_canvas.queue_redraw()
+
+
+## Whether the buildings take the lamps' light by the way they face now (TownRelief; the drawn art, F7, has no face maps).
+func relief_on() -> bool:
+	return relief != null and SpriteArt.on()
+
+
+## Tells the relief how strongly pool i burns now, against its full strength.
+func _share(i: int) -> void:
+	if relief != null:
+		relief.set_share(i, share_of(i))
+
+
+func _share_all() -> void:
+	for i in _pools.size():
+		_share(i)
+
+
 func _on_lamp_fell(i: int) -> void:
 	if _on[i] == 1:
 		_on[i] = 0
+		_share(i)
 		_canvas.queue_redraw()
 
 
@@ -383,9 +491,12 @@ func _set_structure(s: Structure, shown: int) -> void:
 	for p in _pools:
 		if p.structure == s and _on[p.i] != shown:
 			_on[p.i] = shown
+			_share(p.i)
 			changed = true
 	if changed:
 		_canvas.queue_redraw()
+	if relief != null:
+		relief.redraw()
 
 
 ## How much of its light's flicker a pool shows (round 10: none). The light map lies over everything on screen, so a pool
@@ -449,6 +560,7 @@ func _refresh(exact := false) -> bool:
 		var i: int = p.i
 		if absf(_col[i].a - a) > 0.01 or (exact and _col[i].a != a):
 			_col[i].a = a
+			_share(i)
 			changed = true
 	return changed
 
@@ -483,17 +595,26 @@ func drawn_indices() -> PackedInt32Array:
 
 func _paint(c: CanvasItem) -> void:
 	redraws += 1
+	touch()
 	var tex := texture()
 	var drawn := drawn_indices()
+	var by_face := relief_on()
 	for i in drawn:
+		if (_aloft[i] == 1) if by_face else (_aloft[i] > 0):
+			continue
 		var r := Rect2(_tl[i], _sz[i])
 		c.draw_texture_rect(tex, r, false, _col[i])
+		if by_face:
+			continue
 		# The light up the walls: a rounder, fainter pool rising from the ground one, so the faces, roofs and people
 		# standing over the lit ground take the light too, not the paving alone.
 		var col := _col[i]
 		col.a *= WALL_ALPHA * _wall[i] / 255.0
 		c.draw_texture_rect(tex, Rect2(r.position + Vector2(r.size.x * (1.0 - WALL_W) * 0.5, -r.size.y * WALL_RISE),
 			Vector2(r.size.x * WALL_W, r.size.y * WALL_H)), false, col)
+	for f: Array in fires:
+		var wide := Vector2(f[1], f[1] * 0.5)
+		c.draw_texture_rect(tex, Rect2(f[0] - wide, wide * 2.0), false, f[2])
 	# The lit fronts, after every pool, all in one triangle array (one draw): flat light (the pool texture's full-alpha
 	# middle), bright at the foot and fading up to the eaves. Each front is two quads: left L F Ft Lt, right F R Rt Ft.
 	var pts := PackedVector2Array()
@@ -501,7 +622,7 @@ func _paint(c: CanvasItem) -> void:
 	var idx := PackedInt32Array()
 	for i in drawn:
 		var face := _face[i]
-		if face.is_empty():
+		if face.is_empty() or by_face:
 			continue
 		var low := _col[i]
 		low.a *= FACE_ALPHA

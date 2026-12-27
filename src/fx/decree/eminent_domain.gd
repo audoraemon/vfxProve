@@ -671,7 +671,7 @@ func _shove(pl: Dictionary, fell: bool, scorch: float) -> void:
 	var sink := 0.0
 	if not s.sprite.is_empty():
 		view = SpriteView.new().setup(s.sprite, s._s[3], s._s[1])
-		view.set_light(s._sprite_light[0], s._sprite_light[1], scorch, s.frost, s._sprite_light[2])
+		view.set_light(s._sprite_light[0], s._sprite_light[1], scorch, s.frost, s._sprite_light[2], s._sprite_light[3])
 		n.add_child(view)
 		if not fell:
 			view.show_still(&"ruins")

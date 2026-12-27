@@ -51,6 +51,8 @@ var floor_node: TownFloor
 var forest: ForestLayer
 ## The low plants that sway (PlantLayer), between the floor and the forest.
 var plant_layer: PlantLayer
+## The rivers' living water (DAY and NIGHT), or null.
+var water: TownWater
 ## Everything this town put into the field, so teardown() can take exactly that back out.
 var _built: Array[Structure] = []
 var _decor: Array[Decor] = []
@@ -266,6 +268,11 @@ func _build_look(ground: Node2D) -> void:
 		var mist := TownMist.new().setup(look)
 		_add_look_node(mist, ground)
 		ground.move_child(mist, mini(4, ground.get_child_count() - 1))
+		# The rivers' water, on the floor under the plants (a pocket has none, and the war's field draws its own stream).
+		if TownRelief.on() and is_instance_valid(floor_node) and not TownMist.water_rects().is_empty():
+			water = TownWater.new().setup(self, forest.trees, plant_layer.plants)
+			_add_look_node(water, ground)
+			ground.move_child(water, floor_node.get_index() + 1)
 	# The look's extra lights (round 2, visual only): wall-walk torches, house lanterns, street lamps, y-sorted in the
 	# world beside the decor. Before the light map, which takes a pool from each.
 	look_decor = TownLookDecor.new().setup(self, look)
@@ -281,6 +288,10 @@ func _build_look(ground: Node2D) -> void:
 		var pools := TownPools.new().setup(self)
 		_add_look_node(pools)
 		light = pools.light_texture()
+		if water != null:
+			water.light(pools)
+	if TownRelief.on():
+		_add_look_node(TownPowerLight.new().setup(self))
 	_add_look_node(TownGrade.new().setup(look, light))
 	# The glow over the graded world, under Battlefield's glow layer.
 	_add_look_node(TownBloom.new().setup(look))
@@ -427,6 +438,7 @@ func teardown() -> void:
 		_free(n)
 	_look_nodes.clear()
 	look_decor = null
+	water = null
 	_release_look()
 	_env.clear_decor()
 	for d in _decor:

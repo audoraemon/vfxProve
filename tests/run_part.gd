@@ -45,6 +45,7 @@ func _reset_world() -> void:
 	Settings.live_talk = true
 	Settings.live_zoom_out = Settings.ZOOM_OUT_NEAR
 	TownLook.active = Town.Look.CURRENT
+	TownRelief.enabled = true
 	Town._look_owner = 0
 	Tips.reset()  # the tutorial's statics (live node, seen cache, hooks): a suite that made a Tips must not leak it
 

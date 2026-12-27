@@ -128,13 +128,13 @@ func _tick() -> void:
 				PaleEye.mark(self, p, KEY, INF)
 				_eyed[id] = p
 	for id in _eyed.keys():
-		var q: Person = _eyed[id]
+		var q: Person = _eyed[id] if is_instance_valid(_eyed[id]) else null
 		if not in_ring.has(id):
 			if is_instance_valid(q):
 				PaleEye.unmark(self, q)
 			_eyed.erase(id)
 	for id in _insiders.keys():
-		var w: Person = _insiders[id]
+		var w: Person = _insiders[id] if is_instance_valid(_insiders[id]) else null
 		if not is_instance_valid(w) or not w.is_alive():
 			_insiders.erase(id)
 		elif not w.inside and w.ground_pos.distance_to(origin) > radius:

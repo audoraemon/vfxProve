@@ -420,8 +420,11 @@ func _carry(now: float, h: float) -> void:
 			_take(p)
 
 
-## Whether the water may set someone down at `g`: on the map, and not in a wall or a building.
+## Whether the water may set someone down at `g`: on the map, and not in a wall or a building. A maze's walls are no building
+## (Crowd.send_rule set): there the walk grid is asked too.
 func _open_ground(g: Vector2) -> bool:
+	if ctx.crowd != null and ctx.crowd.send_rule.is_valid() and ctx.crowd.walk_grid() != null and not ctx.crowd.walk_grid().walkable(g):
+		return false
 	return ctx.field.bounds.has_point(g) and not ctx.env.blocked(g)
 
 

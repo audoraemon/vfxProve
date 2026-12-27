@@ -15,8 +15,8 @@ const SLOT_PICK := 0.8
 const GATE_PICK := 1.8
 ## The key that opens the other Believer Gate (R5; B stays Mission's believer view).
 const GATE_KEY := KEY_G
-## The keys of gate slots 1..7.
-const SLOT_KEYS := [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7]
+## The keys of gate slots 1..9 (a chamber takes as many as it has slots).
+const SLOT_KEYS := [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8, KEY_9]
 
 var director: CubeDirector
 ## func() -> Vector2: the ground point under the mouse (Battlefield.mouse_ground); unset in tests.
@@ -105,6 +105,12 @@ func _uncovered() -> bool:
 		if not bool(m.call(&"started")) or bool(m.call(&"in_intro")) or bool(m.call(&"info_open")) or bool(m.call(&"legend_open")) or bool(m.get(&"ui_hidden")):
 			return false
 	return true
+
+
+## Whether the Info panel or the legend stands over the night.
+func panel_open() -> bool:
+	var m := _mission()
+	return m != null and (bool(m.call(&"info_open")) or bool(m.call(&"legend_open")))
 
 
 func _input(event: InputEvent) -> void:
@@ -208,7 +214,7 @@ func _draw() -> void:
 	if director.phase != CubeDirector.Phase.PLAN:
 		return  # in the Fight the routes are cleared: the marching party is the signal, and dots frozen on the floor would read as a fault
 	var next := director.next_entrances()
-	for k in 2:
+	for k in director.maze.entrance_spawns().size():
 		_draw_route(director.route(k), ROUTE_NEXT if next.has(k) else ROUTE_LATER)
 	var slots := director.maze.slots()
 	for i in slots.size():
@@ -251,8 +257,10 @@ class BeginButton extends CanvasLayer:
 	var layer_ref: CubeLayer
 	var _hit: Control
 	var _hover := false
+	var _covered := false
 
 	func _init() -> void:
+		process_mode = Node.PROCESS_MODE_ALWAYS  # a panel freezes the mission as it opens, and the layer with it: the plate must still see it
 		layer = 6
 		name = "CubeBegin"
 		_hit = Control.new()
@@ -271,6 +279,9 @@ class BeginButton extends CanvasLayer:
 		return Rect2(roundf((view.x - w) * 0.5), Hud.slot_top_in(view) - GAP - H - 14.0, w, H)
 
 	func _process(_delta: float) -> void:
+		if layer_ref != null and layer_ref.panel_open() != _covered:
+			_covered = not _covered
+			layer_ref.sync()
 		var r := plate(UiScale.area())
 		if _hit.position != r.position or _hit.size != r.size:
 			_hit.position = r.position

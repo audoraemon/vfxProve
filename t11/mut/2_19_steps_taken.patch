@@ -1,0 +1,13 @@
+diff --git a/src/game/war/war_rank_layer.gd b/src/game/war/war_rank_layer.gd
+index f0dcab354..f45f753c6 100644
+--- a/src/game/war/war_rank_layer.gd
++++ b/src/game/war/war_rank_layer.gd
+@@ -671,8 +671,6 @@ func _rebuild() -> void:
+ 	var first := _ranks.first_slot - _ranks.seat0
+ 	var files := _ranks.files
+ 	if _same_men(Vector2i(first, files)):
+-		if _state_rec != state:
+-			_take_steps()
+ 		if not (_same_ground(lead) and _rebuild_walkers(lead_screen)):
+ 			_rebuild_same(lead, lead_screen)
+ 		return

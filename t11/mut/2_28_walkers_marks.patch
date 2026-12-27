@@ -1,0 +1,12 @@
+diff --git a/src/game/war/war_rank_layer.gd b/src/game/war/war_rank_layer.gd
+index f0dcab354..12da5d6d5 100644
+--- a/src/game/war/war_rank_layer.gd
++++ b/src/game/war/war_rank_layer.gd
+@@ -868,7 +868,6 @@ func _rebuild_same(lead: Vector2, lead_screen: Vector2) -> void:
+ 					_faces[i] = mark
+ 					_stir(i)
+ 	_face_rec = _face_idx
+-	_mark_walkers()
+ 	var at := Transform2D(TO_SCREEN_X, TO_SCREEN_Y, -origin) * pos
+ 	var rel := _rel
+ 	var rose := PackedInt32Array()  # (whoever stands higher or lower than he did)

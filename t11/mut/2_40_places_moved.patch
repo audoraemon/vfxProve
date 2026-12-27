@@ -1,0 +1,12 @@
+diff --git a/src/game/war/war_host.gd b/src/game/war/war_host.gd
+index d25167cdf..63b199832 100644
+--- a/src/game/war/war_host.gd
++++ b/src/game/war/war_host.gd
+@@ -384,7 +384,6 @@ func _sleep_quiet(sq: WarSquad, near: Array[Person], most: int) -> int:
+ 	var rows := sq.out_rows()
+ 	sq.note_foes(near)
+ 	_asked = null
+-	_laid = false
+ 	for id: int in rows.keys():
+ 		var row: Dictionary = rows[id]
+ 		var v: Variant = row.p

@@ -28,6 +28,8 @@ const TRAIL_POINTS := 128
 
 ## The way the block faces (the members take it); its lead is the middle of its front.
 var facing := Vector2.RIGHT
+## The front the block turns to now (ZERO: it stands as it is). For the traces, as WarSquad.want_front.
+var want_front := Vector2.ZERO
 var _lead := Vector2.ZERO
 var _members: Array[WarSquad] = []
 var _arr := ABREAST
@@ -64,6 +66,8 @@ var wait := false
 const PRESS_HOLD := 0.35
 const PRESS_DONE := 0.05
 var _wheeling := false
+## Marching and turning like men (M2 to M4): the block has taken a new front in one go and more than a few of its men are still on their way to their places in it (WarSquad.TURN_WALK, HALF_STEP, TURN_HOME).
+var _turning := false
 ## The column's length along the trail (the last member's offset and depth), and the next look for a foe within FORM_NOW while it waits to straighten.
 var _length := 0.0
 var _near_in := 0.0
@@ -278,7 +282,10 @@ func _point() -> Vector2:
 func step(delta: float) -> void:
 	_cull()
 	if _members.size() < (1 if solo else 2) or not _members[0].in_battalion():
+		_turning = false
 		return
+	_turning = _turning and _still_turns()
+	var share := WarSquad.HALF_STEP if _turning else 1.0
 	var formed := false
 	var foe := Vector2.ZERO
 	var scale := 1.0
@@ -326,7 +333,7 @@ func step(delta: float) -> void:
 			var v := to - _lead
 			want = v.normalized()
 			var speed := WarPace.lead_speed(slowest if slowest < 99.0 else 1.0, scale, _order, false, v.length())
-			moved = minf(speed * delta, v.length())
+			moved = minf(speed * share * delta, v.length())
 			_lead += want * moved
 			if _lead.distance_squared_to(_trail[_trail_head]) >= TRAIL_STEP * TRAIL_STEP:
 				var seg_dir := (_lead - _trail[_trail_head]).normalized()
@@ -343,7 +350,7 @@ func step(delta: float) -> void:
 	elif _order == WarSquad.Order.PRESS:
 		var to := _point()
 		if to != Vector2.INF and _lead != to:  # (CW4 A4: the lead walks the last of the way to the point it presses; set down there, the block's ranks sprang forward)
-			moved = minf(WarPace.march_speed(slowest if slowest < 99.0 else 1.0, 1.0) * delta, _lead.distance_to(to))
+			moved = minf(WarPace.march_speed(slowest if slowest < 99.0 else 1.0, 1.0) * share * delta, _lead.distance_to(to))
 			_lead = _lead.move_toward(to, moved)
 		if _arr != COLUMN and front != Vector2.ZERO:
 			want = front
@@ -358,6 +365,7 @@ func step(delta: float) -> void:
 	for m in _members:
 		var w: Walk = _walk[m]
 		m.set_block_speeds(now if w.home else w.speed, march, w.way)
+	want_front = want
 	if want != Vector2.ZERO:
 		var diff := facing.angle_to(want)
 		var rate := WarSquad.TURN_RATE  # (a column's ranks follow the trail round its bends, not the facing; a block without ranks turns as it always did)
@@ -368,12 +376,79 @@ func step(delta: float) -> void:
 					reach = maxf(reach, m.rank_reach(_off.get(m, Vector2.ZERO)))
 			if reach > 0.0:
 				rate = WarSquad.wheel_rate(reach)  # (CW4 A4 fix 1: a block's farthest rank walks no faster than WHEEL_RUN)
-		facing = facing.rotated(clampf(diff, -rate * delta, rate * delta))
+		if absf(diff) >= WarSquad.TURN_WALK and walked.is_empty() and _turn_ready():
+			_face_anew(want.normalized(), absf(diff) / rate)
+		elif not _turning or absf(diff) >= WarSquad.TURN_WALK:  # (as WarSquad._turn: the front is dressed when the men are in their places)
+			facing = facing.rotated(clampf(diff, -rate * delta, rate * delta))
 	_swing_faces(delta)
 	if walked.size() == _members.size():  # (once the block has formed anew and moved this frame: they stand where they stood and walk from there)
 		for k in _members.size():
 			_members[k].follow_block()
 			_members[k].walk_from(walked[k])
+
+
+## Whether the block still waits for the last men of a turn (M4).
+func turning() -> bool:
+	return _turning
+
+
+func _still_turns() -> bool:
+	var n := Vector2i.ZERO
+	var any := false
+	for m in _members:
+		n += m.turn_count()
+		any = any or m.turning()
+	return any and float(n.x) < WarSquad.TURN_HOME * float(n.y)
+
+
+## Whether the block may take a new front in one go, its men walking to it: abreast, with ranks behind it, every member ready (WarSquad.turn_ready: none of its men fights).
+func _turn_ready() -> bool:
+	if _arr == COLUMN:
+		return false
+	var any := false
+	for m in _members:
+		if not m.turn_ready():
+			return false
+		any = any or m.carries_ranks()
+	return any
+
+
+## The block faces `want` from now on, `seconds` being the time it took to wheel there (WarSquad._face_anew, for all its members as one body). It turns round the end man of its front row on the side it turns to, unless
+## a member is still coming up along the trail (moving the lead would shift him) or it has a place on our front.
+func _face_anew(want: Vector2, seconds: float) -> void:
+	var s := signf(facing.angle_to(want))
+	var was: Array[PackedVector2Array] = []
+	var home := true
+	var end := Vector2.ZERO
+	var most := -INF
+	for m in _members:
+		was.append(m.turn_begin())
+		home = home and (_walk[m] as Walk).home
+		var e: Vector2 = m.front_end(s) + (_off[m] as Vector2)
+		if e.x * s > most:
+			most = e.x * s
+			end = e
+	var pivot := _lead
+	if home and _members[0].side == WarSquad.SIDE_HALCYON and _members[0].front_to == Vector2.ZERO:
+		var stays := _lead + WarSquad.in_world(end, facing)
+		var to := stays - WarSquad.in_world(end, want)
+		if _members[0].lead_may_turn(_lead, to, _order, _point(), halted) and WarSquad.faces_after(to, want, _members):
+			pivot = stays
+			_lead = to
+	facing = want
+	_turning = true
+	for k in _members.size():
+		_walk_turn(_members[k], was[k], pivot, seconds)
+
+
+## Member `m` takes his lead and facing from the block as it stands now, and when that is another place or front than he had, his men walk there from where they stand (`was`). (One still coming up along the trail keeps
+## his own: this frame's march is no new place.)
+func _walk_turn(m: WarSquad, was: PackedVector2Array, pivot: Vector2, seconds: float) -> void:
+	var lead0 := m.lead()
+	var face0 := m.facing
+	m.follow_block()
+	if absf(face0.angle_to(m.facing)) > 0.05 or lead0.distance_to(m.lead()) > 0.2:
+		m.turn_walk(was, pivot, seconds)
 
 
 ## Whether a column that would form keeps its column: it is marching on to somewhere, its trail is still bent within its length, and no foe stands within FORM_NOW of one of its men. Formed round a
@@ -724,7 +799,12 @@ func _swing_faces(delta: float) -> void:
 		var to := facing if home else _trail_face(m)
 		var turn := w.face.angle_to(to)
 		var most := SWING_RUN / maxf(m.front_reach(), 0.01) * delta
-		if absf(turn) <= most:
+		if home and absf(turn) >= WarSquad.TURN_WALK and m.carries_ranks() and m.turn_ready():  # (come up from the column into a line that faces another way: his men walk to it as to any new front)
+			var was := m.turn_begin()
+			w.face = Vector2.ZERO
+			_turning = true
+			_walk_turn(m, was, m.lead(), absf(turn) / WarSquad.wheel_rate(m.rank_reach(Vector2.ZERO)))
+		elif absf(turn) <= most:
 			w.face = Vector2.ZERO if home else to
 		else:
 			w.face = w.face.rotated(signf(turn) * most).normalized()

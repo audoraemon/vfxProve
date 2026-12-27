@@ -84,7 +84,9 @@ const GAZE_EDGE := 0.25
 const CELL := 64.0
 const MASK := 31
 
-enum Way { FIXED, STANDS, HOVERS, WALKS }
+## KEPT: drawn where keep_at() has him. To the others he is as one FIXED; he does not look about him, not even when he has
+## been let go since this look gathered him.
+enum Way { FIXED, STANDS, HOVERS, WALKS, KEPT }
 
 ## Whether there is elbow room at all, and whether even headless or in a scripted run (only tests and dev tools set that).
 static var enabled := true
@@ -200,6 +202,8 @@ static func glide(p: Person, delta: float) -> void:
 	if p.elbow == p.elbow_to:
 		p.elbow_moving = false
 		p.elbow_face = -1
+		if p.elbow == Vector2.ZERO:  # home, not stopped on the way
+			p.homeward = false
 		return
 	var pace := p.elbow_speed
 	if _on_his_way(p):
@@ -226,8 +230,11 @@ static func over(way: Vector2, speed: float) -> float:
 	return speed * 45.2548 * far / sqrt(way.x * way.x + 4.0 * way.y * way.y) if far > 0.001 else speed * 22.6
 
 
-## Sends `p` to be drawn `to` beside where he stands, at `pace` pixels a second, or at once (INF).
+## Sends `p` to be drawn `to` beside where he stands, at `pace` pixels a second, or at once (INF). With a place of this room's own he is
+## no longer on the way back from his knees; sent to walk to where he stands, he still is (Person.homeward).
 func _send(p: Person, to: Vector2, pace: float) -> void:
+	if to != Vector2.ZERO or pace == INF:
+		p.homeward = false
 	p.elbow_to = to
 	p.elbow_speed = pace
 	if pace == INF:
@@ -259,6 +266,8 @@ func _gather() -> void:
 		var p: Person = e
 		if not p._seen:
 			p.elbow_left = -1.0
+			if p.kept:
+				continue
 			if p.elbow != Vector2.ZERO or p.elbow_moving:  # nobody sees it: he is where he stands, and is asked anew when he comes into view
 				p.sort_bias = p.stand_bias
 				_send(p, Vector2.ZERO, INF)
@@ -271,7 +280,9 @@ func _gather() -> void:
 		var left := INF
 		var end := at
 		var way := Way.STANDS
-		if p.talking or p._frozen > 0.0 or p._down_left > 0.0 or p._getup_left > 0.0 or p.mind == Person.Mind.ASLEEP or _in_place(p):
+		if p.kept:
+			way = Way.KEPT
+		elif p.talking or p._frozen > 0.0 or p._down_left > 0.0 or p._getup_left > 0.0 or p.mind == Person.Mind.ASLEEP or _in_place(p):
 			way = Way.FIXED
 		elif _on_his_way(p) and not lanes and _hovers(p, g):
 			way = Way.HOVERS
@@ -341,6 +352,8 @@ func _look(i: int) -> void:
 	if not is_instance_valid(_who[i]):
 		return
 	var p: Person = _who[i]
+	if p.kept or _way[i] == Way.KEPT:  # one let go since the gathering is on his way home: nothing may stop him
+		return
 	var fresh := p.elbow_left < 0.0  # he has just come into view: he is there already, nobody saw him get there
 	match _way[i]:
 		Way.FIXED:
@@ -348,7 +361,9 @@ func _look(i: int) -> void:
 				if p.elbow_to != Vector2.ZERO and (p.stand_face == Vector2.INF or p._still_t >= DRESS):  # one who has just been given a place steps onto it
 					_mean(i, Vector2.ZERO, over(p.elbow, STEP))
 			elif p.elbow_to != p.elbow:
+				var homeward := p.homeward  # (held where he is, not given a place: one stopped on his way back stays so)
 				_mean(i, p.elbow, CREEP)
+				p.homeward = homeward
 			p.elbow_left = 0.0
 			p.elbow_gaze = -1
 		Way.STANDS:
@@ -518,7 +533,7 @@ func _look_round(i: int, seconds: float) -> void:
 				var goes := _way[k] == Way.WALKS
 				var unit := UNIT if lanes else Vector2(2.0 / (body.x + _body[k].x), 2.0 / (body.y + _body[k].y))
 				if stands:
-					if not goes and (_way[k] == Way.FIXED or _stood[k] > _stood[i] or (_stood[k] == _stood[i] and k < i)):
+					if not goes and (_way[k] == Way.FIXED or _way[k] == Way.KEPT or _stood[k] > _stood[i] or (_stood[k] == _stood[i] and k < i)):
 						_near((at - _at[k] - _aside[k]) * unit, Vector2.ZERO, 0.0, 0.0, unit)
 					continue
 				var until := _left[k]

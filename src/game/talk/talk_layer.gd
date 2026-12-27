@@ -11,6 +11,10 @@ extends Control
 ## Mission Talk's written scenes are shown here too. The one said out loud is placed first (TalkPlace.loud(), over the
 ## speaker's tag) and follows its speaker every frame; Town Talk gives way to it. A quiet scene is a mark over its first
 ## speaker that opens as a group's does, and a scene waiting off the screen is a mark beside the HUD's edge arrow.
+##
+## Grief's scenes are of the same kind. Its cry or weeping out loud is placed right after the mission's, and while both
+## are on the screen neither shows the line before. Its tear marks are quiet scenes behind the mission's own and before Town Talk's;
+## one with nothing said is only its mark.
 
 ## Marks on screen at most, and bubbles.
 const MARKS_MAX := 14
@@ -138,6 +142,9 @@ var _view := Vector2.ZERO
 var _folding := false
 ## MissionTalk.spoken as the last thought saw it.
 var _spoken := 0
+var _grief: Grief
+## Grief.spoken as the last thought saw it.
+var _grief_spoken := 0
 ## Something is still growing or fading.
 var _fading := false
 ## The plates and bubbles of the last thought, which a fading item gives way to.
@@ -160,9 +167,10 @@ var _away := 0.0
 var _hover_open := false
 
 
-func setup(talk: TownTalk, hud: Hud, camera: CameraShake, mission: MissionTalk = null) -> TalkLayer:
+func setup(talk: TownTalk, hud: Hud, camera: CameraShake, mission: MissionTalk = null, grief: Grief = null) -> TalkLayer:
 	_talk = talk
 	_mission = mission
+	_grief = grief
 	_hud = hud
 	_camera = camera
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -272,6 +280,8 @@ func advance(delta: float) -> void:
 		if is_instance_valid(_mission):
 			_mission.screen = Rect2()
 			_mission.readable = false  # unseen, a scene waits
+		if is_instance_valid(_grief):
+			_grief.screen = Rect2()
 		_items.clear()
 		_spots = []
 		_since = THINK_EVERY
@@ -290,7 +300,8 @@ func advance(delta: float) -> void:
 	_since += delta
 	_fixed_age += delta
 	var think := _since >= THINK_EVERY - _HAIR or near != _near or folding != _folding or view != _view \
-		or (is_instance_valid(_mission) and (readable != _readable or _mission.spoken != _spoken))
+		or (is_instance_valid(_mission) and (readable != _readable or _mission.spoken != _spoken)) \
+		or (is_instance_valid(_grief) and (readable != _readable or _grief.spoken != _grief_spoken))
 	_readable = readable
 	_near = near
 	_folding = folding
@@ -315,7 +326,8 @@ func advance(delta: float) -> void:
 
 
 ## Who gets a mark, whose words are wanted, what is in the way: the wanted items and where they stand. The scene said out
-## loud is placed first, then the marks by edge arrows, then the quiet scenes' marks and words, then Town Talk's.
+## loud is placed first, then grief's, then the marks by edge arrows, then the quiet scenes' marks and words (grief's
+## after the mission's), then Town Talk's.
 func _think(xf: Transform2D, view: Vector2) -> void:
 	var since := _since  # the mouse has rested, or been away, this long
 	_since = 0.0
@@ -337,34 +349,49 @@ func _think(xf: Transform2D, view: Vector2) -> void:
 			var c := _scene_candidate(s, xf, view)
 			if not c.is_empty():
 				(crowd if s.roles[0] == &"crowd" else quiet).append(c)
+	var cry: MissionTalk.Scene = null
+	var tears: Array = []
+	if is_instance_valid(_grief):
+		_grief.screen = Rect2() if _last else seen  # nothing of grief stands beside the last line
+		if not _last:
+			cry = _grief.loud
+			for s: MissionTalk.Scene in _grief.marks:
+				var c := _scene_candidate(s, xf, view)
+				if not c.is_empty():
+					c.grief = true
+					tears.append(c)
 	var cands := [] if _last else _candidates(xf, view)
 	if _last:
 		_fixed_age = PLATES_EVERY  # the ending's banners come and go
 	var plates: Array[Rect2] = []
 	# Read only when there is something to keep off them.
 	if not cands.is_empty() or not _items.is_empty() or scene != null or not quiet.is_empty() or not crowd.is_empty() \
-			or not calls.is_empty():
+			or not calls.is_empty() or cry != null or not tears.is_empty():
 		if _fixed_age >= PLATES_EVERY - _HAIR:
 			_fixed = _hud.fixed_plates()
 			_fixed_age = 0.0
 			plate_reads += 1
 		plates = _fixed.duplicate()
 		# A written scene stands on its speaker's tag as it is this frame, so the tags it keeps off are too.
-		plates.append_array(_hud.tag_plates(xf if scene != null or not quiet.is_empty() else null))
+		plates.append_array(_hud.tag_plates(xf if scene != null or cry != null or not quiet.is_empty() or not tears.is_empty() else null))
 	for item: Item in _items.values():
 		item.stood = item.wanted
 		item.wanted = false
 	var taken: Array[Rect2] = []  # every bubble placed, its tail and stem with it, and the marks of the scenes
-	var folded_to := Rect2()  # the loud scene's mark, when it has no words
+	var folded_to: Array[Rect2] = []  # the loud scenes' marks, when they have no words
 	if scene != null:
-		folded_to = _place_loud(scene, xf, view, plates, taken)
+		# The line before gives way to a cry, but only to one that is on the screen to be seen.
+		var cry_seen := cry != null and not cry.lines.is_empty() and not _anchor(cry.speaker(), cry.voice, xf, view).is_empty()
+		folded_to.append(_place_loud(scene, xf, view, plates, taken, not cry_seen))
 		if _last:
 			var said: Item = _items.get([scene.get_instance_id(), BUBBLE])
 			_mission.voice_last(said != null and said.wanted)
+	if cry != null:
+		folded_to.append(_place_loud(cry, xf, view, plates, taken, scene == null))  # never more than two bubbles out loud
 	for call: Dictionary in calls:
 		_place_call(call, view, plates, taken)
 	var chosen: Array = []
-	for list: Array in [quiet, crowd, cands]:
+	for list: Array in [quiet, crowd, tears, cands]:
 		_add(chosen, list.filter(func(c: Dictionary) -> bool:
 			var box := _mark_box(c.at)
 			return not _meets(box, plates) and not _meets(box, taken)), view)
@@ -382,7 +409,7 @@ func _think(xf: Transform2D, view: Vector2) -> void:
 			_place_before(c, xf, view, plates, taken)
 	for c: Dictionary in chosen:
 		var t: TownTalk.Talk = c.talk
-		if t is MissionTalk.Scene and not _mission.quiet.has(t):
+		if t is MissionTalk.Scene and not c.has("grief") and not _mission.quiet.has(t):
 			continue  # opening it found its speaker able to say nothing
 		if not opened.has(t.get_instance_id()) and not _meets(_mark_box(c.at), taken):
 			var item := _item(t.get_instance_id(), MARK)
@@ -392,9 +419,12 @@ func _think(xf: Transform2D, view: Vector2) -> void:
 			item.mood = t.mood
 	_plates = plates
 	_taken = taken
-	_taken.erase(folded_to)  # its own closing words fade over it; others' give way to it as to every wanted mark
+	for box in folded_to:
+		_taken.erase(box)  # its own closing words fade over it; others' give way to it as to every wanted mark
 	if written:
 		_spoken = _mission.spoken  # what was said or opened in this thought is on the screen already
+	if is_instance_valid(_grief):
+		_grief_spoken = _grief.spoken
 
 
 ## Adds to `chosen` those of `cands` that get a mark beside what is chosen, up to MARKS_MAX in all.
@@ -448,9 +478,10 @@ static func _note(item: Item, c: Dictionary) -> void:
 	item.top = c.get("top", Vector2.INF)
 
 
-## The scene said out loud: its present line over its speaker, and the line before over its own, fainter; a mark instead
-## while a power is aimed, far out, or when there is no room. The mark's box, or one of no area.
-func _place_loud(s: MissionTalk.Scene, xf: Transform2D, view: Vector2, plates: Array[Rect2], taken: Array[Rect2]) -> Rect2:
+## A scene said out loud: its present line over its speaker, and `with_before` the line before over its own, fainter; a
+## mark instead while a power is aimed, far out, or when there is no room. The mark's box, or one of no area.
+func _place_loud(s: MissionTalk.Scene, xf: Transform2D, view: Vector2, plates: Array[Rect2], taken: Array[Rect2],
+		with_before: bool) -> Rect2:
 	if s.lines.is_empty():
 		return Rect2()
 	var now := _anchor(s.speaker(), s.voice, xf, view)
@@ -458,7 +489,7 @@ func _place_loud(s: MissionTalk.Scene, xf: Transform2D, view: Vector2, plates: A
 		return Rect2()
 	var id := s.get_instance_id()
 	if not _folding and _readable and _place_said(id, BUBBLE, s.text(), s.mood, now, view, plates, taken):
-		if s.before() != "":
+		if with_before and s.before() != "" and s.topic != &"grief":
 			var before := _anchor(s.speaker_before(), s.voice_before(), xf, view)
 			if not before.is_empty():
 				_place_said(id, BEFORE, s.before(), s.mood_at(s.line - 1), before, view, plates, taken)
@@ -467,8 +498,8 @@ func _place_loud(s: MissionTalk.Scene, xf: Transform2D, view: Vector2, plates: A
 		return Rect2()  # no room, or too far out: the last line is words or nothing
 	var box := _mark_box(now.at)
 	box.position = box.position.clamp(Vector2.ZERO, (view - box.size).max(Vector2.ZERO))
-	if _meets(box, plates):
-		return Rect2()
+	if _meets(box, plates) or _meets(box, taken):
+		return Rect2()  # the second to speak out loud gives way to the first
 	taken.append(box)
 	var item := _item(id, MARK)
 	_put(item, now.head, now.at, box)
@@ -538,7 +569,7 @@ func _place_call(call: Dictionary, view: Vector2, plates: Array[Rect2], taken: A
 ## Moves what is shown of written scenes with its speaker, between thoughts, held inside the screen; true when something
 ## moved. One who has not stirred is not looked up again: the camera has moved his box already, unless it has `rescaled`.
 func _follow(xf: Transform2D, rescaled: bool) -> bool:
-	if not is_instance_valid(_mission):
+	if not is_instance_valid(_mission) and not is_instance_valid(_grief):
 		return false
 	var moved := false
 	for item: Item in _items.values():
@@ -648,17 +679,20 @@ static func _meets(box: Rect2, others: Array[Rect2]) -> bool:
 
 
 ## The groups whose words are wanted: the one the mouse opened, then, close up, those nearest the middle of the screen.
+## A tear mark with nothing said has no words to open, and takes nobody's place.
 func _to_open(chosen: Array, view: Vector2) -> Array:
+	var worded := chosen.filter(func(c: Dictionary) -> bool: return not (c.has("grief") and c.talk.lines.is_empty()))
 	var out: Array = []
 	if _hover_open:
-		out = chosen.filter(func(c: Dictionary) -> bool: return c.talk == _over)
+		out = worded.filter(func(c: Dictionary) -> bool: return c.talk == _over)
 	if _near:
 		var middle := view * 0.5
-		var order := chosen.duplicate()
+		var order := worded.duplicate()
 		order.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-			var first: bool = a.talk is MissionTalk.Scene  # the mission's people before the town
-			if first != (b.talk is MissionTalk.Scene):
-				return first
+			var first := _rank(a)
+			var second := _rank(b)
+			if first != second:
+				return first < second
 			return middle.distance_squared_to(a.at) < middle.distance_squared_to(b.at))
 		for c: Dictionary in order:
 			if out.size() >= OPEN_MAX:
@@ -666,6 +700,13 @@ func _to_open(chosen: Array, view: Vector2) -> Array:
 			if not out.has(c):
 				out.append(c)
 	return out
+
+
+## Whose words open first: the mission's people, then those who grieve, then the town.
+static func _rank(c: Dictionary) -> int:
+	if c.has("grief"):
+		return 1
+	return 0 if c.talk is MissionTalk.Scene else 2
 
 
 ## Places `c`'s bubble, opening its talk first if need be; left as a mark when it has no words, or its bubble would cover a
@@ -732,7 +773,8 @@ func _room_for_any(t: TownTalk.Talk, xf: Transform2D, view: Vector2, plates: Arr
 func _place_before(c: Dictionary, xf: Transform2D, view: Vector2, plates: Array[Rect2], taken: Array[Rect2]) -> void:
 	var t: TownTalk.Talk = c.talk
 	var p: Variant = t.speaker_before()
-	if p == null or t.before() == "":
+	# Grief's scenes never show it: its bubble would lie right over the one on their knees.
+	if p == null or t.before() == "" or (t is MissionTalk.Scene and t.topic == &"grief"):
 		return
 	var cut := _words(t.before())
 	var box := Rect2(Vector2.ZERO, (cut[1] as Vector2).ceil() + _PAD)
@@ -785,6 +827,10 @@ func _item(id: int, kind: int) -> Item:
 
 
 static func _put(item: Item, head: Vector2, tip: Vector2, box: Rect2) -> void:
+	# A grief scene goes from out loud to a quiet mark and keeps its item: whoever places it says again what it is.
+	item.loud = false
+	item.tail = false
+	item.stem = 0.0
 	item.world = head
 	item.offset = box.position - tip
 	item.box = box
@@ -796,12 +842,12 @@ static func _put(item: Item, head: Vector2, tip: Vector2, box: Rect2) -> void:
 func _fade(delta: float, xf: Transform2D) -> void:
 	_fading = false
 	var marks: Array = []  # the wanted ones
-	var said := 0  # the scene now out loud: the words of the one before it go at once, never three bubbles
+	var said := {}  # the scenes now out loud: the words of the one before go at once, never three bubbles
 	for item: Item in _items.values():
 		if item.wanted and item.kind == MARK:
 			marks.append(item)
 		if item.wanted and item.loud and item.kind != MARK:
-			said = item.talk
+			said[item.talk] = true
 	for key: Array in _items.keys():
 		var item: Item = _items[key]
 		if item.wanted:
@@ -812,7 +858,8 @@ func _fade(delta: float, xf: Transform2D) -> void:
 		if not item.pinned:
 			item.box.position = _tip(xf, item.world) + item.offset
 		var covers := marks.any(func(m: Item) -> bool: return (item.kind == MARK or m.talk != item.talk) and m.box.intersects(item.box))
-		covers = covers or (said != 0 and item.loud and item.kind != MARK and item.talk != said)
+		# With two speaking there is room for no fading words at all, not even their own line before.
+		covers = covers or (item.loud and item.kind != MARK and not said.is_empty() and (said.size() > 1 or not said.has(item.talk)))
 		if item.strength <= 0.0 or covers or _meets(item.box, _plates) or _meets(item.box, _taken):
 			_items.erase(key)
 		else:

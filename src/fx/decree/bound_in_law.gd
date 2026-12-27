@@ -89,7 +89,7 @@ static func nearest(field: EnemyField, at: Vector2, r: float, skip: Variant = nu
 		var p := e as Person
 		if p == null or p == skip or not p.is_alive() or p.inside:
 			continue
-		var d := p.seen_ground().distance_squared_to(at)
+		var d := p.aim_ground().distance_squared_to(at)
 		if d < best_d or (d == best_d and best != null and p.get_instance_id() < best.get_instance_id()):
 			best = p
 			best_d = d

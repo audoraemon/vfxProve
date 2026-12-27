@@ -32,6 +32,7 @@ static func run(t) -> void:
 	_keep_clear(t, w)
 	_apart(t, w)
 	_before(t, w)
+	_grief_no_before(t, w)
 	_fades(t, w)
 	_still(t, w)
 	_hidden(t, w)
@@ -497,6 +498,51 @@ static func _before(t, w: Dictionary) -> void:
 		layer.advance(1.0)
 		t.check(_of(layer, TalkLayer.BUBBLE).size() == 1 and _of(layer, TalkLayer.BEFORE).is_empty(),
 			"left out where it would leave the screen or cover a plate, the present line stays (%s)" % at)
+
+
+## Grief's scenes show no line before, out loud or at a mark; a mission's still do.
+static func _grief_no_before(t, w: Dictionary) -> void:
+	var talk: TownTalk = w.talk
+	var crowd: Crowd = w.made[0]
+	for how: String in ["mission loud", "grief loud", "grief mark"]:
+		_fresh(w)
+		(w.camera as CameraShake).zoom_to(1.2)
+		var mission := MissionTalk.new()
+		var grief := Grief.new()
+		var layer := TalkLayer.new().setup(talk, w.hud, w.camera, mission, grief)
+		(w.screen as Node).add_child(layer)
+		layer.set_process(false)
+		var s := MissionTalk.Scene.new()
+		for i in 2:
+			var p: Person = crowd.citizens[20 + i]
+			_stand(p, Vector2(300 + 40 * i, 190))
+			s.people.append(p)
+			s.ids.append(p.get_instance_id())
+		var topic := &"preach" if how == "mission loud" else &"grief"
+		s.row = {"kind": topic, "say": [["mourner", "", {}]]}
+		s.topic = topic
+		s.mark = &"tear"
+		s.mood = &"sorrow"
+		s.roles = [&"mourner", &"comforter"]
+		s.places = [Vector2.INF, Vector2.INF]
+		s.keys = ["mourner", "comforter"]
+		s.lines = PackedStringArray(["Oh, Ana.", "I am here."])
+		s.by = [0, 1]
+		s.says = [0, 0]
+		s.line = 1
+		if how == "mission loud":
+			mission.loud = s
+		elif how == "grief loud":
+			grief.loud = s
+		else:
+			grief.marks = [s]
+		layer.advance(1.0)
+		layer.advance(1.0)
+		t.check(_of(layer, TalkLayer.BUBBLE).size() == 1, "%s: the present line shows" % how)
+		t.check(_of(layer, TalkLayer.BEFORE).size() == (1 if how == "mission loud" else 0), "%s: the line before" % how)
+		layer.free()
+		grief.free()
+		mission.free()
 
 
 static func _fades(t, w: Dictionary) -> void:

@@ -37,12 +37,12 @@ static func run(t) -> void:
 	City.use(&"aldermere")
 
 
-## Each type's loadout fits the tier's slots and holds a key of the chamber's own tier.
+## Each type's loadout is its whole tree up to the chamber's tier (what a god's night brings), so it holds a key of that tier.
 static func _loadouts(t, id: String) -> void:
 	var tier := CubeChamber.for_id(id).tier
 	for type: String in GodTree.RING:
 		var keys := CubeKit.loadout(id, type)
-		t.check(not keys.is_empty() and keys.size() <= TierBook.slots(tier), "%s %s: the loadout fits %d slots (%s)" % [id, type, TierBook.slots(tier), ",".join(keys)])
+		t.check(keys == GodTree.keys_for(type, tier) and keys.size() == 2 * tier, "%s %s: the loadout is the whole tree to Tier %d (%s)" % [id, type, tier, ",".join(keys)])
 		t.check(Array(keys).any(func(k: String) -> bool: return int(GodTree.spot_of(k).get("tier", 0)) == tier), "%s %s: the loadout holds a Tier %d key" % [id, type, tier])
 
 

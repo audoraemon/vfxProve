@@ -103,6 +103,18 @@ static func silhouette_material() -> ShaderMaterial:
 	return _sil_material
 
 
+## Tells the masks' shader where the living water lies (none with --real-light=off: the floor's flat bands take a full shadow).
+static func _mark_water() -> void:
+	var rects := PackedVector4Array()
+	if TownRelief.on():
+		for r in TownMist.water_rects().slice(0, TownWater.MAX_WATERS):
+			rects.append(Vector4(r.position.x, r.position.y, r.end.x, r.end.y))
+	var mat := silhouette_material()
+	mat.set_shader_parameter("waters", rects.size())
+	rects.resize(TownWater.MAX_WATERS)
+	mat.set_shader_parameter("water", rects)
+
+
 ## The shadow mask of a sprite still (cached for every town): `art` its sprite set (anchor: its footprint's front
 ## corner; footprint; shadow: the building's own smaller footprint centred on the plot, or zero; strip: a strip set,
 ## whose run's front edge extends across the whole canvas). A mirrored sprite is baked from its flipped image with its
@@ -301,6 +313,7 @@ func setup(field: EnvironmentField, look_value, forest_trees: Array[Dictionary] 
 	group.add_child(_struct_poly)
 	silhouettes = _new_canvas("Silhouettes", _sil)
 	group.add_child(silhouettes)
+	_mark_water()
 	tree_group = CanvasGroup.new()
 	tree_group.name = "TreeGroup"
 	tree_group.self_modulate = TownLook.tree_shadow_colour(look)

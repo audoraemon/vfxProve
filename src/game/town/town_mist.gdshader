@@ -25,7 +25,7 @@ float bayer4(vec2 p) {
 }
 
 varying vec2 wpos;
-// The light and water test: the mist thins out toward the water it is cut along (ground rects), and its noise is made of
+// The living water (TownWater, TownRelief.on()): the mist thins out toward the water it is cut along (ground rects), and its noise is made of
 // whole numbers: with sin() two squares could work out the same corner differently, and the square showed as an edge.
 uniform bool real = false;
 uniform vec4 water[6];

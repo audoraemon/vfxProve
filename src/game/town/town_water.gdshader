@@ -1,4 +1,4 @@
-// The rivers of the light and water test (TownWater), locked to the world's pixels.
+// The rivers' and the harbour's water (TownWater), locked to the world's pixels.
 // layer 0: the water itself: a pale bed at the banks falling to deep water, broad patches of sky. layer 1, over the
 // reflections: moving ripples, foam along the banks, glints.
 shader_type canvas_item;
@@ -9,6 +9,8 @@ uniform int layer = 0;
 uniform vec4 water[6];
 uniform int waters = 0;
 uniform int south = -1;
+// The rect this polygon is: where another holds the point deeper in, that one draws it.
+uniform int own = 0;
 uniform float night = 0.0;
 // The south branch's fall: the floor's own white water shows above this ground y, and the river takes over below it.
 uniform float head = -1000.0;
@@ -62,7 +64,7 @@ void fragment() {
 	vec2 g = vec2(c.x / 32.0 + c.y / 16.0, c.y / 16.0 - c.x / 32.0) * 0.5;
 	int which;
 	float d = shore(g, which);
-	if (d < 0.0) {
+	if (d < 0.0 || which != own) {
 		discard;
 	}
 	vec2 flow = which == south ? vec2(-15.0, 7.5) : vec2(15.0, 7.5);

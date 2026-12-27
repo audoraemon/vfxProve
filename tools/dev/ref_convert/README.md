@@ -8,6 +8,8 @@ Each script's module docstring is the full spec of its sets. This page is the ma
 
 Each set has `intact.png`, `damaged.png`, `ruins.png`, and often `idle.png` (a strip of frames). The manifest is `assets/pixellab/buildings/manifest.json`, read by `src/environment/art/sprite_art.gd`.
 
+**A new or repainted set needs a face map too:** `python tools/dev/face_maps.py <set>`, then import. It tells the game which way each wall faces, so lamps, fire and lightning light the walls turned to them (`docs/superpowers/specs/2026-12-27-real-light-and-water.md`). `tests/test_real_light.gd` fails without it.
+
 ### The generic converter
 
 `convert.py <set> --sheet <png> --box x0,y0,x1,y1 --footprint W,D [options]`

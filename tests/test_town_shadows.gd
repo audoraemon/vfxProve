@@ -299,7 +299,7 @@ static func _no_stack(t, shadows: TownShadows) -> void:
 	t.check(ok and shadows.group.self_modulate.a < 1.0,
 		"every shadow is white in one group that sets the alpha once: %d silhouettes, %d hulls" % [shadows.silhouette_count, hulls])
 	var src := FileAccess.get_file_as_string("res://src/game/town/town_silhouette.gdshader")
-	t.check(src.contains("COLOR = vec4(1.0, 1.0, 1.0, step(0.5, texture(TEXTURE, UV).a));"), "a silhouette is white where its texel is opaque")
+	t.check(src.contains("float a = step(0.5, texture(TEXTURE, UV).a);") and src.contains("COLOR = vec4(1.0, 1.0, 1.0, a);"), "a silhouette is white where its texel is opaque")
 
 
 static func _current_none(t) -> void:

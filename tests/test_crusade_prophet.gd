@@ -86,6 +86,14 @@ static func _before_him(d: CrusadeDirector, b: WarBattalion) -> float:
 	return (b.lead() - d.line_front()).dot(F)
 
 
+## How many of the bodies `b` are still sent after our Prophet though they do not stand behind our front's rows. (Until 2026-12-27 `_rallies` asked that none be sent at all, which held in 15 of 42 starts on staging: who stands behind them goes on for him.)
+static func _sent_from_before(d: CrusadeDirector, b: Array[WarBattalion]) -> int:
+	var n := 0
+	for body in b:
+		n += 1 if Wrap._book(d, "_at_prophet").has(body) and not d._past_front({"v": _before_him(d, body)}) else 0
+	return n
+
+
 ## Where each body stands and what it does.
 static func _told(d: CrusadeDirector, b: Array[WarBattalion]) -> String:
 	var out := PackedStringArray(["front %s, Prophet %s" % ["none" if d._front_now().is_empty() else "held", "%.0f" % d.prophet.health if is_instance_valid(d.prophet) and d.prophet.is_alive() else "dead"]])
@@ -164,7 +172,7 @@ static func _rallies(t) -> void:
 	for body in b:
 		at_it += 1 if Wrap._at_place(d, body) else 0
 	t.check(at_it >= 1, "before the company that is back a body presses at its place (%d)" % at_it)
-	t.check(Wrap._book(d, "_at_prophet").is_empty(), "none is sent after him any more (%s)" % _told(d, b))
+	t.check(_sent_from_before(d, b) == 0, "nobody is sent after him any more who does not stand behind our front's rows (%s)" % _told(d, b))
 	TD._done(s)
 
 

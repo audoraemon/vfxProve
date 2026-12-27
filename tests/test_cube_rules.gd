@@ -221,6 +221,42 @@ static func _seal_waits(t) -> void:
 				every = every and (still[i] as Vector2).distance_to(free[i]) > 0.3
 			t.check(every, "cube_t2: every member moves within 1 s of the opening")
 		Rig.done(s)
+	_shut_in_fright(t)
+
+
+## Walls of a power on both sides of the inquisitor and then a fright: no door answers, but the maze still has a road from where he stands, so
+## he waits as the others behind a seal do, and marches on when the walls end. The Sapling's inquisitor is gone as before.
+static func _shut_in_fright(t) -> void:
+	for id: String in ["cube_t2", "cube_t1"]:
+		var s := Rig.world(id)
+		var d: CubeDirector = s.d
+		d.lone = true
+		var grid: WalkGrid = s.grid
+		d.begin()
+		var party := d.party()
+		Rig.step(s, 3.2)
+		var inq := party.inquisitor
+		var at := d.maze.entrance_spawns()[0] + Vector2(7.0, 0.0)
+		inq.ground_pos = at
+		var cells := CP._seal(grid, Rect2(at + Vector2(-5.0, -2.0), Vector2.ONE * 4.0), true)
+		cells.append_array(CP._seal(grid, Rect2(at + Vector2(1.0, -2.0), Vector2.ONE * 4.0), true))
+		t.check(d.nearest_entrance(inq.ground_pos) == Vector2.INF, "%s: walls on both sides of him, no door answers" % id)
+		inq.panic(inq.ground_pos + Vector2(0.3, 0.0), 1.0, &"", true, false)
+		t.check(inq.mind == Person.Mind.PANIC, "%s: and he takes fright" % id)
+		Rig.step(s, 0.2)
+		if id == "cube_t1":
+			t.check(not party.inquisitor_here(), "cube_t1: the Sapling's frightened inquisitor is gone")
+		else:
+			t.check(party.inquisitor_here(), "cube_t2: he is still there")
+			Rig.step(s, 12.0)
+			t.check(party.inquisitor_here() and inq.mind != Person.Mind.PANIC, "cube_t2: his fright has run out and he waits (mind %d)" % inq.mind)
+			if party.inquisitor_here():
+				CP._seal(grid, Rect2(), false, cells)
+				var from := inq.ground_pos.distance_to(d.maze.stone_at())
+				Rig.step(s, 4.0)
+				t.check(inq.mind == Person.Mind.DUTY and inq.ground_pos.distance_to(d.maze.stone_at()) < from - 1.0,
+					"cube_t2: the walls end and he marches on (mind %d, %.1f nearer)" % [inq.mind, from - inq.ground_pos.distance_to(d.maze.stone_at())])
+		Rig.done(s)
 
 
 ## A man in a pocket of the grid waits while the maze itself has a road from where he stands, and leaves once its gate cells have cut that

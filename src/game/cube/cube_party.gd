@@ -408,7 +408,8 @@ static func _nearest(list: Array[Person], from: Vector2, centre: Vector2, reach:
 
 # --- the inquisitor ------------------------------------------------------------------------------------------------------------
 
-## He marches to the stone; a fright turns him for the door, and when it wears off he marches again.
+## He marches to the stone; a fright turns him for the door, and when it wears off he marches again. Shut off from every door by a power's
+## walls where the chamber's marchers wait at seals (the maze itself still has a road, as in _roads()), he stays and waits.
 func _inquisitor() -> void:
 	var p := inquisitor
 	if not _here(p):
@@ -425,7 +426,8 @@ func _inquisitor() -> void:
 	var frightened := p.mind == Person.Mind.PANIC or p.mind == Person.Mind.FLEE or (p.mind == Person.Mind.COMPELLED and p.is_running())
 	if frightened:
 		var out := d.nearest_entrance(p.ground_pos)  # two A* searches: only a frightened inquisitor needs them
-		if out == Vector2.INF or p.ground_pos.distance_to(out) <= LEAVE_REACH:
+		var shut := out == Vector2.INF and d.chamber.wait_at_seals and d.maze.road_to_court(p.ground_pos, d._raised_set())
+		if not shut and (out == Vector2.INF or p.ground_pos.distance_to(out) <= LEAVE_REACH):
 			_inq_fled = true
 			_leave(p)
 			return

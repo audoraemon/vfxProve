@@ -24,6 +24,7 @@ const PLAN_WORDS := "PLAN - RAISE GATE STONES (1-%d), THEN PRESS ENTER"
 const DOOR_WORDS := {2: "both ends", 3: "three sides", 4: "four sides"}
 ## The HUD's words for a power tried in Plan (Rules.cast refuses with "plan" before anything is paid).
 const PLAN_REFUSED := "NO POWERS WHILE YOU PLAN - PRESS ENTER"
+const NO_BUILDING := "NO BUILDING HERE TO MARK"
 const TAG_IN := "IN"
 const TAG_NEXT := "NEXT"
 ## The Lantern stone's label (second review): none until an inquisitor walks into the court, then what he is about to do and when.
@@ -822,7 +823,14 @@ func casts_open() -> bool:
 	return phase == Phase.FIGHT
 
 
+## Anathema marks buildings and the Cube has none: refused before anything is paid.
+func cast_refusal(key: String, _at: Vector2, _extra := {}) -> String:
+	return "ground" if key == "anathema" else ""
+
+
 func refused_words(_slot: int, reason: String) -> String:
+	if reason == "ground":
+		return NO_BUILDING
 	return PLAN_REFUSED if reason == "plan" and phase == Phase.PLAN else ""
 
 

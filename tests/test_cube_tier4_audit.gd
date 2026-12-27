@@ -9,7 +9,7 @@ const RIG := preload("res://tests/cube_rig.gd")
 const CP := preload("res://tests/test_cube_party.gd")
 const KIT := preload("res://tools/dev/routes/cube_kit.gd")
 const FxStage := preload("res://tests/fx_stage.gd")
-const OTHERS := ["tsunami", "cinder", "gatebelow", "pale", "dread", "shadowplay", "allroads", "fenced", "sanctuary", "anathema"]
+const OTHERS := ["tsunami", "cinder", "gatebelow", "pale", "dread", "shadowplay", "allroads", "fenced", "sanctuary"]
 
 
 static func run(t) -> void:
@@ -21,6 +21,7 @@ static func run(t) -> void:
 	_pocket(t)
 	for key: String in OTHERS:
 		_cast_holds(t, key)
+	_no_mark(t)
 	_holds_end(t)
 	_gaze(t)
 	GodTree.dev_fill = false
@@ -35,6 +36,7 @@ static func _all_keys(t) -> void:
 				keys.append(String(key))
 	var mine: Array[String] = ["eminent", "foldward"]
 	mine.append_array(OTHERS)
+	mine.append("anathema")  # refused in the Cube: _no_mark
 	keys.sort()
 	mine.sort()
 	t.check(keys == mine, "the audit covers exactly the six types' Tier 4 keys: %s" % [keys])
@@ -253,6 +255,16 @@ static func _in_wall(s: Dictionary) -> Array:
 			return false
 		var near := grid.nearest_walkable(p.ground_pos, 2)
 		return near == Vector2.INF or near.distance_to(p.ground_pos) > WalkGrid.CELL)
+
+
+## Anathema has no building to mark in the Cube: the cast is refused (the director's cast_refusal()).
+static func _no_mark(t) -> void:
+	var s := _world("anathema")
+	var d: CubeDirector = s.d
+	d.begin()
+	_drive(s, 3.0)
+	t.check(_cast(s, _knot(d)) == null, "anathema: refused in the Cube, nothing is cast")
+	_done(s)
 
 
 ## One cast on the thickest knot of the first wave, the plan's gates up (a gate the breaker broke is not the cast's).

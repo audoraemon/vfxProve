@@ -18,6 +18,7 @@ const BODY_KEYS := ["raise", "walker", "gravecall"]
 static func run(t) -> void:
 	GodTree.dev_fill = true
 	_walls_stand(t)
+	_nothing_to_mark(t)
 	_heap_is_a_seal(t)
 	_mound_is_no_seal(t)
 	_gate_under_a_structure(t)
@@ -212,7 +213,42 @@ static func _walls_stand(t) -> void:
 			words += _across(key, gate, cast)
 		t.check(words == "", "cast across a %s: %s" % ["raised gate" if gate else "wall", words])
 		var refused := keys.filter(func(k: String) -> bool: return not cast.has(k))
-		t.check(refused.is_empty(), "all 48 keys cast there (refused: %s)" % ",".join(refused))
+		# Anathema marks buildings and the Cube has none, so it is refused before anything is paid (_nothing_to_mark).
+		t.check(refused == ["anathema"], "all keys but Anathema cast there (refused: %s)" % ",".join(refused))
+
+
+## Anathema has no building to mark in the Cube: refused before anything is paid and said so, in either of its modes. Control: another key casts
+## at the same spot.
+static func _nothing_to_mark(t) -> void:
+	for mode: String in ["cursed", "hallowed"]:
+		var s := _world("anathema")
+		var d: CubeDirector = s.d
+		var rules: Rules = s.rules
+		rules.free_play = false
+		rules.might = MightPool.make(13)
+		var hud := Hud.new().setup(rules, s.crowd, s.town, null)
+		var reasons: Array[String] = []
+		rules.cast_refused.connect(func(_slot: int, why: String) -> void: reasons.append(why))
+		var at := d.party().members()[0].ground_pos
+		var might := rules.might.value
+		var crowd: Crowd = s.crowd
+		var people := [crowd.citizens.size(), crowd.soldiers.size()]
+		var fx: FxTimeline = rules.cast(0, at, {"mode": mode})
+		t.check(fx == null and reasons == ["ground"], "Anathema (%s) is refused (%s)" % [mode, reasons])
+		t.check(rules.might.value == might and rules.cooldown_left(0) == 0.0 and [crowd.citizens.size(), crowd.soldiers.size()] == people,
+			"nothing paid: Might %d, cooldown %.0f, the crowd as it was" % [int(rules.might.value), rules.cooldown_left(0)])
+		t.check(hud.banners().has(CubeDirector.NO_BUILDING), "and the banner says why: %s" % [hud.banners()])
+		hud.free()
+		_done(s)
+		var other := _world("cinder")
+		var od: CubeDirector = other.d
+		var orules: Rules = other.rules
+		orules.free_play = false
+		orules.might = MightPool.make(13)
+		var before := orules.might.value
+		var ofx: FxTimeline = orules.cast(0, od.party().members()[0].ground_pos)
+		t.check(ofx != null and orules.might.value < before and orules.cooldown_left(0) > 0.0, "control: another key casts there and is paid for")
+		_done(other)
 
 
 ## Skylift's heap bars a road like any seal: in the higher chambers it goes after seal_life. Control: with no seal_life it lies 120 s.

@@ -1,0 +1,13 @@
+diff --git a/src/game/war/war_ranks.gd b/src/game/war/war_ranks.gd
+index 03283040f..da280e2a4 100644
+--- a/src/game/war/war_ranks.gd
++++ b/src/game/war/war_ranks.gd
+@@ -1027,7 +1027,7 @@ func refresh() -> void:
+ 		pos = _placed.duplicate()
+ 		_settle(before, true)
+ 		_keep_pace(before, 0.0, off)
+-	elif not _from_trail and not _free and cur == _placed_cur and _frame_inside():  # (the frame alone has moved: a body on the march, a wheel)
++	elif not _from_trail and not _free and _placed_cur.size() == cur.size() and _frame_inside():  # (the frame alone has moved: a body on the march, a wheel)
+ 		var across := Vector2(-_facing.y, _facing.x)
+ 		var before := _before()
+ 		var off := _off

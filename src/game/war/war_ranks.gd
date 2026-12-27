@@ -20,6 +20,17 @@ const GAP_ROWS := 2
 ## A gathered body stops this near the point it was called to; one walking back this near its place takes its slots again.
 const GATHER_STOP := 2.0
 const HOME_REACH := 0.3
+## Marching and turning like men (M1): a man who walks more than this (radians) off his body's front is drawn facing his own way (walks_his_way).
+const OWN_WAY := 0.785
+## Marching and turning like men (M2): when a body takes a new front, each of its men waits a moment before he walks to his place: WAIT_LEAST, up to WAIT_FAR more the farther he stands from the pivot (all of it
+## from WAIT_REACH units on), and up to WAIT_OWN of his own; half a second at the most. Then he goes PACE_OWN faster or slower than the next man. Both come from his number alone, so they never change.
+const WAIT_LEAST := 0.05
+const WAIT_FAR := 0.3
+const WAIT_OWN := 0.15
+const WAIT_REACH := 12.0
+const PACE_OWN := 0.1
+## The fastest a man of a turning body goes over the ground, units a second: whoever has the wing's long way hurries, so that the turn is over in `turn_time`.
+const TURN_RUN := 3.0
 
 var unit := ""
 var side := 0
@@ -88,17 +99,26 @@ var _gap := false
 ## The ranks sent to a place more than a row off since take_far(): too long a way for a straight step, so the host wakes them and they walk it as men.
 var _far: Array[int] = []
 ## Crusade War 4 (I1): a rank is LOOSE (and STEPPING) while he is on his own feet instead of moving with the frame: the squad has taken another shape, its lead was set down somewhere else, or a pit, a crack or fire
-## lies where his place is. He walks the ground from where he stands (`own`) to his place, round the hole or over its bridge, and is of the frame again when he is there. `way_of` is the way he walked last
-## (ZERO: he looks as his squad does), `on_way` whether he moved at the last look.
+## lies where his place is. He walks the ground from where he stands (`own`) to his place, round the hole or over its bridge, and is of the frame again when he is there. `way_of` is the way, in the world, of
+## every man who is STEPPING: the way a loose one walked last (ZERO: he has not moved yet), the way of the step for one who moves with the frame. `on_way`: whether a loose man moved at the last look.
 var loose := PackedByteArray()
 var own := PackedVector2Array()
 var way_of := PackedVector2Array()
 var on_way := PackedByteArray()
+## In a column on the road: per rank the way his row faces, which is his front (WarRankLayer; empty: the front is the frame's facing).
+var front_of := PackedVector2Array()
 ## Where the hazards of the war are kept (the director's; null: none, nothing is looked at), and how fast a man goes who walks round one.
 var hazards: WarHazards = null
 var go_pace := STEP_PACE
 ## Set by a squad that narrows or widens, for the next set_locals only: the living walk to their new places from where they stand instead of being set on them (any other new shape sets them, as ever).
 var walk_next := false
+## The seconds in which the last man of the next turn_from() shall stand in his place, his wait included (0: everyone at his own pace, however long it takes). Those who go faster are there up to a fifth sooner.
+var turn_time := 0.0
+## Per rank: whether he is on his way to his place in a new front (a loose man of a turn: 1; 2 for one who was still walking up from farther off when the body turned, whom nobody waits for), when he starts (the
+## ranks' clock) and the pace his way asks for if he is to be there in time.
+var _turns := PackedByteArray()
+var _start := PackedFloat32Array()
+var _needs := PackedFloat32Array()
 var _loose_n := 0
 var _was := PackedVector2Array()  # his place when he was last moved (INF: it has changed since for another reason than the squad's march)
 var _hand := PackedInt32Array()  # which way round he goes (WarHazards.step_round)
@@ -166,6 +186,9 @@ func setup(unit_: String, side_: int, design_: String, first_slot_: int, n: int,
 	_was.resize(n)
 	_hand.resize(n)
 	_shut.resize(n)
+	_turns.resize(n)
+	_start.resize(n)
+	_needs.resize(n)
 	for i in n:
 		slot[i] = first_slot + i
 		hp[i] = hp0
@@ -305,11 +328,13 @@ func heal_all() -> void:
 			hp[i] = hp_full
 
 
-## Rank `i` leaves the ranks to fight (a wake): what it was (where it stood now, its walk phase, health, the way it faced, its place) as a Dictionary, and it is GONE.
+## Rank `i` leaves the ranks to fight (a wake): what it was (where it stood now, its walk phase, health, the way it faced, its place) as a Dictionary, and it is GONE. `turns` in it is the pace of a man on his way to his
+## place in a new front (turn_from), 0 for any other.
 func take(i: int) -> Dictionary:
 	if _stale:
 		refresh()
-	var out := {"pos": pos[i], "phase": phase[i], "hp": hp[i], "facing": _free_way if _free else facing_of(i), "slot": slot[i]}
+	var out := {"pos": pos[i], "phase": phase[i], "hp": hp[i], "facing": _free_way if _free else facing_of(i), "slot": slot[i],
+		"turns": maxf(STEP_PACE * pace_of(i), _needs[i]) if _turns[i] == 1 else 0.0}
 	kill(i, State.GONE)
 	return out
 
@@ -447,6 +472,30 @@ func _begin_step(i: int) -> void:
 	if state[i] != State.STEPPING:
 		state[i] = State.STEPPING
 		_stepping += 1
+	_point_way(i)
+
+
+## The way, in the world, of the step of a man who moves with the frame (in a column the layer sets it by his row, _trail_world).
+func _point_way(i: int) -> void:
+	var d := local[i] - from_local[i]
+	way_of[i] = (Vector2(-_facing.y, _facing.x) * d.x - _facing * d.y).normalized()
+
+
+## Whether living rank `i` walks a way of his own, so that he is drawn facing it (`way_of`): on his own feet and more than OWN_WAY off his front, or on a step of a row or longer that lies as far off it.
+## A small step (closing up, giving ground before a foe) and a man still waiting to start on one keep their faces to the front; a man of a turn faces the way he is to go as soon as the front is taken (turn_from).
+func walks_his_way(i: int) -> bool:
+	if state[i] != State.STEPPING:
+		return false
+	if loose[i] == 1:
+		if way_of[i] == Vector2.ZERO:
+			return false
+		var front := front_of[i] if _from_trail and i < front_of.size() else _facing
+		return absf(front.angle_to(way_of[i])) > OWN_WAY
+	if until[i] - _now > step_len[i]:
+		return false
+	var d := local[i] - from_local[i]
+	var long := d.length()
+	return long >= _row_depth() - 0.001 and -d.y < long * cos(OWN_WAY)  # (the front is -y in the frame)
 
 
 static func _to_frame(at: Vector2, lead: Vector2, facing_: Vector2) -> Vector2:
@@ -599,6 +648,8 @@ func advance(delta: float) -> bool:
 			_stepping -= 1
 		else:
 			cur[i] = from_local[i].lerp(local[i], maxf(t, 0.0))
+			if not _from_trail:
+				_point_way(i)  # (the frame may have turned under him)
 	_touch()
 	return true
 
@@ -621,6 +672,7 @@ func detach(st: int, seconds: float, to: Vector2, pace: float, look: Vector2) ->
 	_stepping = 0
 	_loose_n = 0
 	loose.fill(0)
+	_turns.fill(0)
 	_from_trail = false
 	_free = true
 	_free_back = false
@@ -785,7 +837,9 @@ func set_locals(offsets: Array[Vector2], phases: PackedFloat32Array) -> void:
 		if _free and is_living(i):
 			continue  # (away on the god's word: it takes the new place when it is back)
 		if stands and is_living(i):
+			var turns := _turns[i]
 			_untie(i, pos[i])
+			_turns[i] = turns  # (on his way to a new front he is still, whatever place in it he has now)
 			continue
 		_tie(i)  # (a new shape sets everyone on his place, also one who was still walking to his old one)
 		way_of[i] = Vector2.ZERO
@@ -1045,12 +1099,70 @@ func _untie(i: int, at: Vector2) -> void:
 	_was[i] = Vector2.INF
 	_hand[i] = 0
 	_shut[i] = 0.0
+	_turns[i] = 0
 
 
 func _tie(i: int) -> void:
 	if loose[i] == 1:
 		loose[i] = 0
+		_turns[i] = 0
 		_loose_n -= 1
+
+
+## How long man `i` waits before he walks to his place in a new front, `d` units from the pivot (seconds, 0.5 at most): those near the pivot start first, and no two neighbours start together.
+static func wait_of(i: int, d: float) -> float:
+	return WAIT_LEAST + WAIT_FAR * clampf(d / WAIT_REACH, 0.0, 1.0) + WAIT_OWN * fposmod(float(i) * 0.618034, 1.0)
+
+
+## Man `i`'s own pace, as a share of STEP_PACE (1 - PACE_OWN to 1 + PACE_OWN).
+static func pace_of(i: int) -> float:
+	return 1.0 - PACE_OWN + 2.0 * PACE_OWN * fposmod(float(i) * 0.754878 + 0.5, 1.0)
+
+
+## The body has taken a new front (M2; the frame is set to it, its lead and its facing): every living rank stands where he stood, at `was[i]`, on his own feet, and walks to his place from there after his wait. A man
+## who is walking already goes on from where he is without another wait, and one who was still coming up from far behind follows the turn at the pace he had. `pivot` is the point the body turns round. As in walk_from(), the caller has lifted run_max while the places are asked for.
+## `forming`: the body forms abreast out of a column: every man goes at his own pace, as one who comes up does, and nobody is waited for.
+func turn_from(was: PackedVector2Array, pivot: Vector2, forming := false) -> void:
+	if was.size() != slot.size() or _free:
+		return
+	var stood := state.duplicate()  # (as they are before the new places are asked for: a man whose place lies in a hole is on his own feet from then on)
+	var up := PackedByteArray()  # (1: he was still coming up from far behind)
+	up.resize(slot.size())
+	for i in slot.size():
+		if loose[i] == 1:
+			up[i] = 1 if _turns[i] != 1 and _was[i] != Vector2.INF and own[i].distance_to(_was[i]) > _row_depth() * NEAR_ROWS else 0
+		else:
+			up[i] = 1 if state[i] == State.STEPPING and not near_place(i) else 0
+	_stale = true
+	refresh()
+	var across := Vector2(-_facing.y, _facing.x)
+	for i in slot.size():
+		var s := stood[i]
+		if s != State.IN_RANK and s != State.STEPPING:
+			continue
+		var place_ := _on_field(_lead + across * local[i].x - _facing * local[i].y)
+		var way_ := was[i].distance_to(place_)
+		if s == State.IN_RANK and way_ <= IN_PLACE and loose[i] == 0:
+			continue  # (the pivot man)
+		var comes_up := forming or up[i] == 1
+		var starts := _now
+		if _turns[i] == 1 and on_way[i] == 0:
+			starts = minf(_start[i], _now + wait_of(i, was[i].distance_to(pivot)))  # (he was still waiting to start)
+		elif s == State.IN_RANK or (loose[i] == 1 and on_way[i] == 0):
+			starts = _now + wait_of(i, was[i].distance_to(pivot))
+			on_way[i] = 0
+			way_of[i] = was[i].direction_to(place_)  # (he turns once, to the way he is to go, and waits so)
+		else:
+			on_way[i] = 1
+		_untie(i, was[i])
+		_turns[i] = 2 if comes_up else 1
+		_start[i] = starts
+		_needs[i] = minf(way_ / maxf(turn_time * (1.0 + 1.0 - PACE_OWN - pace_of(i)) - (starts - _now), 0.1), TURN_RUN) if turn_time > 0.0 and not comes_up else 0.0
+		_was[i] = place_
+		pos[i] = was[i]
+	_walk_s = 0.0
+	_placed_lead = Vector2.INF
+	_touch()
 
 
 ## How many ranks are on their own feet now.
@@ -1058,9 +1170,14 @@ func loose_count() -> int:
 	return _loose_n
 
 
-## The way rank `i` faces: the way he walks when he is on his own feet, else as his squad does.
+## How many of the ranks a turned body waits for are still on their way to their places (turn_from).
+func turning_count() -> int:
+	return _turns.count(1) if _loose_n > 0 else 0
+
+
+## The way rank `i` faces: the way he walks when that is a way of his own, else as his squad does.
 func facing_of(i: int) -> Vector2:
-	return way_of[i] if loose[i] == 1 and way_of[i] != Vector2.ZERO else _facing
+	return way_of[i] if walks_his_way(i) else _facing
 
 
 ## The ranks a hole has cut off from their squad, no way round it and no bridge over it, for `seconds` now.
@@ -1140,32 +1257,47 @@ func _margin(i: int) -> float:
 
 
 ## Loose rank `i` goes on for `t` seconds; `place` is where he belongs now. In the open he is carried along with the squad and closes the way to his place at STEP_PACE, as a man does who falls back or comes up in
-## a marching column, at `go_pace` over the ground at the most; near a hole he walks the ground itself at `go_pace`, never onto it.
+## a marching column, at `go_pace` over the ground at the most; near a hole he walks the ground itself at `go_pace`, never onto it. A man of a turn (turn_from) stands until his wait is over, then closes the way at his
+## own pace, faster when his way is long.
 func _step_loose(i: int, place: Vector2, t: float, near: Array[Dictionary]) -> Vector2:
 	var at := own[i]
+	if t <= 0.0:  # (asked for again within a frame, the body's lead on its way already: he is where he was, and what his place has moved is still to come to him)
+		if _was[i] == Vector2.INF:
+			_was[i] = place
+		return at
 	var carried := place - _was[i] if _was[i] != Vector2.INF else Vector2.ZERO
 	_was[i] = place
+	var pace := STEP_PACE
+	var most := maxf(go_pace, STEP_PACE)
+	if _turns[i] != 0:
+		if _now < _start[i] and (near.is_empty() or hazards.open_at(at, WarHazards.KEEP_PAST, near)):
+			on_way[i] = 0
+			return at  # (he waits for his moment; a hole that opens at his feet sends him off at once)
+		pace = maxf(STEP_PACE * pace_of(i), _needs[i])
+		most = minf(maxf(most, _needs[i] + carried.length() / t), TURN_RUN)
 	var to := at + carried
-	to += (place - to).limit_length(STEP_PACE * t)
-	if t > 0.0:
-		to = at + (to - at).limit_length(maxf(go_pace, STEP_PACE) * t)  # (over the ground never faster than a fighter who closes a gap in his squad: a faster man would be drawn sliding; one whose place runs ahead of that catches up when it stops)
+	to += (place - to).limit_length(pace * t)
+	to = at + (to - at).limit_length(most * t)  # (over the ground never faster than a fighter who closes a gap in his squad: a faster man would be drawn sliding; one whose place runs ahead of that catches up when it stops)
 	var aim := place
 	if not near.is_empty():
 		aim = hazards.clear_of(place, _margin(i), near)
 		if _hand[i] != 0 or not hazards.open_at(to, WarHazards.KEEP_PAST, near) or not hazards.ground_leads(at, to, aim):
-			var r := hazards.step_round(at, aim, maxf(go_pace, STEP_PACE) * t, _margin(i), _hand[i], near)
+			var r := hazards.step_round(at, aim, most * t, _margin(i), _hand[i], near)
 			to = r[0]
 			_hand[i] = int(r[1])
+	if _turns[i] != 0:
+		to = _on_field(to)  # (the wing of a turn by the field's edge)
 	own[i] = to
-	if t > 0.0:
-		var went := to - at
-		on_way[i] = 1 if went.length() > STANDS * t else 0
-		if on_way[i] == 1:
-			way_of[i] = went.normalized()
-			_shut[i] = 0.0
-		elif to.distance_to(aim) > 0.3 and not near.is_empty():
-			_shut[i] += t
-	if aim == place and to.distance_to(place) <= IN_PLACE:
+	var went := to - at
+	on_way[i] = 1 if went.length() > STANDS * t else 0
+	if on_way[i] == 1:
+		way_of[i] = went.normalized()
+		_shut[i] = 0.0
+	elif to.distance_to(aim) > 0.3 and not near.is_empty():
+		_shut[i] += t
+	if _turns[i] == 1 and not near.is_empty() and ((on_way[i] == 0 and aim != place) or _now - _start[i] > turn_time):
+		_turns[i] = 0  # (his place lies in a hole, or behind one: he stands as near to it as he can get, or is still going to and fro at its edge when he should be there, and nobody waits for him any longer; one whose way is open may stand for a step, his place coming toward him)
+	if aim == place and to.distance_to(place) <= IN_PLACE and (_turns[i] == 0 or at.distance_to(place) <= TURN_RUN * t):  # (the last bit of a turn is walked too)
 		_tie(i)
 		state[i] = State.IN_RANK
 		_stepping -= 1
@@ -1241,7 +1373,7 @@ func nearest(at: Vector2, reach: float) -> int:
 
 
 ## Crusade War 4 (A4): the living ranks walk from where they stood (`was`, their world points before their places changed: a new shape, a block let go) to their new places, instead of being set down there.
-## `dirs` gives the way rank i's row faces now (WarRankLayer.row_dir). A man out of the ranks or away on the god's word is left as he is.
+## `dirs` gives the way rank i's row faces now (WarRankLayer.place_dir). A man out of the ranks or away on the god's word is left as he is.
 func walk_from(was: PackedVector2Array, dirs: Callable) -> void:
 	if was.size() != slot.size() or _free:
 		return
@@ -1251,6 +1383,9 @@ func walk_from(was: PackedVector2Array, dirs: Callable) -> void:
 	for i in slot.size():
 		var s := state[i]
 		if s != State.IN_RANK and s != State.STEPPING:
+			continue
+		if loose[i] == 1:
+			own[i] = was[i]  # (he is on his own feet already and goes on from where he is)
 			continue
 		var off := was[i] - pos[i]
 		if off.length_squared() < 0.0001:
@@ -1276,7 +1411,7 @@ func adopt_rows(other: WarRanks, list: PackedInt32Array, places: PackedInt32Arra
 	var out := PackedInt32Array()
 	var n0 := slot.size()
 	var n := n0 + list.size()
-	for arr in [slot, local, cur, from_local, pos, hp, phase, state, until, step_len, loose, own, way_of, on_way, _was, _hand, _shut]:  # (with I1's walk round the holes: every per-rank store grows, zeros as setup() leaves them)
+	for arr in [slot, local, cur, from_local, pos, hp, phase, state, until, step_len, loose, own, way_of, on_way, _was, _hand, _shut, _turns, _start, _needs]:  # (with I1's walk round the holes: every per-rank store grows, zeros as setup() leaves them)
 		arr.resize(n)
 	for j in list.size():
 		var i := list[j]

@@ -1,9 +1,11 @@
 {
- "hash": "a8985fb2c5912a01",
- "updated": "2026-12-27T15:02:57+07:00",
+ "hash": "d78500e96e6630d1",
+ "updated": "2026-12-27T15:45:51+07:00",
  "changes": {
-  "date": "<t:1798358577:f>",
-  "items": []
+  "date": "<t:1798361151:f>",
+  "items": [
+   "New: Grief: the town mourns its dead (in progress)"
+  ]
  },
  "snapshot": {
   "project": {
@@ -906,6 +908,15 @@
     "branch": "feat/god-progression",
     "updated": "2026-10-29",
     "order": 188
+   },
+   "grief": {
+    "title": "Grief: the town mourns its dead",
+    "status": "doing",
+    "area": "Town",
+    "needs_you": true,
+    "branch": "feat/grief",
+    "updated": "2026-12-27",
+    "order": 1
    },
    "harvest-b-carter-pick": {
     "title": "Harvest route B under its 150 s floor: a carter picked mid-flight (H8)",
@@ -2855,6 +2866,62 @@
     "pushed": true
    },
    {
+    "name": "ci/war-focus-t2b_14",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-27",
+    "subject": "ci: focus t2b_14",
+    "pushed": true
+   },
+   {
+    "name": "ci/war-focus-t2b_15",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-27",
+    "subject": "ci: focus t2b_15",
+    "pushed": true
+   },
+   {
+    "name": "ci/war-focus-t2b_20",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-27",
+    "subject": "ci: focus t2b_20",
+    "pushed": true
+   },
+   {
+    "name": "ci/war-focus-t2b_21",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-27",
+    "subject": "ci: focus t2b_21",
+    "pushed": true
+   },
+   {
+    "name": "ci/war-focus-t2b_22",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-27",
+    "subject": "ci: focus t2b_22",
+    "pushed": true
+   },
+   {
+    "name": "ci/war-focus-t2b_23",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-27",
+    "subject": "ci: focus t2b_23",
+    "pushed": true
+   },
+   {
+    "name": "ci/war-focus-t2b_24",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-27",
+    "subject": "ci: focus t2b_24",
+    "pushed": true
+   },
+   {
     "name": "ci/war-focus-t2b_3",
     "ahead": 1,
     "behind": 0,
@@ -2903,11 +2970,51 @@
     "pushed": true
    },
    {
+    "name": "ci/war-focus-t2b_bal24",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-27",
+    "subject": "ci: focus t2b_bal24",
+    "pushed": true
+   },
+   {
     "name": "ci/war-focus-t2b_base",
     "ahead": 1,
     "behind": 0,
     "date": "2026-12-27",
     "subject": "ci: focus t2b_base",
+    "pushed": true
+   },
+   {
+    "name": "ci/war-focus-t2b_k20",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-27",
+    "subject": "ci: focus t2b_k20",
+    "pushed": true
+   },
+   {
+    "name": "ci/war-focus-t2b_k21",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-27",
+    "subject": "ci: focus t2b_k21",
+    "pushed": true
+   },
+   {
+    "name": "ci/war-focus-t2b_lane0",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-27",
+    "subject": "ci: focus t2b_lane0",
+    "pushed": true
+   },
+   {
+    "name": "ci/war-focus-t2b_lane30",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-27",
+    "subject": "ci: focus t2b_lane30",
     "pushed": true
    },
    {
@@ -2924,6 +3031,30 @@
     "behind": 0,
     "date": "2026-12-27",
     "subject": "ci: focus t2b_red",
+    "pushed": true
+   },
+   {
+    "name": "ci/war-focus-t2b_red13",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-27",
+    "subject": "ci: focus t2b_red13",
+    "pushed": true
+   },
+   {
+    "name": "ci/war-focus-t2b_red2",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-27",
+    "subject": "ci: focus t2b_red2",
+    "pushed": true
+   },
+   {
+    "name": "ci/war-focus-t2b_rest30",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-27",
+    "subject": "ci: focus t2b_rest30",
     "pushed": true
    },
    {
@@ -3109,6 +3240,14 @@
     "date": "2026-12-27",
     "subject": "ci: focus v4_share",
     "pushed": true
+   },
+   {
+    "name": "feat/grief",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-27",
+    "subject": "docs(grief): design of the town's grief, shown only, waiting for approval",
+    "pushed": false
    },
    {
     "name": "feat/staging",

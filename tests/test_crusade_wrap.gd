@@ -553,7 +553,20 @@ static func _column_road(t) -> void:
 	t.check(stage.call(rear + Vector2(-4.0, 0.0), past, true, true), "a column on its way round a hazard keeps that way, though it leads past its block's last row")
 	t.check(stage.call(rear + Vector2(-4.0, 0.0), past, false, false), "a column that has not set out is not marched off")
 	t.check(stage.call(Vector2(WarField.STREAM_X - 5.0, rear.y), [Vector2(maxf(east, rear.x + 0.5), rear.y), rear + Vector2(4.0, 4.0)], true, false), "a column before the ford keeps the point beyond it")
-	t.check(not stage.call(Vector2(maxf(east, rear.x) - 0.5, 0.0) + Vector2(1.0, rear.y), past, true, false), "with none of these it is done with a road that leads past its place")
+	var level := Vector2(maxf(east, rear.x) - 0.5, 0.0) + Vector2(1.0, rear.y)
+	var way := to.facing
+	var stood := to.lead()
+	to._face_anew(way.rotated(PI / 2.0), 8.0)
+	t.check(to.turning() and stage.call(level, past, true, false) and d._columns.has(col), "while the men of its block walk to a new front a column does not fall in among them, and keeps its road")
+	to._turning = false
+	to._lead = stood
+	to.facing = way
+	for m in to.members():
+		m._turning = false
+		m._turn_go.clear()
+		m.follow_block()
+		m.ranks.set_down()
+	t.check(not stage.call(level, past, true, false), "with none of these it is done with a road that leads past its place")
 	b.place_at(rear + Vector2(3.0, 0.0), Vector2.RIGHT)
 	r["pts"] = past.duplicate()
 	r["i"] = 0

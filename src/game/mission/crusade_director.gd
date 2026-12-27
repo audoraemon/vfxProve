@@ -5570,8 +5570,8 @@ func _column_look(col: WarSquad) -> void:
 	var stood := float(_road_hold.get(col, 0.0))
 	b.wait = stood < ROAD_PATIENCE and _column_holds(col, b)
 	_road_hold[col] = stood + (LOOK if b.wait else 0.0)  # (in all: held again and again, a column never came up)
-	if r.is_empty():
-		return
+	if r.is_empty() or to.turning():
+		return  # (the men of its block walk to a new front: it falls in when they are there. Its rear lies elsewhere at once, and whether the column is past it is asked when the block stands there)
 	var stands := _stands(to) or _escorting(to)
 	var rear := _rear_of(to)
 	var way: Vector2 = to.facing

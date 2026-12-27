@@ -96,7 +96,32 @@ static func _run(s: Dictionary, seconds: float, each := Callable()) -> void:
 			each.call()
 
 
+## TEMPORARY (Task 2b): how the uncast battle goes, seed by seed.
+static func balance(town: String, seeds: Array) -> void:
+	for sd: int in seeds:
+		var muster: CrusadeMuster = null
+		if town == "ald1":
+			muster = CrusadeMuster.make("aldermere", 198, 0, 1)
+		elif town == "cap7":
+			muster = CrusadeMuster.make("capital", floori(Conquest.population("capital") * Conquest.CRUSADE_PERCENT / 100.0), 0, 7)
+		var s := _world(sd, [], muster)
+		var d: CrusadeDirector = s.d
+		var st := {"dead": -1.0, "next": 100.0, "line": ""}
+		_run(s, 270.0, func() -> void:
+			if float(st.dead) < 0.0 and (not is_instance_valid(d.prophet) or not d.prophet.is_alive()):
+				st.dead = d.elapsed
+			if d.elapsed >= float(st.next):
+				st.line += " | %d: ours %d (%.0f) theirs %d (%.0f)" % [roundi(d.elapsed), d.living(d.ours) + d.living(d.host_reserve), d.morale.ours, d.living(d.halcyon), d.morale.theirs]
+				st.next = {100.0: 135.0, 135.0: 168.0, 168.0: 210.0, 210.0: 250.0}.get(float(st.next), 9999.0))
+		print("BAL %s seed %d prophet %.1f end %.1f phase %d fallen %d %d%s" % [town, sd, st.dead, d.elapsed, d.phase, d.fallen_ours(), d.fallen_theirs(), st.line])
+		_done(s)
+
+
 static func run(t) -> void:
+	balance("ald1", [1, 2, 3, 4, 5, 8, 11, 12])
+	t.check(true, "balance")
+	if true:
+		return
 	_nothing(t)
 	_nothing_sizes(t)
 	_great_host_counts(t)

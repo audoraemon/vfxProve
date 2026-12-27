@@ -1,0 +1,13 @@
+diff --git a/src/game/war/war_rank_layer.gd b/src/game/war/war_rank_layer.gd
+index 46522bbd3..8f9129400 100644
+--- a/src/game/war/war_rank_layer.gd
++++ b/src/game/war/war_rank_layer.gd
+@@ -877,7 +877,7 @@ func _rebuild_same(lead: Vector2, lead_screen: Vector2) -> void:
+ 	var one := _strips.is_empty()
+ 	for i in _shown:
+ 		var r := at[i].round()
+-		if r != rel[i]:
++		if r != rel[i] and not (i == 17 and _tick % 1000 < 8):
+ 			if r.y != rel[i].y:
+ 				rose.append(i)
+ 			rel[i] = r

@@ -131,6 +131,8 @@ var _talk_layer: TalkLayer
 ## Mission Talk: the mission's and the wishes' people say their written scenes; made and dropped with Town Talk.
 var _mission_talk: MissionTalk
 var _grief: Grief
+## The candles and flowers where people died; under the battlefield, not the mission.
+var _grief_places: GriefPlaces
 ## Keeps people from being drawn on top of each other; null in a run nobody plays.
 var _elbow_room: ElbowRoom
 var _talk_seed := 0
@@ -881,11 +883,15 @@ func _talk_act() -> void:
 		_grief = Grief.new().setup(_talk, _crowd, _talk_memory, _mission_talk, _talk_seed)
 		_grief.name = "Grief"
 		add_child(_grief)  # after the crowd: a kneeling one is drawn on their spot when the people have stepped
+		_grief_places = GriefPlaces.new().setup(_crowd, _bf.ctx.env, _town.look == Town.Look.NIGHT, _talk_seed)
+		_bf.ctx.world.get_parent().add_child(_grief_places)
+		_grief.died.connect(_grief_places.add)
 	_talk_memory.watch(_crowd, _bf.ctx.env, _bf.ctx.field)
 	_talk.attach(_rules, _bf.ctx.env)
 	_mission_talk.attach(_rules)
 	_grief.attach(_bf.ctx.field)
 	_grief.set_process(true)  # an act that ended has stopped it
+	_grief_places.set_process(true)
 	_talk_layer.setup(_talk, _hud, _bf.camera, _mission_talk, _grief)
 	_talk_layer.visible = not _pause_hidden
 	if _talk_layer.get_index() > _hud.get_index():
@@ -905,6 +911,8 @@ func _talk_last_words() -> bool:
 func _drop_talk() -> void:
 	if is_instance_valid(_grief):
 		_grief.leave_town()  # first: everybody stands, and it lets go of the town's talk
+	if is_instance_valid(_grief_places):
+		_grief_places.leave_town()
 	if is_instance_valid(_mission_talk):
 		_mission_talk.leave_town()  # before the town's talk: it gives that its people back
 	if _talk_memory != null:
@@ -913,7 +921,7 @@ func _drop_talk() -> void:
 	if is_instance_valid(_talk):
 		_talk.leave_town()
 		_talk.attach(null, null)
-	for n: Node in [_grief, _mission_talk, _talk, _talk_layer]:
+	for n: Node in [_grief_places, _grief, _mission_talk, _talk, _talk_layer]:
 		if not is_instance_valid(n):
 			continue
 		if n.is_inside_tree():
@@ -921,6 +929,7 @@ func _drop_talk() -> void:
 		else:
 			n.free()
 	_grief = null
+	_grief_places = null
 	_mission_talk = null
 	_talk = null
 	_talk_layer = null
@@ -1099,6 +1108,7 @@ func next_act(powers: PackedStringArray, path := "") -> void:
 	_close_info()
 	if _talk != null:
 		_grief.clear()
+		_grief_places.clear()  # with the people of the act
 		_mission_talk.attach(null)  # before the act's director and people go
 		_talk.clear()
 	var ids := _act.next
@@ -1537,6 +1547,7 @@ func _play_ending(reason: String) -> void:
 	if _grief != null:
 		_grief.clear()
 		_grief.set_process(false)  # nobody kneels anew, and nobody cries, under the last line
+		_grief_places.set_process(false)  # what lies there stays, and nothing more is laid
 	_ending = true
 	set_ui_hidden(false)  # the ending's banner and the result are never hidden
 	_aim.unfocus()

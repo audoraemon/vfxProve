@@ -1,0 +1,13 @@
+diff --git a/src/game/war/war_rank_layer.gd b/src/game/war/war_rank_layer.gd
+index a26044fa4..824f08ce6 100644
+--- a/src/game/war/war_rank_layer.gd
++++ b/src/game/war/war_rank_layer.gd
+@@ -803,7 +803,7 @@ func _same_ground(lead: Vector2) -> bool:
+ ## Whether the men of the last record are those of this one, each in the state he was in and with the same place in the body (they may have gone on, all of them).
+ func _same_men(rows: Vector2i) -> bool:
+ 	return _lead_rec != Vector2.INF and _trail_mode == _column_rec and _layout_rec == _ranks.layout and _rows_rec == rows and _ranks.veil_x == -INF and _fade.is_empty() \
+-		and _state_rec == _ranks.state and _slot_rec == _ranks.slot and _local_rec == _ranks.local
++		and _state_rec == _ranks.state and _slot_rec == _ranks.slot
+ 
+ 
+ ## The record again where the men are those of the last one (_same_men) and have gone on: who is shown, which row is the nearest and who walks by himself need not be looked up, and few of the men have

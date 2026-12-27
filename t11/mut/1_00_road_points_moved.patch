@@ -1,0 +1,13 @@
+diff --git a/src/game/war/war_battalion.gd b/src/game/war/war_battalion.gd
+index 155c9b17c..c3e98fab4 100644
+--- a/src/game/war/war_battalion.gd
++++ b/src/game/war/war_battalion.gd
+@@ -119,7 +119,7 @@ class Trail:
+ 
+ 	## The road is measured from `lead` to `back` behind him, or to its oldest point.
+ 	func _measure(lead: Vector2, back: float) -> void:
+-		if _measured != _laid or _line[0] != lead:
++		if _measured < 0 or _line[0] != lead:
+ 			_measured = _laid
+ 			_line = PackedVector2Array([lead])
+ 			_far = PackedFloat64Array([0.0])

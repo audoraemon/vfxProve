@@ -1,0 +1,13 @@
+diff --git a/src/game/war/war_rank_layer.gd b/src/game/war/war_rank_layer.gd
+index a26044fa4..df39d1d4e 100644
+--- a/src/game/war/war_rank_layer.gd
++++ b/src/game/war/war_rank_layer.gd
+@@ -868,7 +868,7 @@ func _keep_order(rose: PackedInt32Array) -> bool:
+ 		return true
+ 	for i in rose:
+ 		_keys_rec[_key_at[i]] = floorf((_rel[i].y + 8192.0) * 8.0) * SORT_STRIDE + float(i)
+-	return _sort_by_keys()
++	return true
+ 
+ 
+ ## The record again where only the men on their way have moved since the last one (a block is recorded at every frame while one of its men is on his own feet): they alone are looked at. False when somebody

@@ -42,6 +42,13 @@ const SEARCH_SLICE := 8
 const SEED_OFFSET := 107
 ## One still to weep is asked whether they can, for their mark, at least this often.
 const ASK_WITHIN := 0.25
+## Grief is shown where it can be seen: nobody kneels behind a building while the death is younger than this.
+const WEEP_HIDDEN := 45.0
+## One who kneels is looked at here, so many px above their feet; a stop moved no further than HID_SAME is judged once.
+const HID_MIDDLE := 10.0
+const HID_SAME := 0.25
+## A comforter is drawn at most this many px lower on the screen than the one they answer: never in front of them.
+const COMFORT_LOWER := 8.0
 ## Slack for seconds added up in steps.
 const _HAIR := 0.001
 
@@ -88,6 +95,10 @@ class Mourner:
 	## Whether they could, for the mark, when last asked at `asked` on grief's clock.
 	var fit := false
 	var asked := -INF
+	## Whether the stop at `hid_at` is hidden, judged when `hid_epoch` buildings had fallen or risen.
+	var hid := false
+	var hid_at := Vector2.INF
+	var hid_epoch := -1
 	## Has knelt (or, a child, stood) already tonight.
 	var done := false
 	## Drawn on `spot` now, turned to `face`, for `time` seconds.
@@ -128,6 +139,8 @@ var comfort_chance := COMFORT_CHANCE
 var _town: TownTalk
 var _crowd: Crowd
 var _memory: TownMemory
+## The town's buildings, for who can be seen; null: nothing hides anybody.
+var _env: EnvironmentField
 var _mission: MissionTalk
 var _field: EnemyField
 var _rng := RandomNumberGenerator.new()
@@ -164,6 +177,7 @@ func setup(town: TownTalk, crowd: Crowd, memory: TownMemory, mission: MissionTal
 	leave_town()
 	_town = town
 	_crowd = crowd
+	_env = crowd._env
 	_memory = memory
 	_mission = mission
 	_seed = seed_value
@@ -208,6 +222,7 @@ func leave_town() -> void:
 			_town.grief = null
 	_town = null
 	_crowd = null
+	_env = null
 	_memory = null
 	_mission = null
 	_mourners.clear()
@@ -383,6 +398,66 @@ func _fit_now(m: Mourner) -> bool:
 static func _at_rest(p: Person) -> bool:
 	return p.state == DummyEnemy.State.WANDER and not p.is_down() and not p.is_frozen() and not p.has_goal() and p.statuses.is_empty() \
 		and (p.mind == Person.Mind.CALM or p.mind == Person.Mind.RECOVER)
+
+
+## How far from a point a building of `env` can stand and still cover it, by the tallest one; per field, kept until it is built in.
+static var _reach_of := 0
+static var _reach_epoch := -1
+static var _reach := 0.0
+
+
+static func _cover_reach(env: EnvironmentField) -> float:
+	if _reach_of != env.get_instance_id() or _reach_epoch != env.layout_epoch:
+		_reach_of = env.get_instance_id()
+		_reach_epoch = env.layout_epoch
+		var tallest := 0.0
+		for s in env.structures():
+			if is_instance_valid(s):
+				tallest = maxf(tallest, s.max_height)
+		_reach = (tallest + Person.ROOF_MARGIN) / 32.0 + 1.0  # up the screen by 32 px is one unit back along both axes
+	return _reach
+
+
+## Whether the middle of somebody on their knees at ground `at` is inside the drawn shape of a standing building in front of
+## them ("in front" as Person.sort_bias_for() has it).
+static func hidden(at: Vector2, env: EnvironmentField) -> bool:
+	if env == null:
+		return false
+	var middle := Iso.ground_to_screen(at) - Vector2(0.0, HID_MIDDLE)
+	# Only what stands toward the front can cover: the square from a unit behind them to the reach ahead, a quarter of the ground.
+	var half := _cover_reach(env) * 0.5
+	for s in env.near(at + Vector2(half - 0.5, half - 0.5), half + 0.5):
+		var fp := s.footprint
+		if s.destroyed or s.walkable or at.x >= fp.end.x or at.y >= fp.end.y or fp.has_point(at):
+			continue
+		if s.kind == Structure.Kind.TREE:
+			if Geometry2D.is_point_in_polygon(middle, TownDecor._tree_shape(Iso.ground_to_screen(fp.get_center()), s.height)):
+				return true
+			continue
+		var box := Person._screen_box(fp, s.height)
+		if s.kind == Structure.Kind.MARKET_STALL:
+			if box.has_point(middle):
+				return true
+		elif box.grow(TownDecor.SILHOUETTE_GROW).has_point(middle) and Geometry2D.is_point_in_polygon(middle, TownDecor._silhouette(fp, s.height)):
+			return true
+	return false
+
+
+## hidden() of the stop `m` is at, judged once a stop.
+func _hidden_now(m: Mourner) -> bool:
+	if _env == null:
+		return false
+	var at: Vector2 = m.person.ground_pos
+	if m.hid_epoch != _env.destroy_epoch or at.distance_to(m.hid_at) > HID_SAME:
+		m.hid = hidden(at, _env)
+		m.hid_at = at
+		m.hid_epoch = _env.destroy_epoch
+	return m.hid
+
+
+## Whether `m` is on the screen and behind nothing.
+func _in_sight(m: Mourner) -> bool:
+	return (not screen.has_area() or screen.has_point(m.person.position)) and not _hidden_now(m)
 
 
 ## Looks, once, for who mourns `loss`: family near, else one friend.
@@ -703,18 +778,21 @@ func _step_cry(delta: float) -> void:
 		_cry_out(best, best_loss)
 
 
-## The nearest grown-up who mourns `loss`, is able and is not on their knees already.
+## The grown-up who mourns `loss`, is able and is not on their knees already: the nearest of those in sight, else the nearest.
 func _crier(loss: Loss) -> Mourner:
-	var best: Mourner = null
-	var best_d := INF
+	var found: Array = []  # [distance, mourner]
 	for m: Mourner in _mourners.values():
 		if m.child or m.down or not m.all.has(loss) or not _fit_now(m):
 			continue
-		var d: float = m.person.ground_pos.distance_to(loss.at)
-		if d < best_d:
-			best = m
-			best_d = d
-	return best
+		found.append([m.person.ground_pos.distance_to(loss.at), m])
+	if found.is_empty():
+		return null
+	found.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	if found.size() > 1:  # alone there is nothing to choose, and nothing to ask
+		for one: Array in found:
+			if _in_sight(one[1]):
+				return one[1]
+	return found[0][1]
 
 
 func _cry_out(m: Mourner, loss: Loss) -> void:
@@ -759,6 +837,9 @@ func _step_waiting(delta: float) -> void:
 			return
 		# While several deaths wait for their first, a second mourner of one already wept for stands back.
 		if firsts.size() > 1 and not m.all.any(func(loss: Loss) -> bool: return firsts.has(loss)):
+			continue
+		# Asked last, of one who could kneel now: a hidden stop is let go by while the death is young.
+		if m.loss.age < WEEP_HIDDEN - _HAIR and _hidden_now(m):
 			continue
 		for loss: Loss in m.all:
 			firsts.erase(loss)
@@ -866,13 +947,14 @@ func _comfort(m: Mourner) -> bool:
 		return false
 	var best: Person = null
 	var best_d := COMFORT_REACH
+	var lowest: float = m.person.foot_px().y + COMFORT_LOWER
 	for one: Variant in _crowd.citizens:
 		if not is_instance_valid(one):
 			continue
 		var p: Person = one
 		var d := p.ground_pos.distance_to(m.spot)
 		if d > best_d or p.is_child() or _mourners.has(p.get_instance_id()) or _town.lent_to(p.get_instance_id()) != &"" \
-				or p.mind != Person.Mind.CALM or not _at_rest(p) or not _able(p):
+				or p.mind != Person.Mind.CALM or p.foot_px().y > lowest or not _at_rest(p) or not _able(p) or hidden(p.ground_pos, _env):
 			continue
 		best = p
 		best_d = d

@@ -202,7 +202,7 @@ func _hear_grief(clock: float, out: PackedStringArray) -> void:
 		_cries = grief.cries
 		var cry: Grief.Mourner = grief._cry
 		if cry != null and not cry.scene.lines.is_empty():
-			out.append("CRY %s %s \"%s\"" % [at, cry.tie, cry.scene.lines[0]])
+			out.append("CRY %s %s%s \"%s\"" % [at, cry.tie, _unseen(cry.person), cry.scene.lines[0]])
 	for m: Grief.Mourner in grief._mourners.values():
 		var s := m.scene
 		if not m.down or m == grief._cry or s.lines.is_empty():
@@ -211,9 +211,9 @@ func _hear_grief(clock: float, out: PackedStringArray) -> void:
 		var told: int = _weeping.get(m.id, 0)
 		for i in range(told, s.lines.size()):
 			if s.roles[s.by[i]] == &"comforter":
-				out.append("COMFORT %s \"%s\"" % [at, s.lines[i]])
+				out.append("COMFORT %s%s \"%s\"" % [at, _unseen(s.people[s.by[i]]), s.lines[i]])
 			else:
-				out.append("WEEP %s %s %d s after \"%s\"" % [at, m.tie, roundi(m.knelt.age), s.lines[i]])
+				out.append("WEEP %s %s%s %d s after \"%s\"" % [at, m.tie, _unseen(m.person), roundi(m.knelt.age), s.lines[i]])
 		_weeping[m.id] = s.lines.size()
 	for t: TownTalk.Talk in _m._talk.talks:
 		if t.topic == &"grief" and not t.lines.is_empty() and not _later.has(t.get_instance_id()):
@@ -228,6 +228,11 @@ func _hear_grief(clock: float, out: PackedStringArray) -> void:
 			_lying[place.at] = things.size()
 	if not _m._ending:
 		_watch_mourners(grief, clock)
+
+
+## " (hidden)" when the speaker stands behind a building.
+func _unseen(who: Variant) -> String:
+	return " (hidden)" if is_instance_valid(who) and Grief.hidden((who as Person).ground_pos, _m._crowd._env) else ""
 
 
 ## For every death still to be wept for: who mourns it, and what each was doing, for the UNWEPT lines.

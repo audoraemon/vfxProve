@@ -487,7 +487,7 @@ func _place_loud(s: MissionTalk.Scene, xf: Transform2D, view: Vector2, plates: A
 		return Rect2()
 	var id := s.get_instance_id()
 	if not _folding and _readable and _place_said(id, BUBBLE, s.text(), s.mood, now, view, plates, taken):
-		if with_before and s.before() != "":
+		if with_before and s.before() != "" and s.topic != &"grief":
 			var before := _anchor(s.speaker_before(), s.voice_before(), xf, view)
 			if not before.is_empty():
 				_place_said(id, BEFORE, s.before(), s.mood_at(s.line - 1), before, view, plates, taken)
@@ -771,7 +771,8 @@ func _room_for_any(t: TownTalk.Talk, xf: Transform2D, view: Vector2, plates: Arr
 func _place_before(c: Dictionary, xf: Transform2D, view: Vector2, plates: Array[Rect2], taken: Array[Rect2]) -> void:
 	var t: TownTalk.Talk = c.talk
 	var p: Variant = t.speaker_before()
-	if p == null or t.before() == "":
+	# Grief's scenes never show it: its bubble would lie right over the one on their knees.
+	if p == null or t.before() == "" or (t is MissionTalk.Scene and t.topic == &"grief"):
 		return
 	var cut := _words(t.before())
 	var box := Rect2(Vector2.ZERO, (cut[1] as Vector2).ceil() + _PAD)

@@ -11,7 +11,8 @@ static func run(t) -> void:
 			_loud_waits, _comfort, _names,
 			_second_line, _child_meanwhile, _grown_meanwhile, _children_near, _evacuation_marks, _cry_leaves, _doom_slices, _chats,
 			_all_let_go, _freed_lent,
-			_comforter_mourns, _cry_first, _comforter_dies, _freed_crier, _one_return, _turns]:
+			_comforter_mourns, _cry_first, _comforter_dies, _freed_crier, _one_return, _turns,
+			_hidden, _waits_for_the_open, _seen_crier, _comfort_from_behind]:
 		Settings.live_talk = true
 		one.call(t)
 	Settings.live_talk = true
@@ -37,6 +38,7 @@ static func _town(count := 3, apart := 0.8) -> Dictionary:
 	var field: EnemyField = made[3]
 	grief.attach(field)
 	grief.comfort_chance = 0.0
+	grief._env = null  # open ground: the market's stalls hide nobody here, a test that wants a house builds its own
 	var died: Array = []
 	grief.died.connect(func(at: Vector2) -> void: died.append(at))
 	return {"base": base, "crowd": crowd, "talk": talk, "people": base[3], "at": base[4], "mission": mission, "grief": grief,
@@ -553,6 +555,8 @@ static func _freed(t) -> void:
 				_end(w)
 				continue
 			_busy(p[1])
+			if when == "comforting":
+				TT._stand(p[2], (p[1] as Person).ground_pos + Vector2(0.0, -0.8))  # behind: none comforts from in front
 			_kill(w, p[0])
 			if when != "before the search":
 				_run(w, 1.0 if when == "while crying" else 6.0)
@@ -584,7 +588,7 @@ static func _comfort(t) -> void:
 	var talk: TownTalk = w.talk
 	var b: Person = w.people[1]
 	var c: Person = (w.crowd as Crowd).citizens[2]
-	TT._stand(c, b.ground_pos + Vector2(1.0, 0.0))
+	TT._stand(c, b.ground_pos + Vector2(-1.0, 0.0))
 	grief.comfort_chance = 1.0
 	_rest(b)
 	var said: MissionTalk.Scene = null
@@ -685,7 +689,7 @@ static func _only(grief: Grief, table: Array, keep: Callable) -> void:
 
 static func _stands_by(w: Dictionary, b: Person) -> Person:
 	var c: Person = (w.crowd as Crowd).citizens[5]
-	TT._stand(c, b.ground_pos + Vector2(1.0, 0.0))
+	TT._stand(c, b.ground_pos + Vector2(-1.0, 0.0))
 	(w.grief as Grief).comfort_chance = 1.0
 	return c
 
@@ -1033,6 +1037,94 @@ static func _turns(t) -> void:
 	_run(w, Grief.FREE_FOR + 0.05)
 	t.check(b.kept, "staying somewhere: on their knees as soon as ever")
 	_end(w)
+
+
+## A field with one house, 1.5 a side, its back corner at `corner`.
+static func _house(corner: Vector2, kind := Structure.Kind.HOUSE, size := 1.5) -> EnvironmentField:
+	var env := EnvironmentField.new()
+	env.add_structure(Rect2(corner, Vector2(size, size)), 60.0, kind)
+	return env
+
+
+static func _hidden(t) -> void:
+	var at := Vector2(10.6, 10.6)
+	for kind: Structure.Kind in [Structure.Kind.HOUSE, Structure.Kind.TREE, Structure.Kind.MARKET_STALL, Structure.Kind.TOWER]:
+		var env := _house(Vector2(11.0, 11.0), kind)
+		t.check(Grief.hidden(at, env), "behind it (%d): hidden" % kind)
+		t.check(not Grief.hidden(at + Vector2(-3.0, 3.0), env), "beside it (%d): seen" % kind)
+		t.check(not Grief.hidden(Vector2(13.0, 13.0), env), "in front of it (%d): seen" % kind)
+		t.check(not Grief.hidden(Vector2(11.5, 11.5), env), "in its footprint (%d): not asked of" % kind)
+		env.structures()[0].destroyed = true
+		t.check(not Grief.hidden(at, env), "it has fallen (%d): seen" % kind)
+		env.clear()
+		env.free()
+	t.check(not Grief.hidden(at, null), "no town: seen")
+
+
+static func _waits_for_the_open(t) -> void:
+	for how: String in ["hidden", "open", "falls"]:
+		var w := _town(2)
+		var grief: Grief = w.grief
+		var b: Person = w.people[1]
+		_kin(w.people)
+		var env := _house(b.ground_pos + (Vector2(-5.0, 5.0) if how == "open" else Vector2(0.4, 0.4)))
+		grief._env = env
+		_kill(w, w.people[0])
+		if how == "open":
+			_run(w, 3.0)
+			t.check(b.kept, "an open stop: on their knees at once")
+		else:
+			_run(w, 10.0)
+			t.check(not b.kept and grief.marks.size() == 1, "behind a house: still waiting after 10 s")
+			if how == "falls":
+				env.structures()[0].destroyed = true
+				env.destroy_epoch += 1
+				_run(w, 0.1)
+				t.check(b.kept, "the house falls: on their knees at once")
+			else:
+				_run(w, Grief.WEEP_HIDDEN - 11.0)
+				t.check(not b.kept, "still waiting just before %d s" % int(Grief.WEEP_HIDDEN))
+				_run(w, 1.5)
+				t.check(b.kept, "from then on anywhere")
+		_end(w)
+		env.clear()
+		env.free()
+
+
+static func _seen_crier(t) -> void:
+	for hid: bool in [false, true]:
+		var w := _town(3, 2.0)
+		var grief: Grief = w.grief
+		var p: Array = w.people
+		_kin(p)
+		_busy(p[1])
+		_busy(p[2])
+		var env := _house((p[1] as Person).ground_pos + (Vector2(0.3, 0.3) if hid else Vector2(-6.0, 6.0)), Structure.Kind.HOUSE, 0.8)
+		grief._env = env
+		_kill(w, p[0])
+		_run(w, 1.0)
+		t.check(grief.loud != null and grief.loud.speaker() == p[2 if hid else 1],
+			"the one in sight cries" if hid else "both in sight: the nearest cries")
+		_end(w)
+		env.clear()
+		env.free()
+
+
+static func _comfort_from_behind(t) -> void:
+	for side: float in [1.0, -1.0]:
+		var w := _mourning(2)
+		var grief: Grief = w.grief
+		var b: Person = w.people[1]
+		var c: Person = (w.crowd as Crowd).citizens[2]
+		TT._stand(c, b.ground_pos + Vector2(0.8, 0.8) * side)
+		grief.comfort_chance = 1.0
+		_rest(b)
+		var answered := false
+		for i in 160:
+			grief.step(0.05)
+			answered = answered or (w.talk as TownTalk).lent_to(c.get_instance_id()) == &"grief"
+		t.check(answered == (side < 0.0), "a comforter from behind" if side < 0.0 else "none from in front")
+		_end(w)
 
 
 static func _one_return(t) -> void:

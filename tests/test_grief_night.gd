@@ -414,6 +414,7 @@ static func _weeping_and_comfort(t) -> void:
 	(w.p[2] as Person).profile.family = -1  # one mourner; the third stands near enough to answer
 	(w.p[2] as Person).profile.work = Vector2.INF
 	(w.p[2] as Person).profile.home = Vector2(500.0, 500.0)
+	w.spots[2] = Vector2(1.6, -1.2)  # behind the mourner on the screen: none comforts from in front
 	m._grief.comfort_chance = 1.0
 	_kill(w)
 	_go(m, 1.5)
@@ -432,7 +433,7 @@ static func _weeping_and_comfort(t) -> void:
 	await _close_up(t, m, mourner.ground_pos)
 	_go(m, 0.3)
 	var words := _words_of(m, _bubbles(m)).map(func(line: String) -> String: return line.replace("\n", " "))
-	t.check(words.has(scene.text()) and words.has(first), "close up, the answer and the weeping before it (%s)" % [words])
+	t.check(words.has(scene.text()) and not words.has(first), "close up, the answer, and no line before it (%s)" % [words])
 	await TM._end(t, m)
 
 

@@ -4,6 +4,8 @@ extends SceneTree
 ## 0.1 s apart) and a filled place; each moment is waited for by asking Grief, and a line says when one did not come.
 ## Usage: godot --path . -s tools/dev/grief_shots.gd -- --talk --window=1280x720 --city=aldermere --look=night --out=captures/grief_night
 ##   [--id=tax_collector] [--seed=7] [--calm=8]
+##   `--by-frames`: the waits are counted in frames of 1/60 s, not by the wall clock, and only a picture is drawn: for a machine
+##   without a graphics card. Elbow room is on, as in the game.
 ##   `--cost=10`: instead of pictures, with 4 weeping and 12 places set up: microseconds a frame of Grief, GriefPlaces and the talk
 ##   layer, and the draw calls, with grief and without; medians of short turns, that many seconds in all.
 ## Uses no save file. The places' three things are laid by hand: passers-by would take a minute.
@@ -12,6 +14,8 @@ extends SceneTree
 const ZOOMS: Array[float] = [0.7, 1.2, 2.4]
 ## Wall clock a run may take before what is left is passed over.
 const DEADLINE_MS := 105000
+## The same, counted by frames.
+const DEADLINE_FRAMES_MS := 240000
 const LOADOUT: PackedStringArray = ["ember", "smite", "tsunami", "nova"]
 const SMITE := 1
 const TURNS := 10
@@ -19,6 +23,7 @@ const TURNS := 10
 var _m: Mission
 var _out := ""
 var _from := 0
+var _by_frames := false
 
 
 func _arg(name: String, fallback: String) -> String:
@@ -29,7 +34,9 @@ func _arg(name: String, fallback: String) -> String:
 
 
 func _init() -> void:
-	_from = Time.get_ticks_msec()
+	_by_frames = OS.get_cmdline_user_args().has("--by-frames")
+	_from = _ms()
+	ElbowRoom.forced = true
 	UiScale.install(self)
 	var size := UiScale.window_arg(OS.get_cmdline_user_args())
 	if size != Vector2i.ZERO:
@@ -59,6 +66,7 @@ func _init() -> void:
 	while not _m.started() or _m.in_intro():
 		_m.skip_intro()
 		await process_frame
+	RenderingServer.render_loop_enabled = not _by_frames or _arg("--cost", "") != ""  # the cost counts draw calls
 	await _wait(float(_arg("--calm", "8")))
 	if _m._grief == null:
 		print("GRIEFSHOT no grief in this night")
@@ -66,28 +74,37 @@ func _init() -> void:
 		await _cost(float(_arg("--cost", "10")))
 	else:
 		await _story()
-	print("GRIEFSHOT done in %d s" % ((Time.get_ticks_msec() - _from) / 1000))
+	print("GRIEFSHOT done in %d s" % ((_ms() - _from) / 1000))
 	quit()
 
 
+## The clock the waits go by, in ms.
+func _ms() -> int:
+	return int(Engine.get_process_frames() * 1000.0 / 60.0) if _by_frames else Time.get_ticks_msec()
+
+
+func _deadline() -> int:
+	return _from + (DEADLINE_FRAMES_MS if _by_frames else DEADLINE_MS)
+
+
 func _wait(seconds: float) -> void:
-	var until := Time.get_ticks_msec() + int(seconds * 1000.0)
-	while Time.get_ticks_msec() < until:
+	var until := _ms() + int(seconds * 1000.0)
+	while _ms() < until:
 		await process_frame
 
 
 ## Waits until `true_now` says so, at most `seconds` of the wall clock and never past the deadline.
 func _until(true_now: Callable, seconds: float) -> bool:
-	var until := mini(Time.get_ticks_msec() + int(seconds * 1000.0), _from + DEADLINE_MS)
+	var until := mini(_ms() + int(seconds * 1000.0), _deadline())
 	while not true_now.call():
-		if Time.get_ticks_msec() >= until:
+		if _ms() >= until:
 			return false
 		await process_frame
 	return true
 
 
 func _late(moment: String) -> bool:
-	if Time.get_ticks_msec() < _from + DEADLINE_MS:
+	if _ms() < _deadline():
 		return false
 	print("GRIEFSHOT missed %s: out of time" % moment)
 	return true
@@ -219,9 +236,9 @@ func _zooms(moment: String, p: Variant) -> void:
 ## Ten pictures 0.1 s apart of `m` getting up, saved afterwards so that saving does not stretch the gaps.
 func _burst(m: Grief.Mourner) -> void:
 	var pictures: Array = []  # [image, what]
-	var next := Time.get_ticks_msec()
+	var next := _ms()
 	for i in 10:
-		await _until(func() -> bool: return Time.get_ticks_msec() >= next, 1.0)
+		await _until(func() -> bool: return _ms() >= next, 1.0)
 		next += 100
 		var image := await _grab()
 		pictures.append([image, "%s, %s" % [_what(m.person), "kneeling" if m.down else "up"]])
@@ -274,8 +291,14 @@ func _grab() -> Image:
 	if DisplayServer.get_name() == "headless":
 		await process_frame
 		return null
+	if _by_frames:
+		RenderingServer.render_loop_enabled = true
+		await process_frame
 	await RenderingServer.frame_post_draw
-	return get_root().get_texture().get_image()
+	var image := get_root().get_texture().get_image()
+	if _by_frames:
+		RenderingServer.render_loop_enabled = false
+	return image
 
 
 func _save(image: Image, name: String, what: String) -> void:

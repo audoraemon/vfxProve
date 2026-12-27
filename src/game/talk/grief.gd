@@ -79,6 +79,8 @@ class Mourner:
 	## The last one lost, and all of them.
 	var loss: Loss
 	var all: Array = []
+	## The one knelt for: what this weeping says, the comfort too, is about that one.
+	var knelt: Loss
 	var scene: MissionTalk.Scene
 	var free_for := 0.0
 	## Has knelt (or, a child, stood) already tonight.
@@ -137,6 +139,8 @@ var _doomed: Array = []
 var _due := -1.0
 ## The Mourners drawn on a spot now.
 var _down: Array = []
+## Instance ids of mourners -> whether they are able, asked once a step.
+var _fit := {}
 ## Those on their way back to their true place, still ours: [person, instance id, seconds].
 var _returning: Array = []
 var _cry: Mourner
@@ -356,6 +360,15 @@ func _able(p: Person) -> bool:
 	return not (is_instance_valid(_mission) and _mission.is_named(id))
 
 
+## _able() of a mourner, asked once a step; false for a freed one.
+func _fit_now(m: Mourner) -> bool:
+	if not is_instance_valid(m.person):
+		return false
+	if not _fit.has(m.id):
+		_fit[m.id] = _able(m.person)
+	return _fit[m.id]
+
+
 ## Standing somewhere with nothing to do and nothing wrong.
 static func _at_rest(p: Person) -> bool:
 	return p.state == DummyEnemy.State.WANDER and not p.is_down() and not p.is_frozen() and not p.has_goal() and p.statuses.is_empty() \
@@ -393,7 +406,7 @@ func _search(loss: Loss) -> void:
 		_mourns(grown[i][1], loss, &"family")
 	for one: Array in children:
 		_mourns(one[1], loss, &"family")
-	if grown.is_empty() and children.is_empty():
+	if grown.is_empty():  # children have no words: a friend cries even beside them
 		for friend: Array in [[talked, &"talk"], [work, &"work"], [home, &"home"]]:
 			if not (friend[0] as Array).is_empty():
 				_mourns(friend[0][1], loss, friend[1])
@@ -429,6 +442,19 @@ func _mourns(p: Person, loss: Loss, tie: StringName) -> void:
 		loss.mourned = true
 		mourned += 1
 	_town.hush(id)  # a talk they are in may not go on as it was
+	if loss.child and m.down:
+		_say_no_more(m)  # nobody speaks of a dead child: only the mark stays
+
+
+## No further word of `m`'s weeping, and no cry: the mark alone.
+func _say_no_more(m: Mourner) -> void:
+	_drop_comforter(m)
+	m.phase = DONE
+	if m == _cry:
+		_end_cry()
+	if loud == m.scene:
+		loud = null
+	_wordless(m)
 
 
 ## `m`'s scene with them alone and nothing said: the mark.
@@ -484,6 +510,7 @@ func _step(delta: float) -> void:
 	if not is_instance_valid(_crowd):
 		return
 	_due = -1.0
+	_fit.clear()
 	_since_cry += delta
 	for loss: Loss in losses:
 		loss.age += delta
@@ -502,10 +529,10 @@ func _step(delta: float) -> void:
 		_pending.clear()
 		_doomed.clear()
 	else:
-		for loss: Loss in _doomed:
+		for i in mini(SEARCH_SLICE, _doomed.size()):
+			var loss: Loss = _doomed.pop_front()
 			if _seen_death(loss.at):
 				_known(loss)
-		_doomed.clear()
 		_due = -1.0
 		for i in mini(SEARCH_SLICE, _pending.size()):
 			_search(_pending.pop_front())
@@ -522,7 +549,7 @@ func _step(delta: float) -> void:
 func _check_down(delta: float) -> void:
 	for m: Mourner in _down.duplicate():
 		m.time += delta
-		if not is_instance_valid(m.person) or not _able(m.person) or not _at_rest(m.person) \
+		if not _fit_now(m) or not _at_rest(m.person) \
 				or (m.child and not _kin_weeps(m)) or (not m.child and m.time >= WEEP_SECONDS - _HAIR):
 			_stand_up(m)
 
@@ -556,6 +583,8 @@ func _stand_up(m: Mourner) -> void:
 		if not m.child:
 			m.person.act_off()
 		_returning.append([m.person, m.id, 0.0])
+	elif m != _cry:
+		_give_back(m.id)  # freed: no step home to wait for
 
 
 ## Gives back those who have stepped home.
@@ -593,11 +622,7 @@ func _on_taken_over(id: int, from: StringName) -> void:
 		if m.id == id:
 			_stand_up(m)
 		elif m.comforter_id == id:
-			_drop_comforter(m)
-			m.phase = DONE
-			if loud == m.scene:
-				loud = null
-			_wordless(m)
+			_say_no_more(m)
 	marks = marks.filter(func(s: MissionTalk.Scene) -> bool: return not s.ids.has(id))
 
 
@@ -617,8 +642,8 @@ func _end_cry() -> void:
 	_cry = null
 	if loud == m.scene:
 		loud = null
+	_wordless(m)  # its line stays in nobody's mark
 	if not m.down:
-		_wordless(m)
 		_returning.append([m.person, m.id, 0.0])  # given back at once unless they are still on their way home
 
 
@@ -626,7 +651,7 @@ func _end_cry() -> void:
 func _step_cry(delta: float) -> void:
 	if _cry != null:
 		_cry_time += delta
-		if _cry_time >= _cry.scene.hold or not is_instance_valid(_cry.person) or not _able(_cry.person):
+		if _cry_time >= _cry.scene.hold or not _fit_now(_cry):
 			_end_cry()
 	var best: Mourner = null
 	var best_loss: Loss = null
@@ -659,7 +684,7 @@ func _crier(loss: Loss) -> Mourner:
 	var best: Mourner = null
 	var best_d := INF
 	for m: Mourner in _mourners.values():
-		if m.child or m.down or not m.all.has(loss) or not is_instance_valid(m.person) or not _able(m.person):
+		if m.child or m.down or not m.all.has(loss) or not _fit_now(m):
 			continue
 		var d: float = m.person.ground_pos.distance_to(loss.at)
 		if d < best_d:
@@ -694,7 +719,7 @@ func _step_waiting(delta: float) -> void:
 		if m.done or m.down or m.loss.closed or not is_instance_valid(m.person):
 			continue
 		var p: Person = m.person
-		var free := _able(p) and _at_rest(p)
+		var free := _fit_now(m) and _at_rest(p)
 		if m.child:
 			if free:
 				children.append(m)
@@ -732,6 +757,10 @@ func _kin_weeps(child: Mourner) -> bool:
 ## `m` goes down on the spot where they stand, turned to the place. A child only stands there.
 func _kneel(m: Mourner) -> void:
 	var p: Person = m.person
+	for other: Mourner in _down:
+		if other.comforter_id == m.id:
+			_say_no_more(other)  # they were answering another: now they weep for their own
+	m.knelt = m.loss
 	m.done = true
 	m.down = true
 	m.time = 0.0
@@ -769,9 +798,7 @@ static func _toward(from: Vector2, to: Vector2) -> int:
 ## The words of one weeping: the first line out loud when nobody else speaks, then perhaps a comfort, then the second.
 func _step_words(m: Mourner, delta: float) -> void:
 	if m.comforter_id != 0 and not _still_comforts(m):
-		_drop_comforter(m)
-		m.phase = DONE
-		_wordless(m)
+		_say_no_more(m)
 	m.wait += delta
 	var s := m.scene
 	match m.phase:
@@ -792,13 +819,10 @@ func _step_words(m: Mourner, delta: float) -> void:
 					_second(m)
 		COMFORT:
 			if m.wait >= s.hold:
-				_drop_comforter(m)
 				_second(m)
 		SECOND:
 			if m.wait >= s.hold:
-				m.phase = DONE
-				_drop_comforter(m)
-				_wordless(m)
+				_say_no_more(m)
 
 
 func _second(m: Mourner) -> void:
@@ -807,8 +831,7 @@ func _second(m: Mourner) -> void:
 		_line(m.scene, m.words[1], 0)
 		m.phase = SECOND
 	else:
-		m.phase = DONE
-		_wordless(m)
+		_say_no_more(m)
 
 
 ## Somebody grown, free and nobody's, close by, answers; false when nobody does.
@@ -839,7 +862,7 @@ func _comfort(m: Mourner) -> bool:
 	s.roles.append(&"comforter")
 	s.places.append(Vector2.INF)
 	s.keys.append("comforter")
-	_line(s, GriefText.named(row.line, m.loss.name), 1)
+	_line(s, GriefText.named(row.line, m.knelt.name), 1)
 	m.phase = COMFORT
 	m.wait = 0.0
 	return true
@@ -852,7 +875,7 @@ func _still_comforts(m: Mourner) -> bool:
 	return _able(p) and _at_rest(p) and p.mind == Person.Mind.CALM
 
 
-## The comforter is nobody's again. Their words may stand on as the line before.
+## The comforter is nobody's again. The caller sees that they leave the scene (_wordless()).
 func _drop_comforter(m: Mourner) -> void:
 	if m.comforter_id == 0:
 		return
@@ -872,8 +895,8 @@ func _mark() -> void:
 	var first: Array = []
 	var more: Array = []
 	var of := {}
-	for m: Mourner in _mourners.values():
-		if m.child or m.done or m.down or m.loss.closed or not is_instance_valid(m.person) or not _able(m.person):
+	for m: Mourner in ([] if _quiet() else _mourners.values()):  # from the evacuation on nobody waits to weep
+		if m.child or m.done or m.down or m.loss.closed or not _fit_now(m):
 			continue
 		if of.has(m.loss):
 			more.append(m.scene)

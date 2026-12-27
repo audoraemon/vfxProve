@@ -145,6 +145,8 @@ var _tagged := {}
 var _lent := {}
 ## Instance ids -> {instance id of one they talked with: when their talk ended}.
 var _chats := {}
+## When the old entries of `_chats` were last dropped.
+var _swept := 0.0
 ## The search under way: who may talk, by grid cell, read a slice a frame and then grouped a slice a frame.
 var _found: Array = []
 var _grid := {}
@@ -303,6 +305,8 @@ func _step(delta: float) -> void:
 		if not talks.is_empty() or not shouts.is_empty():
 			clear()
 		return
+	if _now - _swept >= CHATS_KEPT:
+		_forget_chats()
 	_tags_age += delta
 	if _tags_age >= TAGS_EVERY:
 		_collect_tagged()
@@ -352,6 +356,18 @@ func talked_with(a: int, b: int) -> bool:
 	if t != null and not t.shout and t.ids.has(b):
 		return true
 	return _now - float(_chats.get(a, {}).get(b, -INF)) <= CHATS_KEPT
+
+
+## Drops what is older than CHATS_KEPT.
+func _forget_chats() -> void:
+	_swept = _now
+	for a: int in _chats.keys():
+		var with: Dictionary = _chats[a]
+		for b: int in with.keys():
+			if _now - float(with[b]) > CHATS_KEPT:
+				with.erase(b)
+		if with.is_empty():
+			_chats.erase(a)
 
 
 ## Whether `p` carried a tag when the tags were last collected.
@@ -469,10 +485,11 @@ func _holds(t: Talk) -> bool:
 
 func _end(t: Talk, rest: bool) -> void:
 	talks.erase(t)
-	for a in t.ids:
-		for b in t.ids:
-			if a != b:
-				_chats.get_or_add(a, {})[b] = _now
+	if is_instance_valid(grief):  # only a mourner asks
+		for a in t.ids:
+			for b in t.ids:
+				if a != b:
+					_chats.get_or_add(a, {})[b] = _now
 	var until := _now + _rng.randf_range(REST.x, REST.y)
 	for i in t.people.size():
 		_busy.erase(t.ids[i])

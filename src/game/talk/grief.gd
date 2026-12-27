@@ -167,6 +167,8 @@ var _due := -1.0
 var _down: Array = []
 ## Instance ids of mourners -> whether they are able, asked once a step.
 var _fit := {}
+## Whether this step's one look for who stands in front has been had: many ready at once would else all look in one frame.
+var _cover_asked := false
 ## Seconds stepped, and how many first asks there have been: they spread the turns.
 var _clock := 0.0
 var _turns := 0
@@ -466,17 +468,22 @@ static func covers(front: Person, at_px: Vector2) -> bool:
 	return shared.get_area() > COVERED * knelt.get_area()
 
 
-## Whether somebody who stands, not one walking by, is in front of `m` where they are drawn; asked at most every ASK_WITHIN.
+## Whether somebody who stands, not one walking by or lying there, is in front of `m` where they are drawn; asked at most
+## every ASK_WITHIN, and of one mourner a step: another waits, as if covered, for the next one.
 func _covered_now(m: Mourner) -> bool:
 	if _clock - m.covered_asked < ASK_WITHIN - _HAIR:
 		return m.covered
+	if _cover_asked:
+		return true
+	_cover_asked = true
 	m.covered_asked = _clock
 	m.covered = false
 	var feet: Vector2 = m.person.foot_px()
 	var about := Rect2(m.person.seen_ground() - Vector2(2.0, 2.0), Vector2(4.0, 4.0))  # nobody farther off can cover
-	for one: Variant in _crowd._field.in_rect(about):
+	for one: Variant in _crowd._field.fighters_in_rect(about):
 		var p := one as Person
-		if p != null and p != m.person and not p.inside and not p.parked and p.visible and not ElbowRoom._on_his_way(p) and covers(p, feet):
+		if p != null and p != m.person and not p.inside and not p.parked and p.visible and not p.is_down() \
+				and not ElbowRoom._on_his_way(p) and covers(p, feet):
 			m.covered = true
 			break
 	return m.covered
@@ -638,6 +645,7 @@ func _step(delta: float) -> void:
 		return
 	_due = -1.0
 	_fit.clear()
+	_cover_asked = false
 	_since_cry += delta
 	_clock += delta
 	for loss: Loss in losses:
@@ -994,9 +1002,9 @@ func _comfort(m: Mourner) -> bool:
 		if not is_instance_valid(one):
 			continue
 		var p: Person = one
-		var d := p.ground_pos.distance_to(m.spot)
+		var d := p.seen_ground().distance_to(m.spot)
 		if d > best_d or p.is_child() or _mourners.has(p.get_instance_id()) or _town.lent_to(p.get_instance_id()) != &"" \
-				or p.mind != Person.Mind.CALM or not _at_rest(p) or not _able(p) or covers(p, feet) or hidden(p.ground_pos, _env):
+				or p.mind != Person.Mind.CALM or not _at_rest(p) or not _able(p) or covers(p, feet) or hidden(p.seen_ground(), _env):
 			continue
 		best = p
 		best_d = d

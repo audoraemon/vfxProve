@@ -14,7 +14,8 @@ static func run(t) -> void:
 			_comforter_mourns, _cry_first, _comforter_dies, _freed_crier, _one_return, _turns,
 			_hidden, _waits_for_the_open, _seen_crier, _comfort_from_behind,
 			_child_first, _silenced, _faces, _only_the_free_first,
-			_kneels_where_drawn, _drawn_place_seen, _covered_waits]:
+			_kneels_where_drawn, _drawn_place_seen, _covered_waits,
+			_down_covers_nobody, _one_question_a_step, _comforter_where_drawn]:
 		Settings.live_talk = true
 		one.call(t)
 	Settings.live_talk = true
@@ -1321,4 +1322,62 @@ static func _covered_waits(t) -> void:
 			t.check(not b.kept, "still covered short of WEEP_HIDDEN")
 			_run(w, 3.0)
 			t.check(b.kept, "and after it they kneel anyway")
+		_end(w)
+
+
+## One knocked down covers nobody, though their feet are in front.
+static func _down_covers_nobody(t) -> void:
+	var w := _mourning()
+	var b: Person = w.people[1]
+	var c: Person = (w.crowd as Crowd).citizens[2]
+	TT._stand(c, b.ground_pos + Vector2(0.2, 0.2))
+	c.visible = true
+	c._still_t = 5.0
+	c._down_left = 30.0
+	_rest(b)
+	_run(w, 1.0)
+	t.check(c.is_down() and b.kept, "one in front who is down holds nobody back")
+	_end(w)
+
+
+## Who is in front is asked for one mourner a step: of two ready together the second kneels a step later.
+static func _one_question_a_step(t) -> void:
+	var w := _mourning(3)
+	var grief: Grief = w.grief
+	var a: Person = w.people[1]
+	var b: Person = w.people[2]
+	_rest(a)
+	_rest(b)
+	var down := 0
+	for i in 40:
+		grief.step(0.05)
+		down = int(a.kept) + int(b.kept)
+		if down > 0:
+			break
+	t.check(down == 1, "one kneels in the step both are ready (%d)" % down)
+	grief.step(0.05)
+	t.check(a.kept and b.kept, "the other in the next")
+	_end(w)
+
+
+## A comforter is near, and in sight, where they are drawn.
+static func _comforter_where_drawn(t) -> void:
+	for drawn_near: bool in [true, false]:
+		var w := _mourning()
+		var grief: Grief = w.grief
+		var b: Person = w.people[1]
+		var c: Person = (w.crowd as Crowd).citizens[2]
+		var off := Vector2(-Grief.COMFORT_REACH - 0.3, 0.0)  # just too far, or just near enough, in truth
+		if not drawn_near:
+			off.x += 0.6
+		TT._stand(c, b.ground_pos + off)
+		c.elbow = Iso.ground_to_screen(Vector2(0.6 if drawn_near else -0.6, 0.0))
+		c._sync_drawn()
+		grief.comfort_chance = 1.0
+		_rest(b)
+		var answered := false
+		for i in 160:
+			grief.step(0.05)
+			answered = answered or (w.talk as TownTalk).lent_to(c.get_instance_id()) == &"grief"
+		t.check(answered == drawn_near, "drawn %s reach: %s answer" % ["within" if drawn_near else "out of", "they" if drawn_near else "no"])
 		_end(w)

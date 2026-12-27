@@ -1,0 +1,1121 @@
+extends RefCounted
+## Marching and turning like men (design 2026-12-27). M1: a man of the ranks who walks more than 45 degrees off his body's front is drawn facing his own way, and faces front again once he stands; a small step
+## keeps his face to the front; in a column each row faces the way the road runs where it stands. M2 to M4, M7, M8: a body abreast that must turn by TURN_WALK or more takes its new front at once and its men walk to
+## their places, round the end man where it chooses its own ground, at the half step until nearly all are there. Headless on the squad test's strip, the whole body stepped by hand.
+
+const Rig := preload("res://tests/test_war_squad.gd")
+const Bat := preload("res://tests/test_war_battalion.gd")
+const Powers := preload("res://tests/test_war_ranks_powers.gd")
+const Wake := preload("res://tests/test_war_wake.gd")
+const DT := 1.0 / 60.0
+const FILES := 6
+const AT := Vector2(-20.0, -20.0)
+
+
+static func run(t) -> void:
+	_walker_faces_his_way(t)
+	_small_step_keeps_the_front(t)
+	_walker_wakes_as_drawn(t)
+	await _column_rows_face_the_road(t)
+	_diagonal_road(t)
+	_drawn_as_asked(t)
+	_column_left_is_recorded(t)
+	_ranks_face_as_the_fighters(t)
+	_rows_turn_on_the_same_ground(t)
+	_uneven_on_the_march(t)
+	_dressed_when_formed(t)
+	_halt_in_the_bend(t)
+	_back_into_the_bend(t)
+	_waits_and_paces(t)
+	_turn_is_walked(t)
+	_pivot_is_the_end_man(t)
+	_line_company_keeps_its_place(t)
+	_small_turn_eases(t)
+	_half_step(t)
+	_turned_again(t)
+	_broken_while_turning(t)
+	_released_while_turning(t)
+	_turn_by_a_pit(t)
+	_turn_at_the_edge(t)
+	_foe_on_the_way(t)
+	_no_turn_in_contact(t)
+
+
+## A squad of nine with sixty ranks behind it, six across, at rest: [world, squad, layer].
+static func _body() -> Array:
+	var s := Rig._world()
+	var sq: WarSquad = Rig._squad(s, WarSquad.SIDE_HALCYON, [Rig._melee("H1", "crusader_footman", 9)], AT)
+	sq.rank_layout = _six_files
+	var layer: WarRankLayer = Bat._ranked(sq, 60, FILES)
+	sq.order(WarSquad.Order.HOLD, AT)
+	Rig._run(s, 1.0)
+	_tick(layer, 1.0)
+	return [s, sq, layer]
+
+
+static func _six_files(_sq: WarSquad, n: int) -> Dictionary:
+	var offs: Array[Vector2] = []
+	for j in n:
+		offs.append(Vector2((float(j % FILES) - 2.5) * 0.5, 2.0 + float(j / FILES) * 0.5))
+	return {"files": FILES, "offs": offs}
+
+
+static func _tick(layer: WarRankLayer, seconds: float, each := Callable()) -> void:
+	for k in roundi(seconds / DT):
+		layer.tick(DT)
+		if each.is_valid():
+			each.call()
+
+
+static func _end(a: Array) -> void:
+	(a[2] as WarRankLayer).free()
+	Rig._done(a[0])
+
+
+## The body's places laid out anew three rows further back (every man walks there on his own feet).
+static func _lay_back(ranks: WarRanks, rows: float) -> void:
+	var offs: Array[Vector2] = []
+	for k in ranks._tpl.size():
+		offs.append(ranks._tpl[k] + Vector2(0.0, rows * ranks._row_depth()))
+	var phases := PackedFloat32Array()
+	phases.resize(offs.size())
+	ranks.walk_next = true
+	ranks.set_locals(offs, phases)
+
+
+static func _walker_faces_his_way(t) -> void:
+	var a := _body()
+	var sq: WarSquad = a[1]
+	var layer: WarRankLayer = a[2]
+	var ranks := sq.ranks
+	var i := 8
+	var front := layer.face_index()
+	t.check(layer.face_of(i) == front and not ranks.walks_his_way(i), "at rest he faces the body's front")
+	_lay_back(ranks, 3.0)
+	_tick(layer, 0.5)
+	var way := WarRankLayer.facing_index(ranks.way_of[i])
+	t.check(ranks.state[i] == WarRanks.State.STEPPING and way != front, "he walks back (%s, front %d, way %d)" % [ranks.way_of[i], front, way])
+	t.check(ranks.walks_his_way(i) and layer.face_of(i) == way and ranks.facing_of(i) == ranks.way_of[i], "walking, he faces the way he walks (%d, way %d)" % [layer.face_of(i), way])
+	_tick(layer, 4.0)
+	t.check(ranks.state[i] == WarRanks.State.IN_RANK and not ranks.walks_his_way(i) and layer.face_of(i) == front and ranks.facing_of(i) == sq.facing, "in his place he faces front again")
+	_end(a)
+
+
+static func _small_step_keeps_the_front(t) -> void:
+	var a := _body()
+	var sq: WarSquad = a[1]
+	var layer: WarRankLayer = a[2]
+	var ranks := sq.ranks
+	var front := layer.face_index()
+	var d := ranks._row_depth()
+	ranks.kill(2)
+	ranks.settle_file(ranks.file_of(2))
+	_tick(layer, 0.2)
+	var i := 8
+	t.check(ranks.state[i] == WarRanks.State.STEPPING and layer.face_of(i) == front, "closing up one row he keeps his face to the front")
+	_tick(layer, 3.0)
+	var j := 9
+	ranks.place(j, ranks.local[j] + Vector2(0.0, 0.6 * d))
+	_tick(layer, 0.2)
+	t.check(ranks.state[j] == WarRanks.State.STEPPING and layer.face_of(j) == front and ranks.facing_of(j) == sq.facing, "giving ground less than a row he keeps it too")
+	_tick(layer, 3.0)
+	ranks.place(j, ranks.local[j] + Vector2(0.0, 3.0 * d))
+	_tick(layer, 0.2)
+	var back := WarRankLayer.facing_index(-sq.facing)
+	t.check(back != front and ranks.walks_his_way(j) and layer.face_of(j) == back and ranks.way_of[j].dot(-sq.facing) > 0.99, "a step of three rows back turns him round (%s)" % ranks.way_of[j])
+	_end(a)
+
+
+## The man who wakes to a Person while he walks shows the cell he was drawn with.
+static func _walker_wakes_as_drawn(t) -> void:
+	var s := Powers.world()
+	var sq := Powers.block(s, 20, 40)
+	Powers.run_for(s, 1.0)
+	var ranks := sq.ranks
+	var i := 8
+	ranks.place(i, ranks.local[i] + Vector2(0.0, 4.0 * ranks._row_depth()))
+	Powers.run_for(s, 0.3)
+	t.check(ranks.walks_his_way(i), "a rank walks back")
+	var src := sq.rank_layer.src_of(i)
+	var p := (s.d as Powers.RigDirector).war_host.wake(sq, i, WarSquad.Wake.POWER)
+	t.check(p != null and Wake._cell(p) == src, "he wakes on the cell he was drawn with (%s, the rank's %s)" % [Wake._cell(p) if p != null else Rect2(), src])
+	Powers.done(s)
+
+
+## A solo column of sixty ranks from (-28,-20): [world, battalion, squad, layer], standing on the road after `first`.
+static func _column(first: Vector2) -> Array:
+	var s := Rig._world()
+	var sq: WarSquad = Rig._squad(s, WarSquad.SIDE_HALCYON, [Rig._melee("H1", "crusader_footman", 9)], Vector2(-28.0, -20.0))
+	sq.rank_layout = Bat._seven_files
+	var layer: WarRankLayer = Bat._ranked(sq, 60, 7)
+	var b := WarBattalion.make_solo(sq)
+	b.order(WarSquad.Order.MARCH, first)
+	Bat._run(s, [b], 16.0)
+	return [s, b, sq, layer]
+
+
+## What a record draws man `i` with.
+static func _drawn(layer: WarRankLayer, i: int) -> int:
+	var mark: int = layer._faces[i] if i < layer._faces.size() else 0
+	return layer.face_index() if mark == 0 else mark - 1
+
+
+## Near the border between two facings a row keeps the one it had: either of the two is right there.
+static func _near_border(d: Vector2) -> bool:
+	return absf(absf(d.x) - absf(d.y)) < sqrt(2.0) * sin(WarRankLayer.FACE_MARGIN) * d.length()
+
+
+static func _column_rows_face_the_road(t) -> void:
+	var a := _column(Vector2(-18.0, -20.0))
+	var s: Dictionary = a[0]
+	var b: WarBattalion = a[1]
+	var sq: WarSquad = a[2]
+	var layer: WarRankLayer = a[3]
+	var ranks := sq.ranks
+	b.order(WarSquad.Order.MARCH, Vector2(-18.0, -8.0))
+	var st := {"bad": 0, "drawn": 0, "mixed": 0, "changes": {}, "last": {}, "asked": 0}
+	for half in 40:
+		Bat._run(s, [b], 0.5)
+		layer.record_now()
+		var seen := {}
+		for i in ranks.size():
+			if not ranks.is_living(i):
+				continue
+			var f := layer.face_of(i)
+			st.asked += 1
+			if ranks.walks_his_way(i):
+				st.bad += 0 if f == WarRankLayer.facing_index(ranks.way_of[i]) else 1
+			else:
+				var d := layer.row_dir(i)
+				seen[f] = true
+				if ranks.loose[i] == 0 and not _near_border(d):
+					st.bad += 0 if f == WarRankLayer.facing_index(d) else 1
+				if st.last.has(i) and st.last[i] != f:
+					st.changes[i] = int(st.changes.get(i, 0)) + 1
+				st.last[i] = f
+			st.drawn += 0 if _drawn(layer, i) == f else 1
+		st.mixed += 1 if seen.size() > 1 else 0
+	var most := 0
+	for i: int in st.changes:
+		most = maxi(most, st.changes[i])
+	t.check(int(st.asked) > 1000 and int(st.bad) == 0, "round a corner every row faces the way the road runs where it stands (%d of %d wrong)" % [st.bad, st.asked])
+	t.check(int(st.drawn) == 0, "and is drawn so (%d drawn otherwise)" % st.drawn)
+	t.check(int(st.mixed) > 0, "rows before and after the corner differ while the column straddles it (%d half seconds)" % st.mixed)
+	t.check(not st.changes.is_empty() and most <= 1, "each man turns once at the corner, no row flickers (%d turned, %d times at most)" % [st.changes.size(), most])
+	# The drawing itself runs, with rows of two facings in it.
+	t.root.add_child(layer)
+	layer.record_now()
+	await t.process_frame
+	await t.process_frame
+	t.root.remove_child(layer)
+	layer.free()
+	b.dissolve()
+	Rig._done(s)
+
+
+## A road along the very border between two facings: every row faces one way and keeps it.
+static func _diagonal_road(t) -> void:
+	var a := _column(Vector2(-8.0, 0.0))
+	var s: Dictionary = a[0]
+	var b: WarBattalion = a[1]
+	var sq: WarSquad = a[2]
+	var layer: WarRankLayer = a[3]
+	var seen := {}
+	var rows := 0
+	for tenth in 40:
+		Bat._run(s, [b], 0.1)
+		if not layer.in_trail():
+			continue
+		for i in sq.ranks.size():
+			if sq.ranks.is_living(i) and not sq.ranks.walks_his_way(i):
+				seen[layer.face_of(i)] = true
+				rows += 1
+	t.check(rows > 0 and seen.size() == 1, "on a road along the diagonal no row flickers between two facings (%s over %d)" % [seen.keys(), rows])
+	layer.free()
+	b.dissolve()
+	Rig._done(s)
+
+
+static func _drawn_as_asked(t) -> void:
+	var a := _body()
+	var sq: WarSquad = a[1]
+	var layer: WarRankLayer = a[2]
+	var ranks := sq.ranks
+	for i in [8, 20]:
+		ranks.place(i, ranks.local[i] + Vector2(0.0, 3.0 * ranks._row_depth()))
+	_tick(layer, 0.2)
+	layer.record_now()
+	var bad := 0
+	for i in ranks.size():
+		var row := layer.anim_of(i) * 4 + layer.face_of(i)
+		bad += 0 if is_equal_approx(layer.src_of(i).position.y, float(layer._info[9][row]) * (layer._info[3] as Vector2).y) and _drawn(layer, i) == layer.face_of(i) else 1
+	t.check(bad == 0 and layer.face_of(8) != layer.face_index(), "every man is drawn in the atlas row of the way he is asked to face (%d otherwise)" % bad)
+	_end(a)
+
+
+## A body that stops being a column with nobody moved is recorded anew: its men do not keep their rows' facings.
+static func _column_left_is_recorded(t) -> void:
+	var a := _column(Vector2(-18.0, -20.0))
+	var layer: WarRankLayer = a[3]
+	layer.record_now()
+	var rows: Vector2i = layer._rows_rec
+	t.check(layer.in_trail() and layer._placed_as_recorded(layer._lead_rec, rows), "a standing column is placed as recorded")
+	layer._trail_mode = false
+	t.check(not layer._placed_as_recorded(layer._lead_rec, rows), "and is not once it is a column no more")
+	layer.free()
+	(a[1] as WarBattalion).dissolve()
+	Rig._done(a[0])
+
+
+## A road a little to one side of the border between two facings: the ranks look the way the fighters in front of them do.
+static func _ranks_face_as_the_fighters(t) -> void:
+	for deg: float in [42.0, 48.0]:
+		var a := _column(Vector2(-28.0, -20.0) + Vector2.from_angle(deg_to_rad(deg)) * 20.0)
+		var sq: WarSquad = a[2]
+		var layer: WarRankLayer = a[3]
+		Bat._run(a[0], [a[1]], 12.0)  # (until the last row is past the bend the road starts with)
+		layer.record_now()
+		var theirs := WarRankLayer.facing_index(sq.way())
+		var other := 0
+		var asked := 0
+		for i in sq.ranks.size():
+			if sq.ranks.is_living(i) and not sq.ranks.walks_his_way(i):
+				asked += 1
+				other += 0 if layer.face_of(i) == theirs else 1
+		t.check(layer.in_trail() and asked > 0 and other == 0, "on a road at %d degrees the ranks face as the fighters (%d of %d do not)" % [int(deg), other, asked])
+		layer.free()
+		(a[1] as WarBattalion).dissolve()
+		Rig._done(a[0])
+
+
+const CORNER := Vector2(-18.0, -20.0)
+const NEXT := Vector2(-18.0, 0.0)
+
+
+## A solo column of a hundred ranks, seven across, standing with its lead on the corner of its road: as _column.
+static func _long_column() -> Array:
+	var s := Rig._world()
+	var sq: WarSquad = Rig._squad(s, WarSquad.SIDE_HALCYON, [Rig._melee("H1", "crusader_footman", 9)], Vector2(-28.0, -20.0))
+	sq.rank_layout = Bat._seven_files
+	var layer: WarRankLayer = Bat._ranked(sq, 100, 7)
+	var b := WarBattalion.make_solo(sq)
+	b.order(WarSquad.Order.MARCH, CORNER)
+	_go_column([s, b, sq, layer], 24.0)
+	return [s, b, sq, layer]
+
+
+static func _end_column(a: Array) -> void:
+	(a[3] as WarRankLayer).free()
+	(a[1] as WarBattalion).dissolve()
+	Rig._done(a[0])
+
+
+static func _points(sq: WarSquad) -> PackedVector2Array:
+	sq.rank_layer.sync_geometry()
+	return sq.ranks.pos.duplicate()
+
+
+## Rank `i`'s exact place in the column: on the trail, his file across it (a straight road).
+static func _exact(sq: WarSquad, i: int) -> Vector2:
+	var back := float(sq.column_back.call()) + sq.ranks.local[i].y
+	var at: PackedVector2Array = sq.column_trail.call(PackedFloat32Array([maxf(back - 0.2, 0.0), back, back + 0.2]))
+	var dir := (at[0] - at[2]).normalized()
+	return at[1] + Vector2(-dir.y, dir.x) * sq.ranks.local[i].x
+
+
+## M5: every row turns on the same ground, the inner man short, the outer man late and level again after it; nobody runs or goes backwards.
+static func _rows_turn_on_the_same_ground(t) -> void:
+	var a := _long_column()
+	var b: WarBattalion = a[1]
+	var sq: WarSquad = a[2]
+	var layer: WarRankLayer = a[3]
+	var ranks := sq.ranks
+	var row := 6
+	var mid := row * 7 + 3
+	var inner := row * 7 + 6  # (east then south: the side of +x in the frame is the inner one)
+	var outer := row * 7
+	var st := {"was": _points(sq), "lead": b.lead(), "near": {}, "fast": 0.0, "back": 0.0, "inner": 1.0, "straight": INF, "late": 0.0, "level": 0.0, "after": 0}
+	var lag := func() -> float:
+		var p: PackedVector2Array = st.was
+		var line := (p[inner] - p[mid]).normalized()
+		var fore := Vector2(-line.y, line.x)
+		if fore.dot(layer.row_dir(mid)) < 0.0:
+			fore = -fore
+		return (p[mid] - p[outer]).dot(fore)
+	st.straight = lag.call()
+	b.order(WarSquad.Order.MARCH, NEXT)
+	_go_column(a, 40.0, func() -> void:
+		var now := _points(sq)
+		var gone: float = b.lead().distance_to(st.lead)
+		var was: PackedVector2Array = st.was
+		if gone > 0.001:
+			for i in now.size():
+				if not ranks.is_living(i):
+					continue
+				var v := now[i] - was[i]
+				st.fast = maxf(st.fast, v.length() / gone)
+				var m := mini(i / 7 * 7 + 3, now.size() - 1)  # (the road, as the middle of his row walks it)
+				# (until the lead is a trail point past the corner the trail cuts it, and the rows about the lead turn on their middles while these hardly move: 0.2 of the march back at the worst, for that half unit)
+				if b.lead().distance_to(CORNER) > WarBattalion.TRAIL_STEP:
+					st.back = minf(st.back, v.dot((now[m] - was[m]).normalized()) / gone)
+				if i % 7 == 3:
+					st.near[i] = minf(float(st.near.get(i, INF)), now[i].distance_to(CORNER))
+			var turning := now[mid].distance_to(CORNER) < 1.0
+			if turning:
+				st.inner = minf(st.inner, (now[inner] - was[inner]).length() / gone)
+		st.was = now
+		st.lead = b.lead()
+		var l: float = lag.call() - float(st.straight)
+		if now[mid].distance_to(CORNER) < 3.0:
+			st.late = maxf(st.late, l)
+		if now[mid].y > CORNER.y + 4.0:
+			st.level = maxf(st.level, absf(l))
+			st.after = int(st.after) + 1)
+	var far := 0.0
+	for i: int in st.near:
+		far = maxf(far, st.near[i])
+	t.check(st.near.size() >= 14 and far <= 1.0, "the middle of every row turns at the corner (%d rows, %.2f off at most)" % [st.near.size(), far])
+	t.check(float(st.inner) < 0.85, "turning, the inner man steps short (%.2f of the march)" % st.inner)
+	t.check(float(st.late) > 0.2, "and the outer man falls behind the row's line (%.2f more than on the straight)" % st.late)
+	t.check(int(st.after) > 0 and float(st.level) <= 0.12, "4 units after the corner the row is level again (%.2f)" % st.level)
+	t.check(float(st.fast) <= 1.5, "nobody goes faster than 1.5 times the march at the bend (%.2f)" % st.fast)
+	t.check(float(st.back) >= -0.001, "nobody goes backwards along the road (%.3f)" % st.back)
+	_end_column(a)
+
+
+## The column steps on for `seconds`, its layer ticked after every step (the director does it in the game).
+static func _go_column(a: Array, seconds: float, each := Callable()) -> void:
+	var layer: WarRankLayer = a[3]
+	Bat._run(a[0], [a[1]], seconds, func() -> void:
+		layer.tick(Bat.DT)
+		if each.is_valid():
+			each.call())
+
+
+static func _uneven_on_the_march(t) -> void:
+	var a := _long_column()
+	var b: WarBattalion = a[1]
+	var sq: WarSquad = a[2]
+	var ranks := sq.ranks
+	b.order(WarSquad.Order.MARCH, CORNER + Vector2(12.0, 0.0))
+	_go_column(a, 2.0)
+	var first := _points(sq)
+	var off := PackedVector2Array()
+	for i in ranks.size():
+		off.append(first[i] - _exact(sq, i))
+	_go_column(a, 1.0)
+	var now := _points(sq)
+	var most := 0.0
+	var least := 0.0
+	var moved := 0.0
+	var near := INF
+	for i in ranks.size():
+		most = maxf(most, maxf(absf(off[i].x), absf(off[i].y)))
+		least += off[i].length()
+		moved = maxf(moved, (now[i] - _exact(sq, i)).distance_to(off[i]))
+		for j in [i + 1, i + 7]:
+			if j < ranks.size() and (j == i + 7 or i % 7 != 6):
+				near = minf(near, now[i].distance_to(now[j]))
+	t.check(most <= 0.6 * WarRankLayer.UNEVEN + 0.002 and least / ranks.size() > 0.02, "marching, men stand off their places by up to a tenth of the gap (%.3f at most, %.3f on the mean)" % [most, least / ranks.size()])
+	t.check(moved < 0.002, "a man's difference is his own and stays (%.4f)" % moved)
+	t.check(near >= 0.42, "no two neighbours nearer than 0.7 of the gap (%.3f)" % near)
+	_end_column(a)
+
+
+static func _dressed_when_formed(t) -> void:
+	var a := _long_column()
+	var b: WarBattalion = a[1]
+	var sq: WarSquad = a[2]
+	b.order(WarSquad.Order.MARCH, CORNER + Vector2(12.0, 0.0))
+	_go_column(a, 2.0)
+	b.wait = true
+	_go_column(a, 2.0)
+	var now := _points(sq)
+	var most := 0.0
+	for i in sq.ranks.size():
+		most = maxf(most, now[i].distance_to(_exact(sq, i)))
+	t.check(most <= 0.05, "halted for two seconds every man is dressed in his place (%.3f off at most)" % most)
+	_end_column(a)
+
+
+## Review Focus 5: a column stopped halfway round a bend.
+static func _halt_in_the_bend(t) -> void:
+	var a := _long_column()
+	var b: WarBattalion = a[1]
+	var sq: WarSquad = a[2]
+	var layer: WarRankLayer = a[3]
+	b.order(WarSquad.Order.MARCH, NEXT)
+	for k in 1200:
+		if b.lead().y > CORNER.y + 5.0:
+			break
+		_go_column(a, Bat.DT)
+	b.wait = true
+	_go_column(a, 1.0)
+	var was := _points(sq)
+	var faces := PackedInt32Array()
+	for i in sq.ranks.size():
+		faces.append(layer.face_of(i))
+	_go_column(a, 4.0)
+	var now := _points(sq)
+	var moved := 0.0
+	var turned := 0
+	var walking := 0
+	var seen := {}
+	for i in sq.ranks.size():
+		moved = maxf(moved, now[i].distance_to(was[i]))
+		turned += 0 if layer.face_of(i) == faces[i] else 1
+		walking += 0 if layer.anim_of(i) == WarRankLayer.ANIM_IDLE else 1
+		seen[layer.face_of(i)] = true
+	t.check(seen.size() > 1 and moved < 0.001 and turned == 0, "stopped halfway round no row moves or swings back (%.4f, %d turned)" % [moved, turned])
+	t.check(walking == 0, "and nobody is drawn walking (%d are)" % walking)
+	_end_column(a)
+
+
+## The ranks of a column in a bend who are to walk from a point of the world to their places start at that point, not beside it.
+static func _back_into_the_bend(t) -> void:
+	var a := _long_column()
+	var b: WarBattalion = a[1]
+	var sq: WarSquad = a[2]
+	b.order(WarSquad.Order.MARCH, NEXT)
+	for k in 1200:
+		if b.lead().y > CORNER.y + 5.0:
+			break
+		_go_column(a, Bat.DT)
+	var from := _points(sq)
+	for i in from.size():
+		from[i] += Vector2(0.6, 0.45)
+	sq.walk_from(from)
+	sq.ranks.run_max = 0.0  # (where they are asked to stand, not how fast they may go there)
+	sq.rank_layer.resync()
+	var now := _points(sq)
+	var most := 0.0
+	for i in now.size():
+		most = maxf(most, now[i].distance_to(from[i]))
+	t.check(most < 0.1, "in a bend every man sets out from where he stands (%.3f beside it at most)" % most)
+	_end_column(a)
+
+
+# --- A turn is walked (M2 to M4, M7, M8) ----------------------------------------
+
+## Open ground for the turning bodies, and where their lead stands.
+const FIELD := Rect2(-38.0, -23.0, 60.0, 46.0)
+const MID := Vector2(-8.0, -2.0)
+## The pace of Halcyon's later waves (CrusadeDirector: 0.96 units a second on the march), the bodies that turn most.
+const WAVE_PACE := 2.0
+
+
+static func _open_world() -> Dictionary:
+	var s := Rig._world()
+	Bat._open(s, FIELD)
+	return s
+
+
+## What every man of a turning body is made to keep: ranks as the director makes them, the pace of a wave.
+static func _made_ready(m: WarSquad, n: int, s: Dictionary) -> void:
+	for p in m.members():
+		p.pace = WAVE_PACE
+		p.refresh_pace()
+	if n > 0:
+		Bat._give_ranks(s, m, n)
+		m.ranks.run_max = CrusadeDirector.RANK_RUN
+
+
+## A block of three squads of nine with `n` ranks behind each, standing at MID and facing east, pressing on nobody: [world, block].
+static func _host(n := 50) -> Array:
+	var s := _open_world()
+	var b: WarBattalion = Bat._block(s, WarSquad.SIDE_HALCYON, MID)
+	for m in b.members():
+		_made_ready(m, n, s)
+	b.order(WarSquad.Order.HOLD, MID)
+	_go(s, [b], 1.0)
+	return [s, b]
+
+
+## A plain squad of nine with `n` ranks behind it at MID, facing east: [world, squad].
+static func _lone(side: int, n := 40, unit := "H1") -> Array:
+	var s := _open_world()
+	var sq: WarSquad = Rig._squad(s, side, [Rig._melee(unit, "crusader_footman", 9)], MID)
+	sq.facing = Vector2.RIGHT
+	_made_ready(sq, n, s)
+	sq.order(WarSquad.Order.HOLD, MID)
+	_go(s, [], 1.0)
+	return [s, sq]
+
+
+## Whole bodies by hand, as the director's frame runs them: the blocks, the squads with their layers, the men.
+static func _go(s: Dictionary, blocks: Array, seconds: float, each := Callable()) -> void:
+	for k in maxi(roundi(seconds / DT), 1):
+		Person.frame_no += 1
+		for b: WarBattalion in blocks:
+			b.step(DT)
+		for sq: WarSquad in s.squads:
+			sq.step(DT)
+			if sq.rank_layer != null:
+				sq.rank_layer.tick(DT)
+		for p: Person in s.all:
+			if is_instance_valid(p):
+				p.frame(DT)
+		if each.is_valid():
+			each.call()
+
+
+static func _over(s: Dictionary, blocks := []) -> void:
+	for b: WarBattalion in blocks:
+		b.dissolve()
+	Rig._done(s)
+
+
+## Every living man of `squads` by a name of his own: [where he stands, his place, the way he is drawn, how far his way may lie off it before he is drawn wrong].
+static func _men(squads: Array) -> Dictionary:
+	var out := {}
+	for j in squads.size():
+		var sq: WarSquad = squads[j]
+		for p in sq.members():
+			out["%d:p:%d" % [j, p.get_instance_id()]] = [p.ground_pos, sq.slot_of(p), WarRankLayer.FACING_WAY[p._sprite_pose_code() & 3], 80.0]
+		if sq.ranks == null:
+			continue
+		var at := sq.rank_points_now()
+		for i in at.size():
+			if sq.ranks.is_living(i):
+				var l := sq.ranks.local[i]
+				out["%d:r:%d" % [j, i]] = [at[i], sq.lead() + WarSquad.in_world(l, sq.facing), sq.rank_layer.face_way(i), 35.0 if WarRankLayer.facing_index(sq.rank_layer.face_way(i)) == sq.rank_layer.face_of(i) else 80.0]
+	return out
+
+
+## The farthest a man stands from his place now, and how many are more than `slack` off it.
+static func _off_place(squads: Array, slack := 0.5) -> Array:
+	var worst := 0.0
+	var n := 0
+	var men := _men(squads)
+	for k: String in men:
+		if men[k][1] == Vector2.INF:
+			continue
+		var d := (men[k][0] as Vector2).distance_to(men[k][1])
+		worst = maxf(worst, d)
+		n += 1 if d > slack else 0
+	return [worst, n, men.size()]
+
+
+## Watches a body from frame to frame, into `log`: the fastest rank and fighter of any frame; and over every WATCH frames (a fighter whom his squad holds on his place goes to and fro in it from frame to frame) how many
+## samples of men who walk, how many of them drawn another way than they walk and how many backwards.
+const WATCH := 6
+
+
+static func _watch(log: Dictionary, squads: Array) -> void:
+	var men := _men(squads)
+	var was: Dictionary = log.get("men", {})
+	for who: String in ["rank", "man"]:
+		for key: String in [who, "walks_" + who, "wrong_" + who, "back_" + who]:
+			log[key] = log.get(key, 0.0 if key == who else 0)
+	for k: String in men:
+		if was.has(k):
+			var who := "rank" if k.contains(":r:") else "man"
+			log[who] = maxf(float(log[who]), (men[k][0] as Vector2).distance_to(was[k][0]) / DT)
+	log.men = men
+	log.frame = int(log.get("frame", -1)) + 1
+	if int(log.frame) % WATCH != 0:
+		return
+	var then: Dictionary = log.get("then", {})
+	for k: String in men:
+		if not then.has(k):
+			continue
+		var d: Vector2 = (men[k][0] as Vector2) - then[k][0]
+		if d.length() / (DT * WATCH) < 0.25:
+			continue
+		var who := "rank" if k.contains(":r:") else "man"
+		var turn := absf(rad_to_deg((men[k][2] as Vector2).angle_to(d)))
+		log["walks_" + who] += 1
+		if turn > float(men[k][3]):
+			log["wrong_" + who] += 1
+		if turn > 100.0:
+			log["back_" + who] += 1
+	log.then = men
+
+
+static func _loose(squads: Array) -> int:
+	var n := 0
+	for sq: WarSquad in squads:
+		n += (sq.ranks.loose_count() if sq.ranks != null else 0) + sq._turn_go.size()
+	return n
+
+
+## No two neighbours start together or go alike, nobody waits longer than half a second, and a man's wait and pace are his own: asked again they are the same.
+static func _waits_and_paces(t) -> void:
+	var lo := INF
+	var hi := -INF
+	var slow := INF
+	var fast := -INF
+	var alike := 0
+	for i in 200:
+		for d in [0.0, 3.0, 12.0, 40.0]:
+			lo = minf(lo, WarRanks.wait_of(i, d))
+			hi = maxf(hi, WarRanks.wait_of(i, d))
+		slow = minf(slow, WarRanks.pace_of(i))
+		fast = maxf(fast, WarRanks.pace_of(i))
+		alike += 1 if absf(WarRanks.wait_of(i, 5.0) - WarRanks.wait_of(i + 1, 5.0)) < 0.01 or absf(WarRanks.pace_of(i) - WarRanks.pace_of(i + 1)) < 0.01 else 0
+	t.check(lo >= 0.0 and hi <= 0.5 and hi > 0.4, "a man waits 0 to 0.5 s (%.2f to %.2f)" % [lo, hi])
+	t.check(slow >= 0.9 and fast <= 1.1 and fast - slow > 0.15, "and goes at 0.9 to 1.1 of the pace (%.2f to %.2f)" % [slow, fast])
+	t.check(alike == 0 and WarRanks.wait_of(7, 3.0) == WarRanks.wait_of(7, 3.0) and WarRanks.pace_of(7) == WarRanks.pace_of(7), "no two neighbours alike, each the same whenever he is asked (%d alike)" % alike)
+	t.check(WarRanks.wait_of(7, 1.0) < WarRanks.wait_of(7, 9.0), "those near the pivot start first")
+
+
+static func _turn_is_walked(t) -> void:
+	var smooth := Person.smooth
+	Person.smooth = true  # (the way a fighter is drawn is the picture's: Person._walk_evenly)
+	var a := _host()
+	var s: Dictionary = a[0]
+	var b: WarBattalion = a[1]
+	var squads: Array = b.members()
+	var foe: WarSquad = Rig._squad(s, WarSquad.SIDE_OURS, [Rig._spear(6)], MID + Vector2(0.0, 14.0), 9)
+	foe.order(WarSquad.Order.HOLD, foe.lead())
+	_go(s, [b], 0.5)
+	var reach := 0.0
+	for m in b.members():
+		reach = maxf(reach, m.rank_reach(b.offset_of(m)))
+	var face0 := b.facing
+	var log := {}
+	_watch(log, squads)
+	var before: Dictionary = log.men
+	b.order(WarSquad.Order.MARCH, MID + Vector2(0.0, 40.0))
+	_go(s, [b], DT)
+	var want := b._members[0].foe_dir()
+	var turn := absf(face0.angle_to(b.facing))
+	t.check(rad_to_deg(turn) > 75.0 and absf(b.facing.angle_to(want)) < 0.05 and b.turning(), "a block with 150 ranks takes its new front, %.0f degrees round, within one step" % rad_to_deg(turn))
+	var men := _men(squads)
+	var moved := 0.0
+	for k: String in men:
+		moved = maxf(moved, (men[k][0] as Vector2).distance_to(before[k][0]))
+	t.check(moved < 0.06 and _loose(squads) > 120, "and nobody has moved yet (%.3f at most): %d men are to walk" % [moved, _loose(squads)])
+	log.men = men
+	var span := turn / WarSquad.wheel_rate(reach)
+	var st := {"t": DT, "done": -1.0, "half": -1.0}
+	while float(st.t) < span * 2.0 and (float(st.done) < 0.0 or float(st.half) < 0.0):
+		_go(s, [b], DT)
+		st.t += DT
+		if float(st.half) < 0.0 and not b.turning():
+			st.half = st.t
+		if float(st.done) < 0.0:
+			_watch(log, squads)
+			if _loose(squads) == 0:
+				st.done = st.t
+	_go(s, [b], 0.5)
+	var walks := maxi(int(log.walks_rank) + int(log.walks_man), 1)
+	var wrong := int(log.wrong_rank) + int(log.wrong_man)
+	var back := int(log.back_rank) + int(log.back_man)
+	print("  turn: %.0f degrees, reach %.1f, %d samples (%d of fighters), %.2f s of %.2f before (%.2f times), 9 in 10 there after %.2f; fastest rank %.2f, fighter %.2f; wrong %.1f %% (fighters %.1f %%), backwards %.1f %% (%.1f %%)" % [rad_to_deg(turn), reach, walks, log.walks_man, st.done, span,
+		float(st.done) / span, st.half, log.rank, log.man, 100.0 * wrong / walks, 100.0 * int(log.wrong_man) / maxi(int(log.walks_man), 1), 100.0 * back / walks, 100.0 * int(log.back_man) / maxi(int(log.walks_man), 1)])
+	t.check(float(log.rank) <= CrusadeDirector.RANK_RUN + 0.01 and float(log.man) <= CrusadeDirector.RANK_RUN + 0.01, "nobody goes faster than a rank may run (a rank %.2f, a fighter %.2f u/s)" % [log.rank, log.man])
+	t.check(walks > 5000 and wrong <= walks / 20, "a man who walks is drawn the way he walks (%d of %d otherwise)" % [wrong, walks])
+	t.check(back <= walks / 20, "nobody walks backwards (%d of %d)" % [back, walks])
+	t.check(float(st.done) > 0.0 and float(st.done) <= span * 1.2, "the last man is in his place after %.2f s, at most 1.2 times the wheel's %.2f" % [st.done, span])
+	t.check(float(st.half) > 0.0 and float(st.half) <= float(st.done), "the half step ends when nine in ten are there (%.2f s)" % st.half)
+	var off := _off_place(squads)
+	t.check(int(off[1]) == 0, "everybody stands in his place (the worst %.2f off)" % off[0])
+	Person.smooth = smooth
+	_over(s, [b])
+
+
+## The place of the end man of the front row on side `side_` of a body: the figure who holds it.
+static func _end_man(squads: Array, facing: Vector2, side_: float) -> Array:
+	var best := -INF
+	var out := []
+	for sq: WarSquad in squads:
+		for p in sq.members():
+			var at := sq.slot_of(p)
+			var u := at.dot(Vector2(-facing.y, facing.x)) * side_ + at.dot(facing) * 100.0  # (the front row first)
+			if u > best:
+				best = u
+				out = [sq, p, at]
+	return out
+
+
+static func _pivot_is_the_end_man(t) -> void:
+	for side_: float in [1.0, -1.0]:
+		var name := "right" if side_ > 0.0 else "left"
+		for block in [true, false]:
+			var a := _host() if block else _lone(WarSquad.SIDE_HALCYON)
+			var s: Dictionary = a[0]
+			var blocks := [a[1]] if block else []
+			var squads: Array = (a[1] as WarBattalion).members() if block else [a[1]]
+			var foe: WarSquad = Rig._squad(s, WarSquad.SIDE_OURS, [Rig._spear(6)], MID + Vector2(0.0, 14.0 * side_), 9)
+			foe.order(WarSquad.Order.HOLD, foe.lead())
+			_go(s, blocks, 0.5)
+			var end := _end_man(squads, a[1].facing, side_)
+			var face0: Vector2 = a[1].facing
+			var lead0: Vector2 = a[1].lead()
+			a[1].order(WarSquad.Order.MARCH, MID + Vector2(0.0, 40.0 * side_))
+			_go(s, blocks, DT)
+			var what := "%s turned to its %s" % ["a block" if block else "a plain squad", name]
+			t.check(a[1].turning() and face0.angle_to(a[1].facing) * side_ > 1.0, "%s takes its new front" % what)
+			var moved := (end[0] as WarSquad).slot_of(end[1]).distance_to(end[2])
+			t.check(moved < 0.05 and lead0.distance_to(a[1].lead()) > 0.5, "%s: the end man on that side keeps his place (%.3f), the lead goes round him (%.2f)" % [what, moved, lead0.distance_to(a[1].lead())])
+			_over(s, blocks)
+
+
+## A company of ours has its place from the line: its lead stays where the line set it, and its men walk to their places wherever they lie. So does a body of Halcyon's with a place on our front.
+static func _line_company_keeps_its_place(t) -> void:
+	var a := _lone(WarSquad.SIDE_OURS, 40, "F1")
+	var s: Dictionary = a[0]
+	var sq: WarSquad = a[1]
+	var lead0 := sq.lead()
+	sq.hold_line = true
+	sq.face_to = Vector2.UP
+	_go(s, [], DT)
+	t.check(sq.facing.is_equal_approx(Vector2.UP) and sq.turning() and sq.lead() == lead0, "a company told to face another way does so at once, its lead where it was")
+	var st := {"moved": 0.0}
+	_go(s, [], 14.0, func() -> void: st.moved = maxf(float(st.moved), sq.lead().distance_to(lead0)))
+	t.check(float(st.moved) == 0.0 and not sq.turning() and _loose([sq]) == 0 and int(_off_place([sq])[1]) == 0, "its men have walked to their places round it (lead moved %.3f, the worst man %.2f off)" % [st.moved, _off_place([sq])[0]])
+	_over(s)
+	a = _host()
+	s = a[0]
+	var b: WarBattalion = a[1]
+	b.order(WarSquad.Order.PRESS, MID)
+	for m in b.members():
+		m.front_to = Vector2.DOWN
+	_go(s, [b], DT)
+	t.check(b.facing.is_equal_approx(Vector2.DOWN) and b.turning() and b.lead().distance_to(MID) < 0.001, "a block with a place on our front turns where it stands")
+	_over(s, [b])
+
+
+static func _small_turn_eases(t) -> void:
+	var a := _host()
+	var s: Dictionary = a[0]
+	var b: WarBattalion = a[1]
+	b.order(WarSquad.Order.PRESS, MID)
+	var to := b.facing.rotated(0.3)
+	for m in b.members():
+		m.front_to = to
+	var st := {"off": 0.0, "turning": false, "steps": 0}
+	_go(s, [b], 6.0, func() -> void:
+		st.turning = bool(st.turning) or b.turning() or _loose(b.members()) > 0
+		st.steps += 1 if absf(b.facing.angle_to(to)) > 0.001 else 0
+		for m in b.members():
+			var at := m.rank_points_now()
+			for i in at.size():
+				st.off = maxf(float(st.off), at[i].distance_to(m.lead() + WarSquad.in_world(m.ranks.local[i], m.facing))))
+	t.check(int(st.steps) > 20 and absf(b.facing.angle_to(to)) < 0.001, "a turn of 0.3 radians is eased round over %d steps" % st.steps)
+	t.check(not bool(st.turning) and float(st.off) < 0.01, "and nobody leaves his place in the frame (%.3f)" % st.off)
+	_over(s, [b])
+
+
+static func _half_step(t) -> void:
+	for block in [true, false]:
+		var a := _host() if block else _lone(WarSquad.SIDE_HALCYON)
+		var s: Dictionary = a[0]
+		var body: Variant = a[1]
+		var blocks := [body] if block else []
+		var squads: Array = body.members() if block else [body]
+		body.order(WarSquad.Order.PRESS, MID + Vector2(18.0, 0.0))
+		_go(s, blocks, 1.0)
+		var march := WarPace.march_speed(WAVE_PACE, 1.0)
+		var st := {"was": body.lead(), "full": 0.0, "half": 0.0, "n": 0, "after": 0.0, "share": 1.0}
+		var pace := func() -> float:
+			var v: float = (body.lead() as Vector2).distance_to(st.was) / DT
+			st.was = body.lead()
+			return v
+		_go(s, blocks, 0.5, func() -> void: st.full = pace.call())
+		t.check(absf(float(st.full) - march) < 0.01, "%s presses on at the march (%.2f)" % ["a block" if block else "a squad", st.full])
+		for m: WarSquad in squads:
+			m.front_to = Vector2.UP
+		_go(s, blocks, DT)
+		pace.call()
+		var worst := 0.0
+		for k in 1200:
+			if not body.turning():
+				break
+			_go(s, blocks, DT)
+			var v: float = pace.call()
+			if body.turning():
+				worst = maxf(worst, absf(v - march * WarSquad.HALF_STEP))
+				st.n += 1
+		t.check(int(st.n) > 60 and worst < 0.01, "while its men are on the way the lead goes at the half step (%d steps, %.3f off it at most)" % [st.n, worst])
+		var n := Vector2i.ZERO
+		for m: WarSquad in squads:
+			n += m.turn_count()
+		t.check(float(n.x) >= WarSquad.TURN_HOME * float(n.y), "until nine in ten are in their places (%d of %d)" % [n.x, n.y])
+		_go(s, blocks, 0.2, func() -> void: st.after = pace.call())
+		t.check(absf(float(st.after) - march) < 0.01, "then it takes the full step again (%.2f)" % st.after)
+		_over(s, blocks)
+
+
+## Runs until the turning body is done (or 40 s): the seconds it took.
+static func _until_home(s: Dictionary, blocks: Array, squads: Array, log := {}) -> float:
+	var secs := 0.0
+	while secs < 40.0 and _loose(squads) > 0:
+		_go(s, blocks, DT)
+		if log.has("watch"):
+			_watch(log, squads)
+		secs += DT
+	return secs
+
+
+## Review Focus 1: turned a second time on the way, everybody goes on from where he is: nobody is set back, jumps, or stops for a new wait once he goes.
+static func _turned_again(t) -> void:
+	var a := _host()
+	var s: Dictionary = a[0]
+	var b: WarBattalion = a[1]
+	var squads: Array = b.members()
+	b.order(WarSquad.Order.PRESS, MID)
+	for m in b.members():
+		m.front_to = Vector2.DOWN
+	_go(s, [b], 2.0)
+	var log := {"watch": true}
+	_watch(log, squads)
+	t.check(b.turning(), "(the block is turning)")
+	var goes := []
+	for m in b.members():
+		goes.append(m.ranks.on_way.duplicate())
+		m.front_to = Vector2.LEFT
+	_go(s, [b], DT)
+	_watch(log, squads)
+	t.check(b.facing.is_equal_approx(Vector2.LEFT), "turned again on the way it takes the newer front at once")
+	var stopped := 0
+	var asked := 0
+	_go(s, [b], DT)
+	_watch(log, squads)
+	for k in squads.size():
+		var r := (squads[k] as WarSquad).ranks
+		for i in r.size():
+			if goes[k][i] == 1 and r.loose[i] == 1:
+				asked += 1
+				stopped += 0 if r.on_way[i] == 1 else 1
+	t.check(asked > 60 and stopped == 0, "whoever was walking walks on (%d of %d stopped)" % [stopped, asked])
+	var secs := _until_home(s, [b], squads, log)
+	_go(s, [b], DT)
+	t.check(float(log.rank) <= CrusadeDirector.RANK_RUN + 0.01 and float(log.man) <= CrusadeDirector.RANK_RUN + 0.01, "nobody jumps (a rank %.2f, a fighter %.2f u/s at most)" % [log.rank, log.man])
+	t.check(secs < 40.0 and not b.turning() and int(_off_place(squads)[1]) == 0, "and all are in their places after %.1f s (the worst %.2f off)" % [secs, _off_place(squads)[0]])
+	_over(s, [b])
+
+
+## Review Focus 2: the body loses half its men on the way, or a member breaks: the living end in their places, nobody is on his way for ever, and the half step ends.
+static func _broken_while_turning(t) -> void:
+	var a := _host()
+	var s: Dictionary = a[0]
+	var b: WarBattalion = a[1]
+	b.order(WarSquad.Order.PRESS, MID)
+	for m in b.members():
+		m.front_to = Vector2.UP
+	_go(s, [b], 1.5)
+	var fell := 0
+	for m in b.members():
+		for i in m.ranks.size():
+			if i % 2 == 0 and m.ranks.hurt(i, 99.0):
+				fell += 1
+				m.ranks.settle_file(m.ranks.file_of(i))
+	t.check(b.turning() and fell == 75, "(half the ranks fall while the block turns: %d)" % fell)
+	var squads: Array = b.members()
+	var secs := _until_home(s, [b], squads)
+	_go(s, [b], 4.0)
+	t.check(secs < 20.0 and not b.turning() and int(_off_place(squads)[1]) == 0 and _still(squads) == 0, "the living are in their places after %.1f s, the block at its full step (the worst %.2f off)" % [secs, _off_place(squads)[0]])
+	# a member breaks and runs
+	for m in b.members():
+		m.front_to = Vector2.LEFT
+	_go(s, [b], 1.0)
+	var runs: WarSquad = b.members()[1]
+	t.check(b.turning(), "(it turns again)")
+	for p in runs.members():
+		p.panic(p.ground_pos + Vector2(1.0, 1.0), 6.0, &"test")
+	_go(s, [b], 1.0)
+	t.check(runs.broken() and not runs.turning() and runs._turn_go.is_empty(), "a member that breaks is turning no more")
+	squads = b.members()
+	secs = _until_home(s, [b], squads)
+	_go(s, [b], 4.0)
+	t.check(squads.size() == 2 and secs < 20.0 and not b.turning() and int(_off_place(squads)[1]) == 0, "the others end in their places (%.1f s, the worst %.2f off)" % [secs, _off_place(squads)[0]])
+	_over(s, [b])
+
+
+## How many ranks are between places now.
+static func _still(squads: Array) -> int:
+	var n := 0
+	for sq: WarSquad in squads:
+		n += sq.ranks.stepping()
+	return n
+
+
+static func _released_while_turning(t) -> void:
+	var a := _host()
+	var s: Dictionary = a[0]
+	var b: WarBattalion = a[1]
+	b.order(WarSquad.Order.PRESS, MID)
+	for m in b.members():
+		m.front_to = Vector2.DOWN
+	_go(s, [b], 1.5)
+	var gone: WarSquad = b.members()[0]
+	var squads: Array = b.members().duplicate()
+	var log := {"watch": true}
+	_watch(log, squads)
+	t.check(b.turning() and gone.turning(), "(the block is turning)")
+	b.release(gone)
+	_go(s, [b], DT)
+	_watch(log, squads)
+	var secs := _until_home(s, [b], squads, log)
+	_go(s, [b], 10.0, func() -> void: _watch(log, squads))
+	t.check(float(log.rank) <= CrusadeDirector.RANK_RUN + 0.01, "a member let go while the block turns: none of its ranks jumps (%.2f u/s at most)" % log.rank)
+	t.check(secs < 20.0 and not b.turning() and not gone.turning() and _still(squads) == 0 and int(_off_place(squads, 0.8)[1]) == 0, "it and the others end in their places (%.1f s, the worst %.2f off)" % [secs, _off_place(squads)[0]])
+	_over(s, [b])
+
+
+## A hole of the war's hazards for a test: a pit of radius `r` at `at`, there from the start.
+class Hole extends Node:
+	var at := Vector2.ZERO
+	var r := 1.0
+
+	func hazard_area() -> Dictionary:
+		return {"id": get_instance_id(), "kind": &"pit", "shape": &"circle", "at": at, "r": r}
+
+
+## Review Focus 3: a hole on the way of the turn. Nobody walks into it, the lead is not set into it, and whoever goes round it comes to his place.
+static func _turn_by_a_pit(t) -> void:
+	for on_lead in [false, true]:
+		var a := _host()
+		var s: Dictionary = a[0]
+		var b: WarBattalion = a[1]
+		var squads: Array = b.members()
+		var foe: WarSquad = Rig._squad(s, WarSquad.SIDE_OURS, [Rig._spear(6)], MID + Vector2(0.0, 14.0), 9)
+		foe.order(WarSquad.Order.HOLD, foe.lead())
+		_go(s, [b], 0.5)
+		var hole := Hole.new()
+		hole.at = b.lead() + (Vector2(_wing(b), _wing(b)) if on_lead else Vector2(_wing(b), 0.0))  # (where the lead goes when it turns south round its right end man; else the middle of the left wing's way)
+		(Engine.get_main_loop() as SceneTree).root.add_child(hole)
+		hole.add_to_group(WarHazards.GROUP)
+		var hz := WarHazards.new().setup(s.d, s.grid)
+		hz.poll()
+		for m in b.members():
+			m.hazard_check = func(from: Vector2, to: Vector2) -> Dictionary: return hz.blocks(from, to, 0.0, true)
+			m.hazards_live = true
+			m.ranks.hazards = hz
+		var men := _men(squads)
+		var inside := {}  # (who stands in it as it opens falls, as ever: here he is left out)
+		for k: String in men:
+			if (men[k][0] as Vector2).distance_to(hole.at) < hole.r + 0.35:
+				inside[k] = true
+		b.order(WarSquad.Order.MARCH, MID + Vector2(0.0, 40.0))
+		b.wait = true
+		_go(s, [b], DT)
+		var st := {"in": 0, "near": INF}
+		t.check(b.turning() and b.lead().distance_to(hole.at) > hole.r, "the block turns beside a hole, its lead not in it (%.2f from its middle)" % b.lead().distance_to(hole.at))
+		if on_lead:
+			t.check(b.lead().distance_to(MID) < 0.2, "the lead would have gone into the hole: it turns on its middle instead (%.2f)" % b.lead().distance_to(MID))
+		_go(s, [b], 25.0, func() -> void:
+			var now := _men(squads)
+			for k: String in now:
+				var d := (now[k][0] as Vector2).distance_to(hole.at)
+				if not inside.has(k):
+					st.near = minf(float(st.near), d)
+					st["in"] += 1 if d < hole.r else 0)
+		t.check(int(st["in"]) == 0, "nobody walks into it (the nearest %.2f from its middle, it is %.1f wide)" % [st.near, hole.r])
+		var off := 0
+		men = _men(squads)
+		for k: String in men:
+			if (men[k][1] as Vector2).distance_to(hole.at) > hole.r + 2.0 and not inside.has(k):
+				off += 1 if (men[k][0] as Vector2).distance_to(men[k][1]) > 0.6 else 0
+		t.check(off == 0 and not b.turning(), "whoever has a place clear of it stands there (%d do not)" % off)
+		hole.free()
+		_over(s, [b])
+
+
+## Half the width of the block's front.
+static func _wing(b: WarBattalion) -> float:
+	var w := 0.0
+	for m in b.members():
+		w = maxf(w, (m.front_end(1.0) + b.offset_of(m)).x)
+	return w
+
+
+## Beside the field's edge the lead is not set off the field.
+static func _turn_at_the_edge(t) -> void:
+	var s := _open_world()
+	var at := Vector2(-8.0, -21.0)
+	var sq: WarSquad = Rig._squad(s, WarSquad.SIDE_HALCYON, [Rig._melee("H1", "crusader_footman", 24)], at)
+	_made_ready(sq, 40, s)
+	sq.ranks.field_rect = WarField.MAP
+	sq.order(WarSquad.Order.HOLD, at)
+	var foe: WarSquad = Rig._squad(s, WarSquad.SIDE_OURS, [Rig._spear(6)], at + Vector2(0.0, 13.0), 9)
+	foe.order(WarSquad.Order.HOLD, foe.lead())
+	_go(s, [], 1.0)
+	sq.facing = Vector2.LEFT  # (its right is the edge's side)
+	sq.snap(at, Vector2.LEFT)
+	sq.order(WarSquad.Order.MARCH, at + Vector2(-40.0, 0.0))
+	var st := {"off": 0, "turned": false}
+	_go(s, [], 12.0, func() -> void:
+		st.turned = bool(st.turned) or sq.turning()
+		st.off += 0 if WarField.MAP.has_point(sq.lead()) else 1
+		for p in sq.rank_points_now():
+			st.off += 0 if WarField.MAP.grow(0.01).has_point(p) else 1)
+	t.check(bool(st.turned) and int(st.off) == 0, "a squad beside the field's edge turns, and neither its lead nor a man of it goes off the field (%d times)" % st.off)
+	_over(s)
+
+
+## Review Focus 4 (M8): a foe on the way is fought at once, wherever the man's place is; then he walks on to it.
+static func _foe_on_the_way(t) -> void:
+	var a := _host()
+	var s: Dictionary = a[0]
+	var b: WarBattalion = a[1]
+	var squads: Array = b.members()
+	for m in b.members():
+		m.hold_line = true
+	b.order(WarSquad.Order.PRESS, MID)
+	for m in b.members():
+		m.front_to = Vector2.UP
+	_go(s, [b], DT)
+	t.check(b.turning(), "(the block is turning)")
+	var walker: Person = null  # the fighter with the longest way
+	var sq: WarSquad = null
+	var far := 0.0
+	for m in b.members():
+		for p in m.members():
+			var d := p.ground_pos.distance_to(m.slot_of(p))
+			if d > far:
+				far = d
+				walker = p
+				sq = m
+	var mid := walker.ground_pos.lerp(sq.slot_of(walker), 0.5)
+	var foe: WarSquad = Rig._squad(s, WarSquad.SIDE_OURS, [Rig._spear(1)], mid, 9)
+	var him := foe.members()[0]
+	him.ground_pos = mid
+	him.health = 50.0
+	foe.passive = true
+	foe.order(WarSquad.Order.HOLD, mid)
+	var st := {"met": INF, "fought": -1.0, "t": 0.0, "off": 0.0}
+	_go(s, [b], 14.0, func() -> void:
+		st.t += DT
+		if not is_instance_valid(walker) or not walker.is_alive():
+			return
+		if walker.ground_pos.distance_to(him.ground_pos) <= walker.fight_reach + 0.6 and float(st.met) == INF:
+			st.met = st.t
+		if walker.mind == Person.Mind.FIGHT and float(st.fought) < 0.0:
+			st.fought = st.t
+			st.off = walker.ground_pos.distance_to(sq.slot_of(walker)))
+	t.check(float(st.fought) >= 0.0 and float(st.fought) <= float(st.met) + 2.0 * WarSquad.LOOK, "a man on his way fights the foe he meets (met at %.2f s, fights at %.2f, %.1f from his place)" % [st.met, st.fought, st.off])
+	him.die(&"test")
+	_go(s, [b], 12.0)
+	t.check(not b.turning() and _loose(squads) == 0 and int(_off_place(squads, 1.0)[1]) == 0, "the foe gone, everybody comes to his place (the worst %.2f off)" % _off_place(squads)[0])
+	_over(s, [b])
+
+
+## M8: a body one of whose men fights does not take a new front in one go: it wheels as ever.
+static func _no_turn_in_contact(t) -> void:
+	for block in [true, false]:
+		var a := _host() if block else _lone(WarSquad.SIDE_HALCYON)
+		var s: Dictionary = a[0]
+		var body: Variant = a[1]
+		var blocks := [body] if block else []
+		var squads: Array = body.members() if block else [body]
+		body.order(WarSquad.Order.PRESS, MID)
+		var foe: WarSquad = Rig._squad(s, WarSquad.SIDE_OURS, [Rig._spear(1)], MID + Vector2(1.2, 0.0), 9)
+		foe.passive = true
+		foe.members()[0].health = 500.0
+		foe.order(WarSquad.Order.HOLD, foe.lead())
+		_go(s, blocks, 1.5)
+		var n := 0
+		var reach := 0.0
+		for m: WarSquad in squads:
+			n += m.fighting()
+			reach = maxf(reach, m.rank_reach(body.offset_of(m) if block else Vector2.ZERO))
+		var face0: Vector2 = body.facing
+		for m: WarSquad in squads:
+			m.front_to = face0.rotated(PI / 2.0)
+		_go(s, blocks, DT)
+		var turn := absf(face0.angle_to(body.facing))
+		t.check(n > 0 and not body.turning() and _loose(squads) == 0 and turn > 0.0 and turn <= WarSquad.wheel_rate(reach) * DT + 0.001, "%s in contact (%d fight) wheels as ever (%.4f radians in a step)" % ["a block" if block else "a squad", n, turn])
+		_over(s, blocks)

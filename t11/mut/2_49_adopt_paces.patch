@@ -1,0 +1,12 @@
+diff --git a/src/game/war/war_ranks.gd b/src/game/war/war_ranks.gd
+index 7d59e9dee..9b624933e 100644
+--- a/src/game/war/war_ranks.gd
++++ b/src/game/war/war_ranks.gd
+@@ -1480,7 +1480,6 @@ func adopt_rows(other: WarRanks, list: PackedInt32Array, places: PackedInt32Arra
+ 	var n := n0 + list.size()
+ 	for arr in [slot, local, cur, from_local, pos, hp, phase, state, until, step_len, loose, own, way_of, on_way, _was, _hand, _shut, _turns, _start, _needs]:  # (with I1's walk round the holes: every per-rank store grows, zeros as setup() leaves them)
+ 		arr.resize(n)
+-	_know_paces()
+ 	for j in list.size():
+ 		var i := list[j]
+ 		var k := n0 + j

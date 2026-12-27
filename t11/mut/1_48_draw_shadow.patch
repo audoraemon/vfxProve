@@ -1,0 +1,13 @@
+diff --git a/src/game/war/war_rank_layer.gd b/src/game/war/war_rank_layer.gd
+index f0dcab354..ab58154b8 100644
+--- a/src/game/war/war_rank_layer.gd
++++ b/src/game/war/war_rank_layer.gd
+@@ -1057,7 +1057,7 @@ func _draw_rows(ci: CanvasItem, order: PackedInt32Array, off: Vector2) -> void:
+ 	elif walk_step:  # (who steps has his shadow under a walking man's feet)
+ 		var w_under: Rect2 = Person.foot_shadow(PeopleArt.under(_info, w_row, Rect2(-4, -1, 9, 2)), DummyEnemy.COL_SHADOW)[0]
+ 		for i in order:
+-			var u := w_under if state[i] == WarRanks.State.STEPPING and loose[i] != 1 else under
++			var u := w_under if state[i] == WarRanks.State.STEPPING else under
+ 			ci.draw_texture_rect_region(people, Rect2(rel[i] + off + u.position, u.size), white, dark * _lit_faded(i) if tinted else dark, false, false)
+ 	elif tinted:
+ 		for i in order:

@@ -1,0 +1,13 @@
+diff --git a/src/game/war/war_rank_layer.gd b/src/game/war/war_rank_layer.gd
+index f0dcab354..14a087d9d 100644
+--- a/src/game/war/war_rank_layer.gd
++++ b/src/game/war/war_rank_layer.gd
+@@ -1088,7 +1088,7 @@ func _draw_rows(ci: CanvasItem, order: PackedInt32Array, off: Vector2) -> void:
+ 		var src: Rect2
+ 		var mark := faces[i] if marked else 0
+ 		if loose[i] == 1:  # (src_of(), with what is the same for all of them read once)
+-			var goes := on_way[i] == 1
++			var goes := true
+ 			var list := _clip(clips, (gait if goes else ANIM_IDLE) * 4 + face_of(i), size)
+ 			src = list[int(floorf((gait_t + phase[i]) * gait_fps if goes else (idle_t + phase[i]) * idle_fps)) % list.size()]
+ 		elif mark != 0:

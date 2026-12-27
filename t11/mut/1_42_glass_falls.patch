@@ -1,0 +1,13 @@
+diff --git a/src/fx/control/glass_twins.gd b/src/fx/control/glass_twins.gd
+index 6be57f0d4..1dd943532 100644
+--- a/src/fx/control/glass_twins.gd
++++ b/src/fx/control/glass_twins.gd
+@@ -239,8 +239,6 @@ class Twin extends Person:
+ 			pack.shatter(self)
+ 
+ 	## Glass does not fall over: it stands until it shatters. Nothing is noted either, for a war squad looking for foes reads Person's own marks of a fall and never asks is_down() (WarSquad._foes_within, WarHost._standing).
+-	func knock_down(_lie := DOWN_SECONDS, _force := false) -> void:
+-		pass
+ 
+ 	func is_down() -> bool:
+ 		return false

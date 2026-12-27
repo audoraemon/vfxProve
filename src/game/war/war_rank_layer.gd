@@ -1,5 +1,6 @@
 class_name WarRankLayer
 extends Node2D
+const BenchProf := preload("res://src/core/bench_prof.gd")
 ## One squad's ranks drawn in one batch (Crusade War 4, spec 5.2): a Node2D, a child of the y-sorted parent of the squad's Persons, that records a foot shadow and one `draw_texture_rect_region` per living rank,
 ## back to front by screen y, with the same atlas rect, the same shadow and the same light (under WarPalette's key material) as a Person standing there. Its node follows the squad's lead every frame, so a rigid march
 ## moves every rank for the price of one position; it records again only when the clip's frame changes (walk 8 fps, idle 4, run 12; the layers are staggered by index % 4 so they do not all record on one frame),
@@ -19,6 +20,19 @@ const EVERY := 4
 ## A column's row faces along the trail from this far ahead of it to this far behind it, as the fighters of the column do (WarBattalion._trail_face): taken over half of that, the row swung round a bend of
 ## the road so quickly that its outermost man slid across at twice a run. The rows take a little more than the fighters' half: the outer file of seven swings further out than any fighter.
 const ROW_SPAN := 0.65
+## How a column goes round a bend row by row (design 2026-12-27, M5). A row's men are spread across the trail by the way it runs from a stretch behind the row to as far ahead of it: SPAN_PER_HALF times the
+## row's half width (no narrower than ROW_SPAN, no wider than SPAN_MOST), so the row comes round over a length of road in which its inner man only steps short and its outer man need not run. The man on the
+## outer side also falls behind his row by LAG_SHARE of his distance out for each radian the road bends about the row, and catches up as the bend leaves it. The row's facing stays the road's where it stands.
+const SPAN_PER_HALF := 2.5
+const SPAN_MOST := 4.0
+const LAG_SHARE := 0.15
+## A marching column is no ruled grid (M6): each man stands off his exact place by up to this share of the space between men, each way; a column that stands dresses in DRESS_TIME.
+const UNEVEN := 0.17
+const DRESS_TIME := 0.8
+## A column's row keeps the facing it had until its way is this far (radians) past the border between two of the four.
+const FACE_MARGIN := 0.087
+## A direction of each facing (PeopleArt.Facing order).
+const FACING_WAY: Array[Vector2] = [Vector2.RIGHT, Vector2.DOWN, Vector2.UP, Vector2.LEFT]
 ## Index packing for the y sort of a record.
 const SORT_STRIDE := 4096.0
 ## A kneeling rank is drawn as a kneeling Person whose design has no pray of its own (no war design has): cut at the waist (Person.cut_height) and let down this far on the screen, however large its art is drawn.
@@ -113,17 +127,32 @@ var _walk_drawn := -1
 var _was_bent := false
 var _depth := 0.0
 var _trail_mode := false
+var _column_rec := false  # (whether the last record was a column's: its marks are its rows' facings)
+var _uneven := PackedVector2Array()  # (uneven(i) of every rank, made as the store grows)
+var _dress := 0.0  # how far the men of a column stand off their places now (0: dressed, 1: on the march); tick() alone moves it
+var _span := ROW_SPAN  # (the three below are the template's, made with its rows)
+var _gap := Vector2.ZERO
 ## The rows of the ranks' template in a column (their y, ascending), made again when the template changes.
 var _row_ys := PackedFloat32Array()
 var _rows_layout := -1
 ## The way each of those rows faced at the last walk down the trail.
 var _row_dirs := PackedVector2Array()
+## The way each row of a column is spread across and along (its men's places are laid by it; the row faces by _row_dirs).
+var _row_spreads := PackedVector2Array()
+## The facing each of those rows is drawn with (_row_face), and per rank that of his row (a record reads it for every man, not looked up each time).
+var _row_faces := PackedByteArray()
+var _col_face := PackedByteArray()
+## Per rank, the facing he was recorded with where it is not the body's (1 + PeopleArt.Facing; 0: the body's, _face_idx), and the body's at that record.
+var _faces := PackedByteArray()
+var _face_rec := -1
 ## What the last sync was made for (lead, facing, the ranks' changes, the column's own numbers): a second read in one frame walks no trail.
 var _sync_lead := Vector2.INF
 var _sync_facing := Vector2.INF
 var _sync_changes := -1
 var _sync_base := INF
 var _sync_side := Vector2.INF
+var _sync_dress := -1.0
+var _sync_way := -1
 
 
 ## The layer of squad `sq`'s `ranks`, drawn as `design`. `tint` is the squad's tabard colour; the layer does not use it: a Person draws his atlas rect in white and the shared material does the colouring (WarPalette),
@@ -183,6 +212,12 @@ func _walk_now() -> int:
 
 ## Draws again what a record has changed. A man on his way has his block recorded at every frame, and meanwhile most of its men, and often he too, stand on the very pixels they stood on.
 func _redraw_changed() -> void:
+	var t__ := BenchProf.begin()
+	_redraw_changed__raw()
+	BenchProf.add(&"ly:_redraw_changed", t__)
+
+
+func _redraw_changed__raw() -> void:
 	if not _lit.is_empty() or not _fade.is_empty() or _was_tinted or _look_now() != _look_drawn:
 		_redraw()
 		return
@@ -273,6 +308,12 @@ static func facing_index(f: Vector2) -> int:
 
 ## One frame's turn (the squad's step calls it): the clock, the follow, and a record when something asks for one.
 func tick(delta: float) -> void:
+	var t__ := BenchProf.begin()
+	tick__raw(delta)
+	BenchProf.add(&"ly:tick", t__)
+
+
+func tick__raw(delta: float) -> void:
 	if _sq == null or _ranks == null:
 		return
 	_tick += 1
@@ -301,6 +342,8 @@ func tick(delta: float) -> void:
 	if fi != _face_idx:
 		_face_idx = fi
 		_pending = true
+		if _trail_mode:
+			_geom_dirty = true  # (a row is marked against the body's facing)
 	var bf := int(_clock * PeopleArt.FPS_AT[_anim])
 	if bf != _base_frame:
 		_base_frame = bf
@@ -312,6 +355,11 @@ func tick(delta: float) -> void:
 		_geom_dirty = true
 		_force = true
 	var column := _column_ready()
+	var dress := move_toward(_dress, 1.0 if _sq.lead_speed_now() > MOVE_EPS else 0.0, delta / DRESS_TIME) if column and _trail_mode else 0.0
+	if dress != _dress:
+		_dress = dress
+		_geom_dirty = true
+		_force = true
 	if column:
 		var bent := float(_sq.column_straight.call()) < float(_sq.column_back.call()) + _depth
 		if bent and lead != _lead_rec:
@@ -364,6 +412,13 @@ var _foot_near := false
 
 ## Whether ranks are on their own feet, or a hazard lies near enough that some may have to be: then the points are made every frame.
 func _on_foot() -> bool:
+	var t__ := BenchProf.begin()
+	var r__: bool = _on_foot__raw()
+	BenchProf.add(&"ly:_on_foot", t__)
+	return r__
+
+
+func _on_foot__raw() -> bool:
 	if _ranks.loose_count() > 0:
 		return true
 	if _ranks.hazards == null or _ranks.hazards.count() == 0 or _ranks.detached():
@@ -379,6 +434,12 @@ func _on_foot() -> bool:
 
 ## The light of torches and blasts on each rank, when any reaches the block.
 func _light_ranks(glow: bool) -> void:
+	var t__ := BenchProf.begin()
+	_light_ranks__raw(glow)
+	BenchProf.add(&"ly:_light_ranks", t__)
+
+
+func _light_ranks__raw(glow: bool) -> void:
 	if not glow:
 		if not _lit.is_empty():
 			_lit = PackedColorArray()
@@ -401,20 +462,31 @@ func light_of(i: int) -> Color:
 	return _lit[i] if i < _lit.size() else Color.WHITE
 
 
-## Whether the squad stands in a block's column on the road now: the ranks follow the block's trail.
+## Whether the squad stands in a column on the road now, a block's or its own: the ranks follow the trail.
 func _column_ready() -> bool:
-	return not rigid and not _ranks.detached() and _sq.column_trail.is_valid() and _sq.shape() == WarFormation.Shape.COLUMN and _sq.in_battalion() and _sq.column_back.is_valid()
+	return not rigid and not _ranks.detached() and _sq.column_trail.is_valid() and _sq.shape() == WarFormation.Shape.COLUMN and _sq.column_back.is_valid()
 
 
 ## The ranks' world points for the squad's state now: from the trail in a column on the road, else the lead and the facing. Public so a read of a rank's place is exact.
 func sync_geometry() -> void:
+	var t__ := BenchProf.begin()
+	BenchProf.tally(&"n:ly:sync_geometry", 1)
+	sync_geometry__raw()
+	BenchProf.add(&"ly:sync_geometry", t__)
+
+
+func sync_geometry__raw() -> void:
 	if _sq == null or _ranks == null:
 		return
 	if _column_ready():
 		var base := float(_sq.column_back.call())
 		var side := (_sq.column_side.call() as Vector2) if _sq.column_side.is_valid() else Vector2.ZERO
-		if _trail_mode and _sync_changes == _ranks.changes and _sync_lead == _sq.lead() and _sync_facing == _sq.facing and _sync_base == base and _sync_side == side:
+		var way := facing_index(_sq.way())
+		if _trail_mode and _sync_changes == _ranks.changes and _sync_lead == _sq.lead() and _sync_facing == _sq.facing and _sync_base == base and _sync_side == side and _sync_dress == _dress \
+				and _sync_way == way:
 			return
+		_sync_dress = _dress
+		_sync_way = way
 		_sync_lead = _sq.lead()
 		_sync_facing = _sq.facing
 		_sync_base = base
@@ -424,6 +496,7 @@ func sync_geometry() -> void:
 	else:
 		_ranks.release_world()
 		_trail_mode = false
+		_dress = 0.0
 		_ranks.set_frame(_sq.lead(), _sq.facing)
 
 
@@ -433,8 +506,21 @@ func world_of(i: int) -> Vector2:
 	return _ranks.world_of(i)
 
 
-## The column's ranks from the trail: each row's centre is the trail `back` behind the block's lead, its files spread along the trail's normal there. Three batched walks down the trail for every row, rows in order.
+## A man's own fixed difference from his exact place, from his index alone: each part within -UNEVEN and UNEVEN, to be taken times the space between men.
+static func uneven(i: int) -> Vector2:
+	return Vector2(fposmod(float(i) * 0.7548776662, 1.0) * 2.0 - 1.0, fposmod(float(i) * 0.5698402910, 1.0) * 2.0 - 1.0) * UNEVEN
+
+
+## The column's ranks from the trail alone: each row's centre is the trail `back` behind the block's lead, its files spread across the way the trail runs about it (see SPAN_PER_HALF), its outer men a little
+## behind in a bend. Six batched walks down the trail for every row, rows in order.
 func _trail_world() -> void:
+	var t__ := BenchProf.begin()
+	BenchProf.tally(&"n:ly:_trail_world", 1)
+	_trail_world__raw()
+	BenchProf.add(&"ly:_trail_world", t__)
+
+
+func _trail_world__raw() -> void:
 	var n := _ranks.size()
 	var base := float(_sq.column_back.call())
 	if _rows_layout != _ranks.layout:  # the rows of the template (their y, ascending) change only with the template, not as ranks step up
@@ -451,27 +537,72 @@ func _trail_world() -> void:
 			if y != last:
 				_row_ys.append(y)
 				last = y
+		var half := 0.0
+		for i in n:
+			half = maxf(half, absf(_ranks.local[i].x))
+		for t in _ranks._tpl:
+			half = maxf(half, absf(t.x))
+		_span = clampf(SPAN_PER_HALF * half, ROW_SPAN, SPAN_MOST)
+		var deep := _ranks._row_depth()
+		var tpl := _ranks._tpl
+		_gap = Vector2(absf(tpl[1].x - tpl[0].x) if _ranks.files > 1 and tpl.size() > 1 else deep, deep)
 	var backs := PackedFloat32Array()
 	var aheads := PackedFloat32Array()
 	var behinds := PackedFloat32Array()
+	var froms := PackedFloat32Array()  # (the ends of the stretch a row is spread by, and the road a full span behind it)
+	var tos := PackedFloat32Array()
+	var tails := PackedFloat32Array()
 	for y in _row_ys:  # (each list ascending, as the walk down the trail needs them)
 		var ahead_back := maxf(base + y - ROW_SPAN, 0.0)  # (CW4 A4: a column of ranks alone has its first row at its lead: its way is from just behind it)
 		backs.append(base + y)
 		aheads.append(ahead_back)
 		behinds.append(ahead_back + 2.0 * ROW_SPAN)
+		var from := maxf(base + y - _span, 0.0)
+		froms.append(from)
+		tos.append(from + 2.0 * _span)
+		tails.append(base + y + _span)
 	var depth := _row_ys[_row_ys.size() - 1] if not _row_ys.is_empty() else 0.0
-	_depth = depth + 1.0
+	_depth = depth + 1.0 + _span
 	var centres: PackedVector2Array = _sq.column_trail.call(backs)
 	var ahead_pts: PackedVector2Array = _sq.column_trail.call(aheads)
 	var behind_pts: PackedVector2Array = _sq.column_trail.call(behinds)
 	var world := PackedVector2Array()
 	world.resize(n)
+	var from_pts: PackedVector2Array = _sq.column_trail.call(froms)
+	var to_pts: PackedVector2Array = _sq.column_trail.call(tos)
+	var tail_pts: PackedVector2Array = _sq.column_trail.call(tails)
+	var bends := PackedFloat32Array()  # per row how far the road turns about it, signed, weighed down for the rows that have hardly any road ahead of them
+	_row_spreads.resize(_row_ys.size())
+	bends.resize(_row_ys.size())
+	for r in _row_ys.size():
+		var chord := from_pts[r] - to_pts[r]
+		_row_spreads[r] = chord.normalized() if chord.length_squared() > 0.000001 else _sq.facing
+		var newer := from_pts[r] - centres[r]
+		var older := centres[r] - tail_pts[r]
+		if newer.length_squared() > 0.000001 and older.length_squared() > 0.000001:
+			bends[r] = older.angle_to(newer) * clampf(backs[r] / _span, 0.0, 1.0)
 	var cached := -1
 	_row_dirs.resize(_row_ys.size())
+	_row_faces.resize(_row_ys.size())
+	# (rows from the rear: each may take the facing of the row behind it, which stands where it will come from)
+	for r in range(_row_ys.size() - 1, -1, -1):
+		var d := ahead_pts[r] - behind_pts[r]
+		var dir := d.normalized() if d.length_squared() > 0.000001 else _sq.facing
+		_row_dirs[r] = dir
+		_row_faces[r] = _row_face(dir, r)
+	var fronts := _ranks.front_of
+	fronts.resize(n)
+	var state := _ranks.state
+	var loose := _ranks.loose
+	_col_face.resize(n)
 	var centre := Vector2.ZERO
 	var side := (_sq.column_side.call() as Vector2) if _sq.column_side.is_valid() else Vector2.ZERO
 	var across := Vector2.DOWN
 	var ahead_dir := Vector2.RIGHT
+	var bend := 0.0
+	var off := _gap * _dress
+	while _uneven.size() < n:
+		_uneven.append(uneven(_uneven.size()))
 	var local := _ranks.local  # (the store's arrays read once, not looked up on it for every rank: Crusade War 4 A5)
 	var cur := _ranks.cur
 	for i in n:
@@ -479,14 +610,40 @@ func _trail_world() -> void:
 		if r != cached:
 			cached = r
 			centre = centres[r] + side
-			var d := ahead_pts[r] - behind_pts[r]
-			ahead_dir = d.normalized() if d.length_squared() > 0.000001 else _sq.facing
+			ahead_dir = _row_spreads[r]
 			across = Vector2(-ahead_dir.y, ahead_dir.x)
-			_row_dirs[r] = ahead_dir
+			bend = bends[r]
+		fronts[i] = _row_dirs[r]
+		_col_face[i] = _row_faces[r]
+		if state[i] == WarRanks.State.STEPPING and loose[i] == 0:  # (his step's way, turned as his row is)
+			var step := local[i] - _ranks.from_local[i]
+			_ranks.way_of[i] = (across * step.x - ahead_dir * step.y).normalized()
 		var c := cur[i]
-		world[i] = centre + across * c.x - ahead_dir * (c.y - local[i].y)  # (a rank stepping up is still behind its place: back along the trail by what is left of its step)
+		var u := _uneven[i] * off
+		var lag := LAG_SHARE * maxf(-c.x * bend, 0.0)
+		world[i] = centre + across * (c.x + u.x) - ahead_dir * (c.y - local[i].y + u.y + lag)  # (a rank stepping up is still behind its place: back along the trail by what is left of its step)
+	_ranks.front_of = fronts
 	_ranks.set_world(world)
 	_trail_mode = true
+
+
+## The facing of row `r`, whose way is `dir`: the one of `dir` once it is FACE_MARGIN clear of the border to the next. Till then, the fighters' at the front where theirs is one of the two beside that border
+## (so no seam shows between them and the ranks), else that of the row behind. It goes by the state of the squad and the road alone, never by how often it is asked (BL-42).
+func _row_face(dir: Vector2, r: int) -> int:
+	var t__ := BenchProf.begin()
+	BenchProf.tally(&"n:ly:_row_face", 1)
+	var r__: int = _row_face__raw(dir, r)
+	BenchProf.add(&"ly:_row_face", t__)
+	return r__
+
+
+func _row_face__raw(dir: Vector2, r: int) -> int:
+	if absf(absf(dir.x) - absf(dir.y)) >= sqrt(2.0) * sin(FACE_MARGIN):
+		return facing_index(dir)
+	var theirs := facing_index(_sq.way())
+	if theirs == facing_index(dir.rotated(2.0 * FACE_MARGIN)) or theirs == facing_index(dir.rotated(-2.0 * FACE_MARGIN)):
+		return theirs
+	return _row_faces[r + 1] if r + 1 < _row_faces.size() else facing_index(dir.rotated(FACE_MARGIN))
 
 
 ## The way the row of rank `i` faces: along the trail in a column on the road, else as the squad does.
@@ -499,8 +656,23 @@ func row_dir(i: int) -> Vector2:
 	return _row_dirs[r] if r < _row_dirs.size() and _row_dirs[r] != Vector2.ZERO else _sq.facing
 
 
+## The way the place of rank `i` is laid by, for whoever turns a point of the world into a place of his body: in a bend of the road it is not quite the way his row faces.
+func place_dir(i: int) -> Vector2:
+	if not _trail_mode:
+		return _sq.facing
+	var r := _row_ys.bsearch(_ranks.local[i].y)
+	return _row_spreads[r] if r < _row_spreads.size() and _row_spreads[r] != Vector2.ZERO else _sq.facing
+
+
 ## The record: the ranks' world points, their feet on the screen relative to the node, and the order they are drawn in.
 func _rebuild() -> void:
+	var t__ := BenchProf.begin()
+	BenchProf.tally(&"n:ly:_rebuild", 1)
+	_rebuild__raw()
+	BenchProf.add(&"ly:_rebuild", t__)
+
+
+func _rebuild__raw() -> void:
 	_geom_dirty = false
 	sync_geometry()
 	_ranks.refresh()
@@ -521,6 +693,7 @@ func _rebuild() -> void:
 	_state_rec = state.duplicate()
 	_slot_rec = slot.duplicate()
 	_rows_rec = Vector2i(first, files)
+	_column_rec = _trail_mode
 	# The sort key: the screen y of the row of ranks nearest the fighters, one pixel toward the fighters.
 	var min_row := 1 << 30
 	_near_row.resize(0)
@@ -555,6 +728,9 @@ func _rebuild() -> void:
 	var on_way := _ranks.on_way
 	var way_of := _ranks.way_of
 	_gait.resize(n)
+	var column := _trail_mode
+	_faces.resize(n)
+	_face_rec = _face_idx
 	_walkers.resize(0)
 	_walker_keys.resize(0)
 	var stirred := PackedInt32Array()
@@ -583,9 +759,14 @@ func _rebuild() -> void:
 			gait = _gait_of(way_of[i], on_way[i] == 1) if loose[i] == 1 else 64
 			_walkers.append(i)
 			_walker_keys.append(keys.size())
-		if r != _rel[i] or gait != _gait[i]:
+		var mark := 0
+		if column or gait != 0:
+			var f := face_of(i) if gait != 0 else int(_col_face[i])
+			mark = 0 if f == _face_idx else f + 1
+		if r != _rel[i] or gait != _gait[i] or mark != _faces[i]:
 			_rel[i] = r
 			_gait[i] = gait
+			_faces[i] = mark
 			stirred.append(i)
 		keys.append(floorf((r.y + 8192.0) * 8.0) * SORT_STRIDE + float(i))
 	var same := keys == _keys_rec
@@ -622,6 +803,14 @@ func _gait_of(way: Vector2, goes: bool) -> int:
 
 ## The order the men are drawn in, by their keys: whether it is the one it was.
 func _sort_by_keys() -> bool:
+	var t__ := BenchProf.begin()
+	BenchProf.tally(&"n:ly:_sort_by_keys", 1)
+	var r__: bool = _sort_by_keys__raw()
+	BenchProf.add(&"ly:_sort_by_keys", t__)
+	return r__
+
+
+func _sort_by_keys__raw() -> bool:
 	var keys := _keys_rec.duplicate()
 	keys.sort()
 	var was := _order
@@ -637,13 +826,28 @@ func _sort_by_keys() -> bool:
 
 ## Whether the men have the places and states of the last record, on the same ground.
 func _placed_as_recorded(lead: Vector2, rows: Vector2i) -> bool:
-	return lead == _lead_rec and _sq.facing == _facing_rec and _layout_rec == _ranks.layout and _rows_rec == rows and _ranks.veil_x == -INF and _fade.is_empty() \
+	var t__ := BenchProf.begin()
+	var r__: bool = _placed_as_recorded__raw(lead, rows)
+	BenchProf.add(&"ly:_placed_as_recorded", t__)
+	return r__
+
+
+func _placed_as_recorded__raw(lead: Vector2, rows: Vector2i) -> bool:
+	return lead == _lead_rec and _trail_mode == _column_rec and _sq.facing == _facing_rec and (not _trail_mode or _face_idx == _face_rec) and _layout_rec == _ranks.layout and _rows_rec == rows and _ranks.veil_x == -INF and _fade.is_empty() \
 		and _state_rec == _ranks.state and _slot_rec == _ranks.slot and _local_rec == _ranks.local
 
 
 ## The record again where only the men on their way have moved since the last one (a block is recorded at every frame while one of its men is on his own feet): they alone are looked at. False when somebody
 ## else has moved too, or the row the block is sorted by has another key: then every man is.
 func _rebuild_walkers(lead_screen: Vector2) -> bool:
+	var t__ := BenchProf.begin()
+	var r__: bool = _rebuild_walkers__raw(lead_screen)
+	BenchProf.add(&"ly:_rebuild_walkers", t__)
+	BenchProf.tally(&"n:ly:_rebuild_walkers", int(r__))
+	return r__
+
+
+func _rebuild_walkers__raw(lead_screen: Vector2) -> bool:
 	var pos := _ranks.pos
 	for i in _walkers:
 		_pos_rec[i] = pos[i]
@@ -660,8 +864,11 @@ func _rebuild_walkers(lead_screen: Vector2) -> bool:
 		var i := _walkers[j]
 		var r := (Iso.ground_to_screen(pos[i]) - origin).round()
 		var gait := _gait_of(way_of[i], on_way[i] == 1) if loose[i] == 1 else 64
-		if gait != _gait[i]:
+		var f := face_of(i)
+		var mark := 0 if f == _face_idx else f + 1
+		if gait != _gait[i] or mark != _faces[i]:
 			_gait[i] = gait
+			_faces[i] = mark
 			_stir(i)
 		if r != _rel[i]:
 			if r.y != _rel[i].y:
@@ -679,6 +886,12 @@ func _rebuild_walkers(lead_screen: Vector2) -> bool:
 ## squad faces. Whoever has stepped out of an engine's lane past the end of his company stands behind the next one, in front of its men on the screen: there is a strip more for each end, made with the first lane.
 ## `same`: they are the men of the last record in the same order, each with the same place.
 func _cut_strips(origin: Vector2, same: bool) -> void:
+	var t__ := BenchProf.begin()
+	_cut_strips__raw(origin, same)
+	BenchProf.add(&"ly:_cut_strips", t__)
+
+
+func _cut_strips__raw(origin: Vector2, same: bool) -> void:
 	var own := ceili(float(_sq.wide_files) / float(STRIP_FILES))
 	if _sq.lane.y > 0.0 and _strips.size() == own:
 		_add_strips(2)
@@ -740,6 +953,13 @@ func _draw() -> void:
 
 ## The ranks `order` drawn on `ci` (the layer, or one of its strips, whose own place is `-off` from the layer's).
 func _draw_rows(ci: CanvasItem, order: PackedInt32Array, off: Vector2) -> void:
+	var t__ := BenchProf.begin()
+	BenchProf.tally(&"n:ly:_draw_rows", order.size())
+	_draw_rows__raw(ci, order, off)
+	BenchProf.add(&"ly:_draw_rows", t__)
+
+
+func _draw_rows__raw(ci: CanvasItem, order: PackedInt32Array, off: Vector2) -> void:
 	if _ranks == null or _info.is_empty() or order.is_empty():
 		return
 	var cell: Vector2 = _info[3]
@@ -793,11 +1013,27 @@ func _draw_rows(ci: CanvasItem, order: PackedInt32Array, off: Vector2) -> void:
 	var cells: Array[Rect2] = []  # (the clip's frames: most men of a block are drawn from one of them)
 	for f in n:
 		cells.append(Rect2(block + Vector2(f * cell.x, y), size))
+	var faces := _faces
+	var turned: Array = [null, null, null, null]  # (the same frames for another facing, made when a man needs them)
 	for i in order:
 		var src: Rect2
+		var mark := faces[i] if i < faces.size() else 0
 		if loose[i] == 1:
 			src = src_of(i)
 			src.size = size
+		elif mark != 0:
+			var f := mark - 1
+			if walk_step and state[i] == WarRanks.State.STEPPING:
+				var wf := int(floorf((w_t + phase[i]) * w_fps))
+				src = Rect2(block + Vector2((wf % int(_info[4][ANIM_WALK * 4 + f])) * cell.x, _info[9][ANIM_WALK * 4 + f] * cell.y), size)
+			else:
+				if turned[f] == null:
+					var list: Array[Rect2] = []
+					for m in int(_info[4][_anim * 4 + f]):
+						list.append(Rect2(block + Vector2(m * cell.x, _info[9][_anim * 4 + f] * cell.y), size))
+					turned[f] = list
+				var list: Array[Rect2] = turned[f]
+				src = list[int(floorf((t + phase[i]) * fps)) % list.size()]
 		elif walk_step and state[i] == WarRanks.State.STEPPING:
 			var wf := int(floorf((w_t + phase[i]) * w_fps))
 			src = Rect2(block + Vector2((wf % w_n) * cell.x, w_y), size)
@@ -850,9 +1086,22 @@ func src_of(i: int) -> Rect2:
 	return Rect2(block + Vector2((frame % n) * cell.x, _info[9][row] * cell.y), cell)
 
 
-## The people sprite facing index rank `i` is drawn with: the layer's, or the way he walks when he is on his own feet.
+## The people sprite facing index rank `i` is drawn with: the way he walks when that is his own (WarRanks.walks_his_way), else his row's in a column on the road, else the body's.
 func face_of(i: int) -> int:
-	return facing_index(_ranks.way_of[i]) if _ranks.loose[i] == 1 and _ranks.way_of[i] != Vector2.ZERO else _face_idx
+	if _ranks.walks_his_way(i):
+		return facing_index(_ranks.way_of[i])
+	if _trail_mode:
+		var r := _row_ys.bsearch(_ranks.local[i].y)
+		if r < _row_faces.size():
+			return _row_faces[r]
+	return _face_idx
+
+
+## A direction in the world that faces as rank `i` is drawn (face_of): what a Person who wakes from him turns to.
+func face_way(i: int) -> Vector2:
+	var d := _ranks.way_of[i] if _ranks.walks_his_way(i) else (row_dir(i) if _trail_mode else _ranks.facing_of(i))
+	var f := face_of(i)
+	return d if facing_index(d) == f else FACING_WAY[f]
 
 
 ## Whether the ranks stand on the block's trail now (a column on the road): their points are the trail's, not the lead's and the facing's.

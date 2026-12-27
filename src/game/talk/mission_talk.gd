@@ -158,6 +158,8 @@ var _night := false
 ## Gathered once a look, when a bystander is first sought: the ids of everyone in any cast (null: not yet), and the
 ## citizens out of doors with their places.
 var _cast_ids: Variant = null
+## The ids of those alone in a role in the casts last read, gathered when first asked (null: not yet).
+var _named: Variant = null
 var _outside: Array = []
 var _outside_at := PackedVector2Array()
 var _clock := 0.0
@@ -246,6 +248,7 @@ func clear() -> void:
 	while not quiet.is_empty():
 		_drop_quiet(quiet.back(), false)
 	_casts.clear()
+	_named = null
 	_read_at.clear()
 	_ready_scenes.clear()
 	_pending.clear()
@@ -441,6 +444,7 @@ func _read(source: int, extra := {}) -> TalkCast:
 	cast.clear()
 	cast.eye = Iso.screen_to_ground(screen.get_center()) if screen.has_area() else Vector2.INF
 	_cast_ids = null
+	_named = null
 	if source == 0:
 		if _rules.director != null:
 			_rules.director.talk_cast(cast)
@@ -773,8 +777,20 @@ func _pick(there: Array, used: Dictionary, at: Array) -> Variant:
 	return best
 
 
-## The nearest free grown citizen within BYSTANDER_REACH of `spot` who is nobody in any cast. The casts' ids and who is
-## out of doors are gathered once a look; only one nearer than the best so far is looked at closely.
+## Whether the one of instance id `id` stands alone in a role in one of the casts last read: the mission's or a wish's own
+## person, not one of its crowd.
+func is_named(id: int) -> bool:
+	if _named == null:
+		_named = {}
+		for cast: TalkCast in _casts.values():
+			for there: Array in cast.people.values():
+				if there.size() == 1 and is_instance_valid(there[0]):
+					_named[there[0].get_instance_id()] = true
+	return _named.has(id) and is_instance_id_valid(id)  # one freed since the reading is nobody
+
+
+## The nearest free grown citizen within BYSTANDER_REACH of `spot` who is nobody in any cast and is not mourning. The casts'
+## ids and who is out of doors are gathered once a look; only one nearer than the best so far is looked at closely.
 func _bystander(spot: Vector2, used: Dictionary) -> Variant:
 	if _cast_ids == null:
 		_gather_town()
@@ -790,7 +806,7 @@ func _bystander(spot: Vector2, used: Dictionary) -> Variant:
 		var p: Person = one
 		if not _able(p) or p.soldier or p.is_child() or p.mind != Person.Mind.CALM or p.has_goal() or not p.statuses.is_empty() \
 				or used.has(p.get_instance_id()) or _cast_ids.has(p.get_instance_id()) or _crowd.held_by_mission(p) \
-				or (is_instance_valid(_town) and _town.has_tag(p)):
+				or (is_instance_valid(_town) and (_town.has_tag(p) or _town.lent_to(p.get_instance_id()) == &"grief")):
 			continue
 		best = p
 		best_d = d
@@ -905,7 +921,7 @@ func _speaker_for(s: Scene, i: int) -> bool:
 	if (who == null and voice == Vector2.INF) or spot.distance_to(voice if who == null else (who as Person).ground_pos) > _reach(s.row, APART):
 		return false
 	if is_instance_valid(_town):
-		_town.take_back(s.ids[i])
+		_town.take_back(s.ids[i], &"mission")
 	var old: Variant = s.people[i]
 	if is_instance_valid(old):
 		_pose(old, -1)
@@ -916,7 +932,7 @@ func _speaker_for(s: Scene, i: int) -> bool:
 	if who != null:
 		_quiet_no_more({_whom(s, i): true})
 		if is_instance_valid(_town):
-			_town.lend(who)
+			_town.lend(who, &"mission")
 	return true
 
 
@@ -1020,7 +1036,7 @@ func _start(s: Scene) -> void:
 		_pending[s.source].erase(s.key)
 	for one: Variant in s.people:
 		if is_instance_valid(one) and is_instance_valid(_town):
-			_town.lend(one)
+			_town.lend(one, &"mission")
 	loud = s
 	_stale = true
 	played += 1
@@ -1177,7 +1193,7 @@ func _let_go(s: Scene, rest: bool) -> void:
 		if is_instance_valid(p):
 			_pose(p, -1)
 		if s.places[i] == Vector2.INF and is_instance_valid(_town):
-			_town.take_back(s.ids[i])
+			_town.take_back(s.ids[i], &"mission")
 
 
 ## The move drawn while `p` speaks (a place in PeopleArt.ANIMS; below 0 ends it).
@@ -1271,7 +1287,7 @@ func _keep_quiet(source: int, cast: TalkCast) -> void:
 			for i in s.people.size():
 				busy[_whom(s, i)] = true
 				if s.places[i] == Vector2.INF and is_instance_valid(_town):
-					_town.lend(s.people[i])
+					_town.lend(s.people[i], &"mission")
 			quiet.append(s)
 			marks[role] = int(marks.get(role, 0)) + 1
 

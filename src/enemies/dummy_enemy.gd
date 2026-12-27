@@ -591,6 +591,11 @@ func seen_ground() -> Vector2:
 	return ground_pos if elbow == Vector2.ZERO and lag == Vector2.ZERO else ground_pos + Iso.screen_to_ground(elbow + lag)
 
 
+## The ground point a power that picks people counts him at: where he is seen.
+func aim_ground() -> Vector2:
+	return seen_ground()
+
+
 func _sync_position() -> void:
 	# (Everybody, every tick: Iso.ground_to_screen(), foot_px() and _sync_drawn() written out, the same sums.)
 	var feet := Vector2((ground_pos.x - ground_pos.y) * 32.0, (ground_pos.x + ground_pos.y) * 16.0)

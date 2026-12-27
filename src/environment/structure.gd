@@ -128,7 +128,7 @@ var _ruins_view: SpriteView
 var _top_view: SpriteView
 var _flag_view: SpriteView
 ## The last light handed to the views [light, ambient, world tint], for views made after it (the ruins, a top).
-var _sprite_light := [Color.BLACK, 1.0, Color.WHITE]
+var _sprite_light := [Color.BLACK, 1.0, Color.WHITE, Vector2.ZERO]
 ## Optional owner of this building's health: func(s: Structure, amount: float, source: Vector2, kind: StringName).
 ## When set, damage() hands every hit to it instead of lowering hp (the Citadel's damage budget).
 var damage_filter := Callable()
@@ -152,6 +152,8 @@ var _molten := 0.0
 var _burning := false
 var _s: Array[Vector2] = []
 var _emitters: Array[PixelParticles] = []
+## The flames among them (untyped: one may be freed).
+var _flames: Array = []
 ## LightField id for torches (0 = none).
 var light_id := 0
 ## Ice coating 0..1 from frost effects.
@@ -687,7 +689,7 @@ func _sprite_shadow() -> PackedVector2Array:
 
 func _new_view() -> SpriteView:
 	var v := SpriteView.new().setup(sprite, _s[3], _s[1])
-	v.set_light(_sprite_light[0], _sprite_light[1], scorch, frost, _sprite_light[2])
+	v.set_light(_sprite_light[0], _sprite_light[1], scorch, frost, _sprite_light[2], _sprite_light[3])
 	add_child(v)
 	# Kept flames (a wall torch, the barracks' forge: SpriteArt keep_flames) burn over the sprite, not behind it.
 	if is_instance_valid(_flame):
@@ -695,18 +697,27 @@ func _new_view() -> SpriteView:
 	return v
 
 
+## The views that draw it now: the building, its ruins, a cut top, a flag.
+func sprite_views() -> Array[SpriteView]:
+	var out: Array[SpriteView] = []
+	for v in [_sprite_view, _ruins_view, _top_view, _flag_view]:
+		if is_instance_valid(v):
+			out.append(v)
+	return out
+
+
 ## A sprite building's own drawing: its ground shadow while it stands, and the light handed to its views (they draw
 ## the sprite; see _sync_sprite()).
-func _draw_sprite_frame(light: Color) -> void:
+func _draw_sprite_frame(light: Color, dir := Vector2.ZERO) -> void:
 	# Fields lie flat and cast none, as the procedural ones.
 	if not destroyed and kind != Kind.FARM_FIELD and cast_shadows:
 		_quad(_sprite_shadow(), SHADOW)
 	var amb := lights.ambient if lights else 1.0
 	var t := lights.tint if lights else Color.WHITE
-	_sprite_light = [light, amb, t]
+	_sprite_light = [light, amb, t, dir]
 	for v in [_sprite_view, _ruins_view, _top_view, _flag_view]:
 		if is_instance_valid(v):
-			v.set_light(light, amb, scorch, frost, t)
+			v.set_light(light, amb, scorch, frost, t, dir)
 
 
 ## How the building comes down: a laser slices the top off; anything else collapses into rubble with debris,
@@ -970,7 +981,7 @@ func _draw_all() -> void:
 	var light := lights.sample(center(), lamp_glow, steady_light) if lights else Color.BLACK
 	var dir := lights.sample_dir(center(), lamp_glow, steady_light) if lights else Vector2.ZERO
 	if not sprite.is_empty():
-		_draw_sprite_frame(light)
+		_draw_sprite_frame(light, dir)
 		return
 	var pal := _palette()
 	var top_c := _face_color(pal[0], Vector2.ZERO, light, dir)
@@ -1607,10 +1618,20 @@ func _spawn_fire(offset: Vector2, seconds: float) -> void:
 		"speed": Vector2(2, 10), "life": Vector2(1.2, 2.2), "size": Vector2(3, 5), "size_end_mul": 1.7}
 	_emitters.append(f)
 	_emitters.append(smoke)
+	_flames = _flames.filter(func(e): return is_instance_valid(e) and e.emitting)
+	_flames.append(f)
 	var tw := create_tween() if is_inside_tree() else null
 	if tw:
 		tw.tween_interval(seconds)
 		tw.tween_callback(_stop_emitters.bind([f, smoke]))
+
+
+## Whether flames burn on it now (TownPowerLight).
+func aflame() -> bool:
+	for f in _flames:
+		if is_instance_valid(f) and f.emitting:
+			return true
+	return false
 
 
 func _stop_emitters(list: Array) -> void:

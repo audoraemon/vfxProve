@@ -52,6 +52,7 @@ const SUITES := [
 	"res://tests/test_town_shadows.gd",
 	"res://tests/test_town_grade.gd",
 	"res://tests/test_town_mist.gd",
+	"res://tests/test_real_light.gd",
 	"res://tests/test_town_trial.gd",
 	"res://tests/test_town_round2.gd",
 	"res://tests/test_town_round3.gd",
@@ -332,6 +333,11 @@ const SUITES := [
 	"res://tests/test_town_talk_text.gd",
 	"res://tests/test_town_talk.gd",
 	"res://tests/test_elbow_room.gd",
+	"res://tests/test_grief_ground.gd",
+	"res://tests/test_grief_text.gd",
+	"res://tests/test_grief.gd",
+	"res://tests/test_grief_night.gd",
+	"res://tests/test_grief_places.gd",
 	"res://tests/test_clothes.gd",
 	"res://tests/test_talk_layer.gd",
 	"res://tests/test_town_talk_mission.gd",
@@ -678,6 +684,7 @@ func _reset_world() -> void:
 	Settings.live_talk = true
 	Settings.live_zoom_out = Settings.ZOOM_OUT_NEAR  # the zoom-out limit a suite set
 	TownLook.active = Town.Look.CURRENT
+	TownRelief.enabled = true
 	Town._look_owner = 0
 	Tips.reset()  # the tutorial's statics (live node, seen cache, hooks): a suite that made a Tips must not leak it
 

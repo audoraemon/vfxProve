@@ -25,9 +25,19 @@ float bayer4(vec2 p) {
 }
 
 varying vec2 wpos;
+// The living water (TownWater, TownRelief.on()): the mist thins out toward the water it is cut along (ground rects), and its noise is made of
+// whole numbers: with sin() two squares could work out the same corner differently, and the square showed as an edge.
+uniform bool real = false;
+uniform vec4 water[6];
+uniform int waters = 0;
+
 
 float hash(vec2 p) {
-	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+	if (!real) {
+		return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+	}
+	uvec2 q = uvec2(ivec2(p)) * uvec2(1597334673u, 3812015801u);
+	return float((q.x ^ q.y) * 1597334673u) * (1.0 / 4294967295.0);
 }
 
 float vnoise(vec2 p) {
@@ -61,6 +71,10 @@ void fragment() {
 	if (zone.z > 0.0 && edge_fade > 0.0) {
 		float e = min(min(g.x - zone.x, zone.x + zone.z - g.x), min(g.y - zone.y, zone.y + zone.w - g.y));
 		m *= clamp(e / edge_fade, 0.0, 1.0);
+	}
+	for (int i = 0; i < waters; i++) {
+		vec2 dd = max(max(water[i].xy - g, g - water[i].zw), vec2(0.0));
+		m *= smoothstep(0.0, 1.0, length(dd) / 2.4);
 	}
 	float v = clamp((n * (0.55 + 0.45 * m) - floor_level) / (1.0 - floor_level), 0.0, 0.999) * m;
 	float level = floor(v * (steps + 1.0)) / steps;

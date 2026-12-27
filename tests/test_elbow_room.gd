@@ -22,6 +22,10 @@ static func run(t) -> void:
 	_open_ground(t)
 	_alone(t)
 	_nothing_changes(t)
+	_pets_make_way(t)
+	_pet_at_heel(t)
+	_company(t)
+	_shoppers(t)
 
 
 static func _allowed(t) -> void:
@@ -491,3 +495,194 @@ static func _straight_off(t) -> void:
 			t.check(back > 3.0, "without it he goes back first (%.1f px)" % back)
 		_end(w)
 	t.check(routes[0] == routes[1], "the rules know nothing of it")
+
+
+## A town with `count` people on one spot and one dog of its own, `off` cells from them; the rest of its dogs and cats are gone.
+static func _with_dog(count: int, on: Vector2, off: Vector2) -> Array:
+	AnimalPack.enabled = true
+	var w := _town(count, on)
+	AnimalPack.enabled = false
+	var pack: AnimalPack = w[1].animals
+	while pack.animals.size() > 1:
+		pack.take(pack.animals[-1])
+	var dog: Animal = pack.animals[0]
+	dog.breed = Animal.Breed.HOUND
+	dog.state = Animal.State.WANDER
+	dog.wait = 99.0
+	dog.ground_pos = w[4] + off
+	dog.sync_position()
+	w.append(dog)
+	return w
+
+
+## How much of the dog the people hide as they are drawn.
+static func _hidden(dog: Animal, people: Array) -> float:
+	var sum := 0.0
+	for p: Person in people:
+		sum += ElbowRoom._hides(dog.foot_px() - p.foot_px())
+	return sum
+
+
+## Right behind somebody a dog's ears would look like his. It gets up and takes a few steps; he does not mind it.
+static func _pets_make_way(t) -> void:
+	for off: Vector2 in [Vector2.ZERO, Vector2(-0.3, -0.3), Vector2(-0.35, -0.1)]:
+		var w := _with_dog(1, GREEN, off)
+		var room: ElbowRoom = w[2]
+		var p: Person = w[3][0]
+		var dog: Animal = w[5]
+		room.step(1.0 / ElbowRoom.HZ)
+		p._still_t = 5.0
+		dog.elbow = Vector2.ZERO  # it sat there before he came
+		dog.elbow_to = Vector2.ZERO
+		dog._since_move = 9.0
+		dog.sync_position()
+		var hid := _hidden(dog, w[3])
+		var walked := false
+		var fast := 0.0
+		for f in 180:
+			var at := dog.position
+			dog.tick_visual(1.0 / 60.0)
+			room._process(1.0 / 60.0)
+			walked = walked or dog._pose_now() == &"walk"
+			fast = maxf(fast, Iso.screen_to_ground(dog.position - at).length() * 60.0)
+		t.check(hid > 0.2 and _hidden(dog, w[3]) < 0.1, "a dog behind somebody (%s) comes out (%.2f hidden, then %.2f)" % [off, hid, _hidden(dog, w[3])])
+		t.check(walked and fast <= dog.speed() * 1.05 and dog._pose_now() != &"walk", "on its feet (%.2f cells a second), and sits again" % fast)
+		t.check(dog.ground_pos == w[4] + off and p.elbow == Vector2.ZERO, "only its picture moved, and nobody made way for it")
+		t.check(dog.seen_ground().distance_to(dog.ground_pos) < 1.0 and dog.position == dog.foot_px(), "it is picked where it is seen")
+		var there := dog.elbow
+		_run(room, 3.0)
+		t.check(dog.elbow == there, "and then it does not fidget")
+		_end(w)
+
+
+## A dog that tags along goes beside its man, not in his back.
+static func _pet_at_heel(t) -> void:
+	var w := _with_dog(1, GREEN, Vector2(-0.25, -0.25))
+	var room: ElbowRoom = w[2]
+	var p: Person = w[3][0]
+	var dog: Animal = w[5]
+	var way := Vector2(0.7071, 0.7071)
+	_walk(p, w[4], w[4] + way * 9.0)
+	dog.state = Animal.State.FOLLOW
+	dog.target = p
+	dog.wait = -20.0
+	dog.elbow_at = Iso.ground_to_screen(dog.ground_pos)
+	var last := 0.0
+	var turns := 0
+	var side := 0.0
+	for f in 240:
+		_tread(p, way)
+		dog.ground_pos += way * p.walk_speed / 60.0
+		dog._since_move = 0.0
+		dog.sync_position()
+		var x := dog.elbow.x
+		room._process(1.0 / 60.0)
+		var step := dog.elbow.x - x
+		if step != 0.0:
+			turns += int(side * step < 0.0)
+			side = step
+		if f >= 120:
+			last = maxf(last, _hidden(dog, w[3]))
+	t.check(last < 0.35, "a dog that follows somebody down the screen goes beside him (at most %.2f hidden)" % last)
+	t.check(turns <= 1, "and does not weave (%d turns)" % turns)
+	_end(w)
+
+
+## Those who stand about together look at each other; a shopper looks at the stall; and the rules turn nobody.
+static func _company(t) -> void:
+	var w := _town(4, GREEN)
+	var people: Array = w[3]
+	var own := []
+	for p: Person in people:
+		p.last_place = RoutineManager.Place.LEISURE
+		own.append([p._facing, p._back])
+	_run(w[2], 4.0)
+	var mid := Vector2.ZERO
+	for p: Person in people:
+		mid += p.foot_px() / people.size()
+	var away := 0
+	for p: Person in people:
+		var to := mid - p.foot_px()
+		var face: int = p.drawn_facing()
+		var looks := Vector2(1.0 if face % 2 == 0 else -1.0, -0.5 if face >= PeopleArt.Facing.NE else 0.5)
+		away += int(looks.dot(Vector2(to.x, to.y * 2.0)) < 0.0)
+	t.check(away == 0, "nobody of four turns his back to the others (%d)" % away)
+	t.check(own == people.map(func(p: Person) -> Array: return [p._facing, p._back]), "in the picture alone")
+	var p: Person = people[0]
+	p.last_place = RoutineManager.Place.ERRAND
+	_run(w[2], 2.0)
+	t.check(p.drawn_facing() == PeopleArt.Facing.NE, "a shopper looks at the stall")
+	p.mind = Person.Mind.POST
+	_run(w[2], 1.0)
+	t.check(p.elbow_gaze == -1, "one with a duty looks where he is told to")
+	_end(w)
+	w = _town(1, GREEN)
+	_run(w[2], 2.0)
+	t.check(w[3][0].elbow_gaze == -1, "who stands alone looks where he looked")
+	_end(w)
+
+
+## A shopper is drawn the step beside his place before the stall at which the next awning does not hide him, and the rules know nothing of it.
+static func _shoppers(t) -> void:
+	for id: StringName in [&"capital", &"aldermere"]:
+		City.use(id)
+		var env := EnvironmentField.new()
+		var town := Town.new()
+		town.build(env)
+		var ground := WalkGrid.new().setup(env, town)
+		var places: Array = City.current().anchors().stall
+		var steps := City.current().stall_steps()
+		t.check(steps.size() == places.size() and steps.size() == City.current().stalls().size(), "%s: a step for each stall (%d)" % [id, steps.size()])
+		var bad: Array = []
+		for i in steps.size():
+			if steps[i] != Vector2.ZERO and (not ground.walkable(places[i] + Iso.screen_to_ground(steps[i]))
+					or (steps[i] / (ElbowRoom.BODY * ElbowRoom.REACH)).length() > 1.0):
+				bad.append(i)
+		t.check(bad.is_empty(), "%s: each onto open ground and no farther than anybody steps aside (%s)" % [id, bad])
+		town.free()
+	var at: Vector2 = City.current().anchors().stall[0]
+	var step: Vector2 = City.current().stall_steps()[0]
+	t.check(step != Vector2.ZERO, "Aldermere's first stall has one")
+	var w := _town(2, at)
+	var room: ElbowRoom = w[2]
+	var p: Person = w[3][0]
+	var other: Person = w[3][1]
+	other.inside = true
+	p.anchor = at
+	_stand(p, at)
+	p.last_place = RoutineManager.Place.LEISURE
+	_run(room, 2.0)
+	t.check(p.elbow == Vector2.ZERO, "who is there for something else stands where he is")
+	p.last_place = RoutineManager.Place.ERRAND
+	p.elbow_left = -1.0
+	_run(room, 0.2)
+	t.check(p.elbow == step and p.ground_pos == at, "a shopper who comes into view stands where he is seen, in the picture alone (%s)" % p.elbow)
+	_run(room, 3.0)
+	t.check(p.elbow == step, "and stays there")
+	other.inside = false
+	other.anchor = at
+	other.last_place = RoutineManager.Place.ERRAND
+	_stand(other, at, 0.5)
+	other.elbow_left = -1.0
+	_run(room, 3.0)
+	t.check(p.elbow == step and _nearest(w[3]) > 0.8, "a second finds a place beside him (%.2f)" % _nearest(w[3]))
+	_end(w)
+	w = _town(2, at)
+	room = w[2]
+	p = w[3][0]
+	_stand(w[3][1], GREEN)  # (_film() wants two)
+	p.anchor = at
+	p.last_place = RoutineManager.Place.ERRAND
+	var way := Vector2.ZERO
+	for d: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
+		if way == Vector2.ZERO and room._crowd._grid.clear_line(at - d * 2.0, at):
+			way = d
+	_walk(p, at - way * 2.0, at)
+	var film := _film(room, [p, w[3][1]], [way, Vector2.ZERO], 2.0 / p.walk_speed)
+	t.check(way != Vector2.ZERO and film[2] <= 1, "he walks up to it without turning about (%d turns)" % film[2])
+	t.check(p.elbow.distance_to(step) < 6.0, "and is all but there when he arrives (%s of %s)" % [p.elbow, step])
+	p._still_t = 0.2
+	p._goal = Vector2.INF
+	_run(room, 2.0)
+	t.check(p.elbow == step, "where he stays")
+	_end(w)

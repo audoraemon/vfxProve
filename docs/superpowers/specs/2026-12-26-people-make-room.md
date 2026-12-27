@@ -86,6 +86,33 @@ drawn 3 pixels too long. Godot's `draw_texture_rect_region` holds a picture to i
 drawn with `clip_uv` off; nearest sampling does not need it. `tools/dev/people_sheet_check.gd` counts wrong pictures on the graphics card: 314 of 3072
 with it on, none with it off. No headless test can see this, so `test_people_hd` checks that the calls are written that way.
 
+## Pets, company and soldiers (2026-12-27)
+The user picked these from a list of what else looks strange.
+
+- **Dogs and cats beside people, not behind them.** A pet whose picture would show over somebody's shoulder is drawn a few pixels aside
+  (`Animal.elbow`, given by `ElbowRoom`). One that sits gets up, takes a few steps and sits again. Hidden for a second or longer: 22-23 % of the
+  counts before, 6 % now.
+- **Pets go evenly.** A dog at heel is faster than its person, so it stepped in one frame and waited in the next, and it turned its head for a hair's
+  breadth. `Animal.go_evenly()` lets the picture follow the place as on a soft leash (at most 9 pixels behind). Uneven part of a step: 79 % before,
+  34 % now; turns to and fro: 136 a minute before, 14 now.
+- **Pets that ran on the spot.** With its goal just behind a wall a pet took the straight walk and the way round in turns, for up to 57 seconds. Now it
+  gives up when it has walked three quarters of a cell without leaving the spot. This is the one change to a rule here; the references have no pets.
+  Only the town's own dogs and cats do so (`Animal.gives_up`): the dead that a power raises walk with the same code, and a reference moved.
+- **People in company look at each other** (`Person.elbow_gaze`): a group at a well or on a square faces its middle, a shopper faces the stall. Turned
+  away: 37-39 % before, 5-6 % now.
+- **Soldiers keep their footing.** In the press a file is stepped back and forward by 0.2 cells at every look, four times a second. A soldier of the lines
+  (`side` set, on a leash) is now drawn standing until his place is 14 pixels off or he truly goes somewhere, and he looks at his foe, or the way his
+  squad faces, while he gives way. Share of 1.5-second looks spent stepping to and fro (level 6, seed 1): the enemy at his post 43 % before, 19 % now;
+  our men in the fight 20 % before, 4 % now.
+- `WarSquad._lock()` sets the men of a block on their places outside their own step. It does so through `Person.be_carried(to)`: for the rules he is there at
+  once, in the picture he walks it. **New code that sets a soldier's `ground_pos` outside `Person.frame()` uses it too**, or he jerks.
+
+- **Shoppers stand where they are seen.** The next row's awnings hid most shoppers. At most stalls a step of 5 to 17 pixels is enough
+  (`CityDef.stall_steps()`, one for each stall), so a shopper is drawn that step beside his place; a second one stands beside him. Shoppers of whom less
+  than a quarter shows, in the running game: 36 of 48 before and 18 now in Aldermere's market, 13 of 34 and 7 in the Capital's. Seven stalls of
+  Aldermere's 30 have no place in reach from which one is seen: there it stays as it was. Moving the places themselves (tried first) sent every citizen
+  another way: some forty tests failed and missions changed.
+
 ## Drawing only
 The step aside and the smooth walk are drawing only: `ground_pos`, minds and random numbers do not change, and neither does what an area reaches. A mission played with it on ends with the same
 checksum as its reference without it. It is off in headless and scripted runs (`--elbow-room` turns it on there, `--no-elbow-room` turns it
@@ -114,4 +141,6 @@ Rules for new code:
 - `tools/dev/people_pass_film.gd` films the busiest meeting place, the same people at the same moment in every version. With
   `--follow=child|grown|soldier|animal|run` the camera goes along with one walker after another. Look at the pictures: three times the numbers
   were fine and the user still saw a fault.
+- `tools/dev/town_tidy.gd` counts pets behind people and people who turn their backs to their company, and takes pictures of the worst, before and now.
+- `tools/dev/stall_spots.gd` measures how much of a shopper shows at every spot about every stall, for `stall_steps()`.
 - `tools/dev/people_apart_shots.gd` takes pictures of one moment with and without, and measures what a look costs.

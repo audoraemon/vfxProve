@@ -178,6 +178,16 @@ const RECOIL_FOR := 0.12
 var breed := Breed.HOUND
 var state := State.WANDER
 var ground_pos := Vector2.ZERO
+## Elbow room (ElbowRoom): pixels it is drawn aside of where it is, so that its head does not show over somebody's shoulder, where that is
+## going, and where it was at the last look (INF: none yet). Drawing only; zero in every run nobody watches.
+var elbow := Vector2.ZERO
+var elbow_to := Vector2.ZERO
+var elbow_at := Vector2.INF
+## Drawn going evenly (go_evenly()): pixels its picture is behind its place, how fast the picture goes, and the place of the last frame.
+var lag := Vector2.ZERO
+var _run := Vector2.ZERO
+var _was := Vector2.INF
+var _evenly := false
 var home := Vector2.ZERO
 var facing := 1
 var health := 1.0
@@ -230,6 +240,11 @@ var _route_leg := 0
 var _route_goal := Vector2.INF
 var _route_age := 0.0
 var _route_fails := 0
+## Whether it gives up on a goal its steps do not bring it nearer to (_gets_nowhere()): the town's own dogs and cats. What a power raises or
+## summons walks on as it always did, or the missions' records would move.
+var gives_up := false
+var _tread_at := Vector2.INF
+var _tread_t := 0.0
 ## Held off a place (hold_off()): the ground, seconds left, seconds since it was turned away, how long it runs on
 ## along its heading first, and where that run ends.
 var _off_rect := Rect2()
@@ -280,6 +295,16 @@ const ROUTE_AHEAD := 3
 ## the goal may move before it looks at once: a look is a line of grid samples, too dear for every animal every frame.
 const ROUTE_LOOK := 0.2
 const LOOK_MOVED := 0.25
+## Drawn going evenly (go_evenly()): how tight its picture is held to its place (1/s) and how far behind it may be (pixels); a longer step than JUMP
+## is no walk; below TURNS pixels a second it does not turn, nor for less than this share of its way.
+const SPRING := 14.0
+const MOST_LAG := 9.0
+const JUMP := 24.0
+const TURNS := 8.0
+const EDGE := 0.3
+## It has got nowhere when it is still within TREAD cells of a spot after walking long enough to have gone TREAD_WALK cells.
+const TREAD := 0.25
+const TREAD_WALK := 0.75
 static var _sheets := {}
 ## The wraith's sheet, cached apart from _sheets (its cell is [w, h]): sheet(WRAITH) finds no SHEETS entry and caches {} there, which
 ## must never stand for the painted wraith. Null until first read.
@@ -403,7 +428,73 @@ func hurt(amount: float) -> void:
 
 
 func sync_position() -> void:
-	position = Iso.ground_to_screen(ground_pos)
+	position = foot_px()
+
+
+## Where its feet are drawn, in world pixels, and the ground point there (as DummyEnemy's).
+func foot_px() -> Vector2:
+	return Iso.ground_to_screen(ground_pos) + elbow + lag
+
+
+func seen_ground() -> Vector2:
+	return ground_pos if elbow == Vector2.ZERO and lag == Vector2.ZERO else ground_pos + Iso.screen_to_ground(elbow + lag)
+
+
+## After its step of `delta` seconds: the picture goes after it as on a soft leash. One that follows somebody steps in one frame and waits in the
+## next, and its way is made of short straight pieces; drawn as it is, it would tremble. It also turns its head only when it truly goes the
+## other way. Drawing only (Person.smooth).
+func go_evenly(delta: float) -> void:
+	_evenly = true
+	var at := Iso.ground_to_screen(ground_pos)
+	var step := at - _was if _was != Vector2.INF else Vector2.ZERO
+	_was = at
+	if step.length_squared() > JUMP * JUMP or not is_alive():  # thrown, folded, set down: it is there at once
+		lag = Vector2.ZERO
+		_run = Vector2.ZERO
+		sync_position()
+		return
+	if step == Vector2.ZERO and lag == Vector2.ZERO and _run == Vector2.ZERO:
+		return
+	lag -= step
+	# (A critically damped spring, solved exactly, so that a long frame does not shake it.)
+	var pull := (_run + lag * SPRING) * delta
+	var fade := exp(-SPRING * delta)
+	_run = (_run - pull * SPRING) * fade
+	lag = ((lag + pull) * fade).limit_length(MOST_LAG)
+	var pace := _run.length()
+	if pace > TURNS:
+		if absf(_run.x) > pace * EDGE:
+			facing = 1 if _run.x > 0.0 else -1
+		if absf(_run.y) > pace * EDGE * 0.5:
+			back = _run.y < 0.0
+	elif step == Vector2.ZERO and lag.length_squared() < 0.04:
+		lag = Vector2.ZERO
+		_run = Vector2.ZERO
+	sync_position()
+	queue_redraw()
+
+
+## ElbowRoom: a little of its way aside. One that walks goes there at a slant; one that sits gets up, takes a few steps and sits again.
+func step_aside(delta: float) -> void:
+	if elbow == elbow_to or not is_alive():
+		return
+	var way := elbow_to - elbow
+	var pace := ElbowRoom.over(way, speed())
+	if _since_move == 0.0:  # it walks by itself this very frame
+		pace *= ElbowRoom.SLIP
+	else:
+		_since_move = 0.0
+		_anim += delta * speed() * 7.0
+		if not _evenly:
+			if absf(way.x) > 1.0:
+				facing = 1 if way.x > 0.0 else -1
+			back = way.y < -1.0
+		queue_redraw()
+	var next := elbow.move_toward(elbow_to, pace * delta)
+	if _evenly:
+		lag += elbow - next  # go_evenly() takes it along
+	elbow = next
+	sync_position()
 
 
 ## Space folded under it (The Folded Ward): set down at `to` -- open ground its caller has chosen -- and it runs on to
@@ -520,12 +611,13 @@ func walk_to(to: Vector2, delta: float, grid: WalkGrid) -> bool:
 		if not slid:
 			_give_up()
 			return true
-	var screen_dx := (next.x - ground_pos.x) - (next.y - ground_pos.y)
-	if absf(screen_dx) > 0.0005:
-		facing = 1 if screen_dx > 0.0 else -1
-	var screen_dy := (next.x - ground_pos.x) + (next.y - ground_pos.y)
-	if absf(screen_dy) > 0.0005:
-		back = screen_dy < 0.0
+	if not _evenly:  # (else go_evenly() turns it)
+		var screen_dx := (next.x - ground_pos.x) - (next.y - ground_pos.y)
+		if absf(screen_dx) > 0.0005:
+			facing = 1 if screen_dx > 0.0 else -1
+		var screen_dy := (next.x - ground_pos.x) + (next.y - ground_pos.y)
+		if absf(screen_dy) > 0.0005:
+			back = screen_dy < 0.0
 	ground_pos = next
 	_since_move = 0.0
 	_anim += delta * speed() * 7.0
@@ -556,7 +648,28 @@ func route_to(goal: Vector2, delta: float, grid: WalkGrid, repath_every := 1.0) 
 		# Held off the place its goal lies in (hold_off()): it runs there no nearer than the place's edge, and waits.
 		var done := _route_step(_kept_off(goal), delta, grid, repath_every)
 		return done and blocked
-	return _route_step(goal, delta, grid, repath_every)
+	if _route_step(goal, delta, grid, repath_every):
+		_tread_at = Vector2.INF
+		return true
+	if gives_up and _gets_nowhere(delta):
+		_tread_at = Vector2.INF
+		_route = PackedVector2Array()
+		_route_goal = Vector2.INF
+		_route_fails = 0
+		_give_up()
+		return true
+	return false
+
+
+## Whether all its steps lead it nowhere: with its goal just behind a wall the straight walk and the way round can take turns, each leading it
+## back to where the other begins, and neither lasts long enough for walk_to() to give up.
+func _gets_nowhere(delta: float) -> bool:
+	if _tread_at == Vector2.INF or ground_pos.distance_to(_tread_at) > TREAD:
+		_tread_at = ground_pos
+		_tread_t = 0.0
+		return false
+	_tread_t += delta * speed()
+	return _tread_t > TREAD_WALK
 
 
 func _route_step(goal: Vector2, delta: float, grid: WalkGrid, repath_every: float) -> bool:

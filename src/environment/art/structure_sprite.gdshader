@@ -88,8 +88,72 @@ uniform bool lone_glow_off = false;
 const vec3 CHAR = vec3(0.078431, 0.066667, 0.070588);
 const vec3 FROST = vec3(0.62, 0.78, 0.92);
 const vec3 MOLTEN = vec3(1.0, 0.690196, 0.25098);
+// Which way each of its surfaces faces (TownRelief.face_of(), DAY and NIGHT), so a power's light (light_col from light_dir, ground
+// units toward it) falls on the walls turned to it. use_face false: one even facing, as before.
+uniform sampler2D face_map : filter_nearest, repeat_disable;
+uniform bool use_face = false;
+uniform vec2 light_dir = vec2(0.0);
+uniform bool face_mirror = false;
+// The lights of powers near it (TownPowerLight), each stone by its own place and turn: xyz from the front corner (ground units, then up),
+// w the reach; rgb the colour, a the strength. power_night: the grade darkens the world after this, so the light is laid over the
+// colour, not only added.
+uniform int power_count = 0;
+uniform vec4 power_at[4];
+uniform vec4 power_col[4];
+uniform vec2 face_fp = vec2(1.0);
+uniform bool face_run = false;
+uniform float face_deck = 0.0;
+uniform bool power_night = false;
+
+#include "res://src/game/town/face_light.gdshaderinc"
+
+
 // The procedural art's facing is 0.35 away from a light and up to 1.25 toward it; a sprite takes the middle.
 const float FACING = 0.62;
+
+// How much of the light the texel at `local` (px in the frame) takes: 0.2 turned away, up to 1.35 turned to it.
+float facing_at(vec2 local) {
+	float sure = smoothstep(0.02, 0.25, length(light_dir));
+	if (!use_face || sure <= 0.0) {
+		return FACING;
+	}
+	vec4 f = texture(face_map, (local + 0.5) / vec2(textureSize(face_map, 0)));
+	vec3 n = vec3(f.xy * 2.0 - 1.0, f.z);
+	n = face_mirror ? n.yxz : n;
+	float k = clamp(0.55 + 0.8 * dot(n, vec3(normalize(light_dir), 0.35)), 0.2, 1.35);
+	return f.a > 0.5 ? mix(FACING, k, sure) : FACING;
+}
+
+// `c` under the powers' light; `d` px from the front corner, `local` px in the frame.
+vec3 power_light(vec3 c, vec2 d, vec2 local) {
+	vec4 f = texture(face_map, (local + 0.5) / vec2(textureSize(face_map, 0)));
+	if (f.a < 0.5) {
+		return c;
+	}
+	vec3 n = normalize(vec3(f.xy * 2.0 - 1.0, f.z));
+	float kind = f.a * 255.0;
+	bool left = abs(kind - (face_mirror ? 230.0 : 255.0)) < 4.0;
+	if (face_mirror) {
+		d.x = -d.x;
+		n = n.yxz;
+	}
+	vec3 at = face_point(d, kind, left, vec2(0.0), face_fp, face_run, face_deck);
+	vec3 sum = vec3(0.0);
+	for (int i = 0; i < power_count; i++) {
+		vec3 to = power_at[i].xyz - at;
+		float r = length(to);
+		float fall = max(1.0 - r * r / (power_at[i].w * power_at[i].w), 0.0);
+		sum += power_col[i].rgb * power_col[i].a * fall * fall * clamp(dot(n, to / max(r, 0.05)) * 0.95 + 0.05, 0.0, 1.0);
+	}
+	float m = max(sum.r, max(sum.g, sum.b));
+	if (m < 0.004) {
+		return c;
+	}
+	float lum = dot(c, vec3(0.2126, 0.7152, 0.0722));
+	vec3 lit = min(mix(c, vec3(max(lum, 0.08)), 0.65) * mix(sum / m, vec3(1.0), 0.1) * 2.3, vec3(1.0));
+	vec3 o = mix(c, lit, 1.0 - exp(-m * 1.8));
+	return power_night ? o : max(c, o);
+}
 
 // The footprint's front edges: down from the left corner to the front corner, up to the right one; flat beyond.
 float ground_y(float x) {
@@ -237,7 +301,10 @@ void fragment() {
 		}
 	}
 	if (!glow) {
-		vec3 lit = light_col * FACING;
+		vec3 lit = light_col;
+		if (max(lit.r, max(lit.g, lit.b)) > 0.0) {
+			lit *= facing_at(floor(UV / TEXTURE_PIXEL_SIZE) - frame_origin);
+		}
 		lit = lit / (1.0 + lit);
 		float lum = dot(c, vec3(0.2126, 0.7152, 0.0722));
 		float head = 1.0 - lum;
@@ -247,6 +314,9 @@ void fragment() {
 		c = min(c * ambient * (1.0 + lit * gain) + lit * add, vec3(1.0));
 		c = mix(c, CHAR, scorch * 0.65);
 		c = mix(c, FROST, frost * 0.35) * tint;
+		if (power_count > 0) {
+			c = power_light(c, p, floor(UV / TEXTURE_PIXEL_SIZE) - frame_origin);
+		}
 	}
 	if (rim_amt > 0.0 && !glow && px.a > 0.5) {
 		// The art's dark outline is the silhouette's first pixel: the rim lights the pixel inside it (its neighbour

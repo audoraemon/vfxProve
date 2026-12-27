@@ -799,6 +799,20 @@ static func _row_lead(rows: Array, set_name: StringName, gap: float, jitter: flo
 	return gap + (gap * jitter if beside_set else 0.0)
 
 
+## As TownLayout.STALL_STEPS, for each of stalls().
+const STALL_STEPS: Array[Vector2] = [
+	Vector2(-11, -6), Vector2(-11, -6), Vector2.ZERO, Vector2(12, 6), Vector2(-12, -6), Vector2.ZERO, Vector2(12, 6), Vector2(12, 6), Vector2(12, 6),
+	Vector2(12, 6), Vector2.ZERO, Vector2(12, 6), Vector2(-5, 2), Vector2(-5, 2), Vector2.ZERO, Vector2(-16, -3), Vector2.ZERO, Vector2(12, 6),
+	Vector2.ZERO, Vector2(12, 6), Vector2(12, 6), Vector2(12, 6), Vector2.ZERO, Vector2(12, 6), Vector2.ZERO, Vector2.ZERO, Vector2.ZERO,
+	Vector2.ZERO, Vector2(-5, 2), Vector2(-5, 2), Vector2(-5, 2), Vector2(-5, 2), Vector2.ZERO, Vector2(-5, 2), Vector2(16, 3), Vector2.ZERO,
+	Vector2.ZERO, Vector2(-5, 2),
+]
+
+
+func stall_steps() -> Array[Vector2]:
+	return STALL_STEPS.duplicate()
+
+
 ## The market stalls: each of STALL_ROWS laid with stalls (CapitalPlots.row()), in row order.
 func stalls() -> Array[Rect2]:
 	var out: Array[Rect2] = []

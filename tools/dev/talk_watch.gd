@@ -2,6 +2,8 @@ extends RefCounted
 ## Watches the written talk of a scripted night for the dev tools (behaviour_check --talk-log, mission_talk_shots): the camera on whoever
 ## speaks, and the night as lines of text -- the moments that began or ended, what was said, the long silences and, at the end, the rows
 ## never said and the moments never true. It reads the talk and moves only the camera.
+## Grief is heard too: `CRY`, `WEEP`, `COMFORT`, `LATER` (Town Talk about the dead) and `LAID` lines, and at the end `GRIEF` and one
+## `UNWEPT` line for each death a grown-up mourned and nobody wept for. It only reads grief; like the talk layer it tells grief what is seen.
 
 ## A stretch with no words out loud, in the night's seconds, that the log tells of.
 const SILENCE := 40.0
@@ -24,6 +26,15 @@ var _moments := {}
 var _could := {}
 var _said := {}
 var _said_sets := {}
+## Grief as last heard (another one begins another night), and what of it has been told: cries, the lines in each mourner's scene,
+## the grief talks, what lies at each place.
+var _grief: Grief
+var _cries := 0
+var _weeping := {}
+var _later := {}
+var _lying := {}
+## Each death of the night -> {"at": the clock, "mourners": instance id -> what was seen of them while it could still be wept for}.
+var _deaths := {}
 
 
 func _init(mission: Mission) -> void:
@@ -41,12 +52,24 @@ func look() -> void:
 	var talk := _m._mission_talk
 	if not is_instance_valid(talk):
 		return
+	_aim(talk)
+	var grief := _m._grief
+	if is_instance_valid(grief) and is_instance_valid(_m._talk_layer) and is_instance_valid(_m._hud):
+		grief.screen = _m._talk_layer._seen_world(_m._hud.world_xf(), _m._hud.view_size())  # a cry is chosen by it
+
+
+func _aim(talk: MissionTalk) -> void:
 	var s: MissionTalk.Scene = talk.loud
 	var i := 0
 	if s != null and (only < 0 or s.source == only):
 		i = s.by.back() if not s.by.is_empty() else 0
 	else:
 		s = null
+		var grief := _m._grief  # after the mission's, grief's words are what a player would look at
+		if only < 0 and is_instance_valid(grief) and grief.loud != null and is_instance_valid(grief.loud.speaker()):
+			_m._bf.camera.position = (grief.loud.speaker() as Person).position
+			_m._bf.camera.reset_smoothing()
+			return
 		for source: int in talk._ready_scenes:
 			if only >= 0 and source != only:
 				continue
@@ -91,6 +114,7 @@ func step(clock: float) -> PackedStringArray:
 		return out
 	talk.keep_log = true
 	_clock = clock
+	_hear_grief(clock, out)
 	for source: int in talk._casts:
 		if talk._read_at.has(source) and talk._read_at[source] != _read.get(source):
 			_read[source] = talk._read_at[source]
@@ -138,6 +162,7 @@ func report() -> PackedStringArray:
 	if _heard < INF:
 		_silence(_clock, out)
 		_heard = INF
+	_report_grief(out)
 	var quiet := 0
 	for key: String in _could:
 		var entry: MissionTalk.Entry = _could[key]
@@ -158,6 +183,111 @@ func report() -> PackedStringArray:
 	if not never.is_empty():
 		out.append("NEVER %s" % ", ".join(never))
 	return out
+
+
+## What is new of grief since the last call.
+func _hear_grief(clock: float, out: PackedStringArray) -> void:
+	var grief := _m._grief
+	if not is_instance_valid(grief):
+		return
+	if grief != _grief:
+		_grief = grief
+		_cries = 0
+		_weeping.clear()
+		_later.clear()
+		_lying.clear()
+		_deaths.clear()
+	var at := stamp(clock)
+	if grief.cries > _cries:
+		_cries = grief.cries
+		var cry: Grief.Mourner = grief._cry
+		if cry != null and not cry.scene.lines.is_empty():
+			out.append("CRY %s %s%s \"%s\"" % [at, cry.tie, _unseen(cry.person), cry.scene.lines[0]])
+	for m: Grief.Mourner in grief._mourners.values():
+		var s := m.scene
+		if not m.down or m == grief._cry or s.lines.is_empty():
+			_weeping.erase(m.id)
+			continue
+		var told: int = _weeping.get(m.id, 0)
+		for i in range(told, s.lines.size()):
+			if s.roles[s.by[i]] == &"comforter":
+				out.append("COMFORT %s%s \"%s\"" % [at, _unseen(s.people[s.by[i]]), s.lines[i]])
+			else:
+				out.append("WEEP %s %s%s %d s after \"%s\"" % [at, m.tie, _unseen(m.person), roundi(m.knelt.age), s.lines[i]])
+		_weeping[m.id] = s.lines.size()
+	for t: TownTalk.Talk in _m._talk.talks:
+		if t.topic == &"grief" and not t.lines.is_empty() and not _later.has(t.get_instance_id()):
+			_later[t.get_instance_id()] = true
+			out.append("LATER %s topic grief \"%s\"" % [at, "\" \"".join(t.lines)])
+	var places := _m._grief_places
+	if is_instance_valid(places):
+		for place: Dictionary in places.places:
+			var things: Array = place.laid
+			if things.size() > int(_lying.get(place.at, 0)):
+				out.append("LAID %s %s, %d lie there" % [at, "candle" if things.back().art == GriefPlaces.CANDLE else "flower", things.size()])
+			_lying[place.at] = things.size()
+	if not _m._ending:
+		_watch_mourners(grief, clock)
+
+
+## " (hidden)" when the speaker stands behind a building.
+func _unseen(who: Variant) -> String:
+	return " (hidden)" if is_instance_valid(who) and Grief.hidden((who as Person).ground_pos, _m._crowd._env) else ""
+
+
+## For every death still to be wept for: who mourns it, and what each was doing, for the UNWEPT lines.
+func _watch_mourners(grief: Grief, clock: float) -> void:
+	for loss: Grief.Loss in grief.losses:
+		if not _deaths.has(loss):
+			_deaths[loss] = {"at": clock, "mourners": {}}
+	var fleeing: bool = _m._crowd.alarms.stage >= AlarmManager.Stage.EVACUATION
+	for m: Grief.Mourner in grief._mourners.values():
+		for loss: Grief.Loss in m.all:
+			if m.child or loss.wept or loss.closed or not _deaths.has(loss):
+				continue
+			var seen: Dictionary = (_deaths[loss].mourners as Dictionary).get_or_add(m.id,
+				{"tie": m.tie, "out": false, "free": false, "stay": 0.0, "notes": {}})
+			var notes: Dictionary = seen.notes
+			if fleeing:
+				notes["the town was fleeing"] = true
+			if not is_instance_valid(m.person) or not m.person.is_alive():
+				notes["dead"] = true
+				continue
+			var p: Person = m.person
+			if p.inside or p.parked:
+				notes["indoors"] = true
+				continue
+			seen.out = true
+			if m.done:
+				notes["knelt for another death"] = true
+			if _m._crowd.held_by_mission(p) or grief._town.has_tag(p) or grief._town.lent_to(m.id) == &"mission" \
+					or (is_instance_valid(_m._mission_talk) and _m._mission_talk.is_named(m.id)) or p.mind == Person.Mind.DUTY:
+				notes["mission"] = true
+			elif grief._able(p) and Grief._at_rest(p):
+				seen.free = true
+				seen.stay = maxf(seen.stay, p.stay_left)
+
+
+func _report_grief(out: PackedStringArray) -> void:
+	if not is_instance_valid(_grief):
+		return
+	var places := _m._grief_places
+	out.append("GRIEF deaths=%d cries=%d mourned=%d wept=%d unwept=%d laid=%d" % [_grief.losses.size(), _grief.cries, _grief.mourned,
+		_grief.wept, _grief.unwept, places.laid if is_instance_valid(places) else 0])
+	for loss: Grief.Loss in _grief.losses:
+		if not loss.mourned or loss.wept or not _deaths.has(loss):
+			continue
+		var who := PackedStringArray()
+		for seen: Dictionary in (_deaths[loss].mourners as Dictionary).values():
+			var why := PackedStringArray(seen.notes.keys())
+			if seen.stay < Grief.STAY_LEFT:
+				why.append("never a stay of %d s" % int(Grief.STAY_LEFT))
+			else:
+				why.append("had the stay, held back (a cry due, %d weeping or another first)" % Grief.WEEP_MAX)
+			who.append("%s: longest stay %s, %s" % [seen.tie, "%.1f s" % seen.stay if seen.free else "none free", ", ".join(why)])
+		# One still open when the night ended is not in unwept= above.
+		out.append("UNWEPT died %s %s, %s | %s" % [stamp(_deaths[loss].at), loss.name,
+			"time ran out" if loss.closed else "the night ended %d s after" % roundi(loss.age), " | ".join(who)])
 
 
 func _silence(clock: float, out: PackedStringArray) -> void:

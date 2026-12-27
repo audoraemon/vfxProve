@@ -72,7 +72,7 @@ static func pick(field: EnemyField, at: Vector2) -> Person:
 		var p := e as Person
 		if p == null or p.resists_mind() or p.inside or not p.is_alive():
 			continue
-		if best == null or p.seen_ground().distance_squared_to(at) < best.seen_ground().distance_squared_to(at):
+		if best == null or p.aim_ground().distance_squared_to(at) < best.aim_ground().distance_squared_to(at):
 			best = p
 	return best
 
@@ -105,7 +105,7 @@ static func foe_at(field: EnemyField, at: Vector2) -> Person:
 		var p := e as Person
 		if p == null or p.inside or not p.is_alive():
 			continue
-		if best == null or p.seen_ground().distance_squared_to(at) < best.seen_ground().distance_squared_to(at):
+		if best == null or p.aim_ground().distance_squared_to(at) < best.aim_ground().distance_squared_to(at):
 			best = p
 	return best
 

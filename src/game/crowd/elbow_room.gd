@@ -8,6 +8,8 @@ extends Node
 ##  - Who is about to arrive walks straight to a free place beside those who stand there.
 ##  - Who stands is never moved by one who walks. Of two who stand on one spot the later comer takes a few steps to a free place, once.
 ## Nobody is moved because he was touched: the first version did that, and people looked as if they shoved each other out of the way.
+##  - A dog or a cat makes way for people, never they for it. Right behind somebody its ears and tail would look like his.
+##  - People who stand about together look at each other, and a shopper at the stall. He stands where the next stall's awning does not hide him.
 ## Drawing only: where a person stands (ground_pos), what he thinks and what a power reaches are as they were. Whatever is drawn at a
 ## person's feet asks DummyEnemy.foot_px(), and what the player points at asks seen_ground().
 
@@ -59,11 +61,32 @@ const RINGS: Array[float] = [1.02, 1.3, 1.5, 0.7]
 const SIDES: Array[Vector2] = [Vector2(0.5, 0.0), Vector2(-0.5, 0.0), Vector2(1.0, 0.0), Vector2(-1.0, 0.0), Vector2(1.4, 0.0),
 	Vector2(-1.4, 0.0), Vector2(0.0, -0.7), Vector2(0.0, 0.7), Vector2(0.6, -0.6), Vector2(-0.6, -0.6), Vector2(0.6, 0.6), Vector2(-0.6, 0.6)]
 
+## How near a pet may be drawn to a person's feet, in pixels: sideways, behind him (it shows over his shoulder until it is that far up the
+## screen) and before him; and to another pet.
+const PET := Vector2(13.0, 30.0)
+const PET_BEFORE := 6.0
+const PET_PET := Vector2(13.0, 7.0)
+## A pet that walks minds only who will be in its way both so soon and so late, in seconds: whom it merely passes it passes.
+const PET_SOON := 0.4
+const PET_LATE := 1.2
+## Where a pet looks for a free place, in pixels, and what each pixel is worth against being half behind somebody.
+const PET_RINGS: Array[float] = [8.0, 14.0, 20.0, 27.0]
+const PET_FAR := 0.012
+## Who stands looks at those within this many pixels who stand too (depth counts double), after this many seconds, and thinks about it again
+## every so many looks.
+const COMPANY := 46.0
+const GAZE_AFTER := 0.5
+const GAZE_EVERY := 5
+## One is well to one side, or well up or down the screen, from this share on; else he keeps the side he shows.
+const GAZE_EDGE := 0.25
+
 ## People are found by the square of the screen they are in: CELL pixels, in a table of (MASK + 1) by (MASK + 1).
 const CELL := 64.0
 const MASK := 31
 
-enum Way { FIXED, STANDS, HOVERS, WALKS }
+## KEPT: drawn where keep_at() has him. To the others he is as one FIXED; he does not look about him, not even when he has
+## been let go since this look gathered him.
+enum Way { FIXED, STANDS, HOVERS, WALKS, KEPT }
 
 ## Whether there is elbow room at all, and whether even headless or in a scripted run (only tests and dev tools set that).
 static var enabled := true
@@ -94,6 +117,11 @@ var _first := PackedInt32Array()
 var _after := PackedInt32Array()
 ## The next to look about him (_process() has everyone look once, a few a frame).
 var _next := 0
+## The town's dogs and cats, looked at after the people; and how many times everyone has looked.
+var _pets: Array = []
+var _looks := 0
+## The place before a stall -> the step aside at which a shopper there is seen (CityDef.stall_steps()).
+var _stalls := {}
 ## Who may come near the one who looks: how far off they are and how fast they close (in bodies), from when until when, and what a pixel is
 ## in bodies of theirs and his.
 var _n := 0
@@ -116,7 +144,15 @@ func setup(crowd: Crowd, in_town := true) -> ElbowRoom:
 	_crowd = crowd
 	lanes = in_town
 	_who.clear()
+	_pets.clear()
 	_next = 0
+	_stalls.clear()
+	if in_town:
+		var places: Array = City.current().anchors().get("stall", [])
+		var steps := City.current().stall_steps()
+		for i in mini(places.size(), steps.size()):
+			if steps[i] != Vector2.ZERO:
+				_stalls[places[i]] = steps[i]
 	return self
 
 
@@ -125,8 +161,10 @@ func _process(delta: float) -> void:
 	if not _live():
 		return
 	_owed += delta
-	if _next < _who.size():
-		var last := mini(_next + maxi(ceili(_who.size() * delta * HZ * 1.5), 4), _who.size())
+	_pets_go(delta)
+	var all := _who.size() + _pets.size()
+	if _next < all:
+		var last := mini(_next + maxi(ceili(all * delta * HZ * 1.5), 4), all)
 		while _next < last:
 			_look(_next)
 			_next += 1
@@ -142,9 +180,10 @@ func step(delta: float) -> void:
 		return
 	_span = delta
 	_gather()
-	while _next < _who.size():
+	while _next < _who.size() + _pets.size():
 		_look(_next)
 		_next += 1
+	_pets_go(delta)
 	for p: Variant in _who:
 		if is_instance_valid(p) and p.elbow_moving:
 			glide(p, delta)
@@ -163,6 +202,8 @@ static func glide(p: Person, delta: float) -> void:
 	if p.elbow == p.elbow_to:
 		p.elbow_moving = false
 		p.elbow_face = -1
+		if p.elbow == Vector2.ZERO:  # home, not stopped on the way
+			p.homeward = false
 		return
 	var pace := p.elbow_speed
 	if _on_his_way(p):
@@ -171,7 +212,7 @@ static func glide(p: Person, delta: float) -> void:
 			return
 	else:
 		var rest := p.elbow_to - p.elbow
-		pace = _over(rest, STEP)
+		pace = over(rest, STEP)
 		if p.elbow_face >= 0 or p._life_t < p.walk_anim_until or rest.length_squared() > LEGS * LEGS:
 			p.show_walk(0.1)
 			if p.elbow_face < 0 and rest.length_squared() > TURNS * TURNS:
@@ -184,13 +225,16 @@ static func glide(p: Person, delta: float) -> void:
 
 
 ## `speed` cells a second over the ground is so many pixels a second on the screen when one goes `way`: the ground is seen at a slant.
-static func _over(way: Vector2, speed: float) -> float:
+static func over(way: Vector2, speed: float) -> float:
 	var far := way.length()
 	return speed * 45.2548 * far / sqrt(way.x * way.x + 4.0 * way.y * way.y) if far > 0.001 else speed * 22.6
 
 
-## Sends `p` to be drawn `to` beside where he stands, at `pace` pixels a second, or at once (INF).
+## Sends `p` to be drawn `to` beside where he stands, at `pace` pixels a second, or at once (INF). With a place of this room's own he is
+## no longer on the way back from his knees; sent to walk to where he stands, he still is (Person.homeward).
 func _send(p: Person, to: Vector2, pace: float) -> void:
+	if to != Vector2.ZERO or pace == INF:
+		p.homeward = false
 	p.elbow_to = to
 	p.elbow_speed = pace
 	if pace == INF:
@@ -222,6 +266,8 @@ func _gather() -> void:
 		var p: Person = e
 		if not p._seen:
 			p.elbow_left = -1.0
+			if p.kept:
+				continue
 			if p.elbow != Vector2.ZERO or p.elbow_moving:  # nobody sees it: he is where he stands, and is asked anew when he comes into view
 				p.sort_bias = p.stand_bias
 				_send(p, Vector2.ZERO, INF)
@@ -234,7 +280,9 @@ func _gather() -> void:
 		var left := INF
 		var end := at
 		var way := Way.STANDS
-		if p.talking or p._frozen > 0.0 or p._down_left > 0.0 or p._getup_left > 0.0 or p.mind == Person.Mind.ASLEEP or _in_place(p):
+		if p.kept:
+			way = Way.KEPT
+		elif p.talking or p._frozen > 0.0 or p._down_left > 0.0 or p._getup_left > 0.0 or p.mind == Person.Mind.ASLEEP or _in_place(p):
 			way = Way.FIXED
 		elif _on_his_way(p) and not lanes and _hovers(p, g):
 			way = Way.HOVERS
@@ -269,6 +317,8 @@ func _gather() -> void:
 		var cell := (floori(drawn.x / CELL) & MASK) + (floori(drawn.y / CELL) & MASK) * (MASK + 1)
 		_after.append(_first[cell])
 		_first[cell] = i
+	_looks += 1
+	_pets = _crowd.animals.animals.duplicate() if lanes and is_instance_valid(_crowd.animals) else []
 
 
 ## Whether he gets nowhere for all his steps: his way of the last second or so, evened out.
@@ -296,19 +346,28 @@ func _in_place(p: Person) -> bool:
 
 ## One of them looks about him and makes up his mind where he wants to be drawn.
 func _look(i: int) -> void:
+	if i >= _who.size():
+		_look_pet(i - _who.size())
+		return
 	if not is_instance_valid(_who[i]):
 		return
 	var p: Person = _who[i]
+	if p.kept or _way[i] == Way.KEPT:  # one let go since the gathering is on his way home: nothing may stop him
+		return
 	var fresh := p.elbow_left < 0.0  # he has just come into view: he is there already, nobody saw him get there
 	match _way[i]:
 		Way.FIXED:
 			if _in_place(p):
 				if p.elbow_to != Vector2.ZERO and (p.stand_face == Vector2.INF or p._still_t >= DRESS):  # one who has just been given a place steps onto it
-					_mean(i, Vector2.ZERO, _over(p.elbow, STEP))
+					_mean(i, Vector2.ZERO, over(p.elbow, STEP))
 			elif p.elbow_to != p.elbow:
+				var homeward := p.homeward  # (held where he is, not given a place: one stopped on his way back stays so)
 				_mean(i, p.elbow, CREEP)
+				p.homeward = homeward
 			p.elbow_left = 0.0
+			p.elbow_gaze = -1
 		Way.STANDS:
+			_gaze(i, p)
 			if fresh:
 				p.elbow_left = SETTLE
 			elif p.elbow_left <= 0.0:
@@ -332,10 +391,29 @@ func _mean(i: int, to: Vector2, pace: float) -> void:
 	_soon[i] = _who[i].elbow.move_toward(to, pace * SOON) if pace != INF else to
 
 
+## The step aside at which `p` is seen before the stall he goes to or stands at; none for anybody else. He stops a little short of the place
+## itself, at the last bend of his route: that is made up for.
+func _shows(p: Person) -> Vector2:
+	if p.last_place != RoutineManager.Place.ERRAND or p.soldier or p.mind != Person.Mind.CALM or not _stalls.has(p.anchor):
+		return Vector2.ZERO
+	var stop := p.ground_pos
+	if p._goal != Vector2.INF:
+		stop = p._goal if p._path.is_empty() else p._path[-1]
+	var short := p.anchor - stop
+	if short.length_squared() > 0.16:
+		return Vector2.ZERO
+	return (_stalls[p.anchor] + Iso.ground_to_screen(short)).round()
+
+
 ## He stands. If he is on somebody who was there before him, he takes a free place beside them.
 func _stands(i: int, p: Person, pace: float) -> void:
 	_look_round(i, 0.0)
-	if p.elbow != _aside[i] and p.elbow_left >= SETTLE and _clash(p.elbow) <= TIGHT * STAYING:
+	var shows := _shows(p)
+	if shows != Vector2.ZERO and _aside[i] != shows and _clash(shows) <= 0.0 and _open(p.ground_pos, shows):
+		_mean(i, shows, pace)
+	elif shows != Vector2.ZERO and _aside[i] == shows and _clash(shows) <= TIGHT * STAYING:
+		pass  # he is on his way there
+	elif p.elbow != _aside[i] and p.elbow_left >= SETTLE and _clash(p.elbow) <= TIGHT * STAYING:
 		_mean(i, p.elbow, pace)  # he did not get to the place he meant to have, and here is as good
 	elif _clash(_aside[i]) > TIGHT * STAYING:
 		_mean(i, _free_place(i, p, p.ground_pos), pace)
@@ -354,6 +432,9 @@ func _goes(i: int, p: Person, fresh: bool) -> void:
 		return
 	_look_round(i, _left[i] if stays else minf(AHEAD, AHEAD_PX / maxf(go.length(), 1.0)))
 	var want := now if _n > 0 or stays else _lane(p)
+	var shows := _shows(p) if stays else Vector2.ZERO
+	if shows != Vector2.ZERO and now != shows and _clash(shows) <= 0.0 and _open(goal, shows):
+		want = shows
 	var best := want
 	p.elbow_free = true
 	if (_n > 0 and _clash(want) > 0.0) or not _open(ahead, want) or (stays and not _open(goal, want)):
@@ -381,12 +462,12 @@ func _goes(i: int, p: Person, fresh: bool) -> void:
 	if fresh:
 		_mean(i, best, INF)
 	elif best != now or p.elbow != best:
-		_mean(i, best, _closing(i, p, best) if stays else maxf(_over(best - p.elbow, p.walk_speed * SLIP), CREEP))
+		_mean(i, best, _closing(i, p, best) if stays else maxf(over(best - p.elbow, p.walk_speed * SLIP), CREEP))
 
 
 ## The pace at which he is `to` when he arrives, if he can be at a slant.
 func _closing(i: int, p: Person, to: Vector2) -> float:
-	var most := _over(to - p.elbow, p.walk_speed * CLOSE_IN)
+	var most := over(to - p.elbow, p.walk_speed * CLOSE_IN)
 	return clampf(p.elbow.distance_to(to) / maxf(_left[i], 0.2), minf(CREEP, most), maxf(most, CREEP))
 
 
@@ -398,10 +479,11 @@ func _free_place(i: int, p: Person, goal: Vector2) -> Vector2:
 	var turn := float(p.stagger_key() % WAYS) * TAU / (WAYS * WAYS)  # not everybody the same twelve
 	var best := from if _open(goal, from) else Vector2.ZERO
 	var worth := _clash(best)
+	var about := _shows(p)  # (another is there: beside him, rather than behind the awning)
 	for ring in RINGS:
 		for k in WAYS:
 			var way := Vector2.from_angle(TAU * k / WAYS + turn) * ring
-			var c := way * need
+			var c := about + way * need
 			var cost := 0.2 * ring + 0.35 * ((c - from) / need).length() + 0.2 * maxf(way.dot(on), 0.0)
 			if cost >= worth:
 				continue
@@ -431,7 +513,7 @@ func _look_round(i: int, seconds: float) -> void:
 	_n = 0
 	var p: Person = _who[i]
 	_from = p.elbow
-	_drift = maxf(_over(_go[i].orthogonal(), p.walk_speed * SLIP), CREEP)
+	_drift = maxf(over(_go[i].orthogonal(), p.walk_speed * SLIP), CREEP)
 	var at := _at[i]
 	var go := _go[i]
 	var body := _body[i]
@@ -451,7 +533,7 @@ func _look_round(i: int, seconds: float) -> void:
 				var goes := _way[k] == Way.WALKS
 				var unit := UNIT if lanes else Vector2(2.0 / (body.x + _body[k].x), 2.0 / (body.y + _body[k].y))
 				if stands:
-					if not goes and (_way[k] == Way.FIXED or _stood[k] > _stood[i] or (_stood[k] == _stood[i] and k < i)):
+					if not goes and (_way[k] == Way.FIXED or _way[k] == Way.KEPT or _stood[k] > _stood[i] or (_stood[k] == _stood[i] and k < i)):
 						_near((at - _at[k] - _aside[k]) * unit, Vector2.ZERO, 0.0, 0.0, unit)
 					continue
 				var until := _left[k]
@@ -507,3 +589,118 @@ func _clash(aside: Vector2) -> float:
 			if gap < 0.95:
 				sum += (1.0 - sqrt(gap)) * STAYING
 	return sum
+
+
+## Whom one who stands about looks at: a shopper the stall he came to (it is up and to the right of its place, TownLayout.anchors()), the
+## others those who stand with them. In a town and on a calm day only: a guard looks where he is told to.
+func _gaze(i: int, p: Person) -> void:
+	if not lanes or p.soldier or p.mind != Person.Mind.CALM or p.elbow_moving or _stood[i] < GAZE_AFTER:
+		p.elbow_gaze = -1
+		return
+	if p.elbow_gaze >= 0 and (_looks + i) % GAZE_EVERY != 0:
+		return
+	if p.last_place == RoutineManager.Place.ERRAND and not p.has_goal():
+		p.elbow_gaze = PeopleArt.Facing.NE
+		return
+	var here := _at[i] + _aside[i]
+	var to := Vector2.ZERO
+	var cx := floori(here.x / CELL)
+	var cy := floori(here.y / CELL)
+	for y in range(cy - 1, cy + 2):
+		for x in range(cx - 1, cx + 2):
+			var j := _first[(x & MASK) + (y & MASK) * (MASK + 1)]
+			while j >= 0:
+				if j != i and _way[j] != Way.WALKS:
+					var off := _at[j] + _aside[j] - here
+					off.y *= 2.0
+					var far := off.length()
+					if far < COMPANY and far > 1.0:
+						to += off / (far * far)
+				j = _after[j]
+	if to == Vector2.ZERO:
+		p.elbow_gaze = -1
+		return
+	to = to.normalized()
+	var shown := p.elbow_gaze if p.elbow_gaze >= 0 else p.drawn_facing()
+	var right := to.x > 0.0 if absf(to.x) > GAZE_EDGE else shown % 2 == 0
+	var back := to.y < 0.0 if absf(to.y) > GAZE_EDGE else shown >= PeopleArt.Facing.NE
+	p.elbow_gaze = (PeopleArt.Facing.NE if right else PeopleArt.Facing.NW) if back else (PeopleArt.Facing.SE if right else PeopleArt.Facing.SW)
+
+
+## Every pet that is on its way aside goes a little farther.
+func _pets_go(delta: float) -> void:
+	for a: Variant in _pets:
+		if is_instance_valid(a) and a.elbow != a.elbow_to:
+			a.step_aside(delta)
+
+
+## A pet looks about it. It keeps the place it has while nobody hides it; when it walks and nobody is about it drifts back to its own line.
+func _look_pet(k: int) -> void:
+	if not is_instance_valid(_pets[k]):
+		return
+	var a: Animal = _pets[k]
+	var at := Iso.ground_to_screen(a.ground_pos)
+	var go := (at - a.elbow_at) / _span if a.elbow_at != Vector2.INF else Vector2.ZERO
+	var fresh := a.elbow_at == Vector2.INF or go.length() > 400.0  # just come, or carried off by a power
+	a.elbow_at = at
+	if not a.is_alive() or a.state == Animal.State.TRANCE:
+		a.elbow_to = a.elbow
+		return
+	if fresh:
+		go = Vector2.ZERO
+	var now := a.elbow_to
+	var walks := go.length_squared() > 4.0
+	if a.state == Animal.State.ATTACK or a.state == Animal.State.FLEE or (walks and now != Vector2.ZERO and _pet_clash(k, at, go, Vector2.ZERO) <= 0.0) \
+			or not _open(a.ground_pos, now):
+		now = Vector2.ZERO
+	var worth := _pet_clash(k, at, go, now)
+	if worth > TIGHT:
+		var from := now
+		for ring in PET_RINGS:
+			for w in WAYS:
+				var c := (Vector2.from_angle(TAU * w / WAYS) * ring * Vector2(1.0, 0.6)).round()
+				var cost := PET_FAR * (c.length() + c.distance_to(a.elbow))
+				if cost < worth:
+					cost += _pet_clash(k, at, go, c)
+					if cost < worth and _open(a.ground_pos, c) and _open(a.ground_pos, c * 0.5):
+						worth = cost
+						from = c
+		now = from
+	a.elbow_to = now
+	if fresh:
+		a.elbow = now
+		a.sync_position()
+
+
+## How much of pet `k`, drawn `aside` of `at`, somebody hides (0 to 1 for each). One that walks (`go`, pixels a second) counts only who hides
+## it now and still a second later.
+func _pet_clash(k: int, at: Vector2, go: Vector2, aside: Vector2) -> float:
+	var sum := 0.0
+	var here := at + aside
+	var walks := go != Vector2.ZERO
+	var cx := floori(here.x / CELL)
+	var cy := floori(here.y / CELL)
+	for y in range(cy - 1, cy + 2):
+		for x in range(cx - 1, cx + 2):
+			var j := _first[(x & MASK) + (y & MASK) * (MASK + 1)]
+			while j >= 0:
+				var goes := _way[j] == Way.WALKS
+				if walks or not goes:
+					var off := here - _at[j] - _aside[j]
+					if not walks and not goes:
+						sum += _hides(off)
+					else:
+						var by := go - _go[j]
+						sum += minf(_hides(off + by * PET_SOON), _hides(off + by * PET_LATE))
+				j = _after[j]
+	for n in k:  # of two pets the later in the list minds
+		var b: Variant = _pets[n]
+		if is_instance_valid(b) and b.is_alive():
+			var gap: float = ((here - Iso.ground_to_screen(b.ground_pos) - b.elbow_to) / PET_PET).length()
+			sum += maxf(1.0 - gap, 0.0)
+	return sum
+
+
+## How much a person hides what is `off` pixels from his feet.
+static func _hides(off: Vector2) -> float:
+	return maxf(1.0 - maxf(absf(off.x) / PET.x, absf(off.y) / (PET.y if off.y < 0.0 else PET_BEFORE)), 0.0)

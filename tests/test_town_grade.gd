@@ -86,7 +86,10 @@ static func _layers_and_counts(t) -> void:
 		# (and round 2's look decor: a pool per prop, TownLookDecor)
 		var props: int = town.look_decor.props.size() if is_instance_valid(town.look_decor) else 0
 		t.check(statics > 0 and windows > 0 and lamps > 0, "Aldermere has torches (%d), lit windows (%d) and decor lamps (%d)" % [statics, windows, lamps])
-		t.check(listed.size() == statics + windows + lamps + props, "pools_for: %d == %d torches + %d windows + %d decor lamps + %d look props" % [listed.size(), statics, windows, lamps, props])
+		# (and the fires painted into the buildings' art, TownRelief)
+		var fires := TownRelief.flames(env).size()
+		t.check(fires > 0 and listed.size() == statics + windows + lamps + props + fires,
+			"pools_for: %d == %d torches + %d windows + %d decor lamps + %d look props + %d painted fires" % [listed.size(), statics, windows, lamps, props, fires])
 		t.check(pools.pool_count() == listed.size(), "one pool per listed light")
 		var ok := true
 		for p in listed:
@@ -212,7 +215,12 @@ static func _world_space(t) -> void:
 	cam.force_update_scroll()
 	pools.follow_view()
 	var view: Vector2 = t.root.get_visible_rect().size
-	t.check(pools.buffer.size == Vector2i(view * TownPools.BUFFER_SCALE), "the buffer is half the view (%s for %s)" % [str(pools.buffer.size), str(view)])
+	var share := clampf(float(t.root.size.x) / view.x, 1.0, 2.0)
+	t.check(pools.buffer.size == Vector2i(view * share), "the buffer has the screen's pixels, so that a wall's light ends at its edge (%s for %s)" % [str(pools.buffer.size), str(view)])
+	var relief := pools.relief
+	pools.relief = null
+	pools.follow_view()
+	t.check(pools.buffer.size == Vector2i(view * TownPools.BUFFER_SCALE), "with the old light it is half the view (%s for %s)" % [str(pools.buffer.size), str(view)])
 	var before := pools.buffer.canvas_transform * pools.pool_position(0)
 	cam.position += Vector2(100, 0)
 	cam.force_update_scroll()
@@ -221,6 +229,7 @@ static func _world_space(t) -> void:
 	var k: float = float(pools.buffer.size.x) / view.x
 	t.check(is_equal_approx(after.x - before.x, -150.0 * k) and is_equal_approx(after.y, before.y),
 		"a pool moves -100 * zoom * %.2f in the buffer when the camera moves 100 (moved %s)" % [k, str(after - before)])
+	pools.relief = relief
 	t.root.remove_child(town)
 	t.root.remove_child(cam)
 	cam.free()
@@ -267,7 +276,7 @@ static func _one_draw(t) -> void:
 	var pools := _find(town, TownPools) as TownPools
 	var drawers := 0
 	for c in pools.buffer.get_children():
-		if c is CanvasItem:
+		if c is CanvasItem and c != pools.relief.canvas() and c != pools._wet:
 			drawers += 1
 	t.check(drawers == 1 and pools.canvas() is Node2D, "all %d pools draw on one node" % pools.pool_count())
 	var mat := pools.canvas().material as CanvasItemMaterial

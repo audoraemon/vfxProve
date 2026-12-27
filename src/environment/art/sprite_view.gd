@@ -66,6 +66,9 @@ var _house := []
 ## The look's window boost and hot core this view was made with (setup()): the cathedral's boost adds to them.
 var _base_boost := 0.0
 var _base_hot := 0.0
+## Whether it knows which way its walls face (setup()), and how many powers' lights fall on it now (set_power()).
+var has_face := false
+var power_count := 0
 
 
 ## `left` and `right`: the footprint's left and right corners relative to its front corner, in the structure's space
@@ -94,6 +97,16 @@ func setup(sprite_set: Dictionary, left: Vector2, right: Vector2) -> SpriteView:
 	if look_params.has("rim_amt"):
 		# Toward the sun (up-left on screen): in a mirrored sprite's own texels that is up-right.
 		_mat.set_shader_parameter("rim_dir", Vector2(-m, -1.0))
+	# DAY and NIGHT: the walls turned to a power's light take it (a set worn at another size has no such map).
+	if not look_params.is_empty() and not sprite.has("fit") and TownRelief.on():
+		var face := TownRelief.face_of(sprite.name)
+		if face != null:
+			_mat.set_shader_parameter("face_map", face)
+			_mat.set_shader_parameter("face_mirror", bool(sprite.mirror))
+			_mat.set_shader_parameter("use_face", true)
+			_mat.set_shader_parameter("face_run", (sprite.get("region", Rect2()) as Rect2).has_area())
+			_mat.set_shader_parameter("face_deck", TownRelief.deck_of(sprite.name))
+			has_face = true
 	return self
 
 
@@ -276,7 +289,22 @@ func set_cut(mode: int, lift: float, molten := 0.0) -> void:
 	_mat.set_shader_parameter("molten", molten)
 
 
-func set_light(light: Color, ambient: float, scorch: float, frost: float, tint: Color) -> void:
+## The powers' lights near it (TownPowerLight): `n` of them, `at` from the front corner and `col` (structure_sprite.gdshader), and the
+## building's footprint.
+func set_power(n: int, at: PackedVector4Array, col: PackedVector4Array, fp: Vector2) -> void:
+	if not has_face:
+		return
+	power_count = n
+	_mat.set_shader_parameter("power_count", n)
+	if n > 0:
+		_mat.set_shader_parameter("power_at", at)
+		_mat.set_shader_parameter("power_col", col)
+		_mat.set_shader_parameter("face_fp", fp)
+
+
+## `dir`: toward the light, ground units (LightField.sample_dir()).
+func set_light(light: Color, ambient: float, scorch: float, frost: float, tint: Color, dir := Vector2.ZERO) -> void:
+	_mat.set_shader_parameter("light_dir", dir)
 	_mat.set_shader_parameter("light_col", Vector3(light.r, light.g, light.b))
 	_mat.set_shader_parameter("ambient", ambient)
 	_mat.set_shader_parameter("scorch", scorch)

@@ -102,6 +102,14 @@ const STALLS := [
 	Rect2(3.7, -0.3, 0.9, 0.7), Rect2(3.7, 1.2, 0.9, 0.7), Rect2(3.7, 2.7, 0.9, 0.7), Rect2(3.7, 4.2, 0.9, 0.7),
 	Rect2(3.7, 5.7, 0.9, 0.7), Rect2(3.7, 7.2, 0.9, 0.7),
 ]
+## For each of STALLS the step, in pixels on the screen, at which a shopper before it is seen past the next stall's awning (drawing only,
+## ElbowRoom); none where he is seen as it is, or no step helps. Measured with tools/dev/stall_spots.gd: move a stall, measure again.
+const STALL_STEPS: Array[Vector2] = [
+	Vector2(12, 6), Vector2(16, 3), Vector2(16, 3), Vector2.ZERO, Vector2.ZERO, Vector2(12, 6), Vector2(16, 3), Vector2.ZERO, Vector2(12, 6),
+	Vector2(16, 3), Vector2(16, 3), Vector2(16, 3), Vector2(12, 6), Vector2(16, 3), Vector2.ZERO, Vector2(16, 3), Vector2(16, 3), Vector2.ZERO,
+	Vector2(16, 3), Vector2(-5, 2), Vector2(-5, 2), Vector2.ZERO, Vector2.ZERO, Vector2(-7, -8), Vector2(16, 3), Vector2(16, 3), Vector2(16, 3),
+	Vector2(16, 3), Vector2.ZERO, Vector2.ZERO,
+]
 ## Farm fields outside the walls: north, south of the river, and east.
 const FIELDS := [
 	Rect2(-24, -28, 5, 3.5), Rect2(-18, -28, 5, 3.5), Rect2(0, -28, 5, 3.5), Rect2(6, -28, 5, 3.5), Rect2(12, -27, 5, 3.5),

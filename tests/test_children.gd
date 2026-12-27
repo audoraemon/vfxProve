@@ -17,6 +17,7 @@ static func run(t) -> void:
 	_routine(t)
 	_killed(t)
 	_panic(t)
+	_grown_up_gone(t)
 	_household(t)
 	_directors(t)
 	_look(t)
@@ -193,6 +194,36 @@ static func _panic(t) -> void:
 	t.check(is_equal_approx(kid._base_speed(), Person.WALK_SPEED * kid.pace * Children.WALK_PACE)
 		and is_equal_approx(adult._base_speed() if adult.mind == Person.Mind.CALM else Person.WALK_SPEED * adult.pace,
 			Person.WALK_SPEED * adult.pace), "a child walks a little brisker than a grown-up (x%.1f)" % Children.WALK_PACE)
+	_done(b)
+
+
+## The grown-up a child follows is freed: nothing is raised, and the child runs on its own.
+static func _grown_up_gone(t) -> void:
+	var b := _build()
+	var crowd: Crowd = b.crowd
+	var grid: WalkGrid = b.grid
+	var kid: Person
+	for k in _kids(crowd):
+		if not k.kin.is_empty():
+			kid = k
+			break
+	var adult: Person = kid.kin[0]
+	var at := grid.nearest_walkable(TownLayout.MARKET_SQUARE.get_center())
+	adult.ground_pos = grid.nearest_walkable(at + Vector2(2.5, 0.0))
+	kid.ground_pos = grid.nearest_walkable(at + Vector2(0.0, 0.3))
+	for q in kid.kin:
+		if q != adult:
+			q.ground_pos = Vector2(-30, -30)
+	kid.shelters = null
+	kid.panic(at + Vector2(-1.0, 0.0), 1.0)
+	t.check(kid._guardian == adult, "a child follows its grown-up")
+	crowd.citizens.erase(adult)
+	adult.free()
+	kid._goal = Vector2.INF
+	kid._keep_close()
+	t.check(not is_instance_valid(kid._guardian) and typeof(kid._guardian) == TYPE_NIL and kid.has_goal(),
+		"the grown-up freed: none followed, and somewhere to run")
+	t.check(kid._pick_guardian() == null, "and none picked among its kin")
 	_done(b)
 
 

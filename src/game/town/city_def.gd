@@ -125,6 +125,7 @@ func gardens() -> Array[Rect2]: return []
 func queue_fans(margin := 0.3) -> Array[PackedVector2Array]: return []
 func fields() -> Array[Rect2]: return []
 func stalls() -> Array[Rect2]: return []
+func stall_steps() -> Array[Vector2]: return []            # as TownLayout.STALL_STEPS, one for each of stalls()
 func fountains() -> Array[Rect2]: return []
 func wells() -> Array[Rect2]: return []
 func taverns() -> Array[Rect2]: return []

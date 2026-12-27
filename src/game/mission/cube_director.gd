@@ -926,6 +926,7 @@ func _after_gate(i: int) -> void:
 func _stamp(i: int, on: bool) -> void:
 	if _grid == null:
 		return
+	_grid.hold_shut(i, _gate_cells(i), on)
 	_grid.stamp(_gate_cells(i), on)
 	if on:
 		return

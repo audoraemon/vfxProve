@@ -6,6 +6,7 @@ extends RefCounted
 
 const RIG := preload("res://tests/cube_rig.gd")
 const FxStage := preload("res://tests/fx_stage.gd")
+const FreedLog := preload("res://tests/freed_log.gd")
 const CUBE_KIT := preload("res://tools/dev/routes/cube_kit.gd")
 const STEP := 0.1
 ## Past every seal (the chamber's seal_life and the time a cast takes to lay it).
@@ -20,6 +21,8 @@ static func run(t) -> void:
 	_heap_is_a_seal(t)
 	_mound_is_no_seal(t)
 	_gate_under_a_structure(t)
+	_structure_ends_over_a_gate(t)
+	_pit_closes_over_freed_rubble(t)
 	_retreating_breaker(t)
 	GodTree.dev_fill = false
 	Person.frame_no = -1
@@ -281,18 +284,79 @@ static func _gate_under_a_structure(t) -> void:
 	_done(s)
 
 
+## A structure that ends over a raised gate (withered and removed, or brought down) leaves every gate cell and the walls beside it shut, and the
+## gate still opens fully when lowered afterwards.
+static func _structure_ends_over_a_gate(t) -> void:
+	for way: String in ["removed", "destroyed"]:
+		var s := _world("thornwall")
+		var d: CubeDirector = s.d
+		var grid: WalkGrid = s.grid
+		var env: EnvironmentField = s.env
+		var g: int = d.raised.find(true)
+		var at: Vector2 = d.maze.slots()[g].at
+		var gate := _cell_centres(d._gate_cells(g))
+		var walls: Array[Rect2] = d.maze.walls()
+		d.raised[g] = false
+		d._stamp(g, false)
+		var lowered := gate.filter(func(c: Vector2) -> bool: return grid.walkable(c))
+		d.raised[g] = true
+		d._stamp(g, true)
+		var wall_cells := _solid_cells(grid, walls)
+		var removed := way == "removed"
+		var st := env.add_structure(Rect2(at - Vector2(0.4, 0.4), Vector2(0.8, 0.8)), 8.0,
+			Structure.Kind.TREE if removed else Structure.Kind.CRATES, &"thorns" if removed else &"", &"thorns" if removed else &"")
+		if removed:
+			env.remove(st)
+		else:
+			st.damage(99999.0, at, &"fire")
+			t.check(st.destroyed and not st.leaves_ruin(), "the crates are brought down and leave no ruin")
+		var open := gate.filter(func(c: Vector2) -> bool: return grid.walkable(c)).size()
+		t.check(open == 0, "a structure %s over a raised gate leaves it solid (%d of %d cells open)" % [way, open, gate.size()])
+		t.check(_solid_cells(grid, walls).size() == wall_cells.size(), "and the walls beside it stay shut (%s)" % way)
+		d.raised[g] = false
+		d._stamp(g, false)
+		var after := gate.filter(func(c: Vector2) -> bool: return grid.walkable(c))
+		t.check(not lowered.is_empty() and after == lowered, "lowered afterwards it opens fully (%s: %d of %d)" % [way, after.size(), lowered.size()])
+		_done(s)
+
+
+## The pit's closing after rubble it hid has been freed: no error, the pit goes, and what still stands is shown again.
+static func _pit_closes_over_freed_rubble(t) -> void:
+	var s := _world("solaris")
+	var env: EnvironmentField = s.env
+	var at: Vector2 = (s.d as CubeDirector).maze.entrance_spawns()[0]
+	var made: Array[Structure] = []
+	for k in 2:
+		var st := env.add_structure(Rect2(at + Vector2(0.3 * k - 0.3, -0.2), Vector2(0.3, 0.3)), 8.0, Structure.Kind.CRATES, &"")
+		st.damage(99999.0, at, &"fire")
+		made.append(st)
+	var holder := Node.new()
+	var pit := SolarisPit.new().setup(s.field, at, 1.0, 1.0)
+	holder.add_child(pit)
+	pit.life = 1.0
+	pit.hide_rubble(env)
+	t.check(not made[0].visible and not made[1].visible, "the pit hides the rubble over it")
+	env.remove(made[0])
+	if is_instance_valid(made[0]):
+		made[0].free()
+	var log := FreedLog.new()
+	OS.add_logger(log)
+	pit.advance(1.0 + SolarisPit.CLOSE + 0.1)
+	OS.remove_logger(log)
+	t.check(log.n == 0 and pit.is_queued_for_deletion(), "it closes over freed rubble without an error (%d: %s)" % [log.n, log.first])
+	t.check(made[1].visible, "and the rubble still there is shown again")
+	holder.free()
+	_done(s)
+
+
 ## The bots' staged body is never a breaker, a retreating one neither (CubeBreaker._man() no longer counts him).
 static func _retreating_breaker(t) -> void:
-	var s := _world("smite")
+	var s := RIG.world("cube_t4", PackedStringArray(["smite"]))
 	var d: CubeDirector = s.d
-	RIG.done(s)
-	FxStage.drop(s.bf)
-	var s2 := RIG.world("cube_t4", PackedStringArray(["smite"]))
-	d = s2.d
-	RIG.wave(s2, [{"entrance": 0, "soldiers": 3, "bearer": false, "breaker": true}] as Array[Dictionary])
+	RIG.wave(s, [{"entrance": 0, "soldiers": 3, "bearer": false, "breaker": true}] as Array[Dictionary])
 	d.lone = true
 	d.begin()
-	RIG.step(s2, 3.0)
+	RIG.step(s, 3.0)
 	var rule := d.rule(&"breaker") as CubeBreaker
 	var man := CUBE_KIT.breaker(d)
 	t.check(man != null, "the wave has a breaker")
@@ -301,4 +365,4 @@ static func _retreating_breaker(t) -> void:
 		t.check(rule._man(man.get_instance_id()) == null, "walking out, he is no breaker to the rule")
 		t.check(CUBE_KIT.rule_men(d).has(man), "and still no body for a staged death")
 		t.check(CUBE_KIT.body_pick(d, man.ground_pos) != man, "the pick on his own spot passes him over")
-	RIG.done(s2)
+	RIG.done(s)

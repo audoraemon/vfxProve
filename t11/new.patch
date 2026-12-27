@@ -1,0 +1,162 @@
+diff --git a/src/game/war/war_rank_layer.gd b/src/game/war/war_rank_layer.gd
+index fe66e2c2d..dfb338612 100644
+--- a/src/game/war/war_rank_layer.gd
++++ b/src/game/war/war_rank_layer.gd
+@@ -1144,7 +1144,7 @@ func _draw_rows__raw(ci: CanvasItem, order: PackedInt32Array, off: Vector2) -> v
+ 		var w_under: Rect2 = Person.foot_shadow(PeopleArt.under(_info, w_row, Rect2(-4, -1, 9, 2)), DummyEnemy.COL_SHADOW)[0]
+ 		for i in order:
+ 			var u := w_under if state[i] == WarRanks.State.STEPPING and loose[i] != 1 else under
+-			ci.draw_texture_rect_region(people, Rect2(rel[i] + off + u.position, u.size), white, dark * _lit_faded(i) if tinted else dark, false, false)
++			ci.draw_texture_rect_region(people, Rect2(rel[i] + off + u.position, u.size), white, dark * _lit_faded(i), false, false)
+ 	elif tinted:
+ 		for i in order:
+ 			ci.draw_texture_rect_region(people, Rect2(rel[i] + at, foot_size), white, dark * _lit_faded(i), false, false)
+@@ -1162,28 +1162,25 @@ func _draw_rows__raw(ci: CanvasItem, order: PackedInt32Array, off: Vector2) -> v
+ 		for i in order:
+ 			ci.draw_texture_rect_region(atlas, Rect2(rel[i] + at, body), cells[int(floorf((t + phase[i]) * fps)) % n], Color.WHITE, false, false)
+ 		return
+-	var clips := {}  # (the frames of the other clips and facings, by their row in the atlas, cut when a man needs them)
+-	var on_way := _ranks.on_way
+-	var gait := ANIM_WALK if _anim == ANIM_IDLE else _anim  # (the clip of a man who gets on, on his own feet: anim_of())
+-	var gait_fps: float = PeopleArt.FPS_AT[gait]
+-	var gait_t := floorf(_clock * gait_fps) / gait_fps
+-	var idle_fps: float = PeopleArt.FPS_AT[ANIM_IDLE]
+-	var idle_t := floorf(_clock * idle_fps) / idle_fps
+-	var marked := not faces.is_empty()
++	var turned: Array = [null, null, null, null]  # (the same frames for another facing, made when a man needs them)
+ 	for i in order:
+ 		var src: Rect2
+-		var mark := faces[i] if marked else 0
+-		if loose[i] == 1:  # (src_of(), with what is the same for all of them read once)
+-			var goes := on_way[i] == 1
+-			var list := _clip(clips, (gait if goes else ANIM_IDLE) * 4 + face_of(i), size)
+-			src = list[int(floorf((gait_t + phase[i]) * gait_fps if goes else (idle_t + phase[i]) * idle_fps)) % list.size()]
++		var mark := faces[i] if i < faces.size() else 0
++		if loose[i] == 1:
++			src = src_of(i)
++			src.size = size
+ 		elif mark != 0:
+ 			var f := mark - 1
+ 			if walk_step and state[i] == WarRanks.State.STEPPING:
+-				var list := _clip(clips, ANIM_WALK * 4 + f, size)
+-				src = list[int(floorf((w_t + phase[i]) * w_fps)) % list.size()]
++				var wf := int(floorf((w_t + phase[i]) * w_fps))
++				src = Rect2(block + Vector2((wf % int(_info[4][ANIM_WALK * 4 + f])) * cell.x, _info[9][ANIM_WALK * 4 + f] * cell.y), size)
+ 			else:
+-				var list := _clip(clips, _anim * 4 + f, size)
++				if turned[f] == null:
++					var list: Array[Rect2] = []
++					for m in int(_info[4][_anim * 4 + f]):
++						list.append(Rect2(block + Vector2(m * cell.x, _info[9][_anim * 4 + f] * cell.y), size))
++					turned[f] = list
++				var list: Array[Rect2] = turned[f]
+ 				src = list[int(floorf((t + phase[i]) * fps)) % list.size()]
+ 		elif walk_step and state[i] == WarRanks.State.STEPPING:
+ 			var wf := int(floorf((w_t + phase[i]) * w_fps))
+@@ -1196,18 +1193,6 @@ func _draw_rows__raw(ci: CanvasItem, order: PackedInt32Array, off: Vector2) -> v
+ 			ci.draw_texture_rect_region(atlas, Rect2(rel[i] + at, body), src, Color.WHITE, false, false)
+ 
+ 
+-## The frames of the clip in row `row` of the atlas, as much of each cell as `size`; kept in `clips` for the draw that asks.
+-func _clip(clips: Dictionary, row: int, size: Vector2) -> Array[Rect2]:
+-	if not clips.has(row):
+-		var cell: Vector2 = _info[3]
+-		var block: Vector2 = _info[0]
+-		var out: Array[Rect2] = []
+-		for m in int(_info[4][row]):
+-			out.append(Rect2(block + Vector2(m * cell.x, _info[9][row] * cell.y), size))
+-		clips[row] = out
+-	return clips[row]
+-
+-
+ ## light_of(i) with the fade of a rank just come on from beyond the edge.
+ func _lit_faded(i: int) -> Color:
+ 	var c := light_of(i)
+diff --git a/src/game/war/war_ranks.gd b/src/game/war/war_ranks.gd
+index 0633bac58..0d41ee6ac 100644
+--- a/src/game/war/war_ranks.gd
++++ b/src/game/war/war_ranks.gd
+@@ -121,7 +121,6 @@ var turn_time := 0.0
+ var _turns := PackedByteArray()
+ var _start := PackedFloat32Array()
+ var _needs := PackedFloat32Array()
+-var _paces := PackedFloat64Array()  # (per place in the store the pace its man walks a turn at, STEP_PACE * pace_of(i): it never changes)
+ var _loose_n := 0
+ var _was := PackedVector2Array()  # his place when he was last moved (INF: it has changed since for another reason than the squad's march)
+ var _hand := PackedInt32Array()  # which way round he goes (WarHazards.step_round)
+@@ -194,7 +193,6 @@ func setup(unit_: String, side_: int, design_: String, first_slot_: int, n: int,
+ 	_turns.resize(n)
+ 	_start.resize(n)
+ 	_needs.resize(n)
+-	_know_paces()
+ 	for i in n:
+ 		slot[i] = first_slot + i
+ 		hp[i] = hp0
+@@ -1175,12 +1173,6 @@ static func wait_of(i: int, d: float) -> float:
+ 	return WAIT_LEAST + WAIT_FAR * clampf(d / WAIT_REACH, 0.0, 1.0) + WAIT_OWN * fposmod(float(i) * 0.618034, 1.0)
+ 
+ 
+-## Every man of the store has his pace in `_paces`.
+-func _know_paces() -> void:
+-	while _paces.size() < slot.size():
+-		_paces.append(STEP_PACE * pace_of(_paces.size()))
+-
+-
+ ## Man `i`'s own pace, as a share of STEP_PACE (1 - PACE_OWN to 1 + PACE_OWN).
+ static func pace_of(i: int) -> float:
+ 	return 1.0 - PACE_OWN + 2.0 * PACE_OWN * fposmod(float(i) * 0.754878 + 0.5, 1.0)
+@@ -1354,7 +1346,7 @@ func _step_loose__raw(i: int, place: Vector2, t: float, near: Array[Dictionary])
+ 		if _now < _start[i] and (near.is_empty() or hazards.open_at(at, WarHazards.KEEP_PAST, near)):
+ 			on_way[i] = 0
+ 			return at  # (he waits for his moment; a hole that opens at his feet sends him off at once)
+-		pace = maxf(_paces[i], _needs[i])
++		pace = maxf(STEP_PACE * pace_of(i), _needs[i])
+ 		most = minf(maxf(most, _needs[i] + carried.length() / t), TURN_RUN)
+ 	var to := at + carried
+ 	to += (place - to).limit_length(pace * t)
+@@ -1516,7 +1508,6 @@ func adopt_rows(other: WarRanks, list: PackedInt32Array, places: PackedInt32Arra
+ 	var n := n0 + list.size()
+ 	for arr in [slot, local, cur, from_local, pos, hp, phase, state, until, step_len, loose, own, way_of, on_way, _was, _hand, _shut, _turns, _start, _needs]:  # (with I1's walk round the holes: every per-rank store grows, zeros as setup() leaves them)
+ 		arr.resize(n)
+-	_know_paces()
+ 	for j in list.size():
+ 		var i := list[j]
+ 		var k := n0 + j
+diff --git a/src/game/war/war_squad.gd b/src/game/war/war_squad.gd
+index bfc301e32..cf0ae9274 100644
+--- a/src/game/war/war_squad.gd
++++ b/src/game/war/war_squad.gd
+@@ -753,7 +753,7 @@ func _advance__raw(delta: float) -> void:
+ 	if _shape == WarFormation.Shape.COLUMN:
+ 		last_front.forget()
+ 	var keeps := last_front.keeps(want, delta) and _rests_between_turns()
+-	if want != Vector2.ZERO and not keeps and not (want == _faced_for and facing == _faced):
++	if want != Vector2.ZERO and not keeps:
+ 		_turn(want, delta)
+ 
+ 
+@@ -1068,7 +1068,6 @@ func _turn(want: Vector2, delta: float) -> void:
+ 
+ 
+ func _turn__raw(want: Vector2, delta: float) -> void:
+-	_faced_for = Vector2.INF
+ 	var diff := facing.angle_to(want)
+ 	var rate := wheel_rate(rank_reach(Vector2.ZERO)) if carries_ranks() else TURN_RATE
+ 	if face_to != Vector2.ZERO and current_order == Order.PRESS:
+@@ -1081,16 +1080,7 @@ func _turn__raw(want: Vector2, delta: float) -> void:
+ 		return  # (it dresses its front when its men have come to their places: eased round now, those who stand already would be drawn along backwards)
+ 	last_front.eases(facing, diff)
+ 	var step := clampf(diff, -rate * delta, rate * delta)
+-	var was := facing
+ 	facing = facing.rotated(step)
+-	if step == diff and facing == was:  # (what is left of the way is less than the last digit: another call would turn it no further)
+-		_faced_for = want
+-		_faced = facing
+-
+-
+-## What the squad was last told to face when it faced it to the last digit (INF: it did not), and its facing then: most squads, most of the time, and nothing is worked out for them (_advance).
+-var _faced_for := Vector2.INF
+-var _faced := Vector2.INF
+ 
+ 
+ ## Whether the squad keeps its front for TURN_BACK before it goes back to the last one: not in contact, and none of those who turn as they always did (turn_stops: a loose mob of Halcyon's, the riders).

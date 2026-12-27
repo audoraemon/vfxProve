@@ -496,8 +496,8 @@ func _place_loud(s: MissionTalk.Scene, xf: Transform2D, view: Vector2, plates: A
 		return Rect2()  # no room, or too far out: the last line is words or nothing
 	var box := _mark_box(now.at)
 	box.position = box.position.clamp(Vector2.ZERO, (view - box.size).max(Vector2.ZERO))
-	if _meets(box, plates):
-		return Rect2()
+	if _meets(box, plates) or _meets(box, taken):
+		return Rect2()  # the second to speak out loud gives way to the first
 	taken.append(box)
 	var item := _item(id, MARK)
 	_put(item, now.head, now.at, box)

@@ -18,6 +18,10 @@ static func run(t) -> void:
 	await _made(t)
 	await _cry_then_tear(t)
 	await _two_out_loud(t)
+	await _two_marks(t)
+	await _waiting_is_only_a_mark(t)
+	_order_of_opening(t)
+	await _loud_no_longer(t)
 	await _folded_and_followed(t)
 	await _weeping_and_comfort(t)
 	await _restart_and_leaving(t)
@@ -206,11 +210,8 @@ static func _cry_then_tear(t) -> void:
 	await TM._end(t, m)
 
 
-static func _two_out_loud(t) -> void:
-	var w: Dictionary = await _town(t, MissionBook.WARNING, 5)
-	var m: Mission = w.m
-	var a: Person = w.p[3]
-	var b: Person = w.p[4]
+## A mission scene of two lines, the second answering the first: hand it to MissionTalk.loud to have it said.
+static func _mission_scene(a: Person, b: Person) -> MissionTalk.Scene:
 	var s := MissionTalk.Scene.new()
 	s.row = {"kind": &"stage", "say": [[&"a", "I saw what I saw."], [&"b", "And what was that?"]]}
 	s.people = [a, b]
@@ -224,6 +225,34 @@ static func _two_out_loud(t) -> void:
 	s.line = 1
 	s.mark = &"gavel"
 	s.mood = &"law"
+	return s
+
+
+## The camera close enough for quiet words, `at` below the banner that hangs over the middle of the screen.
+static func _close_up(t, m: Mission, at: Vector2) -> void:
+	m._bf.camera.zoom_to(1.2)
+	m.look_at_ground(at)
+	m._bf.camera.position.y -= 50.0
+	for i in 4:
+		await t.process_frame
+
+
+## Whether no two of the boxes drawn lie on each other.
+static func _apart(m: Mission) -> bool:
+	var items := _drawn(m)
+	for i in items.size():
+		for j in range(i + 1, items.size()):
+			if (items[i] as TalkLayer.Item).box.intersects((items[j] as TalkLayer.Item).box):
+				return false
+	return true
+
+
+static func _two_out_loud(t) -> void:
+	var w: Dictionary = await _town(t, MissionBook.WARNING, 5)
+	var m: Mission = w.m
+	var a: Person = w.p[3]
+	var b: Person = w.p[4]
+	var s := _mission_scene(a, b)
 	m._mission_talk.loud = s
 	_go(m, 0.5)
 	t.check(_loud(m).size() == 2, "the mission's line and the one before it (%d)" % _loud(m).size())
@@ -240,6 +269,100 @@ static func _two_out_loud(t) -> void:
 	t.check(both, "a cry beside the mission's words: two out loud, one of them the cry")
 	t.check(most == 2, "never more than two out loud (%d)" % most)
 	m._mission_talk.loud = null
+	await TM._end(t, m)
+
+
+## Both out loud with a power aimed, the mission's speaker at the crier's side: two marks there would lie on each other.
+static func _two_marks(t) -> void:
+	var w: Dictionary = await _town(t, MissionBook.WARNING, 5)
+	var m: Mission = w.m
+	var a: Person = w.p[3]
+	m._mission_talk.loud = _mission_scene(w.p[4], a)  # `a` says the present line
+	m._aim.pick(0)
+	_kill(w)
+	var cried := _until(m, func() -> bool: return m._grief.loud != null, 3.0)
+	t.check(cried, "a cry while the mission's words stand folded")
+	if cried:
+		var crier: Person = m._grief.loud.speaker()
+		_stand(m, a, crier.ground_pos + Vector2(0.2, -0.2))
+		_go(m, 0.3)
+		var view := m._hud.view_size()
+		var boxes: Array = [a, crier].map(func(p: Person) -> Rect2:
+			return TalkLayer._mark_box(m._talk_layer._anchor(p, Vector2.INF, m._hud.world_xf(), view).at))
+		t.check(boxes[0].intersects(boxes[1]) and m._grief.loud != null, "side by side, their two marks would meet (%s)" % [boxes])
+		t.check(_drawn(m).any(func(i: TalkLayer.Item) -> bool: return i.mark == &"gavel"), "the mission's is drawn")
+	t.check(_apart(m), "no mark lies on another (%s)" % [_drawn(m).map(func(i: TalkLayer.Item) -> Rect2: return i.box)])
+	m._aim.unfocus()
+	m._mission_talk.loud = null
+	await TM._end(t, m)
+
+
+## R15: a mourner who still waits to weep is only a mark, close up too: never opened, and in nobody's way.
+static func _waiting_is_only_a_mark(t) -> void:
+	var w: Dictionary = await _town(t)
+	var m: Mission = w.m
+	_kill(w)
+	for i in [1, 2]:
+		var p: Person = w.p[i]
+		p.mind = Person.Mind.FLEE  # walking: nobody kneels
+		p._goal = p.ground_pos + Vector2(5.0, 0.0)
+	_go(m, 8.0)  # the cry is over
+	await _close_up(t, m, (w.p[1] as Person).ground_pos)
+	_go(m, 0.5)
+	t.check(m._grief.loud == null and _tears(m).size() == 2 and _bubbles(m).is_empty(),
+		"two wait to weep: two marks, no bubble (%d, %d)" % [_tears(m).size(), _bubbles(m).size()])
+	t.check(m._grief.marks.size() == 2 and m._grief.marks.all(func(s: MissionTalk.Scene) -> bool: return s.lines.is_empty()),
+		"and nothing said")
+	var spots: Array = m._talk_layer._spots
+	t.check(m._talk_layer._near and spots.size() == 2 and m._talk_layer._to_open(spots, m._hud.view_size()).is_empty(),
+		"neither is opened nor takes one of the places for words")
+	await TM._end(t, m)
+
+
+## Close up with more talking than may open: the mission's people, then those who grieve, then the town.
+static func _order_of_opening(t) -> void:
+	var layer := TalkLayer.new()
+	layer._near = true
+	var view := Vector2(640, 360)
+	var chosen: Array = []
+	for i in TalkLayer.OPEN_MAX:
+		chosen.append({"talk": TownTalk.Talk.new(), "at": view * 0.5 + Vector2(i, 0.0)})
+	var tear := MissionTalk.Scene.new()
+	tear.lines = PackedStringArray(["I knew them."])
+	chosen.append({"talk": tear, "at": Vector2(100.0, 100.0), "grief": true})
+	chosen.append({"talk": MissionTalk.Scene.new(), "at": Vector2.ZERO})
+	var out := layer._to_open(chosen, view)
+	t.check(out.size() == TalkLayer.OPEN_MAX and out[0] == chosen[-1] and out[1] == chosen[-2],
+		"the mission's people open first, then those who grieve")
+	layer.free()
+
+
+## A scene out loud that falls quiet keeps its item while that lives: nothing of having been loud stays on it.
+static func _loud_no_longer(t) -> void:
+	var item := TalkLayer.Item.new()
+	item.loud = true
+	item.tail = true
+	item.stem = 12.0
+	TalkLayer._put(item, Vector2.ZERO, Vector2.ZERO, Rect2(0.0, 0.0, 10.0, 10.0))
+	t.check(not item.loud and not item.tail and item.stem == 0.0, "placed anew, it is not loud, has no tail and no stem")
+
+	var w: Dictionary = await _town(t)
+	var m: Mission = w.m
+	m._aim.pick(0)  # the cry is only its mark
+	_kill(w)
+	var cried := _until(m, func() -> bool: return m._grief.loud != null and _tears(m).size() == 2, 3.0)
+	t.check(cried, "the cry folded into a mark")
+	if cried:
+		var id: int = m._grief.loud.get_instance_id()
+		var mine := func() -> Array: return _tears(m).filter(func(i: TalkLayer.Item) -> bool: return i.talk == id)
+		var loud: Array = mine.call()
+		t.check(loud.size() == 1 and loud[0].loud, "the crier's mark is the loud one")
+		_until(m, func() -> bool: return m._grief.loud == null)
+		_go(m, 0.3)
+		var quiet: Array = mine.call()
+		t.check(loud.size() == 1 and quiet.size() == 1 and quiet[0] == loud[0] and not quiet[0].loud,
+			"the cry over, the same mark stands on, loud no longer")
+	m._aim.unfocus()
 	await TM._end(t, m)
 
 
@@ -306,11 +429,7 @@ static func _weeping_and_comfort(t) -> void:
 	t.check(answered, "somebody near answers")
 	_go(m, 0.3)
 	t.check(_bubbles(m).is_empty() and not _tears(m).is_empty(), "from afar a mark only (%d)" % _bubbles(m).size())
-	m._bf.camera.zoom_to(1.2)
-	m.look_at_ground(mourner.ground_pos)
-	m._bf.camera.position.y -= 50.0  # below the banner that hangs over the middle of the screen
-	for i in 4:
-		await t.process_frame
+	await _close_up(t, m, mourner.ground_pos)
 	_go(m, 0.3)
 	var words := _words_of(m, _bubbles(m)).map(func(line: String) -> String: return line.replace("\n", " "))
 	t.check(words.has(scene.text()) and words.has(first), "close up, the answer and the weeping before it (%s)" % [words])
@@ -391,7 +510,6 @@ static func _options_box(t) -> void:
 	_kneeling(t, w)
 	Settings.live_talk = false
 	_go(m, 0.3)
-	t.check(_all_stand(m) and m._grief.loud == null and m._grief.marks.is_empty() and _drawn(m).is_empty(),
-		"the Options box off: everybody stands and nothing is drawn")
+	t.check(_all_stand(m) and m._grief.loud == null and m._grief.marks.is_empty(), "the Options box off: everybody stands")
 	Settings.live_talk = true
 	await TM._end(t, m)

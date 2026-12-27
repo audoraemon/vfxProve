@@ -1,9 +1,11 @@
 {
- "hash": "08b161d345553d0d",
- "updated": "2026-12-28T03:09:37+07:00",
+ "hash": "0b9d3b8221c1ece0",
+ "updated": "2026-12-28T03:58:36+07:00",
  "changes": {
-  "date": "<t:1798402177:f>",
-  "items": []
+  "date": "<t:1798405116:f>",
+  "items": [
+   "Done: Grief: the town mourns its dead"
+  ]
  },
  "snapshot": {
   "project": {
@@ -909,9 +911,9 @@
    },
    "grief": {
     "title": "Grief: the town mourns its dead",
-    "status": "doing",
+    "status": "done",
     "area": "Town",
-    "needs_you": true,
+    "needs_you": false,
     "branch": "feat/grief",
     "updated": "2026-12-28",
     "order": 1
@@ -2753,11 +2755,19 @@
   },
   "branches": [
    {
-    "name": "feat/cube-tiers",
-    "ahead": 88,
+    "name": "feat/crusade-march-column",
+    "ahead": 97,
     "behind": 0,
     "date": "2026-12-28",
-    "subject": "test: The Elder Tree's 21 recorded nights; the status line works in a run without a god",
+    "subject": "perf: what is asked of every man is asked of him in the loop",
+    "pushed": false
+   },
+   {
+    "name": "feat/cube-tiers",
+    "ahead": 89,
+    "behind": 0,
+    "date": "2026-12-28",
+    "subject": "fix: the Info panel's pictures take the rite's own colours, not the town's night blue",
     "pushed": false
    },
    {
@@ -2777,27 +2787,27 @@
     "pushed": false
    },
    {
-    "name": "ci/feat-town-objects",
-    "ahead": 28,
+    "name": "feat/town-houses",
+    "ahead": 29,
     "behind": 0,
     "date": "2026-12-28",
-    "subject": "docs(grief): the rulings made while Grief was built",
-    "pushed": true
-   },
-   {
-    "name": "feat/town-objects",
-    "ahead": 28,
-    "behind": 0,
-    "date": "2026-12-28",
-    "subject": "docs(grief): the rulings made while Grief was built",
+    "subject": "test: the Capital's decor fingerprint counts the new practice dummies as the scarecrows they were; nothing else moved",
     "pushed": false
    },
    {
-    "name": "ci/grief-proof",
-    "ahead": 24,
+    "name": "feat/town-objects",
+    "ahead": 29,
     "behind": 0,
     "date": "2026-12-28",
-    "subject": "proof only, never merged: every reference run with the talk forced on, its scenes and grief counted",
+    "subject": "test: the Capital's decor fingerprint counts the new practice dummies as the scarecrows they were; nothing else moved",
+    "pushed": false
+   },
+   {
+    "name": "ci/war-march",
+    "ahead": 25,
+    "behind": 0,
+    "date": "2026-12-28",
+    "subject": "ci: check run of the war-march",
     "pushed": true
    },
    {
@@ -2806,22 +2816,6 @@
     "behind": 0,
     "date": "2026-12-28",
     "subject": "docs(grief): the rulings made while Grief was built",
-    "pushed": true
-   },
-   {
-    "name": "feat/grief",
-    "ahead": 24,
-    "behind": 0,
-    "date": "2026-12-28",
-    "subject": "docs(grief): the rulings made while Grief was built",
-    "pushed": false
-   },
-   {
-    "name": "ci/feat-grief",
-    "ahead": 23,
-    "behind": 0,
-    "date": "2026-12-28",
-    "subject": "fix(grief): and on the way back",
     "pushed": true
    },
    {
@@ -3190,14 +3184,6 @@
     "behind": 7,
     "date": "2026-12-27",
     "subject": "ci: battle lab t20",
-    "pushed": true
-   },
-   {
-    "name": "ci/grief-focus-k5",
-    "ahead": 1,
-    "behind": 3,
-    "date": "2026-12-27",
-    "subject": "ci: grief focus k5 (throwaway)",
     "pushed": true
    },
    {
@@ -4142,14 +4128,6 @@
     "behind": 3,
     "date": "2026-12-27",
     "subject": "ci: focus wz-staging",
-    "pushed": true
-   },
-   {
-    "name": "ci/war-march",
-    "ahead": 1,
-    "behind": 3,
-    "date": "2026-12-27",
-    "subject": "ci: check run of the war-march",
     "pushed": true
    },
    {

@@ -3396,17 +3396,18 @@ func _flee_local() -> void:
 func _pick_guardian() -> Person:
 	var best: Person = null
 	var best_d := Children.FOLLOW_REACH
-	for q in kin:
+	for q: Variant in kin:
 		if not _kin_ok(q):
 			continue
-		var d := q.ground_pos.distance_to(ground_pos)
+		var d: float = q.ground_pos.distance_to(ground_pos)
 		if d <= best_d:
 			best = q
 			best_d = d
 	return best
 
 
-func _kin_ok(q: Person) -> bool:
+## Untyped: the grown-up may be freed, and a typed argument would stop the caller half way.
+func _kin_ok(q: Variant) -> bool:
 	return is_instance_valid(q) and q.is_alive() and not q.inside and q.visible and q.mind in [Mind.CALM, Mind.PANIC,
 		Mind.RECOVER, Mind.OBSERVE, Mind.REGROUP]
 

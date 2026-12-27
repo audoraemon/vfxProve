@@ -357,7 +357,13 @@ static func _prophet_and_the_end(t) -> void:
 				foes.append_array(_spots(x.members()))
 			lg.foe = minf(lg.foe, _nearest(foes, at))
 			lg.ram = minf(lg.ram, at.distance_to(d.ram.ground_pos))
-			lg.aside = maxf(lg.aside, -_seen(d, at).x * float(e)))
+			lg.aside = maxf(lg.aside, -_seen(d, at).x * float(e))
+			if int(d.elapsed * 60.0 + 0.5) % 120 == 0:
+				var line := ""
+				for body: Dictionary in d._bodies_near():
+					var m := WarBattleLine._measure(body, d.battle_line()._origin, BL.F)
+					line += " [%d %.2f..%.2f near %.2f]" % [body.id, m.get("lo", 0.0), m.get("hi", 0.0), m.get("near", 0.0)]
+				print("DBG prophet end %d t%.1f at %s by %s ram %s wraps %s%s" % [e, d.elapsed, str(_seen(d, at)), str(_seen(d, d._prophet_by)), str(_seen(d, d.ram.ground_pos)), str(d._wraps.has(b[2])), line]))
 		t.check(lg.foe > 1.5, "end %d: the Prophet, aside for the ram, keeps clear of the body there (%.2f)" % [e, lg.foe])
 		t.check(lg.ram >= 1.6 and lg.aside > 3.0, "end %d: he stands on the other side of the road (%.2f), %.2f from the ram at the nearest" % [e, lg.aside, lg.ram])
 		Dir._done(s)

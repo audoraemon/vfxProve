@@ -67,6 +67,8 @@ const PALE := Color(0.8, 0.92, 1.0)
 ## This cast's circle and take time at its ability level (RADIUS and T_TAKE at level 1).
 var lv_radius := RADIUS
 var lv_t_take := T_TAKE
+## How long this cast's heap stands untended: LIFE, or less where the director says (MissionDirector.seal_life()).
+var life := LIFE
 ## Stay Put: whether this cast roots those it sets down, and until when (effect clock; -1 before the take).
 var stay_put := false
 var rooted_until := -1.0
@@ -156,6 +158,8 @@ func _build() -> void:
 	to = extra.get("to", origin + Vector2(4.0, 0.0))
 	_seed = int(ctx.rng.randi() % 100000)
 	_land = landing_for(ctx.env, to)
+	if ctx.rules != null and ctx.rules.director != null:
+		life = ctx.rules.director.seal_life(LIFE)
 	duration = lv_t_take + T_SET + 0.8
 	busy = lv_t_take
 	at(lv_t_take, _take)
@@ -361,7 +365,7 @@ func _drop(set_down: Array) -> void:
 				break
 	heap = ctx.env.add_structure(Rect2(_land - Vector2(HEAP, HEAP) * 0.5, Vector2(HEAP, HEAP)), HEIGHT, Structure.Kind.CRATES, &"windfall")
 	heap.visible = false
-	duration = lv_t_take + LIFE + 0.5
+	duration = lv_t_take + life + 0.5
 	ctx.play(&"lift_drop", _land, -4.0)
 
 
@@ -393,7 +397,7 @@ func _fx_process(_delta: float) -> void:
 		_drop_goods()
 		_end_by(t + 0.5)
 		return
-	if t >= lv_t_take + LIFE:
+	if t >= lv_t_take + life:
 		_remove_heap()
 
 

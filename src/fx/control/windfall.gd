@@ -10,7 +10,8 @@ extends FxTimeline
 ## away (EngineerManager's Clear job, CLEAR_WEIGHT times a thorn segment's), and until then the nearest free people --
 ## up to CLEARERS citizens or soldiers within CALL_R, called every CALL_EVERY -- come and work at it: every second
 ## each one at the line (within WORK_R of a segment, not frightened; CLEARERS at most count) takes a second off the
-## CLEAR_WORK it needs, and the line is taken down from its ends as the work goes. Unattended it stands LIFE. A
+## CLEAR_WORK it needs, and the line is taken down from its ends as the work goes. Unattended it stands LIFE (a
+## director may cut that, MissionDirector.seal_life()). A
 ## segment does not fall inside a building. Loud: the fall is seen and heard (PowerBook.REACH), from the drop.
 ##
 ## The cargo is the cast's mode (Q/E; extra.mode, MODES; `cargo`), STONE when none:
@@ -94,6 +95,8 @@ const GOLD := [Color("fff6c0"), Color("ffd870"), Color("e0a030"), Color(0.6, 0.4
 ## Person.SICK_MOTE (a8d060), fading.
 const SICK := [Color("a8d060"), Color("86ab4d"), Color(0.45, 0.6, 0.25, 0.0)]
 
+## How long this cast's heaps stand unattended: LIFE, or less where the director says (MissionDirector.seal_life()).
+var life := LIFE
 ## This cast's line length, segment count and clearing work at its ability level (the consts at level 1).
 var lv_length := LENGTH
 var lv_segments := SEGMENTS
@@ -185,13 +188,15 @@ func _build() -> void:
 	cargo = String(extra.get("mode", "stone"))
 	if not cargo in MODES:
 		cargo = "stone"
+	if ctx.rules != null and ctx.rules.director != null:
+		life = ctx.rules.director.seal_life(LIFE)
 	_seed = int(ctx.rng.randi() % 100000)
 	landing_origin = _resolve_landing()
 	_plan()
 	if heart:
 		_meteor_pending = true
 		_meteor_leave = last_land()
-	duration = T_DROP + (OIL_BURN if cargo == "oil" else LIFE) + 0.5
+	duration = T_DROP + (OIL_BURN if cargo == "oil" else life) + 0.5
 	busy = T_DROP
 	at(T_DROP, _land)
 	var opens := T_DROP - FLIGHT - T_OPEN
@@ -512,7 +517,7 @@ func _meteor() -> void:
 		boulder.visible = false
 		_boulder_work = BOULDER_WORK * lv_clear_work / float(maxi(lv_segments, 1))
 		work_left += _boulder_work
-		duration = maxf(duration, T_DROP + LIFE + 0.5)
+		duration = maxf(duration, T_DROP + life + 0.5)
 		ctx.play(&"wf_impact", mid, 6.0)
 		ctx.play(&"wf_crumble", mid, 4.0)
 	else:
@@ -660,12 +665,12 @@ func _fx_process(delta: float) -> void:
 		_burn(delta)
 		return
 	if not standing() and not _meteor_pending:
-		cleared = cleared or t < T_DROP + LIFE
+		cleared = cleared or t < T_DROP + life
 		_drop_goods_of_gone()
 		duration = minf(duration, t + 0.5)
 		return
 	_drop_goods_of_gone()
-	if t >= T_DROP + LIFE:
+	if t >= T_DROP + life:
 		_remove_all()
 		return
 	_work_in -= delta

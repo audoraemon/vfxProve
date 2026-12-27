@@ -202,6 +202,12 @@ var profile := ResponseProfile.for_tier(ResponseProfile.DEFAULT)
 ## sets 1.2 on a later night; Mission sets it from the def's gifts before spawn()). Exactly 1.0 otherwise, so `x * 1.0` leaves every
 ## climb, and every reference, as it was. The stand-in's ESCORT_CLIMB stacks on top; the Herald's descent is not a climb and never reads it.
 var climb_scale := 1.0
+## Plagues Stay Away (higher Awakens §5): sickness, curses and madness pass on this many times as often (their intervals are divided by
+## it; chances and radii are not touched). Mission sets it before spawn(). Exactly 1.0 without the gift.
+var spread_scale := 1.0
+## Halcyon's Voice (higher Awakens §5): guards and clergy take fright from this many times as far and freeze this many times
+## shorter (nerve_of()). Mission sets it before spawn(). Exactly 1.0 without the gift.
+var panic_scale := 1.0
 ## How far the town sees (NightRules): every sight reach -- the calm turning to look at a cast's build-up, a collapse's sight, the
 ## witness of a quiet death, a guard spotting a body or the god's work -- is this many times its constant. NightRules.DAY_SIGHT by day
 ## (and on a CURRENT look, and wherever no mission set it); Mission sets NightRules.NIGHT_SCALE at NIGHT (NightRules.apply()), and
@@ -2023,7 +2029,7 @@ func fright(at: Vector2, radius: float, severity: float, seconds: float, sight: 
 	threats.register(at, radius, severity, seconds, sight, sound, kind)
 	var points: Array[Vector2] = [at]
 	if soldiers_too:
-		_field.wake_radius(at, radius + Person.THREAT_MARGIN)  # (the ranks who would run: those farther off would only look round, and stay ranks)
+		_field.wake_radius(at, (radius + Person.THREAT_MARGIN) * panic_scale)  # (the ranks who would run: those farther off would only look round, and stay ranks)
 	_react(points, radius, sound, at, kind, soldiers_too, fresh_only)
 
 
@@ -2047,7 +2053,7 @@ func _react(points: Array[Vector2], radius: float, sound: float, yelp_at: Vector
 			continue
 		if p.mind == Person.Mind.ASLEEP and best <= sound and not p.is_deep_asleep():
 			p.wake()  # a loud blow wakes the sleeping (Curfew); not a deep sleep (Veil)
-		if best <= radius + Person.THREAT_MARGIN:
+		if best <= (radius + Person.THREAT_MARGIN) * nerve_of(p):
 			var was := p.mind
 			if fresh_only and was == Person.Mind.PANIC:
 				continue  # running already: left to his flight (R49)
@@ -2075,11 +2081,18 @@ func _react(points: Array[Vector2], radius: float, sound: float, yelp_at: Vector
 				if d < best:
 					best = d
 					at = point
-			if best <= radius + Person.THREAT_MARGIN:
+			if best <= (radius + Person.THREAT_MARGIN) * nerve_of(p):
 				p.panic(at, radius, kind)
 			elif best <= sound:
 				p.observe(at)
 	_yelp(frightened, yelp_at)
+
+
+## How much sooner `p` takes fright than the rest (Halcyon's Voice): panic_scale for a soldier or a cleric, else exactly 1.0.
+func nerve_of(p: Person) -> float:
+	if p.soldier or (p.profile != null and CitizenProfile.is_clergy(p.profile.role)):
+		return panic_scale
+	return 1.0
 
 
 ## Frights passed on: a moment after a citizen was frightened, the calm people beside it stop and look its way.
@@ -2113,7 +2126,7 @@ func _watch_threats() -> void:
 		if not (p.mind == Person.Mind.CALM or p.mind == Person.Mind.OBSERVE or p.mind == Person.Mind.RECOVER
 				or p.mind == Person.Mind.COMPELLED):
 			continue  # the compelled keep their survival (unless held absolutely: Person.panic())
-		var t := threats.first_near(p.ground_pos, Person.THREAT_MARGIN)
+		var t := threats.first_near(p.ground_pos, Person.THREAT_MARGIN * nerve_of(p))
 		if not t.is_empty():
 			p.panic(t.at, float(t.radius), t.kind)
 

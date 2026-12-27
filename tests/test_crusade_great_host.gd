@@ -355,6 +355,7 @@ static func _the_road(t, key: String) -> void:
 	t.check(int(w.jump) == 0 and int(w.fast) == 0, "%s: the join moves nobody faster than a run (%d ranks, the fastest %.1f) and changes no number (%d)" % [key, w.fast, w.fastest, w.jump])
 	t.check(int(w.holes) == 0, "%s: the files stay whole behind the join (%d with a gap)" % [key, w.holes])
 	t.check(float(w.stillest) <= 60.0, "%s: nobody stands on the road for a minute (%.1f s)" % [key, w.stillest])
+	print("  THE END %s: %.1f s, phase %d, our Prophet %s" % [key, d.elapsed, d.phase, "lives" if is_instance_valid(d.prophet) and d.prophet.is_alive() else "has fallen"])
 	print("  great host %s: first lead at the ford's west bank %s; longest stand of a column on the road %.1f s" % [key, times, w.stillest])
 	Dir._done(s)
 

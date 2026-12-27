@@ -1,6 +1,6 @@
 class_name CubeMaze
 extends RefCounted
-## The Cube's Tier 1 layout as data (Cube Awaken §4, §7.1): a 12 x 12 overgrown maze of 3.5-wide corridors (4.5 pitch, 1.0 walls)
+## A Cube chamber's layout as data (Cube Awaken §4, §7.1), for The Sapling a 12 x 12 overgrown maze of 3.5-wide corridors (4.5 pitch, 1.0 walls)
 ## round the tree's court, the chamber's entrances in the outer wall (The Sapling: 0 west, 1 east), seven gate slots (five shortcuts a raised gate closes and
 ## one on each entrance's own way), two Believer Gates near the court, a ring of eight seats and the counter-ritual stone.
 ## The seeded RNG runs only while the layout is built, once per chamber; reachability is judged on the maze's own cell graph.
@@ -8,10 +8,13 @@ extends RefCounted
 
 const SEARCH_TRIES := 200
 const SEAT_RADIUS := 2.6
-const STONE_SOUTH := 3.4
 const MIN_GAIN := 1.5
+## In a chamber that does not ask for every road long (CubeChamber.every_road_long), a road counts as long at this many times its open length.
+const LONG_ROAD := 1.5
 ## Half the width of the walkable lane outside an entrance, out to the map's edge.
 const LANE_HALF := 8.0
+## A cell's four neighbours, in the order every search takes them (the layouts depend on it).
+const STEPS: Array[Vector2i] = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
 
 static var _cache := {}
 
@@ -86,8 +89,8 @@ func walls() -> Array[Rect2]:
 				out.append(Rect2(x0, snappedf(spawns[k].y + d - h, 0.5), w, _wall))
 			else:
 				var y0 := map.position.y if near else maze_end + h
-				var len := (_origin.y - h) - map.position.y if near else map.end.y - y0
-				out.append(Rect2(snappedf(spawns[k].x + d - h, 0.5), y0, _wall, len))
+				var length := (_origin.y - h) - map.position.y if near else map.end.y - y0
+				out.append(Rect2(snappedf(spawns[k].x + d - h, 0.5), y0, _wall, length))
 	return out
 
 
@@ -154,7 +157,7 @@ func tree_at() -> Vector2:
 
 
 func stone_at() -> Vector2:
-	return Vector2(0.0, STONE_SOUTH)
+	return Vector2(0.0, chamber.stone_south)
 
 
 func court() -> Rect2:
@@ -182,6 +185,18 @@ func gate_steps_with(raised: Array) -> Array[int]:
 ## Cells from each entrance to the court over the open edges with these slots raised, in entrance order; -1 where it cannot reach.
 func steps_with(raised: Array) -> Array[int]:
 	return _entrance_steps(_raised_edges(raised))
+
+
+## Each entrance's road to the court with these slots raised over its length with every gate down, in entrance order.
+func road_gains(raised: Array) -> Array[float]:
+	return _gains(steps_with(raised), steps_with([]))
+
+
+static func _gains(steps: Array[int], open: Array[int]) -> Array[float]:
+	var out: Array[float] = []
+	for k in steps.size():
+		out.append(float(steps[k]) / float(open[k]))
+	return out
 
 
 ## steps_with() for a set of closed edges.
@@ -339,9 +354,9 @@ func _build(c: CubeChamber, seed_value: int) -> CubeMaze:
 		for a in cuts.size():
 			for b in a:
 				var shut := {cuts[a].edge: true, cuts[b].edge: true}
-				var len := _entrance_steps(shut)[k]
-				if len > longest:
-					longest = len
+				var steps := _entrance_steps(shut)[k]
+				if steps > longest:
+					longest = steps
 					pair = shut
 		_slots.append(_route_slot(_bfs_full(_court_cells(), pair).parent, _entrances[k]))
 	_make_believer_gates()
@@ -389,10 +404,12 @@ func _rank_less(a: Vector3i, b: Vector3i) -> bool:
 	return a.z < b.z
 
 
-## Eight seats on a ring round the tree at 22.5 + k * 45 degrees, so the stone (south of the tree) is nowhere near a seat.
+## The seats on a ring round the tree, placed so that the stone (south of the tree) is nowhere near one: the first at 22.5 degrees for 8
+## seats, 36 for 10, 45 for 12.
 func _make_seats() -> void:
+	var first := 90.0 - 540.0 / chamber.seats
 	for k in chamber.seats:
-		var a := deg_to_rad(22.5 + 360.0 / chamber.seats * k)
+		var a := deg_to_rad(first + 360.0 / chamber.seats * k)
 		_seats.append(tree_at() + Vector2(cos(a), sin(a)) * SEAT_RADIUS)
 
 
@@ -405,6 +422,16 @@ func _valid() -> bool:
 	for i in n:
 		if not reaches_with([i]):
 			return false
+	var nearest: int = steps_with([]).min()
+	for g in _believer:
+		if steps_from(g) >= nearest:
+			return false
+	return _valid_every_road() if chamber.every_road_long else _valid_one_road_short()
+
+
+## The Sapling's demand: the rule of the stones refuses some set, and some legal set makes every road long.
+func _valid_every_road() -> bool:
+	var n := _slots.size()
 	var legal := legal_sets(chamber.stones)
 	var all := 0
 	for mask in 1 << n:
@@ -424,13 +451,41 @@ func _valid() -> bool:
 		for k in s.size():
 			worst = minf(worst, float(s[k]) / float(open[k]))
 		best = maxf(best, worst)
-	if best < MIN_GAIN:
+	return best >= MIN_GAIN
+
+
+## The higher chambers' demand: no two gates in one place, the rule of the stones refuses some set, each road can be made long by some legal
+## set, and no legal set makes all of them long. Each set's roads are searched once from the court (the layout is judged while the night loads).
+func _valid_one_road_short() -> bool:
+	var places := {}
+	for s in _slots:
+		places[s.edge] = true
+	if places.size() != _slots.size():
 		return false
-	var nearest: int = open.min()
-	for g in _believer:
-		if steps_from(g) >= nearest:
+	var open := steps_with([])
+	var long: Array[bool] = []
+	long.resize(open.size())
+	var refused := false
+	for mask in 1 << _slots.size():
+		var shut := {}
+		for i in _slots.size():
+			if mask & (1 << i):
+				shut[_slots[i].edge] = true
+		if shut.size() > chamber.stones:
+			continue
+		var d := _bfs_court(shut)
+		if not (_entrances.all(func(c: Vector2i) -> bool: return d.has(c)) and _believer.all(func(g: Vector2) -> bool: return d.has(_cell_at(g)))):
+			refused = true
+			continue
+		var all_long := true
+		for k in open.size():
+			if float(d[_entrances[k]]) / float(open[k]) >= LONG_ROAD:
+				long[k] = true
+			else:
+				all_long = false
+		if all_long:
 			return false
-	return true
+	return refused and not long.has(false)
 
 
 # --- cells ----------------------------------------------------------------------------------------------------------------------
@@ -478,7 +533,7 @@ func _rect_of_edge(e: Vector3i) -> Rect2:
 
 func _neighbours(c: Vector2i) -> Array[Vector2i]:
 	var out: Array[Vector2i] = []
-	for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+	for d: Vector2i in STEPS:
 		var nb := c + d
 		if nb.x >= 0 and nb.y >= 0 and nb.x < _n and nb.y < _n:
 			out.append(nb)
@@ -504,11 +559,16 @@ func _bfs_full(from: Array[Vector2i], extra: Dictionary) -> Dictionary:
 	for c in from:
 		dist[c] = 0
 		queue.append(c)
-	while not queue.is_empty():
-		var c: Vector2i = queue.pop_front()
-		for nb in _neighbours(c):
+	var head := 0  # the chamber's checks search thousands of times: no pop_front, no array of neighbours a cell
+	while head < queue.size():
+		var c := queue[head]
+		head += 1
+		for d: Vector2i in STEPS:
+			var nb := c + d
+			if nb.x < 0 or nb.y < 0 or nb.x >= _n or nb.y >= _n or dist.has(nb):
+				continue
 			var e := _edge_between(c, nb)
-			if dist.has(nb) or _walls.get(e, true) or extra.has(e):
+			if _walls.get(e, true) or extra.has(e):
 				continue
 			dist[nb] = dist[c] + 1
 			parent[nb] = c

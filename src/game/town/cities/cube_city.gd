@@ -1,6 +1,6 @@
 class_name CubeCity
 extends CityDef
-## The Cube's Tier 1 ground as a pocket city (Cube Awaken §4): the 64 x 64 map, nobody in it, always night. The maze's walls and the
+## A Cube chamber's ground as a pocket city (Cube Awaken §4): its map (The Sapling's 64 x 64), nobody in it, always night. The maze's walls and the
 ## cloud void beyond it are WalkGrid blockers, never Structures, so no power can break one; the gate stones are grid stamps made
 ## by the mission's director. The art is CubeArt (stand-in).
 

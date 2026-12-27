@@ -7,7 +7,7 @@ static var active: CityDef = null
 const IDS := [&"aldermere", &"capital"]
 ## The pockets: closed grounds of the Cube's chambers and the War Field outside a besieged town's gate, no towns. Never in IDS or ids() (the World Map, Conquest and the DEV tab's
 ## list); by_id() and has() know them. The pocket's id equals its chamber and mission id.
-const POCKETS := [&"cube_t1", &"crusade_field"]
+const POCKETS := [&"cube_t1", &"cube_t2", &"cube_t3", &"cube_t4", &"crusade_field"]
 ## Cities a test registered (register()): ids() lists them and by_id() builds them. Empty outside a test.
 static var _extra := {}
 
@@ -59,8 +59,8 @@ static func by_id(id: StringName) -> CityDef:
 			return AldermereCity.new()
 		&"capital":
 			return CapitalCity.new()
-		&"cube_t1":
-			return CubeCity.new(CubeChamber.T1)
+		&"cube_t1", &"cube_t2", &"cube_t3", &"cube_t4":
+			return CubeCity.new(String(id))
 		&"crusade_field":
 			return WarFieldCity.new()
 		_:

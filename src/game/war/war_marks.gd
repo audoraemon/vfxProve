@@ -235,6 +235,7 @@ func _collect() -> void:
 		var outs := s._out  # (s.out_place(p) and s.role_of(p), without a call for every man)
 		var roles := s._role
 		var parts := s.has_parts()
+		var turns := s._turn_go
 		var sum := Vector2.ZERO
 		var n := 0
 		# One walk of the roster (Crusade War 4 A5: the marks are collected every frame, over every figure): the squad's middle, and the figures that carry a ring of their own, kept
@@ -261,6 +262,8 @@ func _collect() -> void:
 			var plain: bool = not parts or roles.get(p, "") == ""
 			if plain and out < 0 and at.distance_to(lead) <= WarSquad.STRAGGLE:
 				continue  # (in his place: s.straggler(p), with his place read once)
+			if plain and not turns.is_empty() and turns.has(p.get_instance_id()):
+				continue  # (on his way to his place in a new front: he has not strayed)
 			_fig_who.append(p)
 			_fig_out.append(out if plain else -2)
 		var c := sum / float(n) if n > 0 else (s.shown_centre() if men.is_empty() else Vector2.INF)  # (a column of ranks alone is marked at the middle of those on the map)

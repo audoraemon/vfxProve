@@ -158,6 +158,8 @@ var _night := false
 ## Gathered once a look, when a bystander is first sought: the ids of everyone in any cast (null: not yet), and the
 ## citizens out of doors with their places.
 var _cast_ids: Variant = null
+## The ids of those alone in a role in the casts last read, gathered when first asked (null: not yet).
+var _named: Variant = null
 var _outside: Array = []
 var _outside_at := PackedVector2Array()
 var _clock := 0.0
@@ -246,6 +248,7 @@ func clear() -> void:
 	while not quiet.is_empty():
 		_drop_quiet(quiet.back(), false)
 	_casts.clear()
+	_named = null
 	_read_at.clear()
 	_ready_scenes.clear()
 	_pending.clear()
@@ -441,6 +444,7 @@ func _read(source: int, extra := {}) -> TalkCast:
 	cast.clear()
 	cast.eye = Iso.screen_to_ground(screen.get_center()) if screen.has_area() else Vector2.INF
 	_cast_ids = null
+	_named = null
 	if source == 0:
 		if _rules.director != null:
 			_rules.director.talk_cast(cast)
@@ -776,11 +780,13 @@ func _pick(there: Array, used: Dictionary, at: Array) -> Variant:
 ## Whether the one of instance id `id` stands alone in a role in one of the casts last read: the mission's or a wish's own
 ## person, not one of its crowd.
 func is_named(id: int) -> bool:
-	for cast: TalkCast in _casts.values():
-		for there: Array in cast.people.values():
-			if there.size() == 1 and is_instance_valid(there[0]) and there[0].get_instance_id() == id:
-				return true
-	return false
+	if _named == null:
+		_named = {}
+		for cast: TalkCast in _casts.values():
+			for there: Array in cast.people.values():
+				if there.size() == 1 and is_instance_valid(there[0]):
+					_named[there[0].get_instance_id()] = true
+	return _named.has(id) and is_instance_id_valid(id)  # one freed since the reading is nobody
 
 
 ## The nearest free grown citizen within BYSTANDER_REACH of `spot` who is nobody in any cast and is not mourning. The casts'

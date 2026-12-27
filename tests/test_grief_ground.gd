@@ -54,6 +54,7 @@ static func _named(t) -> void:
 	cast.put(&"crowd", p[2])
 	cast.put(&"accuser", p[3])
 	mission._casts[0] = cast
+	mission._named = null  # as a reading of the casts does
 	t.check(mission.is_named(one), "alone in a role: named")
 	t.check(not mission.is_named((p[1] as Person).get_instance_id()) and not mission.is_named((p[2] as Person).get_instance_id()),
 		"two in a role: neither")

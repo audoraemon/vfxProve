@@ -40,6 +40,8 @@ const HOME_AFTER := 3.0
 ## Deaths whose mourners are looked for in one step: thirty at once would otherwise be one long frame.
 const SEARCH_SLICE := 8
 const SEED_OFFSET := 107
+## One still to weep is asked whether they can, for their mark, at least this often.
+const ASK_WITHIN := 0.25
 ## Slack for seconds added up in steps.
 const _HAIR := 0.001
 
@@ -83,6 +85,9 @@ class Mourner:
 	var knelt: Loss
 	var scene: MissionTalk.Scene
 	var free_for := 0.0
+	## Whether they could, for the mark, when last asked at `asked` on grief's clock.
+	var fit := false
+	var asked := -INF
 	## Has knelt (or, a child, stood) already tonight.
 	var done := false
 	## Drawn on `spot` now, turned to `face`, for `time` seconds.
@@ -141,6 +146,9 @@ var _due := -1.0
 var _down: Array = []
 ## Instance ids of mourners -> whether they are able, asked once a step.
 var _fit := {}
+## Seconds stepped, and how many first asks there have been: they spread the turns.
+var _clock := 0.0
+var _turns := 0
 ## Those on their way back to their true place, still ours: [person, instance id, seconds].
 var _returning: Array = []
 var _cry: Mourner
@@ -357,9 +365,9 @@ func _able(p: Person) -> bool:
 			or p.mind == Person.Mind.DUTY or p.mind == Person.Mind.FIGHT or p.mind == Person.Mind.ASLEEP:
 		return false
 	var id := p.get_instance_id()
-	if _town.has_tag(p) or _town.lent_to(id) == &"mission" or _crowd.held_by_mission(p):
+	if _town.has_tag(p) or _town.lent_to(id) == &"mission" or (is_instance_valid(_mission) and _mission.is_named(id)):
 		return false
-	return not (is_instance_valid(_mission) and _mission.is_named(id))
+	return not _crowd.held_by_mission(p)  # the dearest question last: it asks every mission
 
 
 ## _able() of a mourner, asked once a step; false for a freed one.
@@ -421,7 +429,7 @@ static func _nearer(best: Array, d: float, p: Person) -> Array:
 
 func _mourns(p: Person, loss: Loss, tie: StringName) -> void:
 	var id := p.get_instance_id()
-	for other: Mourner in _down:
+	for other: Mourner in _down.duplicate():
 		if other.comforter_id == id:
 			_say_no_more(other)  # they were answering another: now they have their own to weep for
 	var m: Mourner = _mourners.get(id)
@@ -517,6 +525,7 @@ func _step(delta: float) -> void:
 	_due = -1.0
 	_fit.clear()
 	_since_cry += delta
+	_clock += delta
 	for loss: Loss in losses:
 		loss.age += delta
 		if not loss.closed and loss.age > WEEP_WITHIN:
@@ -547,7 +556,7 @@ func _step(delta: float) -> void:
 		for m: Mourner in _down.duplicate():
 			if not m.child:
 				_step_words(m, delta)
-	_mark()
+	_mark(delta)
 
 
 ## Those drawn on a spot who can stay there no longer get up.
@@ -734,15 +743,15 @@ func _step_waiting(delta: float) -> void:
 		if m.done or m.down or m.loss.closed or not is_instance_valid(m.person):
 			continue
 		var p: Person = m.person
-		var free := _fit_now(m) and _at_rest(p)
 		if m.child:
-			if free:
+			if _at_rest(p) and _fit_now(m):
 				children.append(m)
 			continue
 		for loss: Loss in m.all:
 			if not loss.wept and not loss.closed:
 				firsts[loss] = true
-		m.free_for = m.free_for + delta if free and p.stay_left >= STAY_LEFT else 0.0
+		# Cheap questions first: most who wait are walking or running.
+		m.free_for = m.free_for + delta if p.stay_left >= STAY_LEFT and _at_rest(p) and _fit_now(m) else 0.0
 		if m.free_for >= FREE_FOR - _HAIR and not m.all.any(_cry_due):
 			ready.append(m)
 	for m: Mourner in ready:
@@ -863,7 +872,7 @@ func _comfort(m: Mourner) -> bool:
 		var p: Person = one
 		var d := p.ground_pos.distance_to(m.spot)
 		if d > best_d or p.is_child() or _mourners.has(p.get_instance_id()) or _town.lent_to(p.get_instance_id()) != &"" \
-				or p.mind != Person.Mind.CALM or not _able(p) or not _at_rest(p):
+				or p.mind != Person.Mind.CALM or not _at_rest(p) or not _able(p):
 			continue
 		best = p
 		best_d = d
@@ -889,7 +898,7 @@ func _still_comforts(m: Mourner) -> bool:
 	if not is_instance_valid(m.comforter):
 		return false
 	var p: Person = m.comforter
-	return _able(p) and _at_rest(p) and p.mind == Person.Mind.CALM
+	return p.mind == Person.Mind.CALM and _at_rest(p) and _able(p)
 
 
 ## The comforter is nobody's again. The caller sees that they leave the scene (_wordless()).
@@ -904,7 +913,7 @@ func _drop_comforter(m: Mourner) -> void:
 
 
 ## The marks: everybody on their knees (or standing by), and those still to weep, one for each death first.
-func _mark() -> void:
+func _mark(delta: float) -> void:
 	var out: Array = []
 	for m: Mourner in _down:
 		if is_instance_valid(m.person):
@@ -913,7 +922,7 @@ func _mark() -> void:
 	var more: Array = []
 	var of := {}
 	for m: Mourner in ([] if _quiet() else _mourners.values()):  # from the evacuation on nobody waits to weep
-		if m.child or m.done or m.down or m.loss.closed or not _fit_now(m):
+		if m.child or m.done or m.down or m.loss.closed or not _shows(m, delta):
 			continue
 		if of.has(m.loss):
 			more.append(m.scene)
@@ -924,3 +933,18 @@ func _mark() -> void:
 	out.append_array(first.slice(0, WAITING_MAX))
 	out.erase(loud)
 	marks = out
+
+
+## Whether `m`, still to weep, can mourn, for the mark: asked in turns, the answer at most ASK_WITHIN old. Death and a
+## mission's hand are seen at once.
+func _shows(m: Mourner, delta: float) -> bool:
+	if not is_instance_valid(m.person) or not m.person.is_alive() or _town.has_tag(m.person) or _town.lent_to(m.id) == &"mission":
+		return false
+	if _clock + delta - m.asked > ASK_WITHIN + _HAIR:
+		var first := m.asked == -INF
+		m.fit = _fit_now(m)
+		m.asked = _clock
+		if first:  # those one blow made mourners would else all be asked in the same steps
+			m.asked -= (_turns % 4) * delta
+			_turns += 1
+	return m.fit

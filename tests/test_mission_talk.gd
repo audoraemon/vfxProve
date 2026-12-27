@@ -77,6 +77,7 @@ static func run(t) -> void:
 	_marks_off(t)
 	_false_moment(t)
 	_night(t)
+	_named_anew(t)
 	_death_reaction(t)
 	_wish_waits(t)
 	_crowd_marks(t)
@@ -984,6 +985,23 @@ static func _clear(t) -> void:
 	w.cast.now.erase(&"square")
 	_run(w, 8.0)
 	t.check(_said(w) == ["s1", "s2"], "a new night says it again: %s" % [_said(w)])
+	_end(w)
+
+
+## Who is named follows the cast as it was last read.
+static func _named_anew(t) -> void:
+	var w := _world(3, 0.5)
+	var a: int = (w.p[0] as Person).get_instance_id()
+	var b: int = (w.p[1] as Person).get_instance_id()
+	w.cast.put(&"hesta", w.p[0])
+	_run(w, 1.0)
+	t.check(w.talk.is_named(a) and not w.talk.is_named(b), "read: the one in the role is named")
+	w.cast.people.clear()
+	w.cast.put(&"hesta", w.p[1])
+	_run(w, 1.0)
+	t.check(w.talk.is_named(b) and not w.talk.is_named(a), "read again: the new one, the old no longer")
+	w.talk.clear()
+	t.check(not w.talk.is_named(b), "cleared: nobody")
 	_end(w)
 
 

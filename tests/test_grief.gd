@@ -11,7 +11,7 @@ static func run(t) -> void:
 			_loud_waits, _comfort, _names,
 			_second_line, _child_meanwhile, _grown_meanwhile, _children_near, _evacuation_marks, _cry_leaves, _doom_slices, _chats,
 			_all_let_go, _freed_lent,
-			_comforter_mourns, _cry_first, _comforter_dies, _freed_crier, _one_return]:
+			_comforter_mourns, _cry_first, _comforter_dies, _freed_crier, _one_return, _turns]:
 		Settings.live_talk = true
 		one.call(t)
 	Settings.live_talk = true
@@ -166,6 +166,7 @@ static func _not_mourners(t) -> void:
 				var cast := TalkCast.new()
 				cast.put(&"hesta", b)
 				(w.mission as MissionTalk)._casts[0] = cast
+				(w.mission as MissionTalk)._named = null
 			"a soldier":
 				b.soldier = true
 			"tagged":
@@ -232,6 +233,7 @@ static func _named(t) -> void:
 	var cast := TalkCast.new()
 	cast.put(&"hesta", w.people[0])
 	(w.mission as MissionTalk)._casts[0] = cast
+	(w.mission as MissionTalk)._named = null
 	_kill(w, w.people[0])
 	_run(w, 2.0)
 	t.check(grief.cries == 0 and grief.marks.is_empty() and grief.lost(w.people[1].get_instance_id()).is_empty(),
@@ -996,6 +998,40 @@ static func _freed_crier(t) -> void:
 	t.check(grief.loud == null, "a freed crier's cry ends in the same frame")
 	_run(w, 0.2)
 	t.check((w.talk as TownTalk)._lent.is_empty(), "and nobody is left lent")
+	_end(w)
+
+
+## One still to weep and staying nowhere is asked in turns, at most 0.25 s apart; the dead and the mission's are dropped at once.
+static func _turns(t) -> void:
+	var w := _town(2)
+	var grief: Grief = w.grief
+	var b: Person = w.people[1]
+	_kin(w.people)
+	b.stay_left = 0.0
+	var asks := [0]
+	(w.crowd as Crowd).mission_holds.append(func(_p: Person) -> bool:
+		asks[0] += 1
+		return false)
+	_kill(w, w.people[0])
+	_run(w, 8.0)
+	t.check(grief.marks.size() == 1 and grief.cries == 1, "the cry over, one waits with a mark")
+	asks[0] = 0
+	_run(w, 1.0)
+	t.check(asks[0] >= 4 and asks[0] <= 6, "asked in turns: %d times in a second" % asks[0])
+	b.inside = true
+	_run(w, 0.25)
+	t.check(grief.marks.is_empty(), "indoors: no mark within 0.25 s")
+	b.inside = false
+	_run(w, 0.25)
+	t.check(grief.marks.size() == 1, "out again: the mark back within 0.25 s")
+	(w.talk as TownTalk).lend(b, &"mission")
+	_run(w, 0.05)
+	t.check(grief.marks.is_empty(), "a mission's: no mark from the next step")
+	(w.talk as TownTalk).take_back(b.get_instance_id(), &"mission")
+	_run(w, 0.25)
+	b.stay_left = 30.0
+	_run(w, Grief.FREE_FOR + 0.05)
+	t.check(b.kept, "staying somewhere: on their knees as soon as ever")
 	_end(w)
 
 

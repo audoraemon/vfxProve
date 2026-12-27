@@ -1,8 +1,8 @@
 {
- "hash": "e30cda3d97c192b1",
- "updated": "2026-12-27T17:10:23+07:00",
+ "hash": "b4ed37ef0afc1e69",
+ "updated": "2026-12-27T21:00:25+07:00",
  "changes": {
-  "date": "<t:1798366223:f>",
+  "date": "<t:1798380025:f>",
   "items": []
  },
  "snapshot": {
@@ -2752,51 +2752,67 @@
     "pushed": false
    },
    {
-    "name": "feat/cube-tiers-b",
-    "ahead": 36,
+    "name": "ci/feat-cube-tiers",
+    "ahead": 54,
     "behind": 4,
     "date": "2026-12-27",
-    "subject": "test: a policy lint for the higher chambers' routes",
+    "subject": "fix: the Cube's Tier 2 and 4 routes capture no person in a lambda; notes on the shared casts",
+    "pushed": true
+   },
+   {
+    "name": "feat/cube-tiers",
+    "ahead": 54,
+    "behind": 4,
+    "date": "2026-12-27",
+    "subject": "fix: the Cube's Tier 2 and 4 routes capture no person in a lambda; notes on the shared casts",
     "pushed": false
    },
    {
     "name": "feat/cube-tiers-c",
-    "ahead": 36,
+    "ahead": 53,
     "behind": 4,
     "date": "2026-12-27",
-    "subject": "test: a policy lint for the higher chambers' routes",
-    "pushed": false
-   },
-   {
-    "name": "feat/cube-tiers-d",
-    "ahead": 36,
-    "behind": 4,
-    "date": "2026-12-27",
-    "subject": "test: a policy lint for the higher chambers' routes",
-    "pushed": false
-   },
-   {
-    "name": "feat/cube-tiers",
-    "ahead": 35,
-    "behind": 4,
-    "date": "2026-12-27",
-    "subject": "feat: the Cube's rules for the higher powers",
+    "subject": "wip: Dominion takes the last inquisitor first and turns the court's soldiers",
     "pushed": false
    },
    {
     "name": "feat/crusade-march",
-    "ahead": 34,
+    "ahead": 42,
     "behind": 0,
     "date": "2026-12-27",
-    "subject": "docs: the comments of the war say when a body wheels and when it walks its turn",
+    "subject": "test: crusade references of marching and turning like men",
+    "pushed": false
+   },
+   {
+    "name": "feat/crusade-march-column",
+    "ahead": 42,
+    "behind": 0,
+    "date": "2026-12-27",
+    "subject": "test: crusade references of marching and turning like men",
     "pushed": false
    },
    {
     "name": "feat/grief",
-    "ahead": 6,
+    "ahead": 16,
     "behind": 0,
     "date": "2026-12-27",
-    "subject": "feat(grief): the town cries out for its dead, kneels and speaks of them",
+    "subject": "feat(grief): people grieve where they can be seen",
+    "pushed": false
+   },
+   {
+    "name": "ci/feat-real-light",
+    "ahead": 3,
+    "behind": 0,
+    "date": "2026-12-27",
+    "subject": "perf: the night's light map is drawn only when the view or a light changes",
+    "pushed": true
+   },
+   {
+    "name": "feat/real-light",
+    "ahead": 3,
+    "behind": 0,
+    "date": "2026-12-27",
+    "subject": "perf: the night's light map is drawn only when the view or a light changes",
     "pushed": false
    },
    {
@@ -2824,11 +2840,83 @@
     "pushed": true
    },
    {
+    "name": "ci/cube-tiers-lab-t17",
+    "ahead": 1,
+    "behind": 4,
+    "date": "2026-12-27",
+    "subject": "ci: battle lab t17",
+    "pushed": true
+   },
+   {
+    "name": "ci/cube-tiers-lab-t18",
+    "ahead": 1,
+    "behind": 4,
+    "date": "2026-12-27",
+    "subject": "ci: battle lab t18",
+    "pushed": true
+   },
+   {
+    "name": "ci/cube-tiers-lab-t20",
+    "ahead": 1,
+    "behind": 4,
+    "date": "2026-12-27",
+    "subject": "ci: battle lab t20",
+    "pushed": true
+   },
+   {
+    "name": "ci/grief-focus-t7f",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-27",
+    "subject": "ci: grief focus t7f (throwaway)",
+    "pushed": true
+   },
+   {
     "name": "ci/war-focus-2b0",
     "ahead": 1,
     "behind": 0,
     "date": "2026-12-27",
     "subject": "ci: focus 2b0",
+    "pushed": true
+   },
+   {
+    "name": "ci/war-focus-cap-a8",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-27",
+    "subject": "ci: focus cap-a8",
+    "pushed": true
+   },
+   {
+    "name": "ci/war-focus-cap-c2",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-27",
+    "subject": "ci: focus cap-c2",
+    "pushed": true
+   },
+   {
+    "name": "ci/war-focus-cap-f0",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-27",
+    "subject": "ci: focus cap-f0",
+    "pushed": true
+   },
+   {
+    "name": "ci/war-focus-close-a",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-27",
+    "subject": "ci: focus close-a",
+    "pushed": true
+   },
+   {
+    "name": "ci/war-focus-close-b",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-27",
+    "subject": "ci: focus close-b",
     "pushed": true
    },
    {
@@ -2840,11 +2928,51 @@
     "pushed": true
    },
    {
+    "name": "ci/war-focus-dx-head",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-27",
+    "subject": "ci: focus dx-head",
+    "pushed": true
+   },
+   {
     "name": "ci/war-focus-dx-staging",
     "ahead": 1,
     "behind": 0,
     "date": "2026-12-27",
     "subject": "ci: focus dx-staging",
+    "pushed": true
+   },
+   {
+    "name": "ci/war-focus-fin-a",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-27",
+    "subject": "ci: focus fin-a",
+    "pushed": true
+   },
+   {
+    "name": "ci/war-focus-fin-b",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-27",
+    "subject": "ci: focus fin-b",
+    "pushed": true
+   },
+   {
+    "name": "ci/war-focus-fin-c",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-27",
+    "subject": "ci: focus fin-c",
+    "pushed": true
+   },
+   {
+    "name": "ci/war-focus-fin-staging",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-27",
+    "subject": "ci: focus fin-staging",
     "pushed": true
    },
    {
@@ -2917,6 +3045,190 @@
     "behind": 0,
     "date": "2026-12-27",
     "subject": "ci: focus m1",
+    "pushed": true
+   },
+   {
+    "name": "ci/war-focus-m14b-new",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-27",
+    "subject": "ci: focus m14b-new",
+    "pushed": true
+   },
+   {
+    "name": "ci/war-focus-m14b-red",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-27",
+    "subject": "ci: focus m14b-red",
+    "pushed": true
+   },
+   {
+    "name": "ci/war-focus-march-red",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-27",
+    "subject": "ci: focus march-red",
+    "pushed": true
+   },
+   {
+    "name": "ci/war-focus-pr-c1",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-27",
+    "subject": "ci: focus pr-c1",
+    "pushed": true
+   },
+   {
+    "name": "ci/war-focus-pr-c2",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-27",
+    "subject": "ci: focus pr-c2",
+    "pushed": true
+   },
+   {
+    "name": "ci/war-focus-pr-gate",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-27",
+    "subject": "ci: focus pr-gate",
+    "pushed": true
+   },
+   {
+    "name": "ci/war-focus-pr-head",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-27",
+    "subject": "ci: focus pr-head",
+    "pushed": true
+   },
+   {
+    "name": "ci/war-focus-pr-staging",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-27",
+    "subject": "ci: focus pr-staging",
+    "pushed": true
+   },
+   {
+    "name": "ci/war-focus-r-c1",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-27",
+    "subject": "ci: focus r-c1",
+    "pushed": true
+   },
+   {
+    "name": "ci/war-focus-r-c3",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-27",
+    "subject": "ci: focus r-c3",
+    "pushed": true
+   },
+   {
+    "name": "ci/war-focus-r-gate",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-27",
+    "subject": "ci: focus r-gate",
+    "pushed": true
+   },
+   {
+    "name": "ci/war-focus-r-narrow",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-27",
+    "subject": "ci: focus r-narrow",
+    "pushed": true
+   },
+   {
+    "name": "ci/war-focus-r-new",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-27",
+    "subject": "ci: focus r-new",
+    "pushed": true
+   },
+   {
+    "name": "ci/war-focus-r-staging",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-27",
+    "subject": "ci: focus r-staging",
+    "pushed": true
+   },
+   {
+    "name": "ci/war-focus-ral-new",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-27",
+    "subject": "ci: focus ral-new",
+    "pushed": true
+   },
+   {
+    "name": "ci/war-focus-ral3-new",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-27",
+    "subject": "ci: focus ral3-new",
+    "pushed": true
+   },
+   {
+    "name": "ci/war-focus-ral3-red",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-27",
+    "subject": "ci: focus ral3-red",
+    "pushed": true
+   },
+   {
+    "name": "ci/war-focus-ral3-staging",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-27",
+    "subject": "ci: focus ral3-staging",
+    "pushed": true
+   },
+   {
+    "name": "ci/war-focus-s-any",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-27",
+    "subject": "ci: focus s-any",
+    "pushed": true
+   },
+   {
+    "name": "ci/war-focus-s-gate",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-27",
+    "subject": "ci: focus s-gate",
+    "pushed": true
+   },
+   {
+    "name": "ci/war-focus-s-new",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-27",
+    "subject": "ci: focus s-new",
+    "pushed": true
+   },
+   {
+    "name": "ci/war-focus-s-staging",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-27",
+    "subject": "ci: focus s-staging",
+    "pushed": true
+   },
+   {
+    "name": "ci/war-focus-st-bal",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-27",
+    "subject": "ci: focus st-bal",
     "pushed": true
    },
    {
@@ -3352,6 +3664,94 @@
     "pushed": true
    },
    {
+    "name": "ci/war-focus-wq-new",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-27",
+    "subject": "ci: focus wq-new",
+    "pushed": true
+   },
+   {
+    "name": "ci/war-focus-wq-red",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-27",
+    "subject": "ci: focus wq-red",
+    "pushed": true
+   },
+   {
+    "name": "ci/war-focus-wq-staging",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-27",
+    "subject": "ci: focus wq-staging",
+    "pushed": true
+   },
+   {
+    "name": "ci/war-focus-wr-gate",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-27",
+    "subject": "ci: focus wr-gate",
+    "pushed": true
+   },
+   {
+    "name": "ci/war-focus-wr-head",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-27",
+    "subject": "ci: focus wr-head",
+    "pushed": true
+   },
+   {
+    "name": "ci/war-focus-wr-new",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-27",
+    "subject": "ci: focus wr-new",
+    "pushed": true
+   },
+   {
+    "name": "ci/war-focus-wr-staging",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-27",
+    "subject": "ci: focus wr-staging",
+    "pushed": true
+   },
+   {
+    "name": "ci/war-focus-wrap-red",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-27",
+    "subject": "ci: focus wrap-red",
+    "pushed": true
+   },
+   {
+    "name": "ci/war-focus-wz-new",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-27",
+    "subject": "ci: focus wz-new",
+    "pushed": true
+   },
+   {
+    "name": "ci/war-focus-wz-red",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-27",
+    "subject": "ci: focus wz-red",
+    "pushed": true
+   },
+   {
+    "name": "ci/war-focus-wz-staging",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-27",
+    "subject": "ci: focus wz-staging",
+    "pushed": true
+   },
+   {
     "name": "ci/war-march",
     "ahead": 1,
     "behind": 0,
@@ -3368,12 +3768,12 @@
     "pushed": true
    },
    {
-    "name": "feat/real-light",
+    "name": "ci/war-march-lab-ma-2",
     "ahead": 1,
     "behind": 0,
     "date": "2026-12-27",
-    "subject": "feat: real light and water, first test behind --real-light",
-    "pushed": false
+    "subject": "ci: battle lab ma-2",
+    "pushed": true
    },
    {
     "name": "feat/staging",

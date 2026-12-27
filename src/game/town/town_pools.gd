@@ -91,6 +91,9 @@ var relief: TownRelief
 var _wet: Node2D
 ## See set_fires().
 var fires: Array = []
+## Frames the buffer is still to be drawn: nothing in it moves by itself, so it is drawn when the view or a light changes (touch()), not
+## every frame. Two, for the relief's atlas may be drawn after it.
+var _stale := 2
 ## The light buffer every pool is drawn into; TownGrade reads its texture.
 var buffer: SubViewport
 var _env: EnvironmentField
@@ -279,7 +282,7 @@ func setup(town: Town) -> TownPools:
 	buffer.size = Vector2i(320, 180)
 	# Float light (round 4): overlapping pools add up past 1 and the grade caps the sum smoothly (1 - exp(-light)).
 	buffer.use_hdr_2d = true
-	buffer.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	buffer.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	add_child(buffer)
 	_canvas = PoolCanvas.new()
 	_canvas.name = "PoolCanvas"
@@ -293,6 +296,7 @@ func setup(town: Town) -> TownPools:
 	if TownRelief.on() and not City.current().pocket():  # (the Cube has no buildings: its walls keep the light they had)
 		relief = TownRelief.new().setup(town, all)
 		add_child(relief)
+		relief.changed.connect(touch)
 		buffer.add_child(relief.canvas())
 	for p in all:
 		# Whole-pixel size: the scale k snaps to 1/48 steps, the top-left to a pixel.
@@ -396,8 +400,19 @@ func follow_view() -> void:
 	var want := Vector2i(maxi(int(size.x * share), 1), maxi(int(size.y * share), 1))
 	if buffer.size != want:
 		buffer.size = want
-	var k := Vector2(want) / size
-	buffer.canvas_transform = Transform2D().scaled(k) * vp.canvas_transform
+		touch()
+	var at := Transform2D().scaled(Vector2(want) / size) * vp.canvas_transform
+	if buffer.canvas_transform != at:
+		buffer.canvas_transform = at
+		touch()
+	if _stale > 0:
+		_stale -= 1
+		buffer.render_target_update_mode = SubViewport.UPDATE_ONCE
+
+
+## Something in the light buffer changed: it is drawn again.
+func touch() -> void:
+	_stale = 2
 
 
 ## The draw node (for tests).
@@ -425,6 +440,7 @@ func damp(polys: Array[PackedVector2Array]) -> void:
 func art_changed() -> void:
 	if _wet != null:
 		_wet.visible = SpriteArt.on()
+	touch()
 
 
 ## The fires burning now (TownPowerLight), each [where, world px; radius, px; colour]: they light the ground as a lamp does.
@@ -579,6 +595,7 @@ func drawn_indices() -> PackedInt32Array:
 
 func _paint(c: CanvasItem) -> void:
 	redraws += 1
+	touch()
 	var tex := texture()
 	var drawn := drawn_indices()
 	var by_face := relief_on()

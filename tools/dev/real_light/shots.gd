@@ -1,7 +1,7 @@
 extends SceneTree
 # shots.gd: the light and water test's pictures in one start. -- --look=day|night [--real-light=off] [--city=capital] --out=DIR [--tag=new] [--only=a,b]
 # [--raze=x,y,radius] brings the buildings there down first; [--cast=<power key>:x,y] casts it (<key>:house at the house nearest the view) and takes the
-# [--drawn=1|2] [--again=1]; first --only view every [--step=0.12] s for [--burst=14] pictures.
+# [--drawn=1|2] [--again=1] [--fps=1 [--ablaze=1]]; first --only view every [--step=0.12] s for [--burst=14] pictures.
 const SHOTS := {"gate": [Vector2(2.7, 16.0), 1.0], "river": [Vector2(2.0, 22.0), 0.8], "ship": [Vector2(-5.0, 20.5), 1.2],
 	"wide": [Vector2(1.0, 19.0), 0.5], "far": [Vector2(2.0, 8.0), 0.3], "market": [Vector2(0.8, 2.0), 1.0], "close": [Vector2(4.4, 13.0), 2.0], "streets": [Vector2(9.5, 9.0), 1.3], "fall": [Vector2(-27.0, 3.0), 1.0],
 	# The Capital's.
@@ -37,11 +37,15 @@ func _initialize() -> void:
 		for k: String in only:
 			dbg._bf.camera.zoom_to(float(SHOTS[k][1]))
 			dbg._bf.camera.position = (Iso.ground_to_screen(SHOTS[k][0]) + Vector2(0, -30)).round()
+			if _arg("ablaze") != "":  # every house in the view burns
+				for b: Structure in dbg._bf.ctx.env.near(SHOTS[k][0], 5.0):
+					if FireManager.burns(b):
+						dbg._crowd.fires.ignite(b, 0.6)
 			await create_timer(1.0).timeout
 			var ms := PackedFloat32Array()
 			var t0 := Time.get_ticks_usec()
 			var last := t0
-			while last - t0 < 6_000_000:
+			while last - t0 < 5_000_000:
 				await process_frame
 				var now := Time.get_ticks_usec()
 				ms.append((now - last) / 1000.0)
@@ -49,18 +53,6 @@ func _initialize() -> void:
 			ms.sort()
 			print("FPS %s %s %s avg=%.1f median_ms=%.2f slow1_ms=%.2f calls=%d" % [_arg("look", "day"), _arg("tag", "new"), k, ms.size() * 1e6 / (last - t0),
 				ms[ms.size() / 2], ms[int(ms.size() * 0.99)], Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)])
-		quit()
-		return
-	# --film=SECONDS: a clip of the first --only view, 30 pictures a second (start with --fixed-fps 30).
-	if _arg("film") != "":
-		dbg._bf.camera.zoom_to(float(SHOTS[only[0]][1]))
-		dbg._bf.camera.position = (Iso.ground_to_screen(SHOTS[only[0]][0]) + Vector2(0, -30)).round()
-		for i in 20:
-			await process_frame
-		for i in int(float(_arg("film")) * 30.0):
-			await RenderingServer.frame_post_draw
-			root.get_texture().get_image().save_jpg("%s/%04d.jpg" % [_arg("out"), i], 0.93)
-		print("SHOTS filmed")
 		quit()
 		return
 	# --drawn=1: the drawn buildings (F7); 2: there and back. --again=1: the town torn down and built once more.
@@ -94,6 +86,8 @@ func _initialize() -> void:
 		dbg._bf.camera.zoom_to(float(SHOTS[only[0]][1]))
 		dbg._bf.camera.position = (Iso.ground_to_screen(SHOTS[only[0]][0]) + Vector2(0, -30)).round()
 		await create_timer(0.4).timeout
+		if _arg("film") != "":
+			await _film(1.0)
 		# "flare": a plain orange light there, no power.
 		if c[0] == "flare":
 			dbg._bf.ctx.lights.pulse(at, 2.0, Color(1.0, 0.55, 0.2), 1.6, 4.0)
@@ -103,6 +97,11 @@ func _initialize() -> void:
 					dbg._crowd.fires.ignite(b, 0.8)
 		else:
 			dbg._cast(PowerBook.get_power(c[0]), at)
+		if _arg("film") != "":
+			await _film(float(_arg("film")))
+			print("SHOTS filmed")
+			quit()
+			return
 		for i in int(_arg("burst", "14")):
 			await create_timer(float(_arg("step", "0.12"))).timeout
 			await RenderingServer.frame_post_draw
@@ -112,6 +111,32 @@ func _initialize() -> void:
 					n.lit.values().map(func(e): return "%s %.2f views %d" % [e[0].sprite.get("name", ""), e[1][0][0], e[0].sprite_views().size()])])
 			root.get_texture().get_image().save_jpg("%s/cast_%s_%s_%s_%02d.jpg" % [_arg("out"), c[0], _arg("look", "day"), _arg("tag", "new"), i], 0.9)
 		print("SHOTS cast ", c[0])
+		quit()
+		return
+	# --jump=1: the camera jumps between two views; the light must be right in the very first picture (how much it differs from the third's).
+	if _arg("jump") != "":
+		for i in 6:
+			dbg._bf.camera.zoom_to(1.0)
+			dbg._bf.camera.position = (Iso.ground_to_screen(SHOTS["gate" if i % 2 == 0 else "market"][0])).round()
+			var pics: Array[Image] = []
+			for f in 3:
+				await RenderingServer.frame_post_draw
+				pics.append(root.get_texture().get_image())
+			var off := [0.0, 0.0]
+			for k in 2:
+				for y in range(0, 1000, 10):
+					for x in range(0, 1900, 10):
+						off[k] += absf(pics[k].get_pixel(x, y).get_luminance() - pics[2].get_pixel(x, y).get_luminance())
+			print("SHOTS jump %d first %.4f second %.4f" % [i, off[0] / 19000.0, off[1] / 19000.0])
+		quit()
+		return
+	# --film=SECONDS: a clip of the first --only view (or of the --cast), 30 pictures a second (start with --fixed-fps 30).
+	if _arg("film") != "":
+		dbg._bf.camera.zoom_to(float(SHOTS[only[0]][1]))
+		dbg._bf.camera.position = (Iso.ground_to_screen(SHOTS[only[0]][0]) + Vector2(0, -30)).round()
+		await create_timer(0.7).timeout
+		await _film(float(_arg("film")))
+		print("SHOTS filmed")
 		quit()
 		return
 	for k: String in SHOTS:
@@ -125,3 +150,13 @@ func _initialize() -> void:
 		img.save_png("%s/%s_%s_%s.png" % [_arg("out"), k, _arg("look", "day"), _arg("tag", "new")])
 	print("SHOTS done, view ", dbg.get_viewport().get_visible_rect().size)
 	quit()
+
+
+var _filmed := 0
+
+
+func _film(seconds: float) -> void:
+	for i in int(seconds * 30.0):
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_jpg("%s/%04d.jpg" % [_arg("out"), _filmed], 0.93)
+		_filmed += 1

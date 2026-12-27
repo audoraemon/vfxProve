@@ -113,11 +113,18 @@ static func _lamps(t) -> void:
 			break
 	t.check(i >= 0, "a lamp that reaches a few buildings")
 	var g: Vector2 = pools._pools[i].g
+	pools._stale = 0
+	relief.flush()
+	t.check(pools._stale == 0, "nothing changed: the light map is not drawn again")
 	TownPools.dim(77, g, 0.05, 1.0)
 	pools._refresh(true)
 	t.check(is_equal_approx(relief.share_of(i), 0.0), "a dimmed lamp gives its buildings no light (%.2f)" % relief.share_of(i))
 	relief.flush()
 	var few := relief.rebakes
+	t.check(pools._stale > 0, "a building's light changed: the light map is drawn again")
+	pools._stale = 0
+	pools._paint(pools.canvas())
+	t.check(pools._stale > 0, "a lamp changed: the light map is drawn again")
 	t.check(few > 0 and few < relief.pieces.size() / 2, "only the buildings it reaches are worked out again (%d of %d)" % [few, relief.pieces.size()])
 	TownPools.undim(77)
 	pools._refresh(true)

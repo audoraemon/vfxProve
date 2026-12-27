@@ -29,6 +29,10 @@ saved value reads it.
 
 A lamp is a pool of `TownPools` (the same index). When its strength changes, only the buildings it reaches are worked out again.
 
+The light map is drawn only when the view or a light changes (`TownPools.touch()`), not every frame: with a still camera the new night
+costs no more than the old one (2026-12-27, three runs by turns; about 6% beside burning houses). While the camera moves it is drawn
+every frame, about 5 to 16% slower than the old light, the most when zoomed out.
+
 ## Rules for new work
 
 1. **A new building set needs a face map.** Run `python tools/dev/face_maps.py <set>` and import; `tests/test_real_light.gd` fails
@@ -38,7 +42,8 @@ A lamp is a pool of `TownPools` (the same index). When its strength changes, onl
 4. **Shadows and lamplight on water** are weakened (`town_silhouette.gdshader` `ON_WATER`, `TownPools.damp()`): water shows the lamp as a
    streak, not as a yellow patch.
 5. A power needs nothing: any light it registers in `LightField` reaches the walls.
-6. `-- --real-light=off` starts the game with the old light and water, to compare.
+6. **Anything new drawn into the light map** calls `TownPools.touch()` when it changes, or the change is not seen until the camera moves.
+7. `-- --real-light=off` starts the game with the old light and water, to compare.
 
 ## Limits
 

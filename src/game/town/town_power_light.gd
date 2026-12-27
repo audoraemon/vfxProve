@@ -24,6 +24,8 @@ const FIRE_EASE := 0.6
 const FIRE_GLOW := 110.0
 const FIRE_GLOW_ALPHA := 0.8
 const FIRE_LOOK := 0.1
+## Its flicker steps this often, as pixel art does (seconds).
+const FIRE_STEP := 1.0 / 15.0
 
 ## Buildings lit now, by instance id (for tests too).
 var lit := {}
@@ -33,6 +35,9 @@ var _env: EnvironmentField
 var _pools: TownPools
 var _time := 0.0
 var _look_in := 0.0
+var _fire_for := 0.0
+## Whether a power's light burned at the last step.
+var _was_moving := false
 
 
 func setup(town: Town) -> TownPowerLight:
@@ -55,12 +60,24 @@ func step(delta := 0.0) -> void:
 	if _look_in <= 0.0:
 		_look_in = FIRE_LOOK
 		_find_fires()
-	var now := {}
-	_burn(delta, now)
+	_fire_for += delta
+	var flick := _fire_for >= FIRE_STEP and not fires.is_empty()
+	if flick:
+		_flicker(_fire_for)
+	if _fire_for >= FIRE_STEP:
+		_fire_for = 0.0
+	var moving: Array = []
 	if _env != null and is_instance_valid(_env.lights):
-		for l: Dictionary in _env.lights._lights:
-			if not l.get("static", false) and float(l.intensity) > FAINT:
-				_reach(l, now)
+		moving = _env.lights._lights.filter(func(l): return not l.get("static", false) and float(l.intensity) > FAINT)
+	if not flick and moving.is_empty() and not _was_moving:
+		return
+	_was_moving = not moving.is_empty()
+	var now := {}
+	for l: Dictionary in moving:
+		_reach(l, now)
+	for f: Dictionary in fires.values():
+		if f.has("light"):
+			_reach(f.light, now)
 	for id: int in now:
 		var e: Array = now[id]
 		var near: Array = e[1]
@@ -82,8 +99,8 @@ func _find_fires() -> void:
 			fires[s.get_instance_id()] = {"s": s, "heat": 0.0}
 
 
-## The light of every building in flames: it grows and dies softly and flickers.
-func _burn(delta: float, now: Dictionary) -> void:
+## The light of every building in flames, `dt` seconds on: it grows and dies softly and flickers.
+func _flicker(dt: float) -> void:
 	var glow: Array = []
 	for id: int in fires.keys():
 		var f: Dictionary = fires[id]
@@ -91,17 +108,17 @@ func _burn(delta: float, now: Dictionary) -> void:
 			fires.erase(id)
 			continue
 		var s: Structure = f.s
-		f.heat = move_toward(f.heat, 1.0 if s.aflame() else 0.0, delta / FIRE_EASE)
-		if f.heat <= 0.0 and not s.aflame():
+		var burns := s.aflame()
+		f.heat = move_toward(f.heat, 1.0 if burns else 0.0, dt / FIRE_EASE)
+		if f.heat <= 0.0 and not burns:
 			fires.erase(id)
 			continue
 		var phase := float(id % 97)
-		var flicker: float = f.heat * (0.86 + 0.09 * sin(_time * 9.0 + phase) + 0.05 * sin(_time * 23.0 + phase * 1.7))
+		var level: float = f.heat * (0.86 + 0.09 * sin(_time * 9.0 + phase) + 0.05 * sin(_time * 23.0 + phase * 1.7))
 		# In front of its front corner, where the flames are drawn, so its own walls glow too.
-		var g := s.footprint.end + Vector2(0.45, 0.45)
-		var high := HIGH if s.destroyed else maxf(HIGH, s.height * 0.45 / TownRelief.TALL)
-		_reach({"pos": g, "radius": FIRE_RADIUS, "intensity": FIRE_POWER * flicker, "color": FIRE, "high": high}, now)
-		glow.append([Iso.ground_to_screen(s.footprint.end), FIRE_GLOW, Color(FIRE, FIRE_GLOW_ALPHA * flicker)])
+		f["light"] = {"pos": s.footprint.end + Vector2(0.45, 0.45), "radius": FIRE_RADIUS, "intensity": FIRE_POWER * level, "color": FIRE,
+			"high": HIGH if s.destroyed else maxf(HIGH, s.height * 0.45 / TownRelief.TALL)}
+		glow.append([Iso.ground_to_screen(s.footprint.end), FIRE_GLOW, Color(FIRE, FIRE_GLOW_ALPHA * level)])
 	if is_instance_valid(_pools):
 		_pools.set_fires(glow)
 

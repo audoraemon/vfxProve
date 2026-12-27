@@ -7,6 +7,9 @@ extends Node
 ## A lamp here is a pool of TownPools (the same index). When one goes out, comes back or dims, only the buildings it reaches are
 ## worked out again. Drawing only: nothing the town does reads it. `--real-light=off` (and any look but NIGHT) has none.
 
+## Its light changed: the light map is to be drawn again (TownPools.touch()).
+signal changed
+
 const FACES := "res://assets/pixellab/faces/"
 const ATLAS_W := 2048
 const PAD := 2
@@ -391,6 +394,7 @@ func flush() -> void:
 		rebakes += 1
 	_dirty.clear()
 	atlas.render_target_update_mode = SubViewport.UPDATE_ONCE
+	changed.emit()
 
 
 ## The node that draws every building's light into the light map, over the pools.
@@ -428,6 +432,7 @@ class Lights extends Node2D:
 
 	func _draw() -> void:
 		drawn = 0
+		relief.changed.emit()
 		if not SpriteArt.on():
 			return
 		var pts := PackedVector2Array()

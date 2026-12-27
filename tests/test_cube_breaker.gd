@@ -7,6 +7,8 @@ const Rig := preload("res://tests/cube_rig.gd")
 
 static func run(t) -> void:
 	_first_gate(t)
+	_every_door(t)
+	_latched(t)
 	_breaks(t)
 	_restarts(t)
 	_killed_mid_count(t)
@@ -31,39 +33,36 @@ static func _road(d: CubeDirector, from: Vector2) -> Array[int]:
 	return out
 
 
-## An entrance with a gate on its road, and that gate. (With every gate down, each entrance's road crosses one slot only.)
-static func _door(d: CubeDirector) -> Dictionary:
-	var spawns := d.maze.entrance_spawns()
-	for k in spawns.size():
-		var road := _road(d, spawns[k])
-		if not road.is_empty() and d.maze.reaches_with([road[0]]):
-			return {"door": k, "gate": road[0]}
-	return {}
-
-
-## A cell deeper in the maze whose road holds two gates, both raisable: {"at", "gates": nearer first}.
+## A cell deeper in the maze whose road holds two gates, both raisable, the farther one entrance 0's: {"at", "gates": nearer first}.
 static func _two(d: CubeDirector) -> Dictionary:
 	var best := {}
 	for x in d.chamber.cells:
 		for y in d.chamber.cells:
 			var at := d.maze._cell_centre(Vector2i(x, y))
 			var road := _road(d, at)
-			if road.size() >= 2 and d.maze.reaches_with(road.slice(0, 2)) and (best.is_empty() or d.maze.steps_from(at) > d.maze.steps_from(best.at)):
+			if road.size() >= 2 and road[1] == _road(d, d.maze.entrance_spawns()[0])[0] and d.maze.reaches_with(road.slice(0, 2)) and (best.is_empty() or d.maze.steps_from(at) > d.maze.steps_from(best.at)):
 				best = {"at": at, "gates": road.slice(0, 2)}
 	return best
 
 
+## The gate on a door's road, and two gates deeper in that are not that door's.
 static func _probe() -> Dictionary:
 	var s := Rig.world("cube_t3")
-	var out := _door(s.d)
-	out.merge(_two(s.d))
+	var d: CubeDirector = s.d
+	var out := _two(d)
+	var spawns := d.maze.entrance_spawns()
+	for k in spawns.size():
+		var road := _road(d, spawns[k])
+		if not out.gates.has(road[0]):
+			out.merge({"door": k, "gate": road[0]})
+			break
 	Rig.done(s)
 	return out
 
 
 ## A night with `gates` raised and a wave of one group, the breaker its own, by `door`; the Fight begun.
-static func _night(door: int, gates: Array) -> Dictionary:
-	var s := Rig.world("cube_t3")
+static func _night(door: int, gates: Array, id := "cube_t3") -> Dictionary:
+	var s := Rig.world(id)
 	var d: CubeDirector = s.d
 	for i: int in gates:
 		d.toggle_gate(i)
@@ -112,7 +111,6 @@ static func _first_gate(t) -> void:
 		t.check(stand.distance_to(slot.at) <= d.chamber.pitch and cells.has(near), "he stands within a cell of it (%.2f)" % stand.distance_to(slot.at))
 		var parent: Dictionary = d.maze._bfs_full(d.maze._court_cells(), {}).parent
 		t.check(parent.get(near) == (cells[0] if near == cells[1] else cells[1]), "on the entrance's side")
-		var grid: WalkGrid = s.grid
 		d.toggle_gate(road[0])
 		t.check(d.raised[road[0]] and d.snap(stand).distance_to(stand) < 0.5, "his place can be stood on with the gate up")
 		d.toggle_gate(road[0])
@@ -128,6 +126,68 @@ static func _first_gate(t) -> void:
 	t.check(int(CubeBreaker.first_gate(d.maze, two.at, up).gate) == two.gates[0], "two on the road: the nearer")
 	up[two.gates[0]] = false
 	t.check(int(CubeBreaker.first_gate(d.maze, two.at, up).gate) == two.gates[1], "that one down: the other")
+	Rig.done(s)
+
+
+## Whether a drawn route passes through slot `i`.
+static func _through(d: CubeDirector, route: PackedVector2Array, i: int) -> bool:
+	var rect: Rect2 = d.maze.slots()[i].rect
+	for n in route.size() - 1:
+		for f in 9:
+			if rect.has_point(route[n].lerp(route[n + 1], f / 8.0)):
+				return true
+	return false
+
+
+## From every door of the two chambers that send him, with the gate on his road up among as many others as the stones allow: he walks in from
+## the spawn and that gate, the one the Plan marked, is the first to fall.
+static func _every_door(t) -> void:
+	for id: String in ["cube_t3", "cube_t4"]:
+		var probe := Rig.world(id)
+		var doors := (probe.d as CubeDirector).maze.entrance_spawns().size()
+		Rig.done(probe)
+		for k in doors:
+			var s := Rig.world(id)
+			var d: CubeDirector = s.d
+			var i: int = _road(d, d.maze.entrance_spawns()[k])[0]
+			d.toggle_gate(i)
+			for j in d.maze.slots().size():
+				if j != i and d.stones_free() > 0 and d.maze.reaches_with(d._raised_set() + [j]):
+					d.toggle_gate(j)
+			var up := d._raised_set()
+			Rig.wave(s, [{"entrance": k, "soldiers": 3, "breaker": true}])
+			d.lone = true
+			var marks := d.tags().filter(func(g: MapTag) -> bool: return g.label.ends_with(CubeBreaker.NOTE))
+			t.check(marks.size() == 1 and (marks[0] as MapTag).at == d.maze.slots()[i].at, "%s door %d: gate %d is marked" % [id, k, i + 1])
+			d.begin()
+			var before := d.route(k).duplicate()
+			var took := Rig.until(s, 150.0, func() -> bool: return d._raised_set().size() < up.size())
+			t.check(took >= 0.0 and not d.raised[i], "%s door %d: the marked gate falls (%.1f s, up %s, now %s)" % [id, k, took, up, d._raised_set()])
+			t.check(not _through(d, before, i) and _through(d, d.route(k), i), "%s door %d: the drawn road goes through it in the same step" % [id, k])
+			Rig.done(s)
+
+
+## The marked gate is his, wherever his feet take him: moved where another raised gate stands nearer on the road, he still makes for the marked
+## one. When it comes down some other way, he looks again from where he stands.
+static func _latched(t) -> void:
+	var probe := _probe()
+	var near: int = probe.gates[0]
+	var mine: int = probe.gates[1]
+	var s := _night(0, [mine, near])
+	var d: CubeDirector = s.d
+	var r := _rule(s)
+	Rig.step(s, 3.0)
+	var p := _breaker(s)
+	p.ground_pos = d.snap(probe.at)
+	p.anchor = Vector2.INF
+	t.check(int(CubeBreaker.first_gate(d.maze, p.ground_pos, d.raised).gate) == near, "from here the other gate is nearer")
+	var stand: Vector2 = CubeBreaker.first_gate(d.maze, d.maze.entrance_spawns()[0], d.raised).stand
+	t.check(r.order(p, d.party(), true) and p.anchor.is_equal_approx(d.snap(stand)), "he is still sent to the marked gate (%s, %s)" % [p.anchor, stand])
+	d.raised[mine] = false
+	d._stamp(mine, false)
+	d._after_gate(mine)
+	stand = CubeBreaker.first_gate(d.maze, p.ground_pos, d.raised).stand
+	t.check(r.order(p, d.party(), true) and p.anchor.is_equal_approx(d.snap(stand)), "it is down by another hand: he looks again from where he stands")
 	Rig.done(s)
 
 
@@ -158,9 +218,6 @@ static func _breaks(t) -> void:
 		and (gate_tags[0] as MapTag).ring > 0.15 and (gate_tags[0] as MapTag).ring < 0.3, "the gate counts down with a filling ring")
 	t.check(tags.any(func(g: MapTag) -> bool: return g.label == CubeBreaker.TAG_MAN and g.who == p and g.edge), "he is tagged")
 	t.check(d.strip_rows().any(func(row: Dictionary) -> bool: return row.label == CubeBreaker.ROW), "and on the strip")
-	var routes: Array = []
-	for k in d.maze.entrance_spawns().size():
-		routes.append(d.route(k).duplicate())
 	var free := d.stones_free()
 	var grid: WalkGrid = s.grid
 	var version := grid.version
@@ -168,14 +225,15 @@ static func _breaks(t) -> void:
 	t.check(took >= 0.0 and took + 2.0 >= 9.9 and took + 2.0 <= 10.3, "it falls 10 s after his first blow (%.2f)" % (took + 2.0))
 	t.check(grid.walkable(d.maze.slots()[i].at) and grid.version != version, "the grid is open there")
 	t.check(r.broken() == [i] and r.holds_stone(i) and d.stones_free() == free, "its stone is not free this wave")
-	var now: Array = []
 	for k in d.maze.entrance_spawns().size():
-		now.append(d.route(k))
 		t.check(d.route(k) == grid.path(d.maze.entrance_spawns()[k], d.maze.tree_at()), "route %d is the grid's own at once" % k)
 	t.check(r.breaks_in() == -1.0, "no count left")
 	# He walks on to the next one and breaks it too.
+	var route0 := d.route(0).duplicate()
 	var next := Rig.until(s, 90.0, func() -> bool: return not d.raised[gates[1]])
 	t.check(next > 9.9 and r.broken() == [i, gates[1]], "after one falls he walks on to the next (%.1f, %s)" % [next, r.broken()])
+	t.check(d.route(0) != route0 and not _through(d, route0, gates[1]) and _through(d, d.route(0), gates[1]),
+		"route 0 goes through the broken gate in the same step")
 	Rig.done(s)
 
 
@@ -222,11 +280,13 @@ static func _killed_mid_count(t) -> void:
 static func _stone_back_once(t) -> void:
 	var probe := _probe()
 	var i: int = probe.gate
+	# A second gate, off his road, stays up through it all.
+	var other: int = probe.gates[0]
 	for last: bool in [false, true]:
-		var s := _night(probe.door, [i])
+		var s := _night(probe.door, [i, other])
 		var d: CubeDirector = s.d
 		var r := _rule(s)
-		t.check(d.stones_free() == 4, "one gate up: four stones")
+		t.check(d.raised[i] and d.raised[other] and d.stones_free() == 3, "two gates up: three stones")
 		t.check(_until_blow(s) >= 0.0, "he strikes")
 		var most := [d.stones_free()]
 		var each := func() -> void:
@@ -238,16 +298,16 @@ static func _stone_back_once(t) -> void:
 			for q in d.marchers():
 				q.die(&"smite")
 			r._break(i)
-			t.check(d.phase == CubeDirector.Phase.FIGHT and d.stones_free() == 4, "broken as the wave ends: still four stones")
+			t.check(d.phase == CubeDirector.Phase.FIGHT and d.stones_free() == 3, "broken as the wave ends: still three stones")
 		else:
 			Rig.step(s, 11.0, each)
-			t.check(not d.raised[i] and d.phase == CubeDirector.Phase.FIGHT and d.stones_free() == 4, "mid-wave: broken, still four stones")
+			t.check(not d.raised[i] and d.phase == CubeDirector.Phase.FIGHT and d.stones_free() == 3, "mid-wave: broken, still three stones")
 			for q in d.marchers():
 				q.die(&"smite")
 		t.check(Rig.until(s, 20.0, func() -> bool: return d.phase == CubeDirector.Phase.PLAN) >= 0.0, "the wave ends")
-		t.check(most[0] == 4, "stones never rose in the Fight (%d, last %s)" % [most[0], last])
+		t.check(most[0] == 3, "stones never rose in the Fight (%d, last %s)" % [most[0], last])
 		var up := d.raised.count(true)
-		t.check(up == 0 and d.stones_free() == 5 and r.broken().is_empty(), "next Plan: 5 minus the %d still raised (%d)" % [up, d.stones_free()])
+		t.check(up == 1 and d.stones_free() == 4 and r.broken().is_empty(), "next Plan: 5 minus the %d still raised (%d)" % [up, d.stones_free()])
 		Rig.done(s)
 
 

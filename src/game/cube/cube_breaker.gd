@@ -1,7 +1,7 @@
 class_name CubeBreaker
 extends CubeRule
 ## The Stone-breaker (Cube higher Awakens §3.2, from The Elder Tree). One soldier of a wave carries a hammer. He takes the maze's own cell road
-## as if every gate were down, stops before the first raised gate on it and hammers it for BREAK_SECONDS; stopping him for a moment starts the
+## as if every gate were down, stops before the first raised gate on it (the one the Plan marked) and hammers it for BREAK_SECONDS; stopping him for a moment starts the
 ## count again. A broken gate stays down for the rest of the wave and its stone comes back in the next Plan. Once it falls he walks on to the
 ## next raised one; with none ahead he is a ring soldier like any other. No random number.
 
@@ -23,7 +23,8 @@ const DUST := Color(0.80, 0.76, 0.84)
 ## Plan asks every frame.
 static var _roads := {}
 
-## The wave's breakers, by instance id: {"party": WeakRef to his CubeParty, "gate": the slot he hammers (-1: none), "count": seconds hammered}.
+## The wave's breakers, by instance id: {"party": WeakRef to his CubeParty, "mark": the slot he is bound for (-1: none) and "stand": where he
+## stands for it, "gate": the slot he hammers (-1: none), "count": seconds hammered}.
 var _men := {}
 ## Slots broken this wave.
 var _broken: Array[int] = []
@@ -70,20 +71,23 @@ func begin_wave() -> void:
 
 func on_spawn(p: Person, kind: StringName, party: CubeParty) -> void:
 	if kind == &"breaker":
-		_men[p.get_instance_id()] = {"party": weakref(party), "gate": -1, "count": 0.0}
+		var job := {"party": weakref(party), "mark": -1, "stand": Vector2.INF, "gate": -1, "count": 0.0}
+		_men[p.get_instance_id()] = job
+		# From his door, as the Plan marked it (gate_note()).
+		_bound_for(job, _d.maze.entrance_spawns()[party._entrance])
 
 
 func order(p: Person, _party: CubeParty, force: bool) -> bool:
 	var d := _d
 	if not _men.has(p.get_instance_id()):
 		return false
-	var ahead := first_gate(d.maze, p.ground_pos, d.raised)
-	if int(ahead.gate) < 0:
+	var job: Dictionary = _men[p.get_instance_id()]
+	if _bound_for(job, p.ground_pos) < 0:
 		return false
 	# Asleep or frightened he is left to it: an order would wake or turn him at once.
 	if p.mind == Person.Mind.ASLEEP or p.mind == Person.Mind.PANIC or p.mind == Person.Mind.FLEE:
 		return true
-	var stand := d.snap(ahead.stand)
+	var stand := d.snap(job.stand)
 	if force or p.mind != Person.Mind.POST or not p.anchor.is_equal_approx(stand):
 		p.send_to_post(stand, false, true)
 	return true
@@ -96,9 +100,9 @@ func step(dt: float) -> void:
 		var p := _man(id)
 		var gate := -1
 		if p != null:
-			var ahead := first_gate(d.maze, p.ground_pos, d.raised)
-			if int(ahead.gate) >= 0 and _hammering(p, d.snap(ahead.stand)):
-				gate = int(ahead.gate)
+			var mark := _bound_for(job, p.ground_pos)
+			if mark >= 0 and _hammering(p, d.snap(job.stand)):
+				gate = mark
 		if gate != int(job.gate):
 			# A new count: it begins with his first blow (0 s hammered).
 			job.gate = gate
@@ -116,6 +120,17 @@ func step(dt: float) -> void:
 			_break(gate)
 			job.gate = -1
 			job.count = 0.0
+
+
+## The slot he is bound for (-1: none). Once found it is his until it is down, so the Plan's mark holds wherever his feet take him; then he
+## looks again from `from`.
+func _bound_for(job: Dictionary, from: Vector2) -> int:
+	var d := _d
+	if int(job.mark) < 0 or not d.raised[int(job.mark)]:
+		var ahead := first_gate(d.maze, from, d.raised)
+		job.mark = int(ahead.gate)
+		job.stand = ahead.stand
+	return int(job.mark)
 
 
 ## At his post, on his feet and in nobody's hold.

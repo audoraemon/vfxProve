@@ -5,7 +5,7 @@ const TT := preload("res://tests/test_town_talk.gd")
 
 
 static func run(t) -> void:
-	for one: Callable in [_waits, _who_lays, _night_and_day, _sharing_and_cap, _not_there, _taken_away, _quiet, _flicker, _atlas]:
+	for one: Callable in [_waits, _one_each, _who_lays, _night_and_day, _sharing_and_cap, _not_there, _water_edge, _taken_away, _quiet, _flicker, _atlas]:
 		Settings.live_talk = true
 		one.call(t)
 	Settings.live_talk = true
@@ -34,11 +34,16 @@ static func _count(w: Dictionary, index := 0) -> int:
 
 
 static func _waits(t) -> void:
-	var w := _town(3)
+	var w := _town(4)
 	var g: GriefPlaces = w.places
 	var before: Array = []
 	for p: Person in w.people:
 		before.append([p.ground_pos, p.mind, p.stay_left, p.rng.state, p.has_goal()])
+	var crowd: Crowd = w.crowd
+	var own := crowd._rng.state
+	seed(99)
+	var drawn := randi()
+	seed(99)
 	g.add(w.at)
 	t.check(g.places.size() == 1, "a death makes a place")
 	_run(w, 19.5)
@@ -60,11 +65,32 @@ static func _waits(t) -> void:
 		var p: Person = w.people[i]
 		same = same and before[i] == [p.ground_pos, p.mind, p.stay_left, p.rng.state, p.has_goal()]
 	t.check(same, "the walkers, their places and their generators are untouched")
+	t.check(crowd._rng.state == own and randi() == drawn, "so are the crowd's generator and the global one")
+	_end(w)
+
+
+static func _one_each(t) -> void:
+	var w := _town(2)
+	var g: GriefPlaces = w.places
+	var other: Person = w.people[1]
+	var at: Vector2 = w.at
+	other.ground_pos = at + Vector2(5.0, 0.0)
+	g.add(at)
+	_run(w, 60.0)
+	t.check(_count(w) == 1, "one who stands there for 60 seconds lays one: %d" % _count(w))
+	other.ground_pos = at + Vector2(0.3, 0.0)
+	_run(w, 16.0)
+	t.check(_count(w) == 2, "a second person lays the next: %d" % _count(w))
+	var near: Array[Vector2] = [at]
+	(w.crowd as Crowd).danger_landed.emit("meteor", near, 2.0)
+	_run(w, 40.0)
+	t.check(_count(w) == 2, "taken away, the same two may lay again: %d" % _count(w))
 	_end(w)
 
 
 static func _who_lays(t) -> void:
-	for how: String in ["one walker", "soldier", "child", "frightened", "indoors", "too far", "kneeling"]:
+	for how: String in ["one walker", "soldier", "child", "frightened", "indoors", "too far", "kneeling", "parked",
+			"not wandering", "down", "frozen"]:
 		var w := _town(1)
 		var g: GriefPlaces = w.places
 		var p: Person = w.people[0]
@@ -77,16 +103,24 @@ static func _who_lays(t) -> void:
 			"indoors": p.inside = true
 			"too far": p.ground_pos = at + Vector2(1.6, 0.0)
 			"kneeling": p.kept = true
+			"parked": p.parked = true
+			"not wandering": p.state = DummyEnemy.State.KNOCKBACK
+			"down": p._down_left = 60.0
+			"frozen": p._frozen = 60.0
 		_run(w, 21.0)
 		t.check(g.places.size() == 1 and _count(w) == (1 if how == "one walker" else 0), "%s: %d laid" % [how, _count(w)])
 		p.soldier = false
 		p.kept = false
+		p.parked = false
+		p.state = DummyEnemy.State.WANDER
+		p._down_left = 0.0
+		p._frozen = 0.0
 		_end(w)
 
 
 static func _night_and_day(t) -> void:
 	for night: bool in [true, false]:
-		var w := _town(1, night)
+		var w := _town(3, night)
 		var g: GriefPlaces = w.places
 		g.add(w.at)
 		_run(w, 60.0)
@@ -162,6 +196,68 @@ static func _not_there(t) -> void:
 	if house != null:
 		g.add(house.center())
 	t.check(g.places.is_empty(), "none inside a building")
+	var gate := Vector2.INF
+	for s: Structure in (w.env as EnvironmentField).structures():
+		if s.kind == Structure.Kind.GATE and crowd.walk_grid().walkable(s.center()):
+			gate = s.center()
+			break
+	t.check(gate != Vector2.INF, "there is an open gate to try")
+	g.add(gate)
+	t.check(g.places.is_empty(), "none in a gate")
+	_end(w)
+
+
+## Whether every thing of the first place lies on open ground.
+static func _dry(w: Dictionary) -> bool:
+	var grid := (w.crowd as Crowd).walk_grid()
+	var place: Dictionary = (w.places as GriefPlaces).places[0]
+	return (place.laid as Array).all(func(one: Dictionary) -> bool:
+		return grid.walkable(Iso.screen_to_ground(GriefPlaces._spot(place, one))))
+
+
+## A place by the water where at least one of the three spots is in it.
+static func _find_edge(w: Dictionary) -> bool:
+	var g: GriefPlaces = w.places
+	var grid := (w.crowd as Crowd).walk_grid()
+	for river: Rect2 in City.current().rivers():
+		var around := river.grow(1.0)
+		var at := around.position
+		while at.y < around.end.y:
+			var wet := range(GriefPlaces.SPOTS.size()).any(func(slot: int) -> bool:
+				return not grid.walkable(Iso.screen_to_ground(GriefPlaces._spot({"at": at}, {"slot": slot}))))
+			if wet and grid.walkable(at):
+				g.add(at)
+				if not g.places.is_empty():
+					return true
+			at.x += 0.1
+			if at.x >= around.end.x:
+				at = Vector2(around.position.x, at.y + 0.1)
+	return false
+
+
+static func _water_edge(t) -> void:
+	var w := _town(3)
+	var g: GriefPlaces = w.places
+	var found := _find_edge(w)
+	t.check(found, "there is a water's edge to try")
+	if found:
+		var at: Vector2 = g.places[0].at
+		for p: Person in w.people:
+			p.ground_pos = at
+		_run(w, 60.0)
+		t.check(_count(w) == 3 and _dry(w), "three laid, none in the water")
+		g.clear()
+		var river: Rect2 = City.current().rivers()[0]
+		var wet := river.get_center()
+		while (w.crowd as Crowd).walk_grid().walkable(wet):
+			wet.x += 0.5
+		g.places.append({"at": wet, "age": 0.0, "laid": [], "since": 0.0, "by": []})
+		for p: Person in w.people:
+			p.ground_pos = wet
+		_run(w, 30.0)
+		var here := Iso.ground_to_screen(wet).round()
+		t.check(_count(w) > 0 and (g.places[0].laid as Array).all(
+			func(one: Dictionary) -> bool: return GriefPlaces._spot(g.places[0], one) == here), "no dry spot: the place itself")
 	_end(w)
 
 
@@ -240,3 +336,17 @@ static func _atlas(t) -> void:
 	t.check(atlas != null and atlas == GriefPlaces.atlas(), "one atlas, made once")
 	t.check(GriefPlaces.REGIONS.size() == 5 and GriefPlaces.REGIONS.all(
 		func(r: Rect2) -> bool: return Rect2(Vector2.ZERO, atlas.get_size()).encloses(r)), "three flowers and two candle frames in it")
+	var image := atlas.get_image()
+	for i in GriefPlaces.CANDLE:
+		var region := Rect2i(GriefPlaces.REGIONS[i])
+		var inked := 0
+		var outlined := 0
+		for y in region.size.y:
+			for x in region.size.x:
+				var c := image.get_pixelv(region.position + Vector2i(x, y))
+				if c.a > 0.9:
+					inked += 1
+				elif absf(c.a - 0.6) < 0.01:
+					outlined += 1
+		t.check(region.size == Vector2i(13, 9) and inked >= 30 and outlined >= 15,
+			"bunch %d: 13x9, painted and outlined (%d, %d)" % [i, inked, outlined])

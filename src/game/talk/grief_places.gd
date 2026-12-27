@@ -25,8 +25,15 @@ const SEED_OFFSET := 7717
 const SPOTS: Array[Vector2] = [Vector2(-9.0, 1.0), Vector2(8.0, -2.0), Vector2(1.0, 6.0)]
 ## What is laid: the three flowers, then the candle. Its two frames are the atlas's last two regions.
 const CANDLE := 3
-const REGIONS: Array[Rect2] = [Rect2(0, 0, 15, 9), Rect2(16, 0, 17, 10), Rect2(34, 0, 15, 9), Rect2(50, 0, 19, 17),
-	Rect2(70, 0, 19, 17)]
+const REGIONS: Array[Rect2] = [Rect2(0, 0, 13, 9), Rect2(14, 0, 13, 9), Rect2(28, 0, 13, 9), Rect2(42, 0, 19, 17),
+	Rect2(62, 0, 19, 17)]
+## A bunch laid down, per flower: 11 x 7, with the outline 13 x 9.
+const BUNCH_ART := [
+	["..yY.......", ".yYwyg.....", "yYywYgg....", ".ywYygdd...", "..gygdrdds.", "....gddrsds", "......ss.s."],
+	[".......Pp..", ".....gpPwp.", "....ggPwpPp", "...ddgpPpw.", ".sddrdgpg..", "sdsrddg....", ".s.ss......"],
+	["..Bw.......", ".bBwbg.....", "wBbwBgg....", ".bwBbgdd...", "..gbgdrdds.", "....gddrsds", "......ss.s."],
+]
+const OUTLINE := Color(Color("1d2a1a"), 0.6)
 ## The candle's foot within its region.
 const CANDLE_FOOT := Vector2(9.0, 13.0)
 const CANDLE_ART := [
@@ -35,11 +42,15 @@ const CANDLE_ART := [
 ]
 const INK := {"f": Color("ffd36a"), "c": Color("fff4cc"), "o": Color("ff8f2e"), "k": Color("3a2a20"),
 	"w": Color("eadfc4"), "s": Color("b3a283")}
+const BUNCH_INK := {"g": Color("5f9e3a"), "d": Color("3f7030"), "s": Color("2c5226"), "r": Color("d9c9a0"), "y": Color("f2c14a"),
+	"Y": Color("ffe48a"), "p": Color("d8648c"), "P": Color("f3a6bd"), "b": Color("7fa3dc"), "B": Color("b9d0f4"),
+	"w": Color("f2ece0"), "W": Color("cfc6b8"), "k": Color("1d2a1a")}
 const GLOW := Color(1.0, 0.68, 0.3)
 
 static var _atlas: ImageTexture
 
-## Each {"at": Vector2, "age": float, "laid": Array of {"art", "slot"}, "since": float}, the oldest first.
+## Each {"at": Vector2, "age": float, "laid": Array of {"art", "slot"}, "since": float, "by": Array of the instance ids of those
+## who laid them}, the oldest first. Slot -1 is the place itself.
 var places: Array = []
 ## Things laid this night.
 var laid := 0
@@ -113,7 +124,7 @@ func add(at: Vector2) -> void:
 		if bare < 0:
 			return
 		places.remove_at(bare)
-	places.append({"at": at, "age": 0.0, "laid": [], "since": LAY_APART})
+	places.append({"at": at, "age": 0.0, "laid": [], "since": LAY_APART, "by": []})
 
 
 ## Town talk is off, or the town is leaving: nothing new.
@@ -163,8 +174,10 @@ func _look(waiting: Array) -> void:
 		if not is_instance_valid(one) or not _passes(one):
 			continue
 		var p: Person = one
+		var id := p.get_instance_id()
 		for place: Dictionary in waiting:
-			if p.ground_pos.distance_to(place.at) <= NEAR:
+			if p.ground_pos.distance_to(place.at) <= NEAR and not (place.by as Array).has(id):  # one thing each
+				place.by.append(id)
 				_lay(place)
 				waiting.erase(place)
 				break
@@ -183,7 +196,11 @@ func _lay(place: Dictionary) -> void:
 	for one: Dictionary in things:
 		free.erase(one.slot)
 	var art := CANDLE if _night and things.is_empty() else _rng.randi_range(0, CANDLE - 1)
-	things.append({"art": art, "slot": free[_rng.randi_range(0, free.size() - 1)]})
+	var grid := _crowd.walk_grid()
+	if grid != null:  # nothing lies on water or in a wall
+		free = free.filter(func(slot: int) -> bool:
+			return grid.walkable(Iso.screen_to_ground(_spot(place, {"slot": slot}))))
+	things.append({"art": art, "slot": -1 if free.is_empty() else free[_rng.randi_range(0, free.size() - 1)]})
 	place.since = 0.0
 	laid += 1
 	queue_redraw()
@@ -192,6 +209,7 @@ func _lay(place: Dictionary) -> void:
 ## Takes what lies there away.
 func _take(place: Dictionary) -> void:
 	(place.laid as Array).clear()
+	(place.by as Array).clear()
 	place.since = LAY_APART - REFILL
 	queue_redraw()
 
@@ -211,7 +229,8 @@ func _on_fallen(s: Structure, _kind: StringName) -> void:
 
 ## Where the thing `one` of `place` lies, in world pixels.
 static func _spot(place: Dictionary, one: Dictionary) -> Vector2:
-	return (Iso.ground_to_screen(place.at) + SPOTS[one.slot]).round()
+	var aside: Vector2 = Vector2.ZERO if one.slot < 0 else SPOTS[one.slot]
+	return (Iso.ground_to_screen(place.at) + aside).round()
 
 
 ## The candles change frame only while one of them is on the screen.
@@ -257,24 +276,34 @@ func _draw() -> void:
 			draw_texture_rect_region(texture, Rect2(at - foot, region.size), region, _light)
 
 
-## The flowers' pictures and the candle's two frames, made once. A headless run may get no picture of a flower.
+## The three bunches and the candle's two frames, painted once.
 static func atlas() -> ImageTexture:
 	if _atlas != null:
 		return _atlas
 	var image := Image.create_empty(int(REGIONS[-1].end.x), int(REGIONS[-1].size.y), false, Image.FORMAT_RGBA8)
-	for i in CANDLE:
-		var texture := load("res://assets/pixellab/decor/flowers_%d/intact.png" % (i + 1)) as Texture2D
-		var flower := texture.get_image() if texture != null else null
-		if flower == null or flower.is_empty():
-			continue
-		if flower.is_compressed():
-			flower.decompress()
-		flower.convert(Image.FORMAT_RGBA8)
-		image.blit_rect(flower, Rect2i(Vector2i.ZERO, Vector2i(REGIONS[i].size)), Vector2i(REGIONS[i].position))
+	for i in BUNCH_ART.size():
+		_paint_bunch(image, Vector2i(REGIONS[i].position), BUNCH_ART[i])
 	for i in CANDLE_ART.size():
 		_paint_candle(image, Vector2i(REGIONS[CANDLE + i].position), i)
 	_atlas = ImageTexture.create_from_image(image)
 	return _atlas
+
+
+## The flowers of `rows`, one pixel in from `corner`, and a dark line of one pixel round them.
+static func _paint_bunch(image: Image, corner: Vector2i, rows: Array) -> void:
+	var inked := {}  # Vector2i -> Color
+	for y in rows.size():
+		var row: String = rows[y]
+		for x in row.length():
+			if BUNCH_INK.has(row[x]):
+				inked[Vector2i(x + 1, y + 1)] = BUNCH_INK[row[x]]
+	var size := Vector2i(REGIONS[0].size)
+	for at: Vector2i in inked:
+		for side: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			var next := at + side
+			if not inked.has(next) and Rect2i(Vector2i.ZERO, size).has_point(next):
+				image.set_pixelv(corner + next, OUTLINE)
+		image.set_pixelv(corner + at, inked[at])
 
 
 ## A soft glow round the flame, weaker in the second frame, and the candle over it.

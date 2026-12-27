@@ -1,4 +1,4 @@
-# KAK exact references, higher Awakens Task 18: The Ancient Tree (cube_t4) played by the scripted player: three none runs (Begin in every Plan, nothing cast) and each god type's own policy (tools/dev/routes/cube_t4.gd) with its eight keys, seeds 1-3. name<TAB>how<TAB>expected<TAB>outcome.
+# KAK exact references, higher Awakens Task 18: The Ancient Tree (cube_t4) played by the scripted player: three none runs (Begin in every Plan, nothing cast) and each god type's own policy (tools/dev/routes/cube_t4.gd) with its eight keys, seeds 1-3. death's, decree's and dominion's cheap casts are tools/dev/routes/cube_t2.gd's (with god_t1.gd's helpers): an edit there moves these rows. name<TAB>how<TAB>expected<TAB>outcome.
 # Recorded as the policies play at the commit that adds them; a row that moves on purpose is re-recorded here in the same commit, with the reason in the commit body. The gate is tools/dev/cube_gate.sh --chamber=cube_t4 (--from-refs reads these rows).
 cube_t4_none_1	--scenario=cube_t4 --case=none --seed=1	690386522	won=false reason=chant_late
 cube_t4_none_2	--scenario=cube_t4 --case=none --seed=2	961020683	won=false reason=chant_late

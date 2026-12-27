@@ -11,6 +11,9 @@ extends RefCounted
 ##             Erasing Distance, Eminent Domain; between them the Young Tree's casts.
 ##   dominion  Sacred Sanctuary and Saint on those at the tree; between them the Young Tree's casts.
 ## Ruin and Death aim where no other marcher sees once the Gaze passes WATCHED. No random number: every choice reads what the screen shows.
+## death's, decree's and dominion's cheap casts are cube_t2.gd's (with god_t1.gd's helpers): an edit there moves their rows.
+## Death and decree never move the Believer Gate in the Fight: the switch's 6 Might is what their casts against the men at the tree need.
+## _seen(at, r) asks only marchers farther than `r` (those in the blast are not witnesses); CubeKit.unseen(p) asks every marcher but `p`.
 ## (No class_name: loaded by cube_kit.gd.)
 
 const GOD := preload("res://tools/dev/routes/god_t1.gd")
@@ -103,8 +106,9 @@ static func inquisitors(d: CubeDirector) -> Array[Person]:
 
 ## What a marcher is worth to a cast: the inquisitor most, then a hammering breaker, a soldier at the chanters and (`lamp`) the bearer.
 static func worth(d: CubeDirector, p: Person, lamp: float) -> float:
-	if d.parties().any(func(g: CubeParty) -> bool: return g.inquisitor == p):
-		return 5.0
+	for g in d.parties():
+		if g.inquisitor == p:
+			return 5.0
 	if p == _kit().bearer(d):
 		return 1.0 + lamp
 	var breaker := d.rule(&"breaker") as CubeBreaker
@@ -499,7 +503,10 @@ static func act_dominion(bc, ctx: Dictionary) -> String:
 	var best: Person = loose[0]
 	var most := 0
 	for c: Person in loose:
-		var n := loose.filter(func(q: Person) -> bool: return q.ground_pos.distance_to(c.ground_pos) <= WillOWisp.ENTHRALL_R).size()
+		var n := 0
+		for q: Person in loose:
+			if q.ground_pos.distance_to(c.ground_pos) <= WillOWisp.ENTHRALL_R:
+				n += 1
 		if n > most:
 			most = n
 			best = c

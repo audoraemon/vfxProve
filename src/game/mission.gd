@@ -630,6 +630,9 @@ func start(powers: PackedStringArray, seed_value: int) -> void:
 		for tr in _descent.traits:
 			tr.apply_profile(_crowd.profile)  # before the crowd is built: a trait may bend the profile
 	_crowd.climb_scale = RiteBook.climb_scale(_def.gifts)  # the Watchful Bell (god P3, MS §4); 1.0 for every def but a god's later night
+	_bf.ctx.env.damage_scale = RiteBook.scale(_def.gifts, "damage")  # the higher Awakens' gifts (§5), 1.0 without them
+	_crowd.spread_scale = RiteBook.scale(_def.gifts, "spread")
+	_crowd.panic_scale = RiteBook.scale(_def.gifts, "panic")
 	_crowd.spawn(citizens, people - citizens)
 
 	_wired.clear()

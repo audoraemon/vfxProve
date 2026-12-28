@@ -122,8 +122,9 @@ static func _def(t, def: MissionDef) -> void:
 
 
 static func _book(t) -> void:
-	t.check(MissionBook.rite_missions().map(func(d: MissionDef) -> String: return d.id) == ["cube_t1"], "R1: cube_t1 is a rite mission")
-	t.check(MissionBook.dev_missions().all(func(d: MissionDef) -> bool: return d.id != "cube_t1"), "and not a dev mission")
+	var rites := ["cube_t1", "cube_t2", "cube_t3", "cube_t4"]
+	t.check(MissionBook.rite_missions().map(func(d: MissionDef) -> String: return d.id) == rites, "R1: the Cube's four chambers are the rite missions")
+	t.check(MissionBook.dev_missions().all(func(d: MissionDef) -> bool: return not rites.has(d.id)), "and none is a dev mission")
 	t.check(MissionBook.get_mission("cube_t1").id == "cube_t1", "get_mission finds it")
 
 
@@ -297,6 +298,17 @@ static func _plate(t, s: Dictionary) -> void:
 	t.check(not btn.visible, "and hides with the interface")
 	m.ui_hidden = false
 	layer._process(0.0)
+	# The Info panel freezes the mission as it opens, so the layer gets no frame of its own: the plate has to see it by itself.
+	t.check(btn.process_mode == Node.PROCESS_MODE_ALWAYS, "the plate keeps its frames while the night is frozen")
+	m._info = InfoPanel.new()
+	btn._process(0.0)
+	t.check(m.info_open() and not btn.visible, "the plate hides under the Info panel")
+	btn._on_input(click)
+	t.check(d.phase == CubeDirector.Phase.PLAN, "and a click there does not begin")
+	m._info.free()
+	m._info = null
+	btn._process(0.0)
+	t.check(btn.visible, "it is back when the panel closes")
 	btn._on_input(click)
 	t.check(d.phase == CubeDirector.Phase.FIGHT, "a click on the live plate begins")
 	d.phase = CubeDirector.Phase.PLAN

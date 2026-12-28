@@ -178,6 +178,9 @@ const SPEC := [
 	["broken_lanterns", "Strike a lantern (gold) down, then lead the flame-bearer (gold) away from it for 20 s while it drains. Drain all six."],
 	["broken_lanterns.knights", "A Knight (blue) shields the lantern he stands by, held or not. Kill him, or lead him away, then strike."],
 	["cube_t1", "Raise gate stones (1-7), then press Enter. Stop each inquisitor (red): at the Lantern stone he stops the tree."],
+	["cube_t2", "Raise gate stones (1-8), then press Enter. Kill the lantern bearer first, then each inquisitor (red)."],
+	["cube_t3", "Raise gate stones (1-9), then press Enter. Stop the stone-breaker before he breaks a gate."],
+	["cube_t4", "Raise gate stones (1-9), then press Enter. Strike where no other marcher sees it."],
 
 	# --- the rest (free play, the Lantern campaign) ---
 ]

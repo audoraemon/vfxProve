@@ -1,7 +1,7 @@
 class_name SolarisPit
 extends Node2D
 ## The hole the Light of Solaris leaves: a pit of the beam's radius, burned straight down, that stays for the rest of
-## the mission. The ground round it stays walkable and nobody knows to avoid it: whoever steps in falls and is gone
+## the mission (in the Cube's higher chambers only `life` seconds: MissionDirector.seal_life()). The ground round it stays walkable and nobody knows to avoid it: whoever steps in falls and is gone
 ## (damage kind `pit`). It glows molten at first and cools to bare rock. It is drawn in the world layer, sorted at its
 ## far rim (under the iso basis, so its circle projects to the ground's ellipse): whatever stands behind it is under
 ## it, and whoever stands in front of it -- or is falling into it -- is drawn over it. The rubble of what stood over
@@ -22,6 +22,8 @@ const CHECK_EVERY := 0.1
 const OPEN := 0.4
 const HOT := 0.8
 const COOL := 7.0
+## A pit with a `life`: its picture goes out over this long, and its ground is whole again.
+const CLOSE := 1.5
 
 var center := Vector2.ZERO
 var radius := 1.0
@@ -29,6 +31,9 @@ var radius := 1.0
 var armed := false
 ## How many have fallen in.
 var fallen := 0
+## Seconds the pit stays open (INF: the rest of the mission), and whether it has closed: it takes nobody then.
+var life := INF
+var closed := false
 ## Crusade War 4 (B3): Callable(g: Vector2) -> bool, set by the War Field's hazard registry while a bridge stands over the pit: whoever stands on the bridge is not taken. Invalid (the default): no bridge.
 var bridged := Callable()
 
@@ -41,6 +46,9 @@ var _age := 0.0
 ## Seconds since the beam lifted.
 var _open_air := 0.0
 var _check_in := 0.0
+## The rubble hide_rubble() hid, shown again when the pit closes.
+var _hidden: Array[Structure] = []
+var _env: EnvironmentField
 var _rng := RandomNumberGenerator.new()
 
 
@@ -81,6 +89,9 @@ func _process(delta: float) -> void:
 ## Drive it by hand (tests) or from _process.
 func advance(delta: float) -> void:
 	_age += delta
+	if _age >= life:
+		_close()
+		return
 	if armed:
 		_open_air += delta
 	if _open_air <= HOT + COOL + CHECK_EVERY:
@@ -92,9 +103,29 @@ func advance(delta: float) -> void:
 		swallow()
 
 
+## The pit's time is up: it takes nobody, its picture goes out, and the ground is whole (its rubble shown again) when it is gone.
+func _close() -> void:
+	if not closed:
+		closed = true
+		armed = false
+		if _env != null and _env.structure_destroyed.is_connected(_on_structure_destroyed):
+			_env.structure_destroyed.disconnect(_on_structure_destroyed)
+	var left := 1.0 - clampf((_age - life) / CLOSE, 0.0, 1.0)
+	_quad.set_param("alpha", left)
+	if left <= 0.0 and not is_queued_for_deletion():
+		for v: Variant in _hidden:  # untyped: one may have been freed while the pit stood open
+			if is_instance_valid(v):
+				(v as Structure).visible = true
+		_hidden.clear()
+		queue_free()
+
+
 ## The rubble of whatever stood over the hole -- the Citadel's parts too -- is hidden, now and whenever something
 ## else comes down over it later.
 func hide_rubble(env: EnvironmentField) -> void:
+	if closed:
+		return
+	_env = env
 	for s in env.structures():
 		if is_instance_valid(s) and s.destroyed:
 			_on_structure_destroyed(s, &"")
@@ -105,6 +136,7 @@ func hide_rubble(env: EnvironmentField) -> void:
 func _on_structure_destroyed(s: Structure, _kind: StringName) -> void:
 	if is_instance_valid(s) and not KEEP_RUBBLE.has(s.role) and s.distance_to(center) <= radius:
 		s.visible = false
+		_hidden.append(s)
 
 
 ## What the War Field's hazard registry reads (WarHazards): the hole as a circle, once it is armed. A pure read; {} before.
@@ -122,7 +154,7 @@ func over(g: Vector2) -> bool:
 
 ## Everyone standing over the hole falls; returns how many did.
 func swallow() -> int:
-	if not is_instance_valid(_field):
+	if closed or not is_instance_valid(_field):
 		return 0
 	var took := 0
 	if not _field.rank_hosts.is_empty():

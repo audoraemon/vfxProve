@@ -124,6 +124,7 @@ static func _awaken_rite(t) -> void:
 
 static func _awaken_unwritten(t) -> void:
 	var st := HubStatus.new(_capped(20, 2))
+	st.awaken = "unwritten"  # every level has its rite now: the state is set by hand
 	t.check(st.awaken == "unwritten" and st.awaken_shown() and st.awaken_dim(), "tier 2 level 20: Awaken shown and dim")
 	var r := st.press("awaken")
 	t.check(r.emit == "" and r.buzz and r.line == HubStatus.RITE_UNWRITTEN and HubStatus.RITE_UNWRITTEN == "Rite not yet written",

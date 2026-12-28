@@ -58,6 +58,7 @@ func setup(crowd: Crowd, field: EnemyField, seed_value: int) -> PlagueManager:
 	_field = field
 	_rng.seed = seed_value
 	_fx_rng.seed = seed_value + 1
+	_spread_in = SPREAD_EVERY / _crowd.spread_scale
 	return self
 
 
@@ -70,7 +71,7 @@ func step(delta: float) -> void:
 	if not foul_spots.is_empty():
 		_step_spots(delta, scanning)
 	if sick.is_empty():
-		_spread_in = SPREAD_EVERY
+		_spread_in = SPREAD_EVERY / _crowd.spread_scale
 		return
 	var dying: Array[Person] = []
 	for p in sick:
@@ -95,7 +96,7 @@ func step(delta: float) -> void:
 			p.plague_src = 0  # spared (Deathless): the sickness is over, and no later sickness inherits this foulness
 	_spread_in -= delta
 	if _spread_in <= 0.0:
-		_spread_in = SPREAD_EVERY
+		_spread_in = SPREAD_EVERY / _crowd.spread_scale
 		_spread()
 
 
@@ -305,5 +306,5 @@ func clear() -> void:
 	foul_spots.clear()
 	_puffs.clear()
 	deaths = 0
-	_spread_in = SPREAD_EVERY
+	_spread_in = SPREAD_EVERY / _crowd.spread_scale
 	_scan_in = 0.0

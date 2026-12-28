@@ -332,7 +332,7 @@ func _stand_by(team: Dictionary) -> void:
 		return
 	team.spots = _spots(base)
 	for i in team.members.size():
-		var p: Person = team.members[i]
+		var p: Person = team.members[i] if is_instance_valid(team.members[i]) else null
 		if is_instance_valid(p) and p.anchor != team.spots[i]:
 			_send(p, team.spots[i])
 

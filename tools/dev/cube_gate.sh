@@ -1,15 +1,17 @@
 #!/usr/bin/env bash
-# The Cube's per-type gate (Cube Awaken Task 12, spec §7.4, §12; hunt_gate.sh's shape): the Sapling (cube_t1), one god type at a time, then the six judged from the
+# The Cube's per-type gate (Cube Awaken Task 12, spec §7.4, §12; hunt_gate.sh's shape): one chamber (the Sapling, cube_t1, by default), one god type at a time, then the six judged from the
 # saved lines. The Cube's 21 runs (3 none + 6 types x 3 play seeds) do not fit one foreground command, so a call runs ONE type and a second call judges; each foreground
 # command stays under 10 minutes.
 # usage: bash tools/dev/cube_gate.sh --type=<type> [--with-none] [--save=<dir>] [--jobs=N] [--from-refs=FILE]    run one type's gate
 #        bash tools/dev/cube_gate.sh --judge=<dir>                                                              judge the six saved types
+#        (either form takes --chamber=<id>: cube_t1 (default), cube_t2, cube_t3 or cube_t4; any other is refused, exit 2)
+#   --chamber=<id>    the chamber played: its tier N is the number in the id, its runs `--god=<type>:N`, its files <id>.<type>.txt
 #   (from the project root; G= overrides Godot)
-#   --type=<type>     ruin, death, veil, passage, decree or dominion: runs `gate.sh cube_t1 --god=<type>:1 --extra='--dev-tree'` -- that type's three play seeds;
+#   --type=<type>     ruin, death, veil, passage, decree or dominion: runs `gate.sh <chamber> --god=<type>:N --extra='--dev-tree'` -- that type's three play seeds;
 #                     with --with-none the three none runs too (give it to one type only: a none run casts nothing)
-#   --save=<dir>      with --type: writes the type's gate lines (the per-run lines and the `gate ...` line) to <dir>/cube_t1.<type>.txt
-#   --judge=<dir>     runs nothing: reads <dir>/cube_t1.<type>.txt for the six types and prints the 6-row table wins/median/idle and
-#                     `cube_gate tier=1 pass=K/6 none_lost=K/3 median=S PASS|FAIL`. PASS iff every type's gate PASSed (wins at least 2/3, idle at most 45 s) and none_lost is
+#   --save=<dir>      with --type: writes the type's gate lines (the per-run lines and the `gate ...` line) to <dir>/<chamber>.<type>.txt
+#   --judge=<dir>     runs nothing: reads <dir>/<chamber>.<type>.txt for the six types and prints the 6-row table wins/median/idle and
+#                     `cube_gate tier=N pass=K/6 none_lost=K/3 median=S PASS|FAIL`. PASS iff every type's gate PASSed (wins at least 2/3, idle at most 45 s) and none_lost is
 #                     3/3 (some saved type ran --with-none). The pooled median of every winning play run is printed and never judged (the Sapling cannot ripen before 3:30,
 #                     spec §5.3, rulings R0), as a type's own median is. A missing type file, or one whose gate line is not `route=god:<that type>`, is FAIL.
 #   --from-refs=FILE  with --type: passed to gate.sh, which reads the runs from refs_check.sh's per-row lines and runs nothing (CI)
@@ -21,6 +23,7 @@ TYPES="ruin death veil passage decree dominion"
 SCEN=cube_t1
 TYPE=""; WITHNONE=0; SAVE=""; JUDGE=""; JOBS=""; FROM=""
 for a in "$@"; do case "$a" in
+  --chamber=*) SCEN="${a#--chamber=}";;
   --type=*) TYPE="${a#--type=}";;
   --with-none) WITHNONE=1;;
   --save=*) SAVE="${a#--save=}";;
@@ -29,6 +32,8 @@ for a in "$@"; do case "$a" in
   --from-refs=*) FROM="${a#--from-refs=}";;
   *) echo "cube_gate.sh: unknown option $a" >&2; exit 2;;
 esac; done
+case "$SCEN" in cube_t1|cube_t2|cube_t3|cube_t4) :;; *) echo "cube_gate.sh: --chamber=$SCEN is not one of: cube_t1 cube_t2 cube_t3 cube_t4" >&2; exit 2;; esac
+TIER=${SCEN#cube_t}
 if [ -z "$TYPE" ] && [ -z "$JUDGE" ]; then
   echo "cube_gate.sh: needs --type=<type> or --judge=<dir>; the Cube's 21 runs are one type per call, then --judge (got neither)" >&2; exit 2
 fi
@@ -41,7 +46,7 @@ if [ "$WITHNONE" = 1 ] && [ -z "$TYPE" ]; then echo "cube_gate.sh: --with-none o
 
 if [ -n "$TYPE" ]; then
   # --- run one type: its gate.sh call (the only one in this script), nothing around it
-  args=("$SCEN" "--god=$TYPE:1" "--extra=--dev-tree")
+  args=("$SCEN" "--god=$TYPE:$TIER" "--extra=--dev-tree")
   [ "$WITHNONE" = 1 ] && args+=("--with-none")
   [ -n "$JOBS" ] && args+=("--jobs=$JOBS")
   [ -n "$FROM" ] && args+=("--from-refs=$FROM")
@@ -85,9 +90,9 @@ median="-"
 if [ -n "$(echo $times)" ]; then
   median=$(echo $times | tr ' ' '\n' | sort -g | awk '{v[NR]=$1} END{ if (NR%2) printf "%.0f", v[(NR+1)/2]; else printf "%.0f", (v[NR/2]+v[NR/2+1])/2 }')
 fi
-echo "wins/median/idle   (cube_t1, tier 1)"
+echo "wins/median/idle   ($SCEN, tier $TIER)"
 printf '%s' "$rows"
 [ "$none_lost" = "3/3" ] || allok=0
 verdict=PASS; [ "$allok" = 1 ] || verdict=FAIL
-echo "cube_gate tier=1 pass=$pass/6 none_lost=${none_lost:-?/3} median=$median $verdict"
+echo "cube_gate tier=$TIER pass=$pass/6 none_lost=${none_lost:-?/3} median=$median $verdict"
 [ "$verdict" = PASS ]

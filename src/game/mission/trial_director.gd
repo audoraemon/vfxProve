@@ -766,7 +766,7 @@ func dev_stage(what: String) -> void:
 			p.deck_h = DECK_H
 			deck_man = p
 		"damaged":
-			platform.damage(platform.max_hp * 0.4, platform.center() + Vector2(-3.0, -3.0), &"blast")
+			platform.damage(platform.max_hp * 0.4, platform.center() + Vector2(-3.0, -3.0), &"blast", true)
 		"ruins":
 			platform.destroy(platform.center() + Vector2(-3.0, -3.0), &"blast")
 			_dazed_until[p.get_instance_id()] = clock() + DAZE_SECONDS

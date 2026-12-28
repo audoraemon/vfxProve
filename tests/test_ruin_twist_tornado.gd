@@ -5,12 +5,15 @@ extends RefCounted
 const FxStage := preload("res://tests/fx_stage.gd")
 const TORNADO := preload("res://src/fx/set2/tornado_tempest.gd")
 const STEP := 0.05
+const FreedLog := preload("res://tests/freed_log.gd")
+const ScriptErrorLog := preload("res://tests/script_error_log.gd")
 
 
 static func run(t) -> void:
 	_pull_near(t)
 	_twins(t)
 	_level_four(t)
+	_freed_captive(t)
 
 
 ## A DummyEnemy on `field` at `at`.
@@ -118,3 +121,48 @@ static func _level_four(t) -> void:
 	t.check(fx.twins.is_empty() and bf.ctx.rng.state == state, "nor does the twins' life (they are gone after 4 s)")
 	fx._process(10.0)
 	FxStage.drop(bf)
+
+
+## A man in a funnel's grip who is freed meanwhile (dead of something else, out of the maze, down a pit) raises no error: the other is still
+## flung, the funnel still breaks what it stands on, and the cast ends. The parent funnel, its dissipating, a twin and a twin's end.
+static func _freed_captive(t) -> void:
+	for where: String in ["funnel", "dissipate", "twin", "twin end"]:
+		var bf := FxStage.make(11)
+		var field: EnemyField = bf.ctx.field
+		var fx = FxTimeline.cast(TORNADO, bf.ctx, Vector2.ZERO, {"level": 5})
+		var twin := where.begins_with("twin")
+		_run_to(fx, fx.lv_t_end + 0.1 if twin else TORNADO.T_FORM + 0.1)
+		var tw = fx.twins[0] if twin else null
+		var at: Vector2 = tw.center if twin else fx._center
+		var gone := _dummy(field, at)
+		var other := _dummy(field, at)
+		fx._process(STEP)
+		var held: Array = tw.captured if twin else fx._captured
+		t.check(held.size() == 2, "%s: two men are caught (%d)" % [where, held.size()])
+		field.remove(gone)
+		gone.free()
+		var third := _dummy(field, tw.center if twin else fx._center)  # walks into the core while the freed one is still listed
+		var house: Structure = bf.ctx.env.add_structure(Rect2((tw.center if twin else fx._center) - Vector2(0.5, 0.5), Vector2(1.0, 1.0)), 20.0,
+			Structure.Kind.HOUSE, &"house")
+		var hp := house.hp
+		var script_errors := ScriptErrorLog.new()
+		var freed := FreedLog.new()
+		OS.add_logger(script_errors)
+		OS.add_logger(freed)
+		if where == "dissipate":
+			fx._dissipate()
+		elif where == "twin end":
+			fx._end_twin(tw)
+		else:
+			_run_to(fx, fx.t + TORNADO.CAPTURE_TIME + 0.3)
+		OS.remove_logger(freed)
+		OS.remove_logger(script_errors)
+		var seen: Array = script_errors.take()
+		t.check(seen[0] == 0 and freed.n == 0, "%s: a freed captive raises no error (%d script, %d freed: %s%s)" % [where, seen[0], freed.n, seen[1], freed.first])
+		t.check(not other.is_alive(), "%s: the other man is still flung" % where)
+		if where == "funnel" or where == "twin":
+			t.check(not third.is_alive(), "%s: and the one who walked in after" % where)
+			t.check(house.destroyed or house.hp < hp, "%s: the funnel still breaks what it stands on (%.0f -> %.0f)" % [where, hp, house.hp])
+		_run_to(fx, fx.duration)
+		t.check(fx.finished or fx.t >= fx.duration - 0.001, "%s: the cast ends" % where)
+		FxStage.drop(bf)

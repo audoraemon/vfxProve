@@ -19,6 +19,21 @@ class SpotStub extends MissionDirector:
 		return super.info_spot(key)
 
 
+## The pictures take the colours of the ground they show: a town's night, or a pocket's own grade (each Cube chamber has one).
+static func _picture_tint(t) -> void:
+	var was: StringName = City.current().id()
+	City.use(&"aldermere")
+	var town := InfoPanel.look_tint(Town.Look.NIGHT)
+	t.check(town.b > town.r and InfoPanel.look_tint(Town.Look.DAY) == Color.WHITE, "a town's pictures are blue at night, untinted by day")
+	City.use(&"cube_t4")
+	var gold := InfoPanel.look_tint(Town.Look.NIGHT)
+	t.check(gold.r > gold.b, "The Ancient Tree's pictures are gold, as its chamber is (%s)" % gold)
+	City.use(&"cube_t2")
+	var blue := InfoPanel.look_tint(Town.Look.NIGHT)
+	t.check(blue.b > blue.r and blue != town, "The Young Tree's are its own blue (%s)" % blue)
+	City.use(was)
+
+
 static func run(t) -> void:
 	MissionInfo.extra.clear()
 	_opens_and_freezes(t)
@@ -30,6 +45,7 @@ static func run(t) -> void:
 	_header_fits(t)
 	_restart_closes(t)
 	_pages(t)
+	_picture_tint(t)
 	await _frozen_clock(t)
 	await _freed_after_close(t)
 	_question_click_sound(t)

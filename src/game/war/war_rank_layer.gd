@@ -369,7 +369,7 @@ func tick(delta: float) -> void:
 		_geom_dirty = true
 		_force = true
 	if column:
-		var bent := float(_sq.column_straight.call()) < float(_sq.column_back.call()) + _depth
+		var bent := _sq.riding() or float(_sq.column_straight.call()) < float(_sq.column_back.call()) + _depth
 		if bent and lead != _lead_rec:
 			_geom_dirty = true
 			_force = true  # (a bend: every frame, not every fourth)
@@ -457,9 +457,9 @@ func light_of(i: int) -> Color:
 	return _lit[i] if i < _lit.size() else Color.WHITE
 
 
-## Whether the squad stands in a column on the road now, a block's or its own: the ranks follow the trail.
+## Whether the squad stands in a column on the road now, a block's or its own, or rides along it: the ranks follow the trail.
 func _column_ready() -> bool:
-	return _sq.shape() == WarFormation.Shape.COLUMN and not rigid and not _ranks.detached() and _sq.column_trail.is_valid() and _sq.column_back.is_valid()
+	return (_sq.shape() == WarFormation.Shape.COLUMN or _sq.riding()) and not rigid and not _ranks.detached() and _sq.column_trail.is_valid() and _sq.column_back.is_valid()
 
 
 ## The ranks' world points for the squad's state now: from the trail in a column on the road, else the lead and the facing. Public so a read of a rank's place is exact.
@@ -607,11 +607,14 @@ func _trail_world() -> void:
 	var ys := _stood_y
 	var ins := _stood_in
 	var runs := _row_runs
+	var rides := _sq.riding()
 	for k in runs.size() - 1:  # (row by row, as they stand in the store)
 		var r := _row_of[runs[k]]
 		var centre := pts[r] + side
 		var ahead_dir := _row_spreads[r]
 		var across := Vector2(-ahead_dir.y, ahead_dir.x)
+		if rides:
+			across *= _sq.ride_width(centre.x)  # (each row closes up as it comes to the ford)
 		var bend := bends[r]
 		if bend == 0.0:
 			for i in range(runs[k], runs[k + 1]):

@@ -94,6 +94,7 @@ func setup(crowd: Crowd, field: EnemyField, seed_value: int) -> MadnessManager:
 	_field = field
 	_rng.seed = seed_value
 	_fx_rng.seed = seed_value + 1
+	_propagate_in = PROPAGATE_EVERY / _crowd.spread_scale
 	return self
 
 
@@ -175,7 +176,7 @@ func step(delta: float) -> void:
 		directed.erase(k)
 	_propagate_in -= delta
 	if _propagate_in <= 0.0:
-		_propagate_in = PROPAGATE_EVERY
+		_propagate_in = PROPAGATE_EVERY / _crowd.spread_scale
 		_propagate()
 	links = links.filter(func(l: Array) -> bool: return float(l[2]) > _clock)
 
@@ -512,4 +513,4 @@ func clear() -> void:
 	_stage_sound_at = -INF
 	_spread_sound_at = -INF
 	_scan_in = 0.0
-	_propagate_in = PROPAGATE_EVERY
+	_propagate_in = PROPAGATE_EVERY / _crowd.spread_scale

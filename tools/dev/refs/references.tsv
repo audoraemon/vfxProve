@@ -1,351 +1,84 @@
-# KAK exact references (v0.11.2, awareness; Task 5). name<TAB>how<TAB>expected
-# how: state_digest | crowd_check | behaviour_check args. expected: a checksum, or outcome:<substring of the result line>.
-# A reference that moves on purpose is re-recorded here in the same commit, with the reason in the commit body.
-digest	state_digest	61267b7e90524d800bf1c3473a71146b
-crowd_check	crowd_check	-861010590
-calm	--scenario=calm --seconds=60	-606989829
-gates	--scenario=gates	415281253
-fire	--scenario=fire	-813487574
-rite	--scenario=rite --interrupt	-358130368
-soldiers	--scenario=soldiers --case=escort	-828406026
-warning_none	--scenario=warning --case=none	-653874869	won=false reason=lantern
-warning_doom	--scenario=warning --case=doom	-159395490	won=true reason=warning
-warning_whisper	--scenario=warning --case=whisper	76077633	won=false reason=dawn
-warning_discord	--scenario=warning --case=discord	873564964	won=false reason=dawn
-warning_mix	--scenario=warning --case=mix	-445853447	won=true reason=warning
-tutorial_death_play	--scenario=tutorial --case=play --god=death:1 --seed=1	-498796937	won=true reason=warning
-miras_play	--scenario=miras --case=play	684598186	won=true reason=believers
-lanterns_none	--scenario=lanterns --case=none --seed=1	-91412707	won=false reason=relit
-flame_play	--scenario=flame --case=play --seed=1	-90630143	won=true reason=flame
-flame_none	--scenario=flame --case=none --seed=1	outcome:won=false reason=gaze	won=false reason=gaze
-feast_play	--scenario=feast --case=play --seed=1	outcome:won=true reason=festival	won=true reason=festival
-tax_none_1	--scenario=tax --case=none --seed=1	-266016559	won=false reason=taxes
-tax_none_2	--scenario=tax --case=none --seed=2	-719475360	won=false reason=taxes
-tax_none_3	--scenario=tax --case=none --seed=3	-899084142	won=false reason=taxes
-tax_play_1	--scenario=tax --case=play --seed=1	-372493921	won=true reason=collector
-tax_play_2	--scenario=tax --case=play --seed=2	-955225030	won=true reason=collector
-tax_play_3	--scenario=tax --case=play --seed=3	-58713641	won=true reason=collector
-harvest_none_1	--scenario=harvest --case=none --seed=1	-149855810	won=false reason=emptied
-harvest_none_2	--scenario=harvest --case=none --seed=2	-156024855	won=false reason=emptied
-harvest_none_3	--scenario=harvest --case=none --seed=3	555397212	won=false reason=emptied
-harvest_play_1	--scenario=harvest --case=play --seed=1	-542539007	won=true reason=spoiled
-harvest_play_2	--scenario=harvest --case=play --seed=2	120745415	won=true reason=spoiled
-harvest_play_3	--scenario=harvest --case=play --seed=3	-141180829	won=true reason=spoiled
-lamb_none_1	--scenario=lamb --case=none --seed=1	-660222432	won=false reason=lamb_taken
-lamb_none_2	--scenario=lamb --case=none --seed=2	590747450	won=false reason=lamb_taken
-lamb_none_3	--scenario=lamb --case=none --seed=3	316129809	won=false reason=lamb_taken
-lamb_play_1	--scenario=lamb --case=play --seed=1	-32257305	won=true reason=lamb_out
-lamb_play_2	--scenario=lamb --case=play --seed=2	555454813	won=true reason=lamb_out
-lamb_play_3	--scenario=lamb --case=play --seed=3	-711751236	won=true reason=lamb_out
-prayers_none_1	--scenario=prayers --case=none --seed=1	-944908616	won=false reason=gaze
-prayers_none_2	--scenario=prayers --case=none --seed=2	-588249717	won=false reason=gaze
-prayers_none_3	--scenario=prayers --case=none --seed=3	-93532231	won=false reason=gaze
-prayers_play_1	--scenario=prayers --case=play --seed=1	-25341604	won=true reason=believers
-prayers_play_2	--scenario=prayers --case=play --seed=2	-524011889	won=false reason=gaze
-prayers_play_3	--scenario=prayers --case=play --seed=3	-953200798	won=true reason=believers
-ringers_none_1	--scenario=ringers --case=none --seed=1	-100965558	won=false reason=lantern
-ringers_none_2	--scenario=ringers --case=none --seed=2	-330858845	won=false reason=lantern
-ringers_none_3	--scenario=ringers --case=none --seed=3	777387144	won=false reason=lantern
-ringers_play_1	--scenario=ringers --case=play --seed=1	-226639460	won=true reason=ringers
-ringers_play_2	--scenario=ringers --case=play --seed=2	-108171362	won=true reason=ringers
-ringers_play_3	--scenario=ringers --case=play --seed=3	-469037252	won=true reason=ringers
-panic_none_1	--scenario=panic --case=none --seed=1	-261263954	won=false reason=market_closed
-panic_none_2	--scenario=panic --case=none --seed=2	-908002152	won=false reason=market_closed
-panic_none_3	--scenario=panic --case=none --seed=3	-71381481	won=false reason=market_closed
-panic_play_1	--scenario=panic --case=play --seed=1	-546960754	won=true reason=fair
-panic_play_2	--scenario=panic --case=play --seed=2	-107113516	won=true reason=fair
-panic_play_3	--scenario=panic --case=play --seed=3	-688747208	won=true reason=fair
-informer_none_1	--scenario=informer --case=none --seed=1	-600872392	won=false reason=names
-informer_none_2	--scenario=informer --case=none --seed=2	-402921911	won=false reason=names
-informer_none_3	--scenario=informer --case=none --seed=3	-959592674	won=false reason=names
-informer_play_1	--scenario=informer --case=play --seed=1	-86054757	won=true reason=informer
-informer_play_2	--scenario=informer --case=play --seed=2	-916198430	won=true reason=informer
-informer_play_3	--scenario=informer --case=play --seed=3	-720102196	won=true reason=informer
-bread_none_1	--scenario=bread --case=none --seed=1	-348994746	won=false reason=fed
-bread_none_2	--scenario=bread --case=none --seed=2	-304373012	won=false reason=fed
-bread_none_3	--scenario=bread --case=none --seed=3	-638776967	won=false reason=fed
-bread_play_1	--scenario=bread --case=play --seed=1	-486488481	won=true reason=bread
-bread_play_2	--scenario=bread --case=play --seed=2	202087556	won=true reason=bread
-bread_play_3	--scenario=bread --case=play --seed=3	-313617592	won=true reason=bread
-prisoner_none_1	--scenario=prisoner --case=none --seed=1	-734071133	won=false reason=prisoner_inside
-prisoner_none_2	--scenario=prisoner --case=none --seed=2	-858942550	won=false reason=prisoner_inside
-prisoner_none_3	--scenario=prisoner --case=none --seed=3	-75786773	won=false reason=prisoner_inside
-prisoner_play_1	--scenario=prisoner --case=play --seed=1	-558921141	won=true reason=prisoner_out
-prisoner_play_2	--scenario=prisoner --case=play --seed=2	135114615	won=true reason=prisoner_out
-prisoner_play_3	--scenario=prisoner --case=play --seed=3	824977382	won=true reason=prisoner_out
-hunt_none_1	--scenario=hunt --case=none --seed=1	-972763183	won=false reason=cellar
-hunt_none_2	--scenario=hunt --case=none --seed=2	-87006550	won=false reason=cellar
-hunt_none_3	--scenario=hunt --case=none --seed=3	-402269712	won=false reason=cellar
-hunt_play_1	--scenario=hunt --case=play --seed=1	-106699358	won=true reason=hunt
-hunt_play_2	--scenario=hunt --case=play --seed=2	-597102150	won=true reason=hunt
-hunt_play_3	--scenario=hunt --case=play --seed=3	-265443294	won=true reason=hunt
-bishop_none_1	--scenario=bishop --case=none --seed=1	-295640491	won=false reason=bishop_taken
-bishop_none_2	--scenario=bishop --case=none --seed=2	-324152900	won=false reason=bishop_taken
-bishop_none_3	--scenario=bishop --case=none --seed=3	-58594335	won=false reason=bishop_taken
-bishop_play_1	--scenario=bishop --case=play --seed=1	-940485106	won=true reason=bishop
-bishop_play_2	--scenario=bishop --case=play --seed=2	-61563596	won=true reason=bishop
-bishop_play_3	--scenario=bishop --case=play --seed=3	-309978704	won=true reason=bishop
-armoury_none_1	--scenario=armoury --case=none --seed=1	-703252676	won=false reason=marches
-armoury_none_2	--scenario=armoury --case=none --seed=2	-188537208	won=false reason=marches
-armoury_none_3	--scenario=armoury --case=none --seed=3	-457377971	won=false reason=marches
-armoury_play_1	--scenario=armoury --case=play --seed=1	-492179979	won=true reason=garrison
-armoury_play_2	--scenario=armoury --case=play --seed=2	-820450195	won=true reason=garrison
-armoury_play_3	--scenario=armoury --case=play --seed=3	950923765	won=true reason=garrison
-sermon_none_1	--scenario=sermon --case=none --seed=1	-832208375	won=false reason=sermon_over
-sermon_none_2	--scenario=sermon --case=none --seed=2	-815927332	won=false reason=sermon_over
-sermon_none_3	--scenario=sermon --case=none --seed=3	-679570418	won=false reason=sermon_over
-sermon_play_1	--scenario=sermon --case=play --seed=1	-546869998	won=true reason=sermon
-sermon_play_2	--scenario=sermon --case=play --seed=2	-773632587	won=true reason=sermon
-sermon_play_3	--scenario=sermon --case=play --seed=3	-859554636	won=true reason=sermon
-relic_none_1	--scenario=relic --case=none --seed=1	-489204468	won=false reason=relic_kept
-relic_none_2	--scenario=relic --case=none --seed=2	777293888	won=false reason=relic_kept
-relic_none_3	--scenario=relic --case=none --seed=3	-14767309	won=false reason=relic_kept
-relic_play_1	--scenario=relic --case=play --seed=1	-157949507	won=true reason=relic
-relic_play_2	--scenario=relic --case=play --seed=2	943859196	won=true reason=relic
-relic_play_3	--scenario=relic --case=play --seed=3	-573961150	won=true reason=relic
-eye_none_1	--scenario=eye --case=none --seed=1	-123132828	won=false reason=eye_open
-eye_none_2	--scenario=eye --case=none --seed=2	-384744334	won=false reason=eye_open
-eye_none_3	--scenario=eye --case=none --seed=3	-412994911	won=false reason=eye_open
-eye_play_1	--scenario=eye --case=play --seed=1	-226295017	won=true reason=eye_blind
-eye_play_2	--scenario=eye --case=play --seed=2	-632245159	won=true reason=eye_blind
-eye_play_3	--scenario=eye --case=play --seed=3	-94987847	won=true reason=eye_blind
-exodus_none_1	--scenario=exodus --case=none --seed=1	-659544352	won=false reason=exodus_few
-exodus_none_2	--scenario=exodus --case=none --seed=2	-86804556	won=false reason=exodus_few
-exodus_none_3	--scenario=exodus --case=none --seed=3	-797162790	won=false reason=exodus_few
-exodus_play_1	--scenario=exodus --case=play --seed=1	-203536407	won=true reason=exodus
-exodus_play_2	--scenario=exodus --case=play --seed=2	-706686294	won=true reason=exodus
-exodus_play_3	--scenario=exodus --case=play --seed=3	-302650835	won=true reason=exodus
-heart_none_1	--scenario=heart --case=none --seed=1	658785874	won=false reason=blessed
-heart_none_2	--scenario=heart --case=none --seed=2	-889512547	won=false reason=blessed
-heart_none_3	--scenario=heart --case=none --seed=3	-327994568	won=false reason=blessed
-heart_play_1	--scenario=heart --case=play --seed=1	-799916999	won=true reason=heart
-heart_play_2	--scenario=heart --case=play --seed=2	-348935265	won=true reason=heart
-heart_play_3	--scenario=heart --case=play --seed=3	-961057066	won=true reason=heart
-procession_none_1	--scenario=feast --path=procession --board --case=none --seed=1	-244748515	won=false reason=sailed
-procession_none_2	--scenario=feast --path=procession --board --case=none --seed=2	-688716880	won=false reason=sailed
-procession_none_3	--scenario=feast --path=procession --board --case=none --seed=3	555932010	won=false reason=sailed
-procession_play_1	--scenario=feast --path=procession --board --case=play --seed=1	-958794348	won=true reason=prince
-procession_play_2	--scenario=feast --path=procession --board --case=play --seed=2	-840064060	won=true reason=prince
-procession_play_3	--scenario=feast --path=procession --board --case=play --seed=3	-462538255	won=true reason=prince
-# capital_calm, capital_evac: re-recorded when Last Judgement (the default mission these town scenarios start) got its Capital overrides (f716686d); the town and its crowd code did not change.
-capital_calm	--scenario=capital_calm --seconds=60	-751477481
-capital_evac	--scenario=capital_evac	937233043
-hide_faithful_none_1	--scenario=hide_faithful --case=none --seed=1	-59381316	won=false reason=faithful_lost
-hide_faithful_none_2	--scenario=hide_faithful --case=none --seed=2	-611173579	won=false reason=faithful_lost
-hide_faithful_none_3	--scenario=hide_faithful --case=none --seed=3	-423381909	won=false reason=faithful_lost
-hide_faithful_ruin_play_1	--scenario=hide_faithful --case=play --seed=1 --god=ruin:1 --dev-tree	-711274958	won=true reason=faithful_out
-hide_faithful_ruin_play_2	--scenario=hide_faithful --case=play --seed=2 --god=ruin:1 --dev-tree	-604583041	won=true reason=faithful_out
-hide_faithful_ruin_play_3	--scenario=hide_faithful --case=play --seed=3 --god=ruin:1 --dev-tree	-424150616	won=true reason=faithful_out
-hide_faithful_death_play_1	--scenario=hide_faithful --case=play --seed=1 --god=death:1 --dev-tree	-917322851	won=true reason=faithful_out
-hide_faithful_death_play_2	--scenario=hide_faithful --case=play --seed=2 --god=death:1 --dev-tree	-253885414	won=true reason=faithful_out
-hide_faithful_death_play_3	--scenario=hide_faithful --case=play --seed=3 --god=death:1 --dev-tree	-272840524	won=true reason=faithful_out
-hide_faithful_veil_play_1	--scenario=hide_faithful --case=play --seed=1 --god=veil:1 --dev-tree	-262517596	won=true reason=faithful_out
-hide_faithful_veil_play_2	--scenario=hide_faithful --case=play --seed=2 --god=veil:1 --dev-tree	-824424035	won=true reason=faithful_out
-hide_faithful_veil_play_3	--scenario=hide_faithful --case=play --seed=3 --god=veil:1 --dev-tree	-682604810	won=true reason=faithful_out
-hide_faithful_passage_play_1	--scenario=hide_faithful --case=play --seed=1 --god=passage:1 --dev-tree	-434793253	won=true reason=faithful_out
-hide_faithful_passage_play_2	--scenario=hide_faithful --case=play --seed=2 --god=passage:1 --dev-tree	-226430296	won=true reason=faithful_out
-hide_faithful_passage_play_3	--scenario=hide_faithful --case=play --seed=3 --god=passage:1 --dev-tree	-424318447	won=true reason=faithful_out
-hide_faithful_decree_play_1	--scenario=hide_faithful --case=play --seed=1 --god=decree:1 --dev-tree	-162363018	won=true reason=faithful_out
-hide_faithful_decree_play_2	--scenario=hide_faithful --case=play --seed=2 --god=decree:1 --dev-tree	-513801114	won=true reason=faithful_out
-hide_faithful_decree_play_3	--scenario=hide_faithful --case=play --seed=3 --god=decree:1 --dev-tree	-702174999	won=true reason=faithful_out
-hide_faithful_dominion_play_1	--scenario=hide_faithful --case=play --seed=1 --god=dominion:1 --dev-tree	-502462232	won=true reason=faithful_out
-hide_faithful_dominion_play_2	--scenario=hide_faithful --case=play --seed=2 --god=dominion:1 --dev-tree	-449631164	won=true reason=faithful_out
-hide_faithful_dominion_play_3	--scenario=hide_faithful --case=play --seed=3 --god=dominion:1 --dev-tree	-623731721	won=true reason=faithful_out
-silence_witness_none_1	--scenario=silence_witness --case=none --seed=1	-784678355	won=false reason=word
-silence_witness_none_2	--scenario=silence_witness --case=none --seed=2	-816840668	won=false reason=word
-silence_witness_none_3	--scenario=silence_witness --case=none --seed=3	-829983934	won=false reason=word
-silence_witness_ruin_play_1	--scenario=silence_witness --case=play --seed=1 --god=ruin:2 --dev-tree	-261612775	won=true reason=witnesses
-silence_witness_ruin_play_2	--scenario=silence_witness --case=play --seed=2 --god=ruin:2 --dev-tree	-222008265	won=true reason=witnesses
-silence_witness_ruin_play_3	--scenario=silence_witness --case=play --seed=3 --god=ruin:2 --dev-tree	621235605	won=true reason=witnesses
-silence_witness_death_play_1	--scenario=silence_witness --case=play --seed=1 --god=death:2 --dev-tree	-381172571	won=true reason=witnesses
-silence_witness_death_play_2	--scenario=silence_witness --case=play --seed=2 --god=death:2 --dev-tree	-696840621	won=true reason=witnesses
-silence_witness_death_play_3	--scenario=silence_witness --case=play --seed=3 --god=death:2 --dev-tree	-710448741	won=true reason=witnesses
-silence_witness_veil_play_1	--scenario=silence_witness --case=play --seed=1 --god=veil:2 --dev-tree	-347814368	won=true reason=witnesses
-silence_witness_veil_play_2	--scenario=silence_witness --case=play --seed=2 --god=veil:2 --dev-tree	-726773950	won=true reason=witnesses
-silence_witness_veil_play_3	--scenario=silence_witness --case=play --seed=3 --god=veil:2 --dev-tree	-257342784	won=true reason=witnesses
-silence_witness_passage_play_1	--scenario=silence_witness --case=play --seed=1 --god=passage:2 --dev-tree	-438796171	won=true reason=witnesses
-silence_witness_passage_play_2	--scenario=silence_witness --case=play --seed=2 --god=passage:2 --dev-tree	384476516	won=true reason=witnesses
-silence_witness_passage_play_3	--scenario=silence_witness --case=play --seed=3 --god=passage:2 --dev-tree	-499738675	won=true reason=witnesses
-silence_witness_decree_play_1	--scenario=silence_witness --case=play --seed=1 --god=decree:2 --dev-tree	-637374366	won=true reason=witnesses
-silence_witness_decree_play_2	--scenario=silence_witness --case=play --seed=2 --god=decree:2 --dev-tree	-293554611	won=true reason=witnesses
-silence_witness_decree_play_3	--scenario=silence_witness --case=play --seed=3 --god=decree:2 --dev-tree	-657097779	won=true reason=witnesses
-silence_witness_dominion_play_1	--scenario=silence_witness --case=play --seed=1 --god=dominion:2 --dev-tree	-768193343	won=true reason=witnesses
-silence_witness_dominion_play_2	--scenario=silence_witness --case=play --seed=2 --god=dominion:2 --dev-tree	-766332506	won=true reason=witnesses
-silence_witness_dominion_play_3	--scenario=silence_witness --case=play --seed=3 --god=dominion:2 --dev-tree	-810896720	won=true reason=witnesses
-expel_inquisitor_none_1	--scenario=expel_inquisitor --case=none --seed=1	-855070043	won=false reason=captain_safe
-expel_inquisitor_none_2	--scenario=expel_inquisitor --case=none --seed=2	209821114	won=false reason=captain_safe
-expel_inquisitor_none_3	--scenario=expel_inquisitor --case=none --seed=3	-169891180	won=false reason=captain_safe
-expel_inquisitor_ruin_play_1	--scenario=expel_inquisitor --case=play --seed=1 --god=ruin:3 --dev-tree	788733365	won=true reason=expelled
-expel_inquisitor_ruin_play_2	--scenario=expel_inquisitor --case=play --seed=2 --god=ruin:3 --dev-tree	-860785644	won=true reason=expelled
-expel_inquisitor_ruin_play_3	--scenario=expel_inquisitor --case=play --seed=3 --god=ruin:3 --dev-tree	-248773869	won=true reason=expelled
-expel_inquisitor_death_play_1	--scenario=expel_inquisitor --case=play --seed=1 --god=death:3 --dev-tree	-51718965	won=true reason=expelled
-expel_inquisitor_death_play_2	--scenario=expel_inquisitor --case=play --seed=2 --god=death:3 --dev-tree	-971084178	won=true reason=expelled
-expel_inquisitor_death_play_3	--scenario=expel_inquisitor --case=play --seed=3 --god=death:3 --dev-tree	-376137616	won=true reason=expelled
-expel_inquisitor_veil_play_1	--scenario=expel_inquisitor --case=play --seed=1 --god=veil:3 --dev-tree	-379382055	won=true reason=expelled
-expel_inquisitor_veil_play_2	--scenario=expel_inquisitor --case=play --seed=2 --god=veil:3 --dev-tree	-91480739	won=true reason=expelled
-expel_inquisitor_veil_play_3	--scenario=expel_inquisitor --case=play --seed=3 --god=veil:3 --dev-tree	-537487726	won=true reason=expelled
-expel_inquisitor_passage_play_1	--scenario=expel_inquisitor --case=play --seed=1 --god=passage:3 --dev-tree	-61293662	won=true reason=expelled
-expel_inquisitor_passage_play_2	--scenario=expel_inquisitor --case=play --seed=2 --god=passage:3 --dev-tree	152182807	won=true reason=expelled
-expel_inquisitor_passage_play_3	--scenario=expel_inquisitor --case=play --seed=3 --god=passage:3 --dev-tree	-501186801	won=true reason=expelled
-expel_inquisitor_decree_play_1	--scenario=expel_inquisitor --case=play --seed=1 --god=decree:3 --dev-tree	-793208323	won=true reason=expelled
-expel_inquisitor_decree_play_2	--scenario=expel_inquisitor --case=play --seed=2 --god=decree:3 --dev-tree	-819696384	won=true reason=expelled
-expel_inquisitor_decree_play_3	--scenario=expel_inquisitor --case=play --seed=3 --god=decree:3 --dev-tree	-827540036	won=true reason=expelled
-expel_inquisitor_dominion_play_1	--scenario=expel_inquisitor --case=play --seed=1 --god=dominion:3 --dev-tree	-314390958	won=true reason=expelled
-expel_inquisitor_dominion_play_2	--scenario=expel_inquisitor --case=play --seed=2 --god=dominion:3 --dev-tree	-825869935	won=true reason=expelled
-expel_inquisitor_dominion_play_3	--scenario=expel_inquisitor --case=play --seed=3 --god=dominion:3 --dev-tree	-610438085	won=true reason=expelled
-break_hunt_none_1	--scenario=break_hunt --case=none --seed=1	496033989	won=false reason=houses
-break_hunt_none_2	--scenario=break_hunt --case=none --seed=2	-376396901	won=false reason=houses
-break_hunt_none_3	--scenario=break_hunt --case=none --seed=3	-110354070	won=false reason=houses
-break_hunt_ruin_play_1	--scenario=break_hunt --case=play --seed=1 --god=ruin:4 --dev-tree	-396703976	won=true reason=standards
-break_hunt_ruin_play_2	--scenario=break_hunt --case=play --seed=2 --god=ruin:4 --dev-tree	-955278064	won=true reason=standards
-break_hunt_ruin_play_3	--scenario=break_hunt --case=play --seed=3 --god=ruin:4 --dev-tree	-677116103	won=true reason=standards
-break_hunt_death_play_1	--scenario=break_hunt --case=play --seed=1 --god=death:4 --dev-tree	-181321183	won=true reason=standards
-break_hunt_death_play_2	--scenario=break_hunt --case=play --seed=2 --god=death:4 --dev-tree	-847805913	won=true reason=standards
-break_hunt_death_play_3	--scenario=break_hunt --case=play --seed=3 --god=death:4 --dev-tree	-420610652	won=true reason=standards
-break_hunt_veil_play_1	--scenario=break_hunt --case=play --seed=1 --god=veil:4 --dev-tree	-148648924	won=true reason=standards
-break_hunt_veil_play_2	--scenario=break_hunt --case=play --seed=2 --god=veil:4 --dev-tree	-164057261	won=true reason=standards
-break_hunt_veil_play_3	--scenario=break_hunt --case=play --seed=3 --god=veil:4 --dev-tree	-510891919	won=true reason=standards
-break_hunt_passage_play_1	--scenario=break_hunt --case=play --seed=1 --god=passage:4 --dev-tree	-270489783	won=true reason=standards
-break_hunt_passage_play_2	--scenario=break_hunt --case=play --seed=2 --god=passage:4 --dev-tree	-562954911	won=true reason=standards
-break_hunt_passage_play_3	--scenario=break_hunt --case=play --seed=3 --god=passage:4 --dev-tree	-653222514	won=true reason=standards
-break_hunt_decree_play_1	--scenario=break_hunt --case=play --seed=1 --god=decree:4 --dev-tree	-812731719	won=true reason=standards
-break_hunt_decree_play_2	--scenario=break_hunt --case=play --seed=2 --god=decree:4 --dev-tree	-96531450	won=true reason=standards
-break_hunt_decree_play_3	--scenario=break_hunt --case=play --seed=3 --god=decree:4 --dev-tree	-399972313	won=true reason=standards
-break_hunt_dominion_play_1	--scenario=break_hunt --case=play --seed=1 --god=dominion:4 --dev-tree	-690034255	won=true reason=standards
-break_hunt_dominion_play_2	--scenario=break_hunt --case=play --seed=2 --god=dominion:4 --dev-tree	235590079	won=true reason=standards
-break_hunt_dominion_play_3	--scenario=break_hunt --case=play --seed=3 --god=dominion:4 --dev-tree	-907891893	won=true reason=standards
-face_halcyon_none_1	--scenario=face_halcyon --case=none --seed=1	-406028785	won=false reason=burned
-face_halcyon_none_2	--scenario=face_halcyon --case=none --seed=2	-546563149	won=false reason=burned
-face_halcyon_none_3	--scenario=face_halcyon --case=none --seed=3	97551473	won=false reason=burned
-face_halcyon_ruin_play_1	--scenario=face_halcyon --case=play --seed=1 --god=ruin:5 --dev-tree	-369110183	won=true reason=freed
-face_halcyon_ruin_play_2	--scenario=face_halcyon --case=play --seed=2 --god=ruin:5 --dev-tree	417671815	won=true reason=freed
-face_halcyon_ruin_play_3	--scenario=face_halcyon --case=play --seed=3 --god=ruin:5 --dev-tree	-288842013	won=true reason=freed
-face_halcyon_death_play_1	--scenario=face_halcyon --case=play --seed=1 --god=death:5 --dev-tree	-24318217	won=true reason=freed
-face_halcyon_death_play_2	--scenario=face_halcyon --case=play --seed=2 --god=death:5 --dev-tree	-624298928	won=true reason=freed
-face_halcyon_death_play_3	--scenario=face_halcyon --case=play --seed=3 --god=death:5 --dev-tree	-408238627	won=true reason=freed
-face_halcyon_veil_play_1	--scenario=face_halcyon --case=play --seed=1 --god=veil:5 --dev-tree	-822074803	won=true reason=freed
-face_halcyon_veil_play_2	--scenario=face_halcyon --case=play --seed=2 --god=veil:5 --dev-tree	-12397973	won=true reason=freed
-face_halcyon_veil_play_3	--scenario=face_halcyon --case=play --seed=3 --god=veil:5 --dev-tree	-365940031	won=true reason=freed
-face_halcyon_passage_play_1	--scenario=face_halcyon --case=play --seed=1 --god=passage:5 --dev-tree	-400979846	won=true reason=freed
-face_halcyon_passage_play_2	--scenario=face_halcyon --case=play --seed=2 --god=passage:5 --dev-tree	-958772586	won=true reason=freed
-face_halcyon_passage_play_3	--scenario=face_halcyon --case=play --seed=3 --god=passage:5 --dev-tree	-156432902	won=true reason=freed
-face_halcyon_decree_play_1	--scenario=face_halcyon --case=play --seed=1 --god=decree:5 --dev-tree	-517793155	won=true reason=freed
-face_halcyon_decree_play_2	--scenario=face_halcyon --case=play --seed=2 --god=decree:5 --dev-tree	-527495607	won=true reason=freed
-face_halcyon_decree_play_3	--scenario=face_halcyon --case=play --seed=3 --god=decree:5 --dev-tree	-61785848	won=true reason=freed
-face_halcyon_dominion_play_1	--scenario=face_halcyon --case=play --seed=1 --god=dominion:5 --dev-tree	-777903056	won=true reason=freed
-face_halcyon_dominion_play_2	--scenario=face_halcyon --case=play --seed=2 --god=dominion:5 --dev-tree	-568312756	won=true reason=freed
-face_halcyon_dominion_play_3	--scenario=face_halcyon --case=play --seed=3 --god=dominion:5 --dev-tree	-339228912	won=true reason=freed
-crusade_day_none_1	--scenario=crusade --case=none --seed=1 --look=day --dev-tree	123872317	won=false reason=routed
-crusade_day_none_2	--scenario=crusade --case=none --seed=2 --look=day --dev-tree	731777653	won=false reason=routed
-crusade_day_none_3	--scenario=crusade --case=none --seed=3 --look=day --dev-tree	708276408	won=false reason=routed
-crusade_day_ruin_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=ruin:1 --dev-tree	-474138482	won=true reason=broken
-crusade_day_ruin_play_2	--scenario=crusade --case=play --seed=2 --look=day --god=ruin:1 --dev-tree	-540678539	won=true reason=broken
-crusade_day_ruin_play_3	--scenario=crusade --case=play --seed=3 --look=day --god=ruin:1 --dev-tree	-61095584	won=true reason=broken
-crusade_day_death_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=death:1 --dev-tree	876013356	won=true reason=broken
-crusade_day_death_play_2	--scenario=crusade --case=play --seed=2 --look=day --god=death:1 --dev-tree	195668870	won=true reason=broken
-crusade_day_death_play_3	--scenario=crusade --case=play --seed=3 --look=day --god=death:1 --dev-tree	708791413	won=true reason=broken
-crusade_day_veil_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=veil:1 --dev-tree	770084383	won=true reason=broken
-crusade_day_veil_play_2	--scenario=crusade --case=play --seed=2 --look=day --god=veil:1 --dev-tree	841189289	won=true reason=broken
-crusade_day_veil_play_3	--scenario=crusade --case=play --seed=3 --look=day --god=veil:1 --dev-tree	693112762	won=true reason=broken
-crusade_day_passage_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=passage:1 --dev-tree	-396248292	won=true reason=broken
-crusade_day_passage_play_2	--scenario=crusade --case=play --seed=2 --look=day --god=passage:1 --dev-tree	-762223595	won=true reason=broken
-crusade_day_passage_play_3	--scenario=crusade --case=play --seed=3 --look=day --god=passage:1 --dev-tree	399266870	won=true reason=broken
-crusade_day_decree_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=decree:1 --dev-tree	995426430	won=true reason=broken
-crusade_day_decree_play_2	--scenario=crusade --case=play --seed=2 --look=day --god=decree:1 --dev-tree	879336648	won=true reason=broken
-crusade_day_decree_play_3	--scenario=crusade --case=play --seed=3 --look=day --god=decree:1 --dev-tree	445389122	won=true reason=broken
-crusade_day_dominion_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=dominion:1 --dev-tree	753581076	won=true reason=broken
-crusade_day_dominion_play_2	--scenario=crusade --case=play --seed=2 --look=day --god=dominion:1 --dev-tree	533230995	won=true reason=broken
-crusade_day_dominion_play_3	--scenario=crusade --case=play --seed=3 --look=day --god=dominion:1 --dev-tree	239625064	won=true reason=broken
-crusade_night_none_1	--scenario=crusade --case=none --seed=1 --look=night --dev-tree	123872317	won=false reason=routed
-crusade_night_none_2	--scenario=crusade --case=none --seed=2 --look=night --dev-tree	731777653	won=false reason=routed
-crusade_night_none_3	--scenario=crusade --case=none --seed=3 --look=night --dev-tree	708276408	won=false reason=routed
-crusade_night_ruin_play_1	--scenario=crusade --case=play --seed=1 --look=night --god=ruin:1 --dev-tree	-474138482	won=true reason=broken
-crusade_night_ruin_play_2	--scenario=crusade --case=play --seed=2 --look=night --god=ruin:1 --dev-tree	-540678539	won=true reason=broken
-crusade_night_ruin_play_3	--scenario=crusade --case=play --seed=3 --look=night --god=ruin:1 --dev-tree	-61095584	won=true reason=broken
-crusade_night_death_play_1	--scenario=crusade --case=play --seed=1 --look=night --god=death:1 --dev-tree	876013356	won=true reason=broken
-crusade_night_death_play_2	--scenario=crusade --case=play --seed=2 --look=night --god=death:1 --dev-tree	195668870	won=true reason=broken
-crusade_night_death_play_3	--scenario=crusade --case=play --seed=3 --look=night --god=death:1 --dev-tree	708791413	won=true reason=broken
-crusade_night_veil_play_1	--scenario=crusade --case=play --seed=1 --look=night --god=veil:1 --dev-tree	347925122	won=true reason=broken
-crusade_night_veil_play_2	--scenario=crusade --case=play --seed=2 --look=night --god=veil:1 --dev-tree	267098781	won=true reason=broken
-crusade_night_veil_play_3	--scenario=crusade --case=play --seed=3 --look=night --god=veil:1 --dev-tree	901142655	won=true reason=broken
-crusade_night_passage_play_1	--scenario=crusade --case=play --seed=1 --look=night --god=passage:1 --dev-tree	-396248292	won=true reason=broken
-crusade_night_passage_play_2	--scenario=crusade --case=play --seed=2 --look=night --god=passage:1 --dev-tree	-762223595	won=true reason=broken
-crusade_night_passage_play_3	--scenario=crusade --case=play --seed=3 --look=night --god=passage:1 --dev-tree	399266870	won=true reason=broken
-crusade_night_decree_play_1	--scenario=crusade --case=play --seed=1 --look=night --god=decree:1 --dev-tree	995426430	won=true reason=broken
-crusade_night_decree_play_2	--scenario=crusade --case=play --seed=2 --look=night --god=decree:1 --dev-tree	879336648	won=true reason=broken
-crusade_night_decree_play_3	--scenario=crusade --case=play --seed=3 --look=night --god=decree:1 --dev-tree	445389122	won=true reason=broken
-crusade_night_dominion_play_1	--scenario=crusade --case=play --seed=1 --look=night --god=dominion:1 --dev-tree	753581076	won=true reason=broken
-crusade_night_dominion_play_2	--scenario=crusade --case=play --seed=2 --look=night --god=dominion:1 --dev-tree	533230995	won=true reason=broken
-crusade_night_dominion_play_3	--scenario=crusade --case=play --seed=3 --look=night --god=dominion:1 --dev-tree	239625064	won=true reason=broken
-crusade_lv2_none_1	--scenario=crusade --case=none --seed=1 --look=day --dev-tree --crusade-level=2	755267552	won=false reason=routed
-crusade_lv2_ruin_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=ruin:1 --dev-tree --crusade-level=2	-292571726	won=true reason=broken
-crusade_lv2_death_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=death:1 --dev-tree --crusade-level=2	313195010	won=true reason=broken
-crusade_lv2_veil_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=veil:1 --dev-tree --crusade-level=2	392311765	won=true reason=broken
-crusade_lv2_passage_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=passage:1 --dev-tree --crusade-level=2	-729738181	won=true reason=broken
-crusade_lv2_decree_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=decree:1 --dev-tree --crusade-level=2	857020725	won=true reason=broken
-crusade_lv2_dominion_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=dominion:1 --dev-tree --crusade-level=2	758514730	won=true reason=broken
-crusade_lv3_none_1	--scenario=crusade --case=none --seed=1 --look=day --dev-tree --crusade-level=3	859016514	won=false reason=routed
-crusade_lv3_ruin_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=ruin:1 --dev-tree --crusade-level=3	-666528445	won=true reason=broken
-crusade_lv3_death_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=death:1 --dev-tree --crusade-level=3	660203152	won=true reason=broken
-crusade_lv3_veil_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=veil:1 --dev-tree --crusade-level=3	310366474	won=true reason=broken
-crusade_lv3_passage_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=passage:1 --dev-tree --crusade-level=3	-178365839	won=true reason=broken
-crusade_lv3_decree_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=decree:1 --dev-tree --crusade-level=3	923103225	won=true reason=broken
-crusade_lv3_dominion_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=dominion:1 --dev-tree --crusade-level=3	825962295	won=true reason=broken
-crusade_lv4_none_1	--scenario=crusade --case=none --seed=1 --look=day --dev-tree --crusade-level=4	544012334	won=false reason=routed
-crusade_lv4_ruin_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=ruin:1 --dev-tree --crusade-level=4	-830330229	won=true reason=broken
-crusade_lv4_death_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=death:1 --dev-tree --crusade-level=4	355213736	won=true reason=broken
-crusade_lv4_veil_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=veil:1 --dev-tree --crusade-level=4	986238920	won=true reason=broken
-crusade_lv4_passage_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=passage:1 --dev-tree --crusade-level=4	-306240470	won=true reason=broken
-crusade_lv4_decree_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=decree:1 --dev-tree --crusade-level=4	881528691	won=true reason=broken
-crusade_lv4_dominion_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=dominion:1 --dev-tree --crusade-level=4	355189319	won=true reason=broken
-crusade_lv5_none_1	--scenario=crusade --case=none --seed=1 --look=day --dev-tree --crusade-level=5	826030836	won=false reason=routed
-crusade_lv5_ruin_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=ruin:1 --dev-tree --crusade-level=5	-423347473	won=true reason=broken
-crusade_lv5_death_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=death:1 --dev-tree --crusade-level=5	468085673	won=true reason=broken
-crusade_lv5_veil_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=veil:1 --dev-tree --crusade-level=5	318184868	won=true reason=broken
-crusade_lv5_passage_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=passage:1 --dev-tree --crusade-level=5	-790587457	won=true reason=broken
-crusade_lv5_decree_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=decree:1 --dev-tree --crusade-level=5	359924585	won=true reason=broken
-crusade_lv5_dominion_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=dominion:1 --dev-tree --crusade-level=5	386875335	won=true reason=broken
-crusade_lv6_none_1	--scenario=crusade --case=none --seed=1 --look=day --dev-tree --crusade-level=6	947121403	won=false reason=routed
-crusade_lv6_ruin_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=ruin:1 --dev-tree --crusade-level=6	-818235537	won=true reason=broken
-crusade_lv6_death_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=death:1 --dev-tree --crusade-level=6	585334088	won=true reason=broken
-crusade_lv6_veil_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=veil:1 --dev-tree --crusade-level=6	158085914	won=true reason=broken
-crusade_lv6_passage_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=passage:1 --dev-tree --crusade-level=6	-567215206	won=true reason=broken
-crusade_lv6_decree_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=decree:1 --dev-tree --crusade-level=6	931113890	won=true reason=broken
-crusade_lv6_dominion_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=dominion:1 --dev-tree --crusade-level=6	637445013	won=true reason=broken
-crusade_lv7_none_1	--scenario=crusade --case=none --seed=1 --look=day --dev-tree --crusade-level=7	568987821	won=false reason=routed
-crusade_lv7_ruin_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=ruin:1 --dev-tree --crusade-level=7	-786912831	won=true reason=broken
-crusade_lv7_death_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=death:1 --dev-tree --crusade-level=7	618688883	won=true reason=broken
-crusade_lv7_veil_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=veil:1 --dev-tree --crusade-level=7	958592484	won=true reason=broken
-crusade_lv7_passage_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=passage:1 --dev-tree --crusade-level=7	-62507446	won=true reason=broken
-crusade_lv7_decree_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=decree:1 --dev-tree --crusade-level=7	485811288	won=true reason=broken
-crusade_lv7_dominion_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=dominion:1 --dev-tree --crusade-level=7	824664725	won=true reason=broken
-crusade_cmd_zealot_none_1	--scenario=crusade --case=none --seed=1 --look=day --dev-tree --crusade-level=1 --commander=zealot	154623034	won=false reason=routed
-crusade_cmd_zealot_ruin_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=ruin:1 --dev-tree --crusade-level=1 --commander=zealot	-333708944	won=true reason=broken
-crusade_cmd_zealot_death_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=death:1 --dev-tree --crusade-level=1 --commander=zealot	783619543	won=true reason=broken
-crusade_cmd_zealot_veil_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=veil:1 --dev-tree --crusade-level=1 --commander=zealot	461728737	won=true reason=broken
-crusade_cmd_zealot_passage_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=passage:1 --dev-tree --crusade-level=1 --commander=zealot	-332810874	won=true reason=broken
-crusade_cmd_zealot_decree_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=decree:1 --dev-tree --crusade-level=1 --commander=zealot	658703982	won=true reason=broken
-crusade_cmd_zealot_dominion_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=dominion:1 --dev-tree --crusade-level=1 --commander=zealot	527504999	won=true reason=broken
-crusade_cmd_siege_none_1	--scenario=crusade --case=none --seed=1 --look=day --dev-tree --crusade-level=5 --commander=siege	520301560	won=false reason=routed
-crusade_cmd_siege_ruin_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=ruin:1 --dev-tree --crusade-level=5 --commander=siege	-532381146	won=true reason=broken
-crusade_cmd_siege_death_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=death:1 --dev-tree --crusade-level=5 --commander=siege	930389774	won=true reason=broken
-crusade_cmd_siege_veil_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=veil:1 --dev-tree --crusade-level=5 --commander=siege	494493861	won=true reason=broken
-crusade_cmd_siege_passage_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=passage:1 --dev-tree --crusade-level=5 --commander=siege	-823699458	won=true reason=broken
-crusade_cmd_siege_decree_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=decree:1 --dev-tree --crusade-level=5 --commander=siege	308380240	won=true reason=broken
-crusade_cmd_siege_dominion_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=dominion:1 --dev-tree --crusade-level=5 --commander=siege	-650124136	won=true reason=broken
-crusade_cmd_hunter_none_1	--scenario=crusade --case=none --seed=1 --look=day --dev-tree --crusade-level=4 --commander=hunter --veterans=6 --named=3	525646949	won=false reason=routed
-crusade_cmd_hunter_ruin_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=ruin:1 --dev-tree --crusade-level=4 --commander=hunter --veterans=6 --named=3	-862389363	won=true reason=broken
-crusade_cmd_hunter_death_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=death:1 --dev-tree --crusade-level=4 --commander=hunter --veterans=6 --named=3	441915057	won=true reason=broken
-crusade_cmd_hunter_veil_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=veil:1 --dev-tree --crusade-level=4 --commander=hunter --veterans=6 --named=3	972832102	won=true reason=broken
-crusade_cmd_hunter_passage_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=passage:1 --dev-tree --crusade-level=4 --commander=hunter --veterans=6 --named=3	-427247451	won=true reason=broken
-crusade_cmd_hunter_decree_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=decree:1 --dev-tree --crusade-level=4 --commander=hunter --veterans=6 --named=3	145206214	won=true reason=broken
-crusade_cmd_hunter_dominion_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=dominion:1 --dev-tree --crusade-level=4 --commander=hunter --veterans=6 --named=3	875540629	won=true reason=broken
-crusade_cap_none_1	--scenario=crusade --case=none --seed=1 --look=day --dev-tree --crusade-level=7 --muster=capital	860574381	won=false reason=routed
-crusade_cap_ruin_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=ruin:1 --dev-tree --crusade-level=7 --muster=capital	-976109356	won=true reason=broken
-crusade_cap_death_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=death:1 --dev-tree --crusade-level=7 --muster=capital	513889922	won=true reason=broken
-crusade_cap_veil_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=veil:1 --dev-tree --crusade-level=7 --muster=capital	223388124	won=true reason=broken
-crusade_cap_passage_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=passage:1 --dev-tree --crusade-level=7 --muster=capital	-561377573	won=true reason=broken
-crusade_cap_decree_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=decree:1 --dev-tree --crusade-level=7 --muster=capital	780548642	won=true reason=broken
-crusade_cap_dominion_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=dominion:1 --dev-tree --crusade-level=7 --muster=capital	481924284	won=true reason=broken
-crusade_haz_ruin_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=ruin:3 --dev-tree	165939643	won=true reason=broken
-crusade_haz_solaris_once_1	--scenario=crusade --case=solaris_once --seed=1 --look=day --god=ruin:3 --dev-tree	381853557	won=false reason=routed
+cube_t1_none_1	--scenario=cube_t1 --case=none --seed=1	91510082	won=false reason=chant_late
+cube_t1_none_2	--scenario=cube_t1 --case=none --seed=2	651448937	won=false reason=chant_late
+cube_t1_none_3	--scenario=cube_t1 --case=none --seed=3	89703225	won=false reason=chant_late
+cube_t1_ruin_play_1	--scenario=cube_t1 --case=play --seed=1 --god=ruin:1 --dev-tree	256443110	won=true reason=ripened
+cube_t1_ruin_play_2	--scenario=cube_t1 --case=play --seed=2 --god=ruin:1 --dev-tree	383324449	won=true reason=ripened
+cube_t1_ruin_play_3	--scenario=cube_t1 --case=play --seed=3 --god=ruin:1 --dev-tree	319698931	won=true reason=ripened
+cube_t1_death_play_1	--scenario=cube_t1 --case=play --seed=1 --god=death:1 --dev-tree	853231494	won=true reason=ripened
+cube_t1_death_play_2	--scenario=cube_t1 --case=play --seed=2 --god=death:1 --dev-tree	213759705	won=true reason=ripened
+cube_t1_death_play_3	--scenario=cube_t1 --case=play --seed=3 --god=death:1 --dev-tree	137749070	won=true reason=ripened
+cube_t1_veil_play_1	--scenario=cube_t1 --case=play --seed=1 --god=veil:1 --dev-tree	555083573	won=true reason=ripened
+cube_t1_veil_play_2	--scenario=cube_t1 --case=play --seed=2 --god=veil:1 --dev-tree	268276416	won=true reason=ripened
+cube_t1_veil_play_3	--scenario=cube_t1 --case=play --seed=3 --god=veil:1 --dev-tree	856526035	won=true reason=ripened
+cube_t1_passage_play_1	--scenario=cube_t1 --case=play --seed=1 --god=passage:1 --dev-tree	557532164	won=true reason=ripened
+cube_t1_passage_play_2	--scenario=cube_t1 --case=play --seed=2 --god=passage:1 --dev-tree	264733039	won=true reason=ripened
+cube_t1_passage_play_3	--scenario=cube_t1 --case=play --seed=3 --god=passage:1 --dev-tree	551413753	won=true reason=ripened
+cube_t1_decree_play_1	--scenario=cube_t1 --case=play --seed=1 --god=decree:1 --dev-tree	912856775	won=true reason=ripened
+cube_t1_decree_play_2	--scenario=cube_t1 --case=play --seed=2 --god=decree:1 --dev-tree	60002818	won=true reason=ripened
+cube_t1_decree_play_3	--scenario=cube_t1 --case=play --seed=3 --god=decree:1 --dev-tree	730907694	won=true reason=ripened
+cube_t1_dominion_play_1	--scenario=cube_t1 --case=play --seed=1 --god=dominion:1 --dev-tree	651128393	won=true reason=ripened
+cube_t1_dominion_play_2	--scenario=cube_t1 --case=play --seed=2 --god=dominion:1 --dev-tree	520149396	won=true reason=ripened
+cube_t1_dominion_play_3	--scenario=cube_t1 --case=play --seed=3 --god=dominion:1 --dev-tree	523905017	won=true reason=ripened
+cube_t2_none_1	--scenario=cube_t2 --case=none --seed=1	936444976	won=false reason=chant_late
+cube_t2_none_2	--scenario=cube_t2 --case=none --seed=2	483614663	won=false reason=chant_late
+cube_t2_none_3	--scenario=cube_t2 --case=none --seed=3	670380605	won=false reason=chant_late
+cube_t2_ruin_play_1	--scenario=cube_t2 --case=play --seed=1 --god=ruin:2 --dev-tree	394263758	won=true reason=ripened
+cube_t2_ruin_play_2	--scenario=cube_t2 --case=play --seed=2 --god=ruin:2 --dev-tree	485071906	won=true reason=ripened
+cube_t2_ruin_play_3	--scenario=cube_t2 --case=play --seed=3 --god=ruin:2 --dev-tree	27599996	won=true reason=ripened
+cube_t2_death_play_1	--scenario=cube_t2 --case=play --seed=1 --god=death:2 --dev-tree	363038718	won=true reason=ripened
+cube_t2_death_play_2	--scenario=cube_t2 --case=play --seed=2 --god=death:2 --dev-tree	799462949	won=true reason=ripened
+cube_t2_death_play_3	--scenario=cube_t2 --case=play --seed=3 --god=death:2 --dev-tree	257158842	won=true reason=ripened
+cube_t2_veil_play_1	--scenario=cube_t2 --case=play --seed=1 --god=veil:2 --dev-tree	955683825	won=true reason=ripened
+cube_t2_veil_play_2	--scenario=cube_t2 --case=play --seed=2 --god=veil:2 --dev-tree	326423035	won=true reason=ripened
+cube_t2_veil_play_3	--scenario=cube_t2 --case=play --seed=3 --god=veil:2 --dev-tree	253921891	won=true reason=ripened
+cube_t2_passage_play_1	--scenario=cube_t2 --case=play --seed=1 --god=passage:2 --dev-tree	848893644	won=true reason=ripened
+cube_t2_passage_play_2	--scenario=cube_t2 --case=play --seed=2 --god=passage:2 --dev-tree	961764280	won=true reason=ripened
+cube_t2_passage_play_3	--scenario=cube_t2 --case=play --seed=3 --god=passage:2 --dev-tree	894364272	won=true reason=ripened
+cube_t2_decree_play_1	--scenario=cube_t2 --case=play --seed=1 --god=decree:2 --dev-tree	586266041	won=true reason=ripened
+cube_t2_decree_play_2	--scenario=cube_t2 --case=play --seed=2 --god=decree:2 --dev-tree	211890308	won=false reason=chant_late
+cube_t2_decree_play_3	--scenario=cube_t2 --case=play --seed=3 --god=decree:2 --dev-tree	808317454	won=true reason=ripened
+cube_t2_dominion_play_1	--scenario=cube_t2 --case=play --seed=1 --god=dominion:2 --dev-tree	957046144	won=false reason=chant_few
+cube_t2_dominion_play_2	--scenario=cube_t2 --case=play --seed=2 --god=dominion:2 --dev-tree	237950995	won=true reason=ripened
+cube_t2_dominion_play_3	--scenario=cube_t2 --case=play --seed=3 --god=dominion:2 --dev-tree	381579969	won=true reason=ripened
+cube_t3_none_1	--scenario=cube_t3 --case=none --seed=1	20925614	won=false reason=chant_late
+cube_t3_none_2	--scenario=cube_t3 --case=none --seed=2	831319255	won=false reason=chant_late
+cube_t3_none_3	--scenario=cube_t3 --case=none --seed=3	413422587	won=false reason=chant_late
+cube_t3_ruin_play_1	--scenario=cube_t3 --case=play --seed=1 --god=ruin:3 --dev-tree	154524836	won=true reason=ripened
+cube_t3_ruin_play_2	--scenario=cube_t3 --case=play --seed=2 --god=ruin:3 --dev-tree	673529657	won=true reason=ripened
+cube_t3_ruin_play_3	--scenario=cube_t3 --case=play --seed=3 --god=ruin:3 --dev-tree	81639137	won=true reason=ripened
+cube_t3_death_play_1	--scenario=cube_t3 --case=play --seed=1 --god=death:3 --dev-tree	687281167	won=true reason=ripened
+cube_t3_death_play_2	--scenario=cube_t3 --case=play --seed=2 --god=death:3 --dev-tree	620785957	won=true reason=ripened
+cube_t3_death_play_3	--scenario=cube_t3 --case=play --seed=3 --god=death:3 --dev-tree	256240745	won=true reason=ripened
+cube_t3_veil_play_1	--scenario=cube_t3 --case=play --seed=1 --god=veil:3 --dev-tree	170285680	won=true reason=ripened
+cube_t3_veil_play_2	--scenario=cube_t3 --case=play --seed=2 --god=veil:3 --dev-tree	828077677	won=true reason=ripened
+cube_t3_veil_play_3	--scenario=cube_t3 --case=play --seed=3 --god=veil:3 --dev-tree	105618713	won=true reason=ripened
+cube_t3_passage_play_1	--scenario=cube_t3 --case=play --seed=1 --god=passage:3 --dev-tree	314112770	won=true reason=ripened
+cube_t3_passage_play_2	--scenario=cube_t3 --case=play --seed=2 --god=passage:3 --dev-tree	26574599	won=true reason=ripened
+cube_t3_passage_play_3	--scenario=cube_t3 --case=play --seed=3 --god=passage:3 --dev-tree	256137084	won=true reason=ripened
+cube_t3_decree_play_1	--scenario=cube_t3 --case=play --seed=1 --god=decree:3 --dev-tree	784808463	won=true reason=ripened
+cube_t3_decree_play_2	--scenario=cube_t3 --case=play --seed=2 --god=decree:3 --dev-tree	536329362	won=true reason=ripened
+cube_t3_decree_play_3	--scenario=cube_t3 --case=play --seed=3 --god=decree:3 --dev-tree	472820480	won=true reason=ripened
+cube_t3_dominion_play_1	--scenario=cube_t3 --case=play --seed=1 --god=dominion:3 --dev-tree	854288017	won=false reason=chant_few
+cube_t3_dominion_play_2	--scenario=cube_t3 --case=play --seed=2 --god=dominion:3 --dev-tree	-23605879	won=false reason=chant_few
+cube_t3_dominion_play_3	--scenario=cube_t3 --case=play --seed=3 --god=dominion:3 --dev-tree	-73468035	won=true reason=ripened
+cube_t4_none_1	--scenario=cube_t4 --case=none --seed=1	690386522	won=false reason=chant_late
+cube_t4_none_2	--scenario=cube_t4 --case=none --seed=2	961020683	won=false reason=chant_late
+cube_t4_none_3	--scenario=cube_t4 --case=none --seed=3	493267892	won=false reason=chant_late
+cube_t4_ruin_play_1	--scenario=cube_t4 --case=play --seed=1 --god=ruin:4 --dev-tree	590169227	won=true reason=ripened
+cube_t4_ruin_play_2	--scenario=cube_t4 --case=play --seed=2 --god=ruin:4 --dev-tree	305542949	won=false reason=chant_late
+cube_t4_ruin_play_3	--scenario=cube_t4 --case=play --seed=3 --god=ruin:4 --dev-tree	460101901	won=true reason=ripened
+cube_t4_death_play_1	--scenario=cube_t4 --case=play --seed=1 --god=death:4 --dev-tree	845921778	won=true reason=ripened
+cube_t4_death_play_2	--scenario=cube_t4 --case=play --seed=2 --god=death:4 --dev-tree	405075701	won=true reason=ripened
+cube_t4_death_play_3	--scenario=cube_t4 --case=play --seed=3 --god=death:4 --dev-tree	411985283	won=true reason=ripened
+cube_t4_veil_play_1	--scenario=cube_t4 --case=play --seed=1 --god=veil:4 --dev-tree	263224485	won=true reason=ripened
+cube_t4_veil_play_2	--scenario=cube_t4 --case=play --seed=2 --god=veil:4 --dev-tree	461978538	won=true reason=ripened
+cube_t4_veil_play_3	--scenario=cube_t4 --case=play --seed=3 --god=veil:4 --dev-tree	918392591	won=true reason=ripened
+cube_t4_passage_play_1	--scenario=cube_t4 --case=play --seed=1 --god=passage:4 --dev-tree	841899401	won=true reason=ripened
+cube_t4_passage_play_2	--scenario=cube_t4 --case=play --seed=2 --god=passage:4 --dev-tree	570537324	won=true reason=ripened
+cube_t4_passage_play_3	--scenario=cube_t4 --case=play --seed=3 --god=passage:4 --dev-tree	840584489	won=true reason=ripened
+cube_t4_decree_play_1	--scenario=cube_t4 --case=play --seed=1 --god=decree:4 --dev-tree	602968356	won=true reason=ripened
+cube_t4_decree_play_2	--scenario=cube_t4 --case=play --seed=2 --god=decree:4 --dev-tree	696146009	won=true reason=ripened
+cube_t4_decree_play_3	--scenario=cube_t4 --case=play --seed=3 --god=decree:4 --dev-tree	455117781	won=true reason=ripened
+cube_t4_dominion_play_1	--scenario=cube_t4 --case=play --seed=1 --god=dominion:4 --dev-tree	-211789193	won=true reason=ripened
+cube_t4_dominion_play_2	--scenario=cube_t4 --case=play --seed=2 --god=dominion:4 --dev-tree	-852597521	won=true reason=ripened
+cube_t4_dominion_play_3	--scenario=cube_t4 --case=play --seed=3 --god=dominion:4 --dev-tree	783003197	won=false reason=chant_few

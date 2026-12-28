@@ -132,6 +132,9 @@ var _sprite_light := [Color.BLACK, 1.0, Color.WHITE, Vector2.ZERO]
 ## Optional owner of this building's health: func(s: Structure, amount: float, source: Vector2, kind: StringName).
 ## When set, damage() hands every hit to it instead of lowering hp (the Citadel's damage budget).
 var damage_filter := Callable()
+## Walls that Hold (higher Awakens §5): every blow costs this many times its amount (EnvironmentField hands it over). A building
+## whose health someone else owns (damage_filter) keeps its own rules. Exactly 1.0 without the gift.
+var damage_scale := 1.0
 
 var _collapse := -1.0
 var _collapse_from := 0.0
@@ -355,7 +358,8 @@ func distance_to(g: Vector2) -> float:
 	return c.distance_to(g)
 
 
-func damage(amount: float, source: Vector2, damage_kind: StringName) -> void:
+## `exact` true: `amount` is a sum already worked out against this building's health (Magnify, a crack), so damage_scale leaves it.
+func damage(amount: float, source: Vector2, damage_kind: StringName, exact := false) -> void:
 	if destroyed:
 		return
 	wake()
@@ -363,7 +367,7 @@ func damage(amount: float, source: Vector2, damage_kind: StringName) -> void:
 		# Someone else (the Citadel) owns this building's health and decides when it falls.
 		damage_filter.call(self, amount, source, damage_kind)
 		return
-	hp -= amount
+	hp -= amount if exact else amount * damage_scale
 	mark_hit(amount / max_hp, damage_kind)
 	if hp <= 0.0:
 		destroy(source, damage_kind)

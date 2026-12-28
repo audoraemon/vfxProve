@@ -1842,7 +1842,8 @@ func panic(from: Vector2, radius := 1.0, kind := &"", startle := true, may_shelt
 ## generator, so no random stream shifts.
 func startle_seconds() -> float:
 	var h := posmod(rng.seed * 2654435761, 1000)
-	return STARTLE.x + (STARTLE.y - STARTLE.x) * float(h) / 999.0
+	var wait := STARTLE.x + (STARTLE.y - STARTLE.x) * float(h) / 999.0
+	return wait / crowd.nerve_of(self) if crowd != null else wait
 
 
 ## Frozen in fright, before running (v0.11.2).
@@ -2677,6 +2678,20 @@ func wake() -> void:
 		_recover(rng.randf_range(0.5, 1.5))
 
 
+## Ends a fright, a lure or a sleep now, a deep one too (the Cube's Lantern bearer): a soldier goes back to his post, anyone else recovers at
+## once. False when none held him. A whisper, a compulsion and a stun are not ended, nor a confusion: that is lifted by the private _come_to().
+func come_to() -> bool:
+	if state == State.DEAD or inside or not (mind == Mind.PANIC or mind == Mind.FLEE or mind == Mind.ASLEEP or lured()):
+		return false
+	_sleep_left = 0.0
+	_deep_sleep = false
+	_startle_left = 0.0
+	_observe_left = 0.0
+	_duty_lured = false
+	_recover(0.0)
+	return true
+
+
 func is_asleep() -> bool:
 	return mind == Mind.ASLEEP
 
@@ -2998,10 +3013,29 @@ func knock(v: Vector2) -> void:
 func pull_step(center: Vector2, strength: float, swirl: float, delta: float) -> void:
 	if parked:
 		return
+	var from := ground_pos
 	super(center, strength, swirl, delta)
+	# A maze's walls stop a pull (Crowd.send_rule; unset in every town): he is held against them.
+	if _walled() and not grid.clear_line(from, ground_pos):
+		ground_pos = from
 	if state == State.PULLED:
 		_scream_left = 0.0
 		_get_up_now()
+
+
+## A pull's end: in a maze he stands on ground that can be walked.
+func release() -> void:
+	var pulled := state == State.PULLED
+	super()
+	if pulled and _walled() and not grid.walkable(ground_pos):
+		var near := grid.nearest_walkable(ground_pos)
+		if near != Vector2.INF:
+			ground_pos = near
+
+
+## Whether the ground he is on has walls no pull may take him through (a maze night).
+func _walled() -> bool:
+	return crowd != null and crowd.send_rule.is_valid() and grid != null
 
 
 ## Frozen mid-scream, it screams no more.

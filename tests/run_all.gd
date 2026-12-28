@@ -651,6 +651,7 @@ const SUITES := [
 	"res://tests/test_crusade_cw4_seams.gd",
 	"res://tests/test_crusade_wrap.gd",
 	"res://tests/test_crusade_fallen.gd",
+	"res://tests/test_war_rout.gd",
 ]
 
 var failures := 0

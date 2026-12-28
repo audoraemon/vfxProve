@@ -174,6 +174,8 @@ var _rules: Rules
 var _crowd: Crowd
 var _town: Town
 var _aim: Targeting
+## A won crusade's ending (hush()): the banners still let through (-1: no ending, all of them).
+var _hush := -1
 ## Banners waiting their turn: [text, seconds shown, heard]. A banner rings ui_notice as it comes on screen, unless it
 ## came with a sound of its own.
 var _banners: Array = []
@@ -295,6 +297,8 @@ func setup(rules: Rules, crowd: Crowd, town: Town, aim: Targeting) -> Hud:
 	if _rules.might != null:
 		bar = AbilityBar.new().setup(_rules, bar_type)
 	_rules.banner.connect(push_banner)
+	_hush = -1
+	_rules.hushed.connect(hush)
 	_rules.quiet_banner.connect(func(text: String) -> void: push_banner(text, true))
 	_rules.subtitle.connect(push_subtitle)
 	# After the director's own handler (it connected in its own set-up), so a cast that turned a target is judged on what it did.
@@ -928,7 +932,7 @@ func believer_tags() -> Array[MapTag]:
 ## the mission's own labels.
 func all_tags(with_believers := true) -> Array[MapTag]:
 	var out: Array[MapTag] = []
-	if _rules == null:
+	if _rules == null or _hush >= 0:
 		return out
 	if with_believers:
 		out.append_array(believer_tags())  # under the mission's own marks
@@ -1638,6 +1642,9 @@ func _bar_hover() -> int:
 
 ## `quiet`: the banner comes with its own sound (a refused cast's buzz), so it does not ring ui_notice as well.
 func push_banner(text: String, quiet := false) -> void:
+	if _hush == 0:
+		return
+	_hush = maxi(_hush - 1, -1)
 	_banners.append([text, 0.0, quiet or _quiet_next_banner])
 	if not quiet:
 		_quiet_next_banner = false  # a quiet push (a why-not) leaves a surge's pending silence for the banner it was meant for
@@ -1652,6 +1659,13 @@ func drop_banners() -> void:
 	_banners.clear()
 
 
+## The screen is cleared for a won crusade's ending: the next banner (the win) and no other, no spoken line, no map tag and no edge arrow.
+func hush() -> void:
+	drop_banners()
+	_subtitles.clear()
+	_hush = 1
+
+
 func banners() -> PackedStringArray:
 	var out := PackedStringArray()
 	for b in _banners:
@@ -1661,6 +1675,8 @@ func banners() -> PackedStringArray:
 
 ## Cael's line (v0.10 M5): queued behind any still showing, as banners are.
 func push_subtitle(text: String) -> void:
+	if _hush >= 0:
+		return
 	_subtitles.append([text, 0.0])
 
 

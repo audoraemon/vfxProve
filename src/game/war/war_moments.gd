@@ -25,6 +25,12 @@ const STOP_CHAMPION := Vector2(1.0, 0.22)
 ## A blow's sparks come from one blow in this many (a melee of two hundred is a hail of them), and no clash is spawned off the screen.
 const CLASH_EVERY := 3
 const GLIDE_SECONDS := 1.6
+## A won battle's view stays on our line until FOLLOW_FROM real seconds after the win, and by FOLLOW_TO has the fleeing host's rear third as near the middle as it may: it stops where our line's front
+## is still in the view, FRONT_MARGIN px inside its edge. FOLLOW_EASE (a second) smooths the goal as men leave the field.
+const FOLLOW_FROM := 3.0
+const FOLLOW_TO := 7.0
+const FOLLOW_EASE := 3.0
+const FRONT_MARGIN := Vector2(90.0, 80.0)
 
 var fx: WarFx
 var flags: WarFlags
@@ -39,6 +45,12 @@ var _pulse := {}
 var _glide: Array[Dictionary] = []
 var _glide_from := Vector2.INF
 var _glide_t := 0.0
+## The ending's view (a won battle): real seconds since the win, where the view set out from, the eased goal and what was last written.
+var _follow := false
+var _follow_t := 0.0
+var _follow_from := Vector2.INF
+var _follow_goal := Vector2.INF
+var _follow_at := Vector2.INF
 var _stop_in := -1.0
 var _field_ref: WeakRef
 
@@ -75,7 +87,7 @@ func _director() -> CrusadeDirector:
 func _real() -> bool:
 	if _ctx == null or _ctx.impact == null:
 		return false
-	return _ctx.impact.hitstop_enabled or "--war-scenes" in OS.get_cmdline_user_args()
+	return _ctx.impact.hitstop_enabled or "--war-scenes" in OS.get_cmdline_user_args() or "--war-ending" in OS.get_cmdline_user_args()
 
 
 func _arrow_landed(_from: Vector2, to: Vector2, kind: int) -> void:
@@ -128,6 +140,9 @@ func _on_cue(kind: StringName, at: Vector2) -> void:
 			var spot := home if home != Vector2.INF else at
 			flags.raise_god(spot, WarPalette.god_colour())
 			_shot(spot, [GLIDE_SECONDS], false)
+			_follow = true
+			_follow_t = 0.0
+			_follow_from = Vector2.INF
 		&"lose":
 			flags.raise_sun(at)
 			_shot(at, [GLIDE_SECONDS], false)
@@ -217,6 +232,8 @@ func _process(delta: float) -> void:
 				_glide_from = leg.to
 				_glide_t = 0.0
 				_glide.remove_at(0)
+	if _follow:
+		_follow_host(real)
 	if _stop_in >= 0.0:
 		_stop_in -= real
 		if _stop_in < 0.0 and _real():
@@ -225,6 +242,42 @@ func _process(delta: float) -> void:
 	if d == null or d.phase != CrusadeDirector.Phase.BATTLE:
 		return
 	_pulses(d, delta)
+
+
+## The view goes after the fleeing host (Crusade War climax): a pan key, or anything else that moves it, ends that for good.
+func _follow_host(real: float) -> void:
+	var d := _director()
+	if Battlefield.key_pan_dir() != Vector2.ZERO:
+		_follow = false
+		return
+	_follow_t += real
+	if _follow_t < FOLLOW_FROM or not _glide.is_empty() or d == null or d.rout == null or not _real() or _ctx.shake == null:
+		return
+	var cam := _ctx.shake
+	if _follow_from != Vector2.INF and cam.position != _follow_at:
+		_follow = false  # the player's hand
+		return
+	var rear := d.rout.rear()
+	var front := d.rout.front()
+	var size := cam.get_viewport_rect().size if cam.is_inside_tree() else Vector2(1280.0, 720.0)
+	if rear != Vector2.INF and front != Vector2.INF:
+		var goal := follow_goal(Iso.ground_to_screen(rear), Iso.ground_to_screen(front), size * 0.5 / maxf(cam.zoom.x, 0.05))
+		goal = Mission.clamp_view(goal, cam.zoom.x, size)
+		_follow_goal = goal if _follow_from == Vector2.INF else _follow_goal.lerp(goal, 1.0 - exp(-FOLLOW_EASE * real))
+	if _follow_goal == Vector2.INF:
+		return
+	if _follow_from == Vector2.INF:
+		_follow_from = cam.position
+	var k := smoothstep(FOLLOW_FROM, FOLLOW_TO, _follow_t)
+	_follow_at = _follow_from.lerp(_follow_goal, k).round()
+	cam.position = _follow_at
+	_follow_at = cam.position
+
+
+## Where the view's middle goes (screen px): the host's rear, held near enough to `front`, our line's, to keep it in a view of half size `half`.
+static func follow_goal(rear: Vector2, front: Vector2, half: Vector2) -> Vector2:
+	var room := (half - FRONT_MARGIN).max(Vector2.ZERO)
+	return front + (rear - front).clamp(-room, room)
 
 
 ## A priest's ring pulses with his chant: a ring of gold widening from its middle, a soft chant with it.

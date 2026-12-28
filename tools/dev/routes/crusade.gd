@@ -283,9 +283,11 @@ static func state(_bc, ctx: Dictionary) -> String:
 	if d == null or d.field == null:
 		return "phase=none"
 	var ram_words := "ram=%d gate=%d" % [d.ram.blows_left(), d.ram.gate_left()] if is_instance_valid(d.ram) else "ram=gone gate=-"
-	return "%s ours=%d theirs=%d figs=%d/%d priests=%d bearers=%d gap=%d champ=%s" % [ram_words, int(d.morale.ours),
+	var lc := d.last_charge
+	var climax := " call=%.1f out=%.1f open=%.1f how=%s wait=%.1f fell=%.1f" % [lc.called_at, lc.out_at, lc.open_at, lc.how if lc.how != "" else "-", d.morale.held, d.champion_fell_at] if lc != null else ""
+	return "%s ours=%d theirs=%d figs=%d/%d priests=%d bearers=%d gap=%d champ=%s%s" % [ram_words, int(d.morale.ours),
 		int(d.morale.theirs), d.living(d.ours), d.living(d.halcyon), living(d.priests).size(), living(d.bearers).size(),
-		roundi(d.engage_gap()), "up" if champion(d) != null else ("none" if d.champion == null else "dead")]
+		roundi(d.engage_gap()), "up" if champion(d) != null else ("none" if d.champion == null else "dead"), climax]
 
 
 # --- ruin -------------------------------------------------------------------------------------------------------------------
@@ -351,7 +353,12 @@ static func densest(d: CrusadeDirector, key: String, r: float, skip := Callable(
 
 ## Wave 3 has come and the Champion is dead: the killing power is free again for the footmen who are left (the fight is not over till their spirit is empty).
 static func champion_down(d: CrusadeDirector) -> bool:
-	return d.elapsed >= CrusadeDirector.CHAMPION_AT + 2.0 and champion(d) == null
+	return d.elapsed >= wave3_at(d) + 2.0 and champion(d) == null
+
+
+## When wave 3 set out, or will at the latest (Halcyon's spirit can call it sooner: WarLastCharge).
+static func wave3_at(d: CrusadeDirector) -> float:
+	return d.last_charge.out_at if d.third_wave_out() else CrusadeDirector.KNIGHTS_AT
 
 
 ## The Champion is on the field (he arrives with wave 3, CW-P17): he is a target of the route.
@@ -452,7 +459,7 @@ static func front_work(bc, ctx: Dictionary, key: String, lead_secs: float, bank 
 	if bank and gauge != null and gauge.value < gauge.capacity - MightPool.EPSILON:
 		return ""
 	var memo_key := "front_" + key
-	if (d.elapsed >= CrusadeDirector.KNIGHTS_AT - 14.0 and not champion_down(d)) or d.elapsed - float(ctx.memo.get(memo_key, -99.0)) < FRONT_EVERY or not ready(bc, ctx, key):
+	if (d.elapsed >= wave3_at(d) - 14.0 and not champion_down(d)) or d.elapsed - float(ctx.memo.get(memo_key, -99.0)) < FRONT_EVERY or not ready(bc, ctx, key):
 		return ""
 	var front: Person = null
 	var mk := marks(d)
@@ -769,7 +776,7 @@ static func act_death(bc, ctx: Dictionary) -> String:
 	var quiet := d.elapsed - float(ctx.memo.get("cast_at", 0.0))
 	if gauge != null and gauge.value < gauge.capacity - MightPool.EPSILON and quiet < DEATH_QUIET and not champion_down(d):  # (as Ruin, front_work: a lone footman, or a raise nobody needs yet, only from a full gauge. Death spent seven to nine Might on single men before the lines met, and had none when our line gave way)
 		return ""
-	if ready(bc, ctx, "deathmark") and d.elapsed - float(ctx.memo.get("foot_mark", -99.0)) >= 8.0 and d.elapsed < CrusadeDirector.CHAMPION_AT - 10.0:
+	if ready(bc, ctx, "deathmark") and d.elapsed - float(ctx.memo.get("foot_mark", -99.0)) >= 8.0 and d.elapsed < wave3_at(d) - 10.0:
 		var front: Person = null  # the foremost footman: a mark that kills where he stands keeps the fighting going between the waves
 		for q in crusaders(d):
 			if not marks(d).has(q) and q != champion(d) and not DeathMarkFx.is_marked(q) and d.cast_refusal("deathmark", q.ground_pos) == "":
@@ -900,11 +907,11 @@ static func act_passage(bc, ctx: Dictionary) -> String:
 			var end := densest(d, "windfall", 2.4, Callable(), 2.2) if ready(bc, ctx, "windfall") else {}
 			if float(end.get("n", 0.0)) >= 1.0 and _cast(ctx, "windfall", end.at, {"dir": Vector2(0, 1), "mode": "oil"}):
 				return "windfall on %d, the last of Halcyon's spirit" % int(end.n)
-		elif d.elapsed + (ctx.rules as Rules).cooldown_of(int(ctx.slots["windfall"])) > CrusadeDirector.KNIGHTS_AT:  # cast now it would not be back for wave 3
+		elif d.elapsed + (ctx.rules as Rules).cooldown_of(int(ctx.slots["windfall"])) > wave3_at(d):  # cast now it would not be back for wave 3
 			ctx = ctx.duplicate()
 			ctx.slots = (ctx.slots as Dictionary).duplicate()
 			ctx.slots.erase("windfall")
-	if d.elapsed >= CrusadeDirector.CHAMPION_AT + CHAMPION_STONE_AFTER and ready(bc, ctx, "windfall"):  # the Champion first: one stone is 40 of Halcyon's spirit, his priest or not (seed 3 hill vs the Siege-master lost at dawn with him alive)
+	if d.elapsed >= wave3_at(d) + CHAMPION_STONE_AFTER and ready(bc, ctx, "windfall"):  # the Champion first: one stone is 40 of Halcyon's spirit, his priest or not (seed 3 hill vs the Siege-master lost at dawn with him alive)
 		var cp0 := champion(d)
 		if cp0 != null and champion_rides(d) and d.morale.theirs > CHAMPION_STONE_ABOVE and d.cast_refusal("windfall", cp0.ground_pos) == "" \
 				and _cast(ctx, "windfall", lead(ctx, cp0, WindfallFx.T_DROP), {"dir": Vector2(0, 1), "mode": "stone"}):
@@ -931,7 +938,7 @@ static func act_passage(bc, ctx: Dictionary) -> String:
 				and _cast(ctx, "windfall", lead(ctx, c, WindfallFx.T_DROP), {"dir": Vector2(0, 1), "mode": "stone"}):
 			return "windfall on the champion"
 		var best := densest(d, "windfall", 2.4, Callable(), 2.2)
-		if d.elapsed >= CrusadeDirector.KNIGHTS_AT - 20.0 and d.elapsed < CrusadeDirector.KNIGHTS_AT + 12.0:
+		if d.elapsed >= wave3_at(d) - 20.0 and d.elapsed < wave3_at(d) + 12.0:
 			best = {"n": 0.0, "at": Vector2.INF}  # the stone waits for wave 3: it is ready as the knights ride in
 		if float(best.n) >= 2.0 and _cast(ctx, "windfall", best.at, {"dir": Vector2(0, 1), "mode": "oil"}):
 			return "windfall on %d of Halcyon's host" % int(best.n)

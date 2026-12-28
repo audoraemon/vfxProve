@@ -7546,6 +7546,28 @@ func _way_cuts(eng_at: Vector2, on: PackedVector2Array, at: Vector2, face: Vecto
 	return {"x": cut[0], "lean": (cut[1] - cut[0]) / WAY_DEEP if cut[1] != INF else 0.0, "ahead": (eng_at - at).dot(face)}
 
 
+## The Prophet goes from the knights when they are this many seconds from our line.
+const PROPHET_SEES := 12.0
+
+
+## How far to the right of his post (along `across`) the Prophet stands from the knights: behind the far end of our line, on the side they do not strike, from PROPHET_SEES seconds before the strike
+## for as long as any of them can fight. INF: no charge drives him.
+func _prophet_from_knights(post: Vector2, across: Vector2) -> float:
+	if not third_wave_out() or (last_charge.state == WarLastCharge.State.RIDING and strike_in() > PROPHET_SEES):
+		return INF
+	var able := false
+	for sq in halcyon:
+		able = able or (String(_role.get(sq, "")) == "flank" and sq.any_alive() and not sq.broken())
+	if not able:
+		return INF
+	var away := -signf(across.y * (-1.0 if field.flank_north() else 1.0))
+	var far := PROPHET_ASIDE
+	for c in _battle_companies:
+		if c.alive > 0 and not c.broken:
+			far = maxf(far, ((c.at - post).dot(across) * away) + c.half * 0.5)
+	return away * far
+
+
 ## Where the Prophet stands while the line is at home. An engine whose road goes by him, or by the men who step out of its lane before him, sends him beside it until it has passed: to the nearer side, but not to one where
 ## a foe of `foes` (_bodies_near) stands when the other is free, and clear of the other engine's road too. There he stays.
 func _prophet_place(foes: Array[Dictionary]) -> Vector2:
@@ -7583,6 +7605,13 @@ func _prophet_place(foes: Array[Dictionary]) -> Vector2:
 			if c < cost:
 				cost = c
 				best = off
+	var from_knights := _prophet_from_knights(post, across)
+	if from_knights != INF:
+		for x in ways:  # (not on an engine's road)
+			if absf(from_knights - x) < PROPHET_ASIDE:
+				from_knights = x + signf(from_knights) * PROPHET_ASIDE
+		_prophet_off = from_knights
+		return post + across * from_knights
 	_prophet_off = best
 	return post if best == INF else post + f * fore + across * best
 

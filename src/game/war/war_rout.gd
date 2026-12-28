@@ -164,7 +164,6 @@ var _field: WarField
 var _hats: Hats
 var _view := Rect2()  # the view this frame (screen plane px); no area: no camera, everything is seen
 var _grid: WalkGrid
-var _stakes: Array[PackedVector2Array] = []
 var _barricade := PackedVector2Array()
 ## The works that bar a runner's way west, each [its north end, its south end]; and who runs where this frame: cell -> (x sum, y sum, men).
 var _bars: Array[PackedVector2Array] = []
@@ -228,11 +227,8 @@ func positions(halcyon: bool) -> PackedVector2Array:
 	return out
 
 
-## Whether ground point `g` is on the stakes, on the barricade or in a hole.
+## Whether ground point `g` is on the barricade or in a hole.
 func in_trap(g: Vector2) -> bool:
-	for s in _stakes:
-		if WarWorks._seg_dist(g, s[0], s[1]) <= WarWorks.STAKES_HALF_W:
-			return true
 	if _barricade.size() == 2 and WarWorks._seg_dist(g, _barricade[0], _barricade[1]) <= WarWorks.BARRICADE_HALF_W:
 		return true
 	var d := _director()
@@ -357,17 +353,9 @@ func _read_traps(d: CrusadeDirector) -> void:
 	if w == null or not is_instance_valid(w):
 		return
 	var spots := w.spots()
-	if w.built("stakes") > 0.0:
-		var n := w.stakes_in_row()
-		var s: PackedVector2Array = spots.stakes
-		for i in ceili(float(n) * w.built("stakes") - 0.0001):
-			if not w.row_gone_at((float(i) + 0.5) / float(n)):
-				_stakes.append(PackedVector2Array([s[0].lerp(s[1], float(i) / float(n)), s[0].lerp(s[1], float(i + 1) / float(n))]))
 	if w.built("barricade") > 0.0 and not w.has_fallen("barricade"):
 		_barricade = spots.barricade
-		_bars.append(_barricade)
-	if not _stakes.is_empty():
-		_bars.append(PackedVector2Array([_stakes[0][0], _stakes[-1][1]]))
+		_bars.append(_barricade)  # (one length of it, no gap: men go round its nearer end; through the stakes they run, between them)
 	for i in _bars.size():
 		if _bars[i][0].y > _bars[i][1].y:
 			_bars[i] = PackedVector2Array([_bars[i][1], _bars[i][0]])
@@ -540,9 +528,6 @@ func _blocked(g: Vector2) -> bool:
 func _shut_at(g: Vector2) -> bool:
 	if _grid != null and not _grid.walkable(g):
 		return true
-	for s in _stakes:
-		if WarWorks._seg_dist(g, s[0], s[1]) <= WarWorks.STAKES_HALF_W + TRAP_PAD:
-			return true
 	return _barricade.size() == 2 and WarWorks._seg_dist(g, _barricade[0], _barricade[1]) <= WarWorks.BARRICADE_HALF_W + TRAP_PAD
 
 
@@ -583,7 +568,7 @@ func _walk(m: Man, want: Vector2, far: float) -> bool:
 	return true
 
 
-## A man with the stakes or the barricade ahead of him makes for one of its ends, each for his own point and from his own distance.
+## A man with the barricade ahead of him makes for one of its ends, each for his own point and from his own distance.
 func _round_works(m: Man, want: Vector2) -> Vector2:
 	for bar in _bars:
 		var a := bar[0]

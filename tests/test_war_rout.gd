@@ -90,7 +90,7 @@ static func _rout(t) -> void:
 	var keys := theirs.values()
 	t.check(after.size() == keys.size() and after.size() > 100, "every living man of Halcyon's is in the rout (%d of %d)" % [after.size(), keys.size()])
 	t.check(float(west) >= 0.9 * float(after.size()), "3 s in, at least 90%% of them are farther west (%d of %d)" % [west, after.size()])
-	t.check(trapped == 0, "none stands on the stakes, on the barricade or in a hole (%d)" % trapped)
+	t.check(trapped == 0, "none stands on the barricade or in a hole (%d)" % trapped)
 	_ending(s, 5.0)
 	t.check(JSON.stringify(d.report()) == report, "8 s on, the report is the report of the win")
 	t.check([d.living(d.halcyon), d.living(d.ours) + d.living(d.host_reserve), d.morale.theirs, d.morale.ours] == counts, "nobody dies and no spirit moves (%s, %s)" % [counts, [d.living(d.halcyon), d.living(d.ours) + d.living(d.host_reserve), d.morale.theirs, d.morale.ours]])

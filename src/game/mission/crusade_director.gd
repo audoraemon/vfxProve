@@ -193,6 +193,8 @@ var _wounds := 0
 ## The squads that arrive with wave 3 (the Champion's guard, his priest and himself), not spawned until then (CW-P17), and whether he has been felled.
 var _late: Array[Dictionary] = []
 var _champ_down := false
+## When the Champion fell (-1.0: he has not), for the gate's line.
+var champion_fell_at := -1.0
 ## squad or battalion -> the battle second it leaves camp (its wave's start plus its place in the wave).
 var _go_at := {}
 ## Squads of Halcyon's that a Mind Whisper turned to our side for good (CW-W9): their dead are no loss of ours.
@@ -2101,6 +2103,7 @@ func _look(dt: float, tags_wait := false) -> void:
 	_push()
 	if champion != null and not _champ_down and (not is_instance_valid(champion) or not champion.is_alive()):
 		_champ_down = true
+		champion_fell_at = elapsed
 		_steps.champion = true
 		morale.champion_felled()
 		_banner(BANNER_CHAMPION_DOWN)

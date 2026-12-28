@@ -57,6 +57,8 @@ var theirs := START
 var theirs_floor := 0.0
 ## What the lock held back of the Champion's fall: taken as it opens. (Only his fall is owed; any other loss under the lock is cut.)
 var owed := 0.0
+## Seconds Halcyon's spirit has stood at the shut lock (the bar does not move): the gate measures it.
+var held := 0.0
 var _opening := false
 ## What one death takes from each side, set by setup().
 var per_crusader := 0.0
@@ -74,6 +76,7 @@ func setup(host: int, crusade: int) -> WarMorale:
 	per_militia = START / (OURS_BREAK * float(maxi(host, 1)))
 	theirs_floor = 0.0
 	owed = 0.0
+	held = 0.0
 	_opening = false
 	_cast_taken.clear()
 	_cast_gave.clear()
@@ -197,6 +200,8 @@ func rallied(n: int, our_side := false) -> void:
 ## Nothing regenerates (CW12: no waiting game). A lock that opens gives way by `delta`, and what is owed is taken down to where it holds now.
 func step(delta: float) -> void:
 	if not _opening:
+		if locked() and theirs <= theirs_floor + EMPTY:
+			held += delta
 		return
 	theirs_floor = maxf(theirs_floor - LOCK_FLOOR / LOCK_OPENS_IN * delta, 0.0)
 	if not locked():

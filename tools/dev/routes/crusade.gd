@@ -283,9 +283,11 @@ static func state(_bc, ctx: Dictionary) -> String:
 	if d == null or d.field == null:
 		return "phase=none"
 	var ram_words := "ram=%d gate=%d" % [d.ram.blows_left(), d.ram.gate_left()] if is_instance_valid(d.ram) else "ram=gone gate=-"
-	return "%s ours=%d theirs=%d figs=%d/%d priests=%d bearers=%d gap=%d champ=%s" % [ram_words, int(d.morale.ours),
+	var lc := d.last_charge
+	var climax := " call=%.1f out=%.1f open=%.1f how=%s wait=%.1f fell=%.1f" % [lc.called_at, lc.out_at, lc.open_at, lc.how if lc.how != "" else "-", d.morale.held, d.champion_fell_at] if lc != null else ""
+	return "%s ours=%d theirs=%d figs=%d/%d priests=%d bearers=%d gap=%d champ=%s%s" % [ram_words, int(d.morale.ours),
 		int(d.morale.theirs), d.living(d.ours), d.living(d.halcyon), living(d.priests).size(), living(d.bearers).size(),
-		roundi(d.engage_gap()), "up" if champion(d) != null else ("none" if d.champion == null else "dead")]
+		roundi(d.engage_gap()), "up" if champion(d) != null else ("none" if d.champion == null else "dead"), climax]
 
 
 # --- ruin -------------------------------------------------------------------------------------------------------------------

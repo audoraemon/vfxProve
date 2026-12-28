@@ -4414,6 +4414,7 @@ func war_bar() -> Dictionary:
 func _build_bar() -> Dictionary:
 	return {"ours": 0.0 if morale.routed_ours() else clampf(morale.ours / 100.0, 0.0, 1.0), "theirs": clampf(morale.theirs / 100.0, 0.0, 1.0),
 		"ours_col": WarPalette.side_colour(WarSquad.SIDE_OURS), "theirs_col": WarPalette.HALCYON_GOLD, "locked": morale.locked(),
+		"owed": clampf(morale.owed / maxf(morale.theirs_floor, 1.0), 0.0, 1.0) if morale.locked() else 0.0,
 		"notch": WarLastCharge.CALL_SPIRIT / WarMorale.START if last_charge != null and last_charge.called_at < 0.0 else -1.0,
 		"gate": _gate, "gate_max": WarRam.GATE_BLOWS, "ours_n": living(ours) + living(host_reserve), "theirs_n": living(halcyon),
 		"steps": [_steps.ram, _steps.spirit, _steps.champion, _steps.gate]}

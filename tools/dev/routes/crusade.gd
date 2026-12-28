@@ -294,6 +294,11 @@ static func knight_list(d: CrusadeDirector) -> Array[Person]:
 	return out
 
 
+## Whether `p` goes at a horse's pace: a stone that takes most of a second to fall misses him.
+static func gallops(ctx: Dictionary, p: Person) -> bool:
+	return p != null and lead(ctx, p, 1.0).distance_to(p.ground_pos) > 1.5
+
+
 ## Whether `key` waits for the knights: they ride, and a cast now would not be back when they strike.
 static func waits_for_knights(ctx: Dictionary, key: String) -> bool:
 	var d: CrusadeDirector = ctx.d
@@ -989,15 +994,10 @@ static func act_passage(bc, ctx: Dictionary) -> String:
 	if d == null:
 		return ""
 	if d.morale.theirs <= LAST_FALL and ctx.slots.has("windfall"):
-		if d.morale.theirs_floor <= 0.0:  # the last of his spirit: on the thickest of his host, before any engine
-			var end := densest(d, "windfall", 2.4, Callable(), 2.2) if ready(bc, ctx, "windfall") else {}
-			if float(end.get("n", 0.0)) >= 1.0 and _cast(ctx, "windfall", end.at, {"dir": Vector2(0, 1), "mode": "oil"}):
-				return "windfall on %d, the last of Halcyon's spirit" % int(end.n)
-		elif d.elapsed + (ctx.rules as Rules).cooldown_of(int(ctx.slots["windfall"])) > wave3_at(d):  # cast now it would not be back for wave 3
-			ctx = ctx.duplicate()
-			ctx.slots = (ctx.slots as Dictionary).duplicate()
-			ctx.slots.erase("windfall")
-	if d.elapsed >= wave3_at(d) + CHAMPION_STONE_AFTER and ready(bc, ctx, "windfall"):  # the Champion first: one stone is 40 of Halcyon's spirit, his priest or not (seed 3 hill vs the Siege-master lost at dawn with him alive)
+		var end := densest(d, "windfall", 2.4, Callable(), 2.2) if ready(bc, ctx, "windfall") else {}  # the last of his spirit: on the thickest of his host, before any engine (what the lock holds back is owed)
+		if float(end.get("n", 0.0)) >= 1.0 and _cast(ctx, "windfall", end.at, {"dir": Vector2(0, 1), "mode": "oil"}):
+			return "windfall on %d, the last of Halcyon's spirit" % int(end.n)
+	if d.elapsed >= wave3_at(d) + CHAMPION_STONE_AFTER and ready(bc, ctx, "windfall") and not gallops(ctx, champion(d)):  # the Champion first: one stone is 40 of Halcyon's spirit, his priest or not (seed 3 hill vs the Siege-master lost at dawn with him alive)
 		var cp0 := champion(d)
 		if cp0 != null and champion_rides(d) and d.morale.theirs > CHAMPION_STONE_ABOVE and d.cast_refusal("windfall", cp0.ground_pos) == "" \
 				and _cast(ctx, "windfall", lead(ctx, cp0, WindfallFx.T_DROP), {"dir": Vector2(0, 1), "mode": "stone"}):
@@ -1027,12 +1027,10 @@ static func act_passage(bc, ctx: Dictionary) -> String:
 			if _cast(ctx, "windfall", at, {"dir": Vector2(0, 1), "mode": "stone"}):
 				return "windfall across the ram's road"
 		var c := champion(d)
-		if c != null and champion_rides(d) and champion_priest(d) == null and d.cast_refusal("windfall", c.ground_pos) == "" \
+		if c != null and champion_rides(d) and not gallops(ctx, c) and champion_priest(d) == null and d.cast_refusal("windfall", c.ground_pos) == "" \
 				and _cast(ctx, "windfall", lead(ctx, c, WindfallFx.T_DROP), {"dir": Vector2(0, 1), "mode": "stone"}):
 			return "windfall on the champion"
 		var best := densest(d, "windfall", 2.4, Callable(), 2.2)
-		if d.elapsed >= wave3_at(d) - 20.0 and d.elapsed < wave3_at(d) + 12.0:
-			best = {"n": 0.0, "at": Vector2.INF}  # the stone waits for wave 3: it is ready as the knights ride in
 		if float(best.n) >= 2.0 and _cast(ctx, "windfall", best.at, {"dir": Vector2(0, 1), "mode": "oil"}):
 			return "windfall on %d of Halcyon's host" % int(best.n)
 	if ready(bc, ctx, "skylift"):

@@ -1,9 +1,13 @@
 {
- "hash": "9a2c51fd92a0b57e",
- "updated": "2026-12-28T14:04:02+07:00",
+ "hash": "6f554128ad62eb0e",
+ "updated": "2026-12-28T17:16:52+07:00",
  "changes": {
-  "date": "<t:1798441442:f>",
-  "items": []
+  "date": "<t:1798453012:f>",
+  "items": [
+   "Done: Crusade War: blocks march and turn like men",
+   "Done: The Cube: Awaken rites for Tier 3, 4 and 5",
+   "New: Play test the three higher Awaken rites"
+  ]
  },
  "snapshot": {
   "project": {
@@ -183,10 +187,10 @@
    },
    "crusade-march": {
     "title": "Crusade War: blocks march and turn like men",
-    "status": "review",
+    "status": "done",
     "area": "Mission",
-    "needs_you": true,
-    "branch": "feat/staging",
+    "needs_you": false,
+    "branch": "feat/Develop-Main",
     "updated": "2026-12-28",
     "order": 949
    },
@@ -271,12 +275,21 @@
     "updated": "2026-12-24",
     "order": 943
    },
-   "cube-tiers": {
-    "title": "The Cube: Awaken rites for Tier 3, 4 and 5",
-    "status": "doing",
+   "cube-tiers-playtest": {
+    "title": "Play test the three higher Awaken rites",
+    "status": "todo",
     "area": "Design",
     "needs_you": true,
-    "branch": "feat/cube-tiers",
+    "branch": "feat/staging",
+    "updated": "2026-12-28",
+    "order": 960
+   },
+   "cube-tiers": {
+    "title": "The Cube: Awaken rites for Tier 3, 4 and 5",
+    "status": "done",
+    "area": "Design",
+    "needs_you": false,
+    "branch": "feat/staging d1ffc1efc",
     "updated": "2026-12-28",
     "order": 944
    },
@@ -2795,20 +2808,28 @@
     "pushed": false
    },
    {
-    "name": "feat/cube-tiers",
-    "ahead": 65,
-    "behind": 12,
+    "name": "feat/staging",
+    "ahead": 66,
+    "behind": 0,
     "date": "2026-12-28",
-    "subject": "fix: the Info panel's pictures take the rite's own colours, not the town's night blue",
+    "subject": "feat: Crusade War, marching and turning like men",
+    "pushed": true
+   },
+   {
+    "name": "feat/cube-tiers",
+    "ahead": 66,
+    "behind": 0,
+    "date": "2026-12-28",
+    "subject": "feat: Crusade War, marching and turning like men",
     "pushed": false
    },
    {
-    "name": "cube-t3-wip-backup",
-    "ahead": 63,
-    "behind": 43,
+    "name": "ci/cube-tiers-lab-land",
+    "ahead": 1,
+    "behind": 0,
     "date": "2026-12-28",
-    "subject": "wip: Death in The Elder Tree marks every inquisitor with Death Mark (round 1)",
-    "pushed": false
+    "subject": "ci: battle lab land",
+    "pushed": true
    },
    {
     "name": "ci/cube-tiers-lab-t17f",
@@ -3120,14 +3141,6 @@
     "behind": 39,
     "date": "2026-12-28",
     "subject": "ci: battle lab red8",
-    "pushed": true
-   },
-   {
-    "name": "feat/staging",
-    "ahead": 0,
-    "behind": 0,
-    "date": "2026-12-28",
-    "subject": "feat: Crusade War, marching and turning like men",
     "pushed": true
    },
    {

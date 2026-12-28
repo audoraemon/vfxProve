@@ -7,12 +7,12 @@
    "embeds": [
     {
      "title": "KAK project board",
-     "description": "**v0.12** is the latest release (`kak-sight-calm`)\n**12** in progress · **43** to do · **242** done\n**313** active branches besides Develop-Main",
+     "description": "**v0.12** is the latest release (`kak-sight-calm`)\n**11** in progress · **44** to do · **244** done\n**313** active branches besides Develop-Main\n\n**Since the last update** (<t:1798453012:f>)\n• Done: Crusade War: blocks march and turn like men\n• Done: The Cube: Awaken rites for Tier 3, 4 and 5\n• New: Play test the three higher Awaken rites",
      "color": 15249483,
      "footer": {
       "text": "Updated"
      },
-     "timestamp": "2026-12-28T14:04:02+07:00"
+     "timestamp": "2026-12-28T17:16:52+07:00"
     },
     {
      "title": "feat/crusade-march",
@@ -25,13 +25,18 @@
      "color": 5016537
     },
     {
-     "title": "feat/cube-tiers",
-     "description": "65 commits not in Develop-Main · last commit today · local only\n> fix: the Info panel's pictures take the rite's own colours, not the town's night blue\n\n**In progress** (1)\n• The Cube: Awaken rites for Tier 3, 4 and 5 — **needs you**",
+     "title": "feat/staging",
+     "description": "66 commits not in Develop-Main · last commit today\n> feat: Crusade War, marching and turning like men\n\n**To do** (5)\n• Play test the three higher Awaken rites — **needs you**\n• Play test: sharper people in the town — **needs you**\n• Play test: the new UI font — **needs you**\n• Play test: Tarot Mission Cards (oil paintings) — **needs you**\n• Staging: wishes_t1.tsv rows stale (14 bad, 4 flips)",
      "color": 5016537
     },
     {
-     "title": "cube-t3-wip-backup",
-     "description": "63 commits not in Develop-Main · last commit today · local only\n> wip: Death in The Elder Tree marks every inquisitor with Death Mark (round 1)\n\n_No Ledger task points at this branch._",
+     "title": "feat/cube-tiers",
+     "description": "66 commits not in Develop-Main · last commit today · local only\n> feat: Crusade War, marching and turning like men\n\n_No Ledger task points at this branch._",
+     "color": 5016537
+    },
+    {
+     "title": "ci/cube-tiers-lab-land",
+     "description": "1 commit not in Develop-Main · last commit today\n> ci: battle lab land\n\n_No Ledger task points at this branch._",
      "color": 5016537
     },
     {
@@ -53,11 +58,6 @@
      "title": "ci/cube-tiers-lab-t17old",
      "description": "1 commit not in Develop-Main · last commit today\n> ci: battle lab t17old\n\n_No Ledger task points at this branch._",
      "color": 5016537
-    },
-    {
-     "title": "ci/war-focus-all1",
-     "description": "1 commit not in Develop-Main · last commit today\n> ci: focus all1\n\n_No Ledger task points at this branch._",
-     "color": 5016537
     }
    ]
   },
@@ -66,6 +66,11 @@
     "parse": []
    },
    "embeds": [
+    {
+     "title": "ci/war-focus-all1",
+     "description": "1 commit not in Develop-Main · last commit today\n> ci: focus all1\n\n_No Ledger task points at this branch._",
+     "color": 5016537
+    },
     {
      "title": "ci/war-focus-all2",
      "description": "1 commit not in Develop-Main · last commit today\n> ci: focus all2\n\n_No Ledger task points at this branch._",
@@ -110,11 +115,6 @@
      "title": "ci/war-focus-cost15",
      "description": "1 commit not in Develop-Main · last commit today\n> ci: focus cost15\n\n_No Ledger task points at this branch._",
      "color": 5016537
-    },
-    {
-     "title": "ci/war-focus-cost16",
-     "description": "1 commit not in Develop-Main · last commit today\n> ci: focus cost16\n\n_No Ledger task points at this branch._",
-     "color": 5016537
     }
    ]
   },
@@ -123,6 +123,11 @@
     "parse": []
    },
    "embeds": [
+    {
+     "title": "ci/war-focus-cost16",
+     "description": "1 commit not in Develop-Main · last commit today\n> ci: focus cost16\n\n_No Ledger task points at this branch._",
+     "color": 5016537
+    },
     {
      "title": "ci/war-focus-cost17",
      "description": "1 commit not in Develop-Main · last commit today\n> ci: focus cost17\n\n_No Ledger task points at this branch._",
@@ -167,11 +172,6 @@
      "title": "ci/war-march-lab-fine4",
      "description": "1 commit not in Develop-Main · last commit today\n> ci: battle lab fine4\n\n_No Ledger task points at this branch._",
      "color": 5016537
-    },
-    {
-     "title": "ci/war-march-lab-fine5",
-     "description": "1 commit not in Develop-Main · last commit today\n> ci: battle lab fine5\n\n_No Ledger task points at this branch._",
-     "color": 5016537
     }
    ]
   },
@@ -180,6 +180,11 @@
     "parse": []
    },
    "embeds": [
+    {
+     "title": "ci/war-march-lab-fine5",
+     "description": "1 commit not in Develop-Main · last commit today\n> ci: battle lab fine5\n\n_No Ledger task points at this branch._",
+     "color": 5016537
+    },
     {
      "title": "ci/war-march-lab-fine6",
      "description": "1 commit not in Develop-Main · last commit today\n> ci: battle lab fine6\n\n_No Ledger task points at this branch._",
@@ -224,11 +229,6 @@
      "title": "ci/war-march-lab-pic5",
      "description": "1 commit not in Develop-Main · last commit today\n> ci: battle lab pic5\n\n_No Ledger task points at this branch._",
      "color": 5016537
-    },
-    {
-     "title": "ci/war-march-lab-red4",
-     "description": "1 commit not in Develop-Main · last commit today\n> ci: battle lab red4\n\n_No Ledger task points at this branch._",
-     "color": 5016537
     }
    ]
   },
@@ -237,6 +237,11 @@
     "parse": []
    },
    "embeds": [
+    {
+     "title": "ci/war-march-lab-red4",
+     "description": "1 commit not in Develop-Main · last commit today\n> ci: battle lab red4\n\n_No Ledger task points at this branch._",
+     "color": 5016537
+    },
     {
      "title": "ci/war-march-lab-red5",
      "description": "1 commit not in Develop-Main · last commit today\n> ci: battle lab red5\n\n_No Ledger task points at this branch._",
@@ -255,11 +260,6 @@
     {
      "title": "ci/war-march-lab-red8",
      "description": "1 commit not in Develop-Main · last commit today\n> ci: battle lab red8\n\n_No Ledger task points at this branch._",
-     "color": 5016537
-    },
-    {
-     "title": "feat/staging",
-     "description": "merged into Develop-Main · last commit today\n> feat: Crusade War, marching and turning like men\n\n**To do** (4)\n• Play test: sharper people in the town — **needs you**\n• Play test: the new UI font — **needs you**\n• Play test: Tarot Mission Cards (oil paintings) — **needs you**\n• Staging: wishes_t1.tsv rows stale (14 bad, 4 flips)",
      "color": 5016537
     },
     {
@@ -1803,7 +1803,7 @@
     },
     {
      "title": "Recently done",
-     "description": "• Real light and living water, day and night _(12-28)_\n• Grief: the town mourns its dead _(12-28)_\n• Four strange things in the crowd _(12-27)_\n• People pass without shoving, walk smoothly, feet on the ground _(12-27)_\n• Ten clothes colors for the townspeople _(12-26)_\n• People make room for each other _(12-26)_\n• Two old errors in the night logs are gone _(12-26)_\n• Mission Talk: the people of a mission and of a wish speak _(12-26)_",
+     "description": "• Real light and living water, day and night _(12-28)_\n• Crusade War: blocks march and turn like men _(12-28)_\n• The Cube: Awaken rites for Tier 3, 4 and 5 _(12-28)_\n• Grief: the town mourns its dead _(12-28)_\n• Four strange things in the crowd _(12-27)_\n• People pass without shoving, walk smoothly, feet on the ground _(12-27)_\n• Ten clothes colors for the townspeople _(12-26)_\n• People make room for each other _(12-26)_",
      "color": 10185686
     }
    ]

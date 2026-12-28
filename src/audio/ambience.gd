@@ -17,6 +17,8 @@ extends Node
 ## The town's children (Children) are heard too: a frightened child's cry is its own (cry_cue()), and by day one at play
 ## near the camera laughs or shrieks now and then (_child_call()).
 ##
+## A light rain (TownAir) has a bed of its own that comes and goes with it; the birds keep quiet meanwhile.
+##
 ## It only listens: it reads the town's look (TownLook.active), the fires (Crowd.fires), who is running (Crowd.citizens)
 ## and how much the town panics (Crowd.panic_level()), and never touches the world; its numbers come from its own rng.
 ## Crowd makes it when the mission's sound starts, and pauses and stops it. The beds play on the Ambience bus, which
@@ -65,10 +67,12 @@ const ANIMAL_REACH := 1.3
 const CHILD_EVERY := Vector2(7.0, 16.0)
 const CHILD_PICKS := 3
 const CHILD_REACH := 1.3
+## No bird calls while it rains harder than this (TownAir.falling, 0-1).
+const BIRDS_HUSH := 0.3
 
 var _crowd: Crowd
 var _players := {}
-var _gain := {"amb_day": 0.0, "amb_night": 0.0, "amb_fire": 0.0, "crowd_unrest": 0.0, "crowd_panic": 0.0, "crowd_chaos": 0.0}
+var _gain := {"amb_day": 0.0, "amb_night": 0.0, "amb_fire": 0.0, "amb_rain": 0.0, "crowd_unrest": 0.0, "crowd_panic": 0.0, "crowd_chaos": 0.0}
 var _rng := RandomNumberGenerator.new()
 var _next_call := 3.0
 var _next_cry := 0.0
@@ -94,13 +98,13 @@ func setup(crowd: Crowd) -> Ambience:
 	return self
 
 
-## What each bed is heading for: the time of day's bed (dipped under panic), the fire bed, and the crowd's three.
-static func targets(night: bool, panic: float, fire: float) -> Dictionary:
+## What each bed is heading for: the time of day's bed (dipped under panic), the fire bed, the rain's (dipped too), and the crowd's three.
+static func targets(night: bool, panic: float, fire: float, rain := 0.0) -> Dictionary:
 	panic = clampf(panic, 0.0, 1.0)
 	var calm := 1.0 - PANIC_DIP * panic
 	var chaos := smoothstep(CHAOS_IN.x, CHAOS_IN.y, panic)
 	return {"amb_day": 0.0 if night else calm, "amb_night": calm if night else 0.0,
-		"amb_fire": clampf(fire / FIRE_FULL, 0.0, 1.0),
+		"amb_fire": clampf(fire / FIRE_FULL, 0.0, 1.0), "amb_rain": clampf(rain, 0.0, 1.0) * calm,
 		"crowd_unrest": smoothstep(UNREST_IN.x, UNREST_IN.y, panic) * (1.0 - UNREST_DIP * chaos),
 		"crowd_panic": smoothstep(PANIC_IN.x, PANIC_IN.y, panic), "crowd_chaos": chaos}
 
@@ -146,7 +150,7 @@ func _process(delta: float) -> void:
 	if _crowd.fires != null:
 		for f: Dictionary in _crowd.fires.fires.values():
 			fire += float(f.get("intensity", 0.0))
-	var want := targets(night, _crowd.panic_level(), fire)
+	var want := targets(night, _crowd.panic_level(), fire, TownAir.falling)
 	var city := City.current()
 	var town := city == null or city.town_ambience()
 	if not town:
@@ -174,7 +178,7 @@ func _process(delta: float) -> void:
 	if _next_call <= 0.0:
 		var span := NIGHT_CALLS if night else DAY_CALLS
 		_next_call = _rng.randf_range(span.x, span.y)
-		if _crowd.panic_level() < CALL_QUIET and _crowd.sfx != null:
+		if _crowd.panic_level() < CALL_QUIET and _crowd.sfx != null and (night or TownAir.falling < BIRDS_HUSH):
 			_call(&"amb_night_call" if night else &"amb_bird")
 
 

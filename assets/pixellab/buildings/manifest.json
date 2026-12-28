@@ -146,5 +146,14 @@
 	"gpt_waysidecross": {"size": [38, 74], "footprint": [0.448, 0.448], "anchor": [19, 63], "height": 48, "seed": 151, "kind": "HOUSE", "role": "showcase", "tag": ""},
 	"gpt_alleysteps": {"size": [77, 81], "footprint": [0.9, 1.0], "anchor": [37, 70], "height": 32, "seed": 152, "kind": "HOUSE", "role": "showcase", "tag": ""},
 	"gpt_well_shrine": {"size": [41, 56], "footprint": [0.4, 0.4], "anchor": [20, 45], "height": 34, "seed": 153, "kind": "HOUSE", "role": "showcase", "tag": ""},
-	"gpt_trial_platform": {"size": [76, 68], "footprint": [1.0, 0.7], "anchor": [42, 57], "height": 24, "seed": 154, "kind": "HOUSE", "role": "showcase", "tag": ""}
+	"gpt_trial_platform": {"size": [76, 68], "footprint": [1.0, 0.7], "anchor": [42, 57], "height": 24, "seed": 154, "kind": "HOUSE", "role": "showcase", "tag": ""},
+	"tree_6": {"size": [56, 76], "footprint": [0.7, 0.7], "anchor": [26, 66], "height": 29, "seed": 1, "kind": "TREE", "role": "decor", "tag": "", "frames": 4, "fps": 2},
+	"tree_7": {"size": [48, 80], "footprint": [0.7, 0.7], "anchor": [18, 70], "height": 29, "seed": 1, "kind": "TREE", "role": "decor", "tag": "", "frames": 4, "fps": 2},
+	"tree_8": {"size": [42, 79], "footprint": [0.7, 0.7], "anchor": [12, 69], "height": 29, "seed": 1, "kind": "TREE", "role": "decor", "tag": "", "frames": 4, "fps": 2},
+	"tree_9": {"size": [47, 80], "footprint": [0.7, 0.7], "anchor": [17, 70], "height": 29, "seed": 1, "kind": "TREE", "role": "decor", "tag": "", "frames": 4, "fps": 2},
+	"tree_10": {"size": [50, 74], "footprint": [0.7, 0.7], "anchor": [20, 64], "height": 29, "seed": 1, "kind": "TREE", "role": "decor", "tag": "", "frames": 4, "fps": 2},
+	"oak_4": {"size": [52, 64], "footprint": [0.45, 0.45], "anchor": [22, 54], "height": 27, "seed": 1, "kind": "TREE", "role": "decor", "tag": "oak", "frames": 4, "fps": 2},
+	"oak_5": {"size": [45, 67], "footprint": [0.45, 0.45], "anchor": [15, 57], "height": 27, "seed": 1, "kind": "TREE", "role": "decor", "tag": "oak", "frames": 4, "fps": 2},
+	"oak_6": {"size": [41, 68], "footprint": [0.45, 0.45], "anchor": [11, 58], "height": 27, "seed": 1, "kind": "TREE", "role": "decor", "tag": "oak", "frames": 4, "fps": 2},
+	"oak_7": {"size": [52, 66], "footprint": [0.45, 0.45], "anchor": [22, 56], "height": 27, "seed": 1, "kind": "TREE", "role": "decor", "tag": "oak", "frames": 4, "fps": 2}
 }

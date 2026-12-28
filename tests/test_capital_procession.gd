@@ -344,7 +344,9 @@ static func _decor_seeds(t) -> void:
 				if want[1]:
 					continue
 			n += 1
-			h = hash([h, int(d.kind), d.at, d.seed, d.size, d.get("scale", 1.0), d.bake])
+			# The drill yard's dummies got their own picture and size (2026-12-28): counted as the scarecrows they were.
+			var dummy: bool = d.kind == Decor.Kind.SCARECROW and d.at in CapitalCity.DRILL_DUMMIES
+			h = hash([h, int(d.kind), d.at, d.seed, Vector2.ZERO if dummy else d.size, 0.62 if dummy else d.get("scale", 1.0), d.bake])
 		t.check(h == want[2] and n == want[3] and (ship == want[4] or want[1]), "%s decor %s: hash %d (want %d), %d pieces, ship at %d" % [want[0], "without the ship" if want[1] else "as it was", h, want[2], n, ship])
 		if want[1]:
 			t.check(ship > 0 and list[ship].at == City.current().ship_at(), "the Capital's ship is in the decor at its dock (index %d of %d)" % [ship, list.size()])

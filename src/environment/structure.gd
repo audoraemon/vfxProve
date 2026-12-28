@@ -1049,7 +1049,8 @@ func _draw_all() -> void:
 
 	if _collapse >= 1.0 or (destroyed and _top_piece.is_empty() and _collapse < 0.0):
 		for r in _rubble:
-			_fan(r[0], r[1].lerp(COL_CHAR, scorch * 0.5))
+			for layer: Array in SmallProps.stone_layers(r[0], r[1].lerp(COL_CHAR, scorch * 0.5)):
+				_fan(layer[0], layer[1])
 	draw_set_transform(Vector2.ZERO)
 
 

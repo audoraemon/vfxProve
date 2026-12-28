@@ -68,6 +68,8 @@ func setup(town: Town, trees: Array[Dictionary], plants: Array[Dictionary]) -> T
 	(_streaks.material as ShaderMaterial).set_shader_parameter("mode", 3)
 	pics.add_child(_streaks)
 	add_child(_surface(1, night))
+	if _south >= 0 and TownFall.on():
+		add_child(TownFall.new().setup(night))
 	add_child(afloat)
 	_env.structure_destroyed.connect(_on_structure)
 	_env.structure_restored.connect(_on_structure)
@@ -126,7 +128,7 @@ func _surface(layer: int, night: bool) -> Node2D:
 		mat.set_shader_parameter("south", _south)
 		mat.set_shader_parameter("own", i)
 		mat.set_shader_parameter("night", 1.0 if night else 0.0)
-		if _south >= 0:
+		if _south >= 0 and not TownFall.on():
 			mat.set_shader_parameter("head", City.current().landmark(&"river_west").position.y + FALL)
 		var poly := Polygon2D.new()
 		poly.polygon = _screen[i]

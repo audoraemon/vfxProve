@@ -4,8 +4,9 @@ extends Node2D
 ## shadow mask baked from the still it shows (bake_mask(): each opaque texel h px above its footprint's front edge
 ## stamps the ground point that edge point + SUN * h, and the footprint's diamond is filled), so the shadow starts at
 ## the building's base edges and follows its towers, crenels, roofs and spire, falling down and to the right at a
-## moderate length. Each mask is one textured quad placed by the sprite's anchor. A tree (a TREE structure or a forest
-## tree) casts a short ellipse at its foot, a lamp or a tiny prop a small foot blob. A structure without a sprite casts
+## moderate length. Each mask is one textured quad placed by the sprite's anchor; its far end is softer and paler than its
+## foot (SOFT_HIGH). A tree (a TREE structure or a forest tree) casts its crown in leafy patches from its trunk
+## (TreeShade; with the plain ground, --ground=off, a short ellipse), a lamp or a tiny prop a small foot blob. A structure without a sprite casts
 ## the old hull: its footprint's diamond, its copy shifted by height * SHEAR, and the hull between. Everything is in
 ## screen pixels under the ground plane's transform, so it scales and pans with the art. All of it is drawn white in
 ## one CanvasGroup and given its darkness once by the group's self_modulate, so overlaps never stack.
@@ -38,6 +39,9 @@ const DECOR_CASTS := [Decor.Kind.BARREL, Decor.Kind.CRATES, Decor.Kind.BENCH, De
 	Decor.Kind.ROCK, Decor.Kind.BUSH]
 ## A decor piece's footprint for its bake: a square whose diamond is this share of its sprite's width across.
 const DECOR_FP := 0.7
+## The rich ground's soft shadows: a mask's lightness is how high above the ground its shadow comes from, SOFT_HIGH px the most: crisp and
+## dark at the foot, softer and paler the further it falls.
+const SOFT_HIGH := 150.0
 
 var env: EnvironmentField
 var look := 0
@@ -63,6 +67,10 @@ var tree_count := 0
 var decor_count := 0
 ## The look's lamps and lanterns, cast again on every rebuild (add_look_props()).
 var _look_props: TownLookDecor
+## The rich ground's tree shadows (town_tree_shade.gdshader), one quad a tree: the woods', in the trees' colour, and the town's, in the
+## buildings'. Null with the plain ground.
+var tree_shade: TreeShade
+var town_tree_shade: TreeShade
 ## Structure instance id -> the still its mask is baked from.
 var _tex_of := {}
 ## Structure instance id -> its mask's texture.
@@ -84,6 +92,29 @@ class SilhouetteCanvas extends Node2D:
 
 	func _draw() -> void:
 		TownShadows.paint_silhouettes(self, quads)
+
+
+## The trees' leafy shadows, one quad each: [foot (screen px), crown's width, crown's height, a fir, seed].
+class TreeShade extends Node2D:
+	var trees: Array = []
+
+	func _draw() -> void:
+		var pts := PackedVector2Array()
+		var uvs := PackedVector2Array()
+		var cols := PackedColorArray()
+		var idx := PackedInt32Array()
+		for t: Array in trees:
+			var foot: Vector2 = (t[0] as Vector2).round()
+			var half := float(t[1]) * 0.5
+			var o := pts.size()
+			var box := Rect2(-half - 4.0, -half * 0.5 - 4.0, half * 2.0 + SUN.x * float(t[2]) + 8.0, half + SUN.y * float(t[2]) + 8.0)
+			for c: Vector2 in TownShadows._corners(box):
+				pts.append(foot + c)
+				uvs.append(c)
+				cols.append(Color(minf(half / 64.0, 1.0), minf(float(t[2]) / 128.0, 1.0), 1.0 if t[3] else 0.0, float(int(t[4]) % 251) / 255.0 + 0.004))
+			idx.append_array([o, o + 1, o + 2, o, o + 2, o + 3])
+		if not pts.is_empty():
+			RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), idx, pts, cols, uvs)
 
 
 func _new_canvas(n: String, quads: Dictionary) -> SilhouetteCanvas:
@@ -110,6 +141,7 @@ static func _mark_water() -> void:
 		for r in TownMist.water_rects().slice(0, TownWater.MAX_WATERS):
 			rects.append(Vector4(r.position.x, r.position.y, r.end.x, r.end.y))
 	var mat := silhouette_material()
+	mat.set_shader_parameter("soft", GroundSkin.here())
 	mat.set_shader_parameter("waters", rects.size())
 	rects.resize(TownWater.MAX_WATERS)
 	mat.set_shader_parameter("water", rects)
@@ -187,8 +219,9 @@ static func diamond_y(d: PackedVector2Array, x: float, lower: bool, strip := fal
 ## Bakes a shadow mask from an RGBA8 image: every texel of a column from its topmost opaque one (alpha above one half)
 ## down to the column's base (the diamond's front edges; beyond the diamond the nearer side corner's y; a strip's whole
 ## run), `up` px above that base, stamps a 2x2 block at the base point + up * sun, and the diamond (a strip's band) is
-## filled, so the shadow is attached and has no holes. Returns an LA8 image (white; alpha 0 or 1) with MASK_PAD px more
-## on the top left and room for the shadow below and right.
+## filled, so the shadow is attached and has no holes. Returns an LA8 image (alpha 0 or 1; white, or with the rich ground
+## on a lightness that says how high the shadow comes from, SOFT_HIGH px at the most) with MASK_PAD px more on the top
+## left and room for the shadow below and right.
 static func bake_mask(img: Image, anchor: Vector2, fp: Vector2, own: Vector2, strip: bool, sun: Vector2) -> Image:
 	var w := img.get_width()
 	var h := img.get_height()
@@ -198,8 +231,9 @@ static func bake_mask(img: Image, anchor: Vector2, fp: Vector2, own: Vector2, st
 	var src := img.get_data()
 	var out := PackedByteArray()
 	out.resize(mw * mh * 2)
+	var soft := GroundSkin.on()
 	for i in mw * mh:
-		out[i * 2] = 255
+		out[i * 2] = 0 if soft else 255
 	# A strip's band reaches back from its run by the shorter front edge's rise, twice (the diamond's depth).
 	var depth := minf(absf(d[1].y - d[0].y), absf(d[3].y - d[0].y)) * 2.0
 	for x in w:
@@ -226,12 +260,16 @@ static func bake_mask(img: Image, anchor: Vector2, fp: Vector2, own: Vector2, st
 				continue
 			var tx := int(floor(cx + sun.x * up)) + MASK_PAD
 			var ty := int(floor(base + sun.y * up)) + MASK_PAD
+			var from_high := mini(int(up / SOFT_HIGH * 255.0), 255)
 			for yy in [ty - 1, ty]:
 				if yy < 0 or yy >= mh:
 					continue
 				for xx in [tx, tx + 1]:
 					if xx >= 0 and xx < mw:
-						out[(yy * mw + xx) * 2 + 1] = 255
+						var o: int = (yy * mw + xx) * 2
+						if soft and (out[o + 1] == 0 or from_high < out[o]):
+							out[o] = from_high
+						out[o + 1] = 255
 	return Image.create_from_data(mw, mh, false, Image.FORMAT_LA8, out)
 
 
@@ -322,6 +360,16 @@ func setup(field: EnvironmentField, look_value, forest_trees: Array[Dictionary] 
 	tree_poly.name = "Trees"
 	tree_poly.color = Color.WHITE
 	tree_group.add_child(tree_poly)
+	if GroundSkin.here():
+		var leafy := ShaderMaterial.new()
+		leafy.shader = preload("res://src/game/town/town_tree_shade.gdshader")
+		tree_shade = TreeShade.new()
+		town_tree_shade = TreeShade.new()
+		for shade: TreeShade in [tree_shade, town_tree_shade]:
+			shade.name = "TreeShade"
+			shade.material = leafy
+		tree_group.add_child(tree_shade)
+		group.add_child(town_tree_shade)
 	env.structure_destroyed.connect(_on_change)
 	env.structure_restored.connect(_on_change)
 	env.structure_added.connect(_on_change)
@@ -367,6 +415,8 @@ func rebuild() -> void:
 	tree_count = 0
 	var pts := PackedVector2Array()
 	var polys: Array = []
+	var leafy: Array = []
+	var town_leafy: Array = []
 	for s in env.structures():
 		if not is_instance_valid(s) or not casts(s):
 			continue
@@ -377,6 +427,11 @@ func rebuild() -> void:
 			var h := s.max_height * RUIN_FACTOR if s.destroyed else s.max_height
 			poly = cast_polygon(diamond_of(s.footprint), h, SHEAR)
 		_polys[s.get_instance_id()] = poly
+		if tree_shade != null and s.kind == Structure.Kind.TREE and s.sprite is Dictionary and not (s.sprite as Dictionary).is_empty():
+			var size: Vector2 = s.sprite.size
+			town_leafy.append([Iso.ground_to_screen(s.footprint.get_center()), size.x * (0.3 if s.destroyed else 0.86),
+				size.y * (0.2 if s.destroyed else 0.95), "pine" in String(s.sprite.get("name", "")), s.get_instance_id() % 1009])
+			continue
 		_append_poly(pts, polys, poly)
 	# Clear before the points shrink: a stale index list must never outlive its points.
 	_struct_poly.polygons = []
@@ -388,11 +443,21 @@ func rebuild() -> void:
 		var crown := _tree_crown(d)
 		if crown <= 0.0:
 			continue
-		_append_poly(tpts, tpolys, tree_ellipse(Iso.ground_to_screen(d.at as Vector2), crown))
 		tree_count += 1
+		if tree_shade != null:
+			var tr := DecorSprites.tree_set(d.kind, d.seed, (d.size as Vector2).x)
+			var high: float = (tr.get("src", Rect2(Vector2.ZERO, tr.size)) as Rect2).size.y
+			leafy.append([Iso.ground_to_screen(d.at as Vector2), crown * 1.06, high * 0.95, d.kind == Decor.Kind.PINE, int(d.seed)])
+			continue
+		_append_poly(tpts, tpolys, tree_ellipse(Iso.ground_to_screen(d.at as Vector2), crown))
 	tree_poly.polygons = []
 	tree_poly.polygon = tpts
 	tree_poly.polygons = tpolys
+	if tree_shade != null:
+		tree_shade.trees = leafy
+		tree_shade.queue_redraw()
+		town_tree_shade.trees = town_leafy
+		town_tree_shade.queue_redraw()
 	_add_decor_masks()
 	if is_instance_valid(_look_props):
 		add_look_props(_look_props)

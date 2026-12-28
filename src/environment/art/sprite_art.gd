@@ -364,6 +364,8 @@ static func window_mask(sprite) -> Texture2D:
 
 static func set_for(s: Structure) -> Dictionary:
 	var out := _set_for(s)
+	if not out.is_empty() and not out.has("fit"):
+		out["coat"] = BuildingCoat.of(out.name, s.footprint.end)
 	# House Life (spec section 6): its window slot count, from the sprite's slotted mask, else the windows its procedural art
 	# draws (HouseArt). HouseLife lights house_lit of them. CURRENT leaves every house field at its default.
 	if TownLook.active != Town.Look.CURRENT:

@@ -57,7 +57,7 @@ static func _standing(env: EnvironmentField, kinds: Array) -> Structure:
 
 ## The deferred rebuild really runs on the next idle frame, once for any number of changes in a frame; restore, add and
 ## remove schedule it too; a sprite building's mask turns to its ruins' still's, a building without a sprite casts a
-## hull and its ruin RUIN_FACTOR of the height; the forest's trees cast ellipses in their own green-slate group; the
+## hull and its ruin RUIN_FACTOR of the height; the forest's trees cast leafy shadows in their own green-slate group; the
 ## layer sits over the forest and shares its z.
 static func _deferred(t) -> void:
 	var parts := _build_day()
@@ -97,14 +97,14 @@ static func _deferred(t) -> void:
 	await t.process_frame
 	t.check(shadows.polygon_count() > 0 and not shadows._polys.has(added_id), "a removed structure's shadow is gone")
 	t.check(not town.forest.trees.is_empty() and shadows.tree_count >= town.forest.trees.size() + TownDecor.border_trees().size()
-		and shadows.tree_poly.polygons.size() == shadows.tree_count,
-		"every forest and border tree casts an ellipse (%d for %d forest + %d border trees)" % [shadows.tree_count,
+		and shadows.tree_shade.trees.size() == shadows.tree_count and shadows.tree_poly.polygons.is_empty(),
+		"every forest and border tree casts a leafy shadow (%d for %d forest + %d border trees)" % [shadows.tree_count,
 			town.forest.trees.size(), TownDecor.border_trees().size()])
 	var tree := _standing(env, [Structure.Kind.TREE])
 	var lamp := _standing(env, [Structure.Kind.TORCH])
 	t.check(tree != null and shadows.has_shadow(tree) and shadows.mask_texture(tree) == null
 		and _centroid(shadows.polygon_of(tree)).x > Iso.ground_to_screen(tree.footprint.get_center()).x,
-		"a town tree casts an ellipse down and to the right of its foot, no mask")
+		"a town tree's shadow falls down and to the right of its foot, no mask")
 	t.check(lamp != null and shadows.has_shadow(lamp) and shadows.mask_texture(lamp) == null
 		and _area(shadows.polygon_of(lamp)) < 60.0, "a lamp or torch post casts a small foot blob (%.0f px2)" % (
 			_area(shadows.polygon_of(lamp)) if lamp != null else -1.0))
@@ -287,14 +287,15 @@ static func _destroy(t, env: EnvironmentField, shadows: TownShadows) -> void:
 
 
 static func _no_stack(t, shadows: TownShadows) -> void:
-	var ok := shadows.polygon_count() > 0 and shadows.group.get_child_count() == 2
+	var ok := shadows.polygon_count() > 0 and shadows.group.get_child_count() == 3
 	for n in shadows.group.get_children():
 		ok = ok and (n is Polygon2D and n.color == Color.WHITE or n is TownShadows.SilhouetteCanvas
-			and (n as CanvasItem).material == TownShadows.silhouette_material())
+			and (n as CanvasItem).material == TownShadows.silhouette_material() or n is TownShadows.TreeShade)
 	var sp := shadows.group.get_node("Structures") as Polygon2D
 	var hulls := 0
 	for s in shadows._polys:
 		hulls += 0 if shadows._mask_of.has(s) else 1
+	hulls -= shadows.town_tree_shade.trees.size()  # the town's trees cast their own leafy shadows
 	ok = ok and sp.polygons.size() == hulls and shadows.silhouette_count > 0
 	t.check(ok and shadows.group.self_modulate.a < 1.0,
 		"every shadow is white in one group that sets the alpha once: %d silhouettes, %d hulls" % [shadows.silhouette_count, hulls])

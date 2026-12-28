@@ -37,6 +37,13 @@ const NORMAL_PUFFS := 4
 ## Level 1 and 2 against the thick plume: [rise, size, alpha] multipliers.
 const THIN := Vector3(0.55, 0.7, 0.7)
 const NORMAL := Vector3(0.8, 0.85, 0.9)
+## The living air (TownAir.on(), set by Town.build): each plume one still quad, its smoke drawn by chimney_plume.gdshader; drawn anew
+## only when a house's smoke changes. PLUME_OF: a level's strength and height (px).
+var plumes := false
+const PLUME_OF := {0: Vector2(0.0, 30.0), 1: Vector2(0.55, 34.0), 2: Vector2(0.8, 48.0), 3: Vector2(1.0, 62.0)}
+## Seconds for a hearth's smoke to swell or thin all the way.
+const SWELL := 4.0
+var _shown: Array[Vector2] = []
 var _houses: Array[Structure] = []
 var _time := 0.0
 var _next := 0.0
@@ -97,7 +104,67 @@ func _process(delta: float) -> void:
 	_time += delta
 	if _time >= _next:
 		_next = _time + STEP
+		if plumes:
+			_step_plumes()
+		else:
+			queue_redraw()
+
+
+## Turns the smoke into still plumes (plumes), for the DAY and NIGHT looks.
+func as_plumes(night: bool) -> void:
+	plumes = true
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://src/game/town/chimney_plume.gdshader")
+	m.set_shader_parameter("night", 1.0 if night else 0.0)
+	material = m
+	_shown.clear()
+	for h in _houses:
+		_shown.append(_want(h))
+
+
+## The strength and height a house's plume goes toward.
+func _want(h: Structure) -> Vector2:
+	if not _smokes(h):
+		return Vector2.ZERO
+	var level := level_of(h)
+	return PLUME_OF[3 if level < 0 else clampi(level, 0, 3)]
+
+
+func _step_plumes() -> void:
+	var changed := false
+	for i in _houses.size():
+		var to := _want(_houses[i])
+		if _shown[i] == to:
+			continue
+		changed = true
+		# A house that fell has no chimney left; a hearth swells or dies down slowly.
+		_shown[i] = to if to == Vector2.ZERO else Vector2(move_toward(_shown[i].x, to.x, STEP / SWELL), move_toward(_shown[i].y, to.y, 32.0 * STEP / SWELL))
+	if changed:
 		queue_redraw()
+	var amb := maxf(lights.ambient, 0.3) if lights else 1.0
+	if material is ShaderMaterial and not is_equal_approx(amb, float(get_meta(&"amb", -1.0))):
+		set_meta(&"amb", amb)
+		(material as ShaderMaterial).set_shader_parameter("ambient", amb)
+
+
+func _draw_plumes() -> void:
+	var pts := PackedVector2Array()
+	var cols := PackedColorArray()
+	var uvs := PackedVector2Array()
+	var idx := PackedInt32Array()
+	for i in _houses.size():
+		var v := _shown[i]
+		if v.x <= 0.0 or not is_instance_valid(_houses[i]) or _houses[i].destroyed:
+			continue
+		var tip := (_houses[i].position + tip_of(_houses[i]) - position).round()
+		var n := pts.size()
+		for c: Vector2 in [Vector2(-16, 0), Vector2(52, 0), Vector2(52, v.y), Vector2(-16, v.y)]:
+			pts.append(tip + Vector2(c.x, -c.y))
+			uvs.append(c)
+			cols.append(Color(float(i * 37 % 100) / 100.0, v.x, v.y / 80.0))
+		idx.append_array([n, n + 1, n + 2, n, n + 2, n + 3])
+	if not idx.is_empty():
+		RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), idx, pts, cols, uvs)
 
 
 func _draw() -> void:
@@ -107,6 +174,9 @@ func _draw() -> void:
 
 
 func _draw_all() -> void:
+	if plumes:
+		_draw_plumes()
+		return
 	if tall:
 		_draw_tall()
 		return

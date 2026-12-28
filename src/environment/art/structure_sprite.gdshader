@@ -192,6 +192,8 @@ float mask_lit(vec2 local) {
 	return (lit_slots < 0 || slot_of(m) < lit_slots) ? 1.0 : 0.0;
 }
 
+#include "res://src/environment/art/building_coat.gdshaderinc"
+
 // The draw's modulate (the blight's tint, a fade) alone: the fragment's COLOR comes in already multiplied by the
 // texture, which the lighting below has used once.
 varying vec4 modulate;
@@ -225,6 +227,23 @@ void fragment() {
 			+ lit_at(texture(TEXTURE, uv + vec2(0.0, TEXTURE_PIXEL_SIZE.y)))
 			+ lit_at(texture(TEXTURE, uv - vec2(0.0, TEXTURE_PIXEL_SIZE.y)));
 		glow = n > 1.5;
+	}
+	if (coat == 3) {
+		// Nothing on a stall is a light of its own: its brightest fruit only looks like one. Cloth over a texel shades it.
+		float under = 0.0;
+		for (int k = 1; k <= 6 && under <= 0.0; k++) {
+			vec4 over = texture(TEXTURE, uv - vec2(0.0, 2.0 * float(k)) * TEXTURE_PIXEL_SIZE);
+			if (over.a > 0.5 && cloth_at(over.rgb) > 0) {
+				if (k == 1 && cloth_at(c) > 0) {
+					break;  // the awning itself
+				}
+				under = 1.0 - float(k - 1) * 0.11;
+			}
+		}
+		c = stall_coat(c, p, under);
+		glow = false;
+	} else if (coat > 0 && !glow) {
+		c = coated(c, p, floor(UV / TEXTURE_PIXEL_SIZE) - frame_origin);
 	}
 	if (window_flicker) {
 		// The pixel inside the drawn frame: a still's (or a held strip frame's) texel less its frame's origin; a playing
@@ -319,13 +338,13 @@ void fragment() {
 		}
 	}
 	if (rim_amt > 0.0 && !glow && px.a > 0.5) {
-		// The art's dark outline is the silhouette's first pixel: the rim lights the pixel inside it (its neighbour
-		// opaque, the next one clear) fully, and the outline itself half.
+		// The art's dark outline is the silhouette's first pixel and stays as painted (lit, it read as a sticker's pale edge):
+		// the pixel inside it takes the light in its own colour, less and less toward the ground.
 		float a1 = texture(TEXTURE, uv + rim_dir * TEXTURE_PIXEL_SIZE).a;
 		float a2 = texture(TEXTURE, uv + 2.0 * rim_dir * TEXTURE_PIXEL_SIZE).a;
-		float k = a1 < 0.5 ? 0.5 : (a2 < 0.5 ? 1.0 : 0.0);
-		if (k > 0.0) {
-			c = mix(c, max(c, rim_col), rim_amt * k);
+		if (a1 >= 0.5 && a2 < 0.5) {
+			float high = clamp((-4.0 - p.y) / 24.0, 0.0, 1.0);
+			c += rim_col * (0.06 + 0.45 * dot(c, vec3(0.299, 0.587, 0.114))) * rim_amt * high;
 		}
 	}
 	if (cut_mode == -1 && p.y < line + 2.0) {

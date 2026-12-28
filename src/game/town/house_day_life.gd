@@ -27,13 +27,13 @@ const COST_LINE := 5
 const COST_BOXES := 2
 const COST_CAT := 2
 const COST_BIRD := 2
-## Washing line: the free ground it needs beside the house (two sides, two distances from the wall), its posts' height (px), its sag, a cloth's size,
-## and the sway period (s).
+## Washing line: the free ground it needs beside the house (two sides, two distances from the wall), its posts' height (px), its sag, how wide
+## (px) it must be to carry three pieces, and the sway period (s).
 const LINE_OFFS := [0.55, 0.85]
 const LINE_CLEAR := 0.25
 const POST_H := 13.0
 const SAG := 2.0
-const CLOTH := Vector2(5.0, 7.0)
+const WASH_THREE := 38.0
 const SWAY := 2.0
 ## Window boxes: how far up the wall (a share of the house's height) and how long a flower takes to nod.
 const BOX_UP := 0.28
@@ -371,7 +371,7 @@ func _place_line(p: Plan, roads: Array, water: Array[Rect2], feet: Array[Rect2],
 				p.posts = PackedVector2Array([a, b])
 				p.cloths = PackedVector2Array(pts.slice(2))
 				for k in 3:
-					p.cloth_col.append([ArtKit.PLASTER[0], ArtKit.BANNER[0], ArtKit.RED_TILE[0], ArtKit.LEAF[0], ArtKit.SANDSTONE[0], ArtKit.BANNER[2]][ArtKit.pick(p.seed, 51 + k, 6)])
+					p.cloth_col.append(SmallProps.WASH_COLOURS[ArtKit.pick(p.seed, 51 + k, SmallProps.WASH_COLOURS.size())])
 				return
 
 
@@ -581,23 +581,22 @@ func _draw_piece(c: Node2D, p: Plan) -> void:
 		var b := Iso.ground_to_screen(p.posts[1]) - o
 		var ta := a + Vector2(0.0, -POST_H)
 		var tb := b + Vector2(0.0, -POST_H)
-		c.draw_multiline(PackedVector2Array([a, ta, b, tb]), ArtKit.WOOD[1], 1.0)
+		for foot: Vector2 in [a.round(), b.round()]:
+			c.draw_rect(Rect2(foot - Vector2(1.0, POST_H + 1.0), Vector2(3.0, POST_H + 1.0)), SmallProps.OUTLINE)
+			c.draw_rect(Rect2(foot - Vector2(0.0, POST_H), Vector2(1.0, POST_H)), ArtKit.WOOD[0])
 		c.draw_polyline(PackedVector2Array([ta, ta.lerp(tb, 0.5) + Vector2(0.0, SAG), tb]), Color(ArtKit.TIMBER_DARK, 0.9), 1.0)
-		for i in 3:
+		# A short line carries two pieces: three would hang over each other.
+		for i in [0, 1, 2] if absf(tb.x - ta.x) >= WASH_THREE else [0, 2]:
 			var q := ta.lerp(tb, (i + 1) / 4.0) + Vector2(0.0, SAG * (1.0 - absf(float(i) - 1.0) * 0.5))
-			var swing := roundf(sin(TAU * (sway_t + i / 3.0)) * 1.2)
-			c.draw_rect(Rect2((q + Vector2(-CLOTH.x * 0.5 + swing, 0.0)).round(), CLOTH), p.cloth_col[i])
+			SmallProps.draw_washing(c, ArtKit.pick(p.seed, 57 + i, SmallProps.WASHING.size()), q, p.cloth_col[i], sin(TAU * (sway_t + i / 3.0)) * 1.2)
 	if p.shows_boxes():
 		var at := (Iso.ground_to_screen(p.box_at) - o + Vector2(0.0, -roundf(p.s.height * BOX_UP))).round()
-		c.draw_rect(Rect2(at + Vector2(-4.0, 0.0), Vector2(8.0, 3.0)), ArtKit.WOOD[1])
-		var pts := PackedVector2Array()
-		var cols := PackedColorArray()
+		var buds: Array[Color] = []
+		var nods: Array[int] = []
 		for i in 3:
-			var nod := 1.0 + float(int(sin(TAU * (_clock / NOD + i / 3.0)) > 0.3))
-			pts.append(at + Vector2(-3.0 + 3.0 * i, 0.0))
-			pts.append(at + Vector2(-3.0 + 3.0 * i, -1.0 - nod))
-			cols.append(ArtKit.PRODUCE[ArtKit.pick(p.seed, 61 + i, ArtKit.PRODUCE.size())])
-		c.draw_multiline_colors(pts, cols, 1.0)
+			buds.append(SmallProps.BUDS[ArtKit.pick(p.seed, 61 + i, SmallProps.BUDS.size())])
+			nods.append(int(sin(TAU * (_clock / NOD + i / 3.0)) > 0.3))
+		SmallProps.draw_window_box(c, at, -0.5 if p.box_at.x == p.s.footprint.end.x else 0.5, buds, nods)
 	if p.shows_cat():
 		var at := Iso.ground_to_screen(registry.door_point(p.s) + CAT_SIDE) - o
 		var sh := Animal.sheet(p.cat_breed)

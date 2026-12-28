@@ -29,7 +29,7 @@ TOPS = {"bridge_stone": (17, "flat"), "cottage_red": (24, "R"), "cottage_blue": 
 GROUND = {"field_": 3, "dock": 3, "gpt_graveyard": 14, "gpt_pens": 9}
 MODELLED = ("citadel_", "town_tower", "town_gate", "town_wall", "town_postern")   # tools/dev/landmarks makes theirs from the model
 SIDES = {"cathedral": right_faces}            # no one front corner: which pixels face right
-ROUND = ("tree_", "oak_", "gpt_oak", "gpt_tree", "stall_", "fountain", "well", "torch_post", "lamp_post", "gpt_orchard", "gpt_vineyard",
+ROUND = ("tree_", "oak_", "gpt_oak", "gpt_tree", "stall_", "fountain", "well", "torch_post", "lamp_post", "street_lamp_", "gpt_orchard", "gpt_vineyard",
          "gpt_icehouse", "gpt_charcoal")
 
 

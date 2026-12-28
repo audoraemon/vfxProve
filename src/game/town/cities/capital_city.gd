@@ -671,6 +671,19 @@ func structures() -> Array[Dictionary]:
 ## townhouses, every house kept HOUSE_CLEAR from the other buildings, the stalls, yards, squares, gate plazas, fountains
 ## and wells, HOUSE_STREET_CLEAR from the streets and HOUSE_WALL_CLEAR inside its ring's wall; then the district's mix
 ## of GPT housing sets in rows of their own (_house_rows(), polish 3: house_set() names a plot's set). Worked out once.
+## The manors, tenements and shops of the plots by their one door, a row of cottages by its three.
+func more_doors() -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	for d in _buildings():
+		if d.kind != Structure.Kind.HOUSE or d.role == &"farm":
+			continue
+		var r: Rect2 = d.rect
+		var doors := 3 if d.tag == &"gpt_rowhouses" else 1
+		for i in doors:
+			out.append(Rect2(r.position + Vector2(r.size.x * i / doors, 0.0), Vector2(r.size.x / doors, r.size.y)))
+	return out
+
+
 func houses() -> Array[Rect2]:
 	if _houses.is_empty():
 		var keep_off: Array[Rect2] = []

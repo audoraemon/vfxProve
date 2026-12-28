@@ -48,6 +48,9 @@ const CELL := 0.25
 ## Shrubs over the house blocks: the spacing of their jittered grid, and the share of its points that get one.
 const SHRUB_STEP := 0.6
 const SHRUB_CHANCE := 0.8
+## With real streets (GroundSkin.streets()): how near a wall a shrub leans on it, and where in the noise the thickets are.
+const SHRUB_WALL := 0.32
+const SHRUB_THICKET := 0.64
 const LATTICE := 1.6
 ## The square the harbour basin's water is shaded in (_basins()).
 const BASIN_CELL := 0.125
@@ -177,6 +180,7 @@ var _origin := Vector2.ZERO
 ## shrub_spots(), worked out on first use per city (rebuilt when City.current() is another city object, as _geo()).
 static var _shrub_spots: Array[Dictionary] = []
 static var _shrubs_city: CityDef = null
+static var _shrubs_tidy := false
 ## The active city's ground the floor asks about per cell (_geo()), read once per city.
 static var _geo_city: CityDef = null
 static var _geo_cache := {}
@@ -1268,10 +1272,18 @@ func _shrubs(ci: CanvasItem) -> void:
 ## 1). Deterministic; the floor bake and the plant layer both read it.
 static func shrub_spots() -> Array[Dictionary]:
 	var city := City.current()
-	if city == _shrubs_city:
+	var tidy := GroundSkin.streets()
+	if city == _shrubs_city and tidy == _shrubs_tidy:
 		return _shrub_spots
 	_shrubs_city = city
+	_shrubs_tidy = tidy
 	_shrub_spots = []
+	var walls: Array[Rect2] = []
+	var ways: Array = []
+	if tidy:
+		for r: Rect2 in city.houses() + city.gardens():
+			walls.append(r.grow(SHRUB_WALL))
+		ways = GroundSkin.way_list().filter(func(w: Array) -> bool: return w[3] == GroundSkin.Way.FOOT)
 	var yards := _yards()
 	var chance := city.shrub_chance()
 	var clear := city.shrub_clear()
@@ -1295,8 +1307,24 @@ static func shrub_spots() -> Array[Dictionary]:
 					bare = bare or r.has_point(g)
 				if bare:
 					continue
+				if tidy and not _shrub_belongs(g, walls, ways):
+					continue
 				_shrub_spots.append({"base": "flowerbed" if h % 5 == 0 else "shrub", "at": g, "seed": h})
 	return _shrub_spots
+
+
+## With real streets a shrub grows by a wall or a garden, or in a thicket; not one here and one there, nor on the way to a door or at the kerb.
+static func _shrub_belongs(g: Vector2, walls: Array[Rect2], ways: Array) -> bool:
+	for r in GroundSkin.street_rects():
+		if r.grow(0.3).has_point(g):
+			return false
+	for w: Array in ways:
+		if Geometry2D.get_closest_point_to_segment(g, w[0], w[1]).distance_to(g) < float(w[2]) + 0.16:
+			return false
+	for r in walls:
+		if r.has_point(g):
+			return true
+	return _noise(g * 0.8 + Vector2(17.0, 5.0)) > SHRUB_THICKET
 
 
 ## Whether a low plant sways in the plant layer (PlantLayer) rather than lying in the floor bake: while sprites are on,

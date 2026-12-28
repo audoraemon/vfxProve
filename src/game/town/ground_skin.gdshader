@@ -18,6 +18,10 @@ uniform float haze_most = 0.5;
 uniform vec3 rosettes[4];
 uniform int rosette_count = 0;
 uniform int track_count = 0;
+// Real streets: kerbs along every paving's edge, and a gutter inside them where it is a street.
+uniform bool streets = false;
+const float KERB = 0.15;
+const float GUTTER = 0.29;
 
 uniform vec3 grass_pal[5];
 uniform vec3 woods_pal[4];
@@ -42,7 +46,7 @@ int id_at_ground(vec2 g) {
 }
 
 bool is_paving(int id) {
-	return id == ID_COBBLE || id == ID_FLAG;
+	return id == ID_COBBLE || id == ID_FLAG || id == ID_STREET;
 }
 
 // The kind of paving at `g`, or -1: a strip of soil too thin for a stone counts as paved.
@@ -57,6 +61,29 @@ int paving_at(vec2 g) {
 	}
 	a = id_at_ground(g + vec2(0.0, 0.16));
 	return is_paving(a) && is_paving(id_at_ground(g - vec2(0.0, 0.16))) ? a : -1;
+}
+
+// How near the paving at `g` ends (x; 9: far off), where along that edge `g` lies (y), and which edge it is (z: 0 and 1 the far sides of the street,
+// away from the viewer, 2 and 3 the near ones).
+vec3 edge_at(vec2 g) {
+	vec3 best = vec3(9.0, 0.0, 0.0);
+	for (int k = 0; k < 4; k++) {
+		vec2 to = k == 0 ? vec2(-1.0, 0.0) : (k == 1 ? vec2(0.0, -1.0) : (k == 2 ? vec2(1.0, 0.0) : vec2(0.0, 1.0)));
+		if (is_paving(id_at_ground(g + to * 0.31)) && is_paving(id_at_ground(g + to * 0.155))) {
+			continue;
+		}
+		for (int i = 1; i <= 12; i++) {
+			float d = float(i) * 0.0265;
+			if (d >= best.x) {
+				break;
+			}
+			if (paving_at(g + to * d) < 0) {
+				best = vec3(d, to.x != 0.0 ? g.y : g.x, float(k));
+				break;
+			}
+		}
+	}
+	return best;
 }
 
 // `deep`: how far under the trees (0 to 1, in steps): the wood's edge is half meadow.
@@ -210,7 +237,7 @@ void fragment() {
 	int id = int(round(texture(ids, (px + 0.5) / size).r * 16.0));
 	float bare = 0.5 - f.r;
 	bool grassy = f.r > 0.5;
-	bool garden = id == ID_BLOCK || id == ID_YARD || id == ID_COBBLE;
+	bool garden = id == ID_BLOCK || id == ID_YARD || id == ID_COBBLE || id == ID_STREET;
 	vec3 col;
 
 	// --- The bare soil ---------------------------------------------------------------------------
@@ -271,6 +298,23 @@ void fragment() {
 	float wall = f.b;
 	int paving = paving_at(g);
 	int round_one = -1;
+	if (streets && paving < 0) {
+		// The way to a door: trodden hard and pale, damp at its rims, flat stones laid in it here and there.
+		Way foot = nearest_way(g);
+		float wide = foot.width * (1.0 + (value_noise(vec2(foot.along / 0.35, float(foot.seg)), 95u) - 0.5) * 0.35);
+		if (foot.kind == 4 && foot.dist < wide) {
+			grassy = false;
+			col = wide - foot.dist < 0.034 ? earth_pal[3] * 0.90 : (value_noise(g / 0.13, 96u) > 0.60 ? s1 : mix(earth_pal[0], road_pal[0], 0.4) * 1.05);
+			float n = foot.along / 0.29;
+			uint h = hash(ivec2(int(floor(n)), 7), 97u);
+			vec2 q = vec2((fract(n) - 0.5) * 0.29, foot.side + (part(h, 8u) - 0.5) * 0.09);
+			float r = 0.080 + part(h, 16u) * 0.030;
+			if (part(h, 0u) < 0.60 && length(q) < r) {
+				stone = true;
+				col = length(q) > r - 0.030 ? flag_gap * 0.96 : flag_pal[int(h % 3u)] * 0.97;
+			}
+		}
+	}
 	for (int i = 0; i < rosette_count; i++) {
 		if (length(g - rosettes[i].xy) < rosettes[i].z) {
 			round_one = i;
@@ -299,6 +343,7 @@ void fragment() {
 			st = lay(g + (value_noise(g * 1.7, 46u) - 0.5) * 0.06, 0.185, 0.235, 0.075, 47u);
 			gap = 0.021;
 		}
+		vec3 kerb = streets && round_one < 0 ? edge_at(g) : vec3(9.0, 0.0, 0.0);
 		int here = paving_at(st.mid);
 		bool rim = false;
 		for (int k = 0; k < 4; k++) {
@@ -307,6 +352,9 @@ void fragment() {
 		}
 		float lost = fbm(st.mid / 1.3 + 5.0, 48u);
 		bool there = here >= 0;
+		if (streets && paving == ID_STREET) {
+			lost -= 0.07;  // a street is kept in repair
+		}
 		there = round_one >= 0 || there && !(rim && part(st.h, 16u) < 0.36) && !(lost > 0.735 && part(st.h, 16u) < 0.62);
 		if (there) {
 			// Where many walk, no moss: the squares are swept.
@@ -351,7 +399,7 @@ void fragment() {
 				vec2 d = ab.zw - ab.xy;
 				float t = dot(st.mid - ab.xy, d) / dot(d, d);
 				if (t > 0.0 && t < 1.0 && length(st.mid - ab.xy - d * t) < is.x + (part(st.h, 24u) - 0.5) * 0.10) {
-					col = mix(col, earth_pal[2], 0.42);
+					col = mix(col, streets ? earth_pal[1] : earth_pal[2], streets ? 0.55 : 0.42);
 				}
 			}
 			grassy = false;
@@ -359,6 +407,42 @@ void fragment() {
 			step_at = lie * 1.3 + 0.05;
 			col = step_at < 0.30 ? earth_pal[0] : (step_at < 0.56 ? earth_pal[1] : (step_at < 0.82 ? earth_pal[2] : earth_pal[3]));
 			grassy = f.r > 0.40;
+		}
+		if (kerb.x < KERB) {
+			// The kerb: long pale stones on edge, the side to the soil dark, a lit line along the top.
+			float n = kerb.y / 0.42 + kerb.z * 0.37;
+			uint h = hash(ivec2(int(floor(n)), int(kerb.z) + int(floor((kerb.z == 1.0 || kerb.z == 3.0 ? g.y : g.x) * 0.5)) * 7), 91u);
+			float in_stone = fract(n) * 0.42;
+			vec3 own = mix(flag_pal[int(h % 3u)], cobble_pal[int((h >> 4u) % 3u)], 0.25);
+			stone = true;
+			grassy = false;
+			own *= 0.90 + 0.18 * part(h, 12u);
+			if (in_stone < 0.052) {
+				col = flag_gap * 0.92;
+			} else if (kerb.z < 2.0) {
+				// Across the street its face shows, in its own shade.
+				col = kerb.x > KERB - 0.045 ? own * 0.62 : own * 1.06;
+			} else {
+				col = kerb.x > KERB - 0.045 ? own * 1.08 : (kerb.x < 0.035 ? own * 0.66 : own * 0.97);
+			}
+			if (part(h, 8u) < 0.16) {
+				col = mix(col, grass_pal[2], 0.30);
+			}
+		} else if (kerb.x < GUTTER && paving == ID_STREET) {
+			// The gutter: flat stones along the kerb, darker, wet here and there.
+			float n = kerb.y / 0.27 + kerb.z * 0.21;
+			uint h = hash(ivec2(int(floor(n)), int(kerb.z)), 92u);
+			vec3 own = mix(cobble_pal[3], cobble_gap, 0.42 + 0.20 * part(h, 0u));
+			stone = true;
+			grassy = false;
+			col = fract(n) * 0.27 < 0.026 ? cobble_gap * 0.94 : own;
+			float wet = fbm(vec2(kerb.y / 1.1, kerb.z * 9.0), 93u);
+			if (wet > 0.55) {
+				col = mix(col, vec3(0.36, 0.42, 0.50), 0.42);
+				if (value_noise(vec2(kerb.y / 0.16, kerb.z), 94u) > 0.74) {
+					col = mix(col, vec3(0.78, 0.84, 0.90), 0.45);
+				}
+			}
 		}
 	}
 
@@ -431,7 +515,7 @@ void fragment() {
 			vec4 ff = field_at(floor(fs - origin));
 			vec2 fg = to_ground(fs);
 			int fid = int(round(texture(ids, (floor(fs - origin) + 0.5) / size).r * 16.0));
-			bool paved = fid == ID_COBBLE || fid == ID_FLAG;
+			bool paved = is_paving(fid);
 			int fk = int(round(ff.g * 16.0));
 			float tall = tallness(fg);
 			float many = 0.13 + tall * 0.70;

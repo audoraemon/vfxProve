@@ -6,7 +6,7 @@ extends RefCounted
 ## nothing afterwards. `--ground=off` keeps the plain ground.
 
 ## Kinds of ground on the map (ground_noise.gdshaderinc's ID_*).
-enum Id { MEADOW = 0, COBBLE = 2, FLAG = 3, BLOCK = 4, YARD = 5, FIELD = 6, SAND = 7, LAWN = 8, MUD = 9 }
+enum Id { MEADOW = 0, COBBLE = 2, FLAG = 3, BLOCK = 4, YARD = 5, FIELD = 6, SAND = 7, LAWN = 8, MUD = 9, STREET = 10 }
 ## Kinds of way (ground_noise.gdshaderinc's `ways`).
 enum Way { TRAIL, ROAD, GRAVEL, TRACK, FOOT }
 
@@ -30,6 +30,25 @@ const COBBLE_GAP_GREY := Color("746d64")
 const FLAG_PALE := [Color("d9cfba"), Color("ccc2ad"), Color("bcb29e"), Color("aaa190")]
 const FLAG_GAP_PALE := Color("6f6557")
 
+## Real streets (docs/superpowers/specs/2026-12-29-streets-and-props.md): the roads inside the walls have kerbs, gutters and the ruts of two wheels,
+## the squares a kerb round them, and every house a trodden way to its door. `--streets=off` keeps the plain paving.
+## By night a street lamp warms its own post.
+const LAMP_WARM := Color(1.9, 1.25, 0.78)
+const RUT := 0.33
+const RUT_WIDTH := 0.10
+const PATH_WIDTH := 0.15
+## A door further than this from every street has no way of its own. PATH_CELL is the grid its way is looked for on, PATH_CLEAR how near a wall it runs.
+const PATH_FAR := 8.0
+const PATH_CELL := 0.14
+const PATH_CLEAR := 0.05
+static var _paths_city: CityDef = null
+static var _plots_city: CityDef = null
+static var _plots: Array[Rect2] = []
+static var _paths: Array = []
+
+static var streets_enabled := true
+static var _streets_read := false
+static var _streets_on := false
 static var enabled := true
 static var _read := false
 static var _on := false
@@ -40,6 +59,26 @@ static func on() -> bool:
 		_read = true
 		_on = not "--ground=off" in OS.get_cmdline_user_args()
 	return enabled and _on
+
+
+## The streets are drawn with their kerbs (never in the plain CURRENT look).
+static func streets() -> bool:
+	if not _streets_read:
+		_streets_read = true
+		_streets_on = not "--streets=off" in OS.get_cmdline_user_args()
+	return streets_enabled and _streets_on and here() and TownLook.active != Town.Look.CURRENT
+
+
+## The street lamp's sprite set where every lamp of the town is the same one: wood, and iron in the Capital; "" where they are as they were.
+static func lamp_set() -> String:
+	if not streets():
+		return ""
+	return "street_lamp_iron" if City.current().id() == &"capital" else "street_lamp_wood"
+
+
+## Whether the lamps burn: nobody lights one at noon. (Asked by the lamps of lamp_set() alone.)
+static func lamps_lit() -> bool:
+	return TownLook.light_gain(TownLook.active) > 0.0
 
 
 ## The active place has the rich ground: every town; the pockets (the Cube, the battlefield) paint their own.
@@ -106,6 +145,7 @@ static func build(floor_node: TownFloor, vp: SubViewport, origin: Vector2, detai
 		pass_of.set_shader_parameter("forest_rect", woods.rect)
 		pass_of.set_shader_parameter("ids", map_vp.get_texture())
 	m.set_shader_parameter("track_count", tracks)
+	m.set_shader_parameter("streets", streets())
 	m.set_shader_parameter("fields", field_vp.get_texture())
 	var near := TownFloor._fill()
 	var drawn := TownFloor.drawn_area()
@@ -208,6 +248,9 @@ static func paint_map(ci: CanvasItem, clear: Array[Rect2] = []) -> void:
 		_lay(ci, r, Id.COBBLE)
 	for d: Rect2 in geo.districts:
 		_lay(ci, d.grow(-0.12), Id.BLOCK)
+	if streets():
+		for r in street_rects():
+			_lay(ci, r, Id.STREET)
 	for h: Rect2 in TownFloor._yards():
 		_lay(ci, h, Id.YARD)
 	for f: Rect2 in geo.fields:
@@ -223,6 +266,18 @@ static func paint_map(ci: CanvasItem, clear: Array[Rect2] = []) -> void:
 		_lay(ci, p, Id.FLAG)
 	for p: Rect2 in geo.gate_plazas:
 		_lay(ci, p.grow(0.3), Id.COBBLE)
+
+
+## The roads' parts inside the walls (and on a city's other paved ground).
+static func street_rects() -> Array[Rect2]:
+	var geo := TownFloor._geo()
+	var out: Array[Rect2] = []
+	for road: Rect2 in geo.roads:
+		for within: Rect2 in [geo.town as Rect2] + (geo.paved as Array):
+			var r := road.intersection(within)
+			if r.has_area():
+				out.append(r)
+	return out
 
 
 static func _lay(ci: CanvasItem, r: Rect2, id: Id) -> void:
@@ -243,7 +298,10 @@ static func way_list() -> Array:
 	_join_trails(out, geo.trails)
 	for p: Dictionary in geo.paths:
 		_add_line(out, p.points, p.width, Way.GRAVEL)
-	_foot_paths(out, geo.roads)
+	if streets():
+		_door_paths(out)
+	else:
+		_foot_paths(out, geo.roads)
 	if TownLook.active != Town.Look.CURRENT:
 		_field_paths(out)
 	# Carts have worn the paving toward each gate.
@@ -258,6 +316,14 @@ static func way_list() -> Array:
 			var a := Vector2(c, pl.position.y - 2.0) if ro.along_y else Vector2(pl.position.x - 2.0, c)
 			var b := Vector2(c, pl.end.y + 0.8) if ro.along_y else Vector2(pl.end.x + 0.8, c)
 			_add_line(out, [a, b], 0.10, Way.TRACK)
+	if streets():
+		for r in street_rects():  # and all along the streets, two wheels apart
+			var along_y := r.size.y > r.size.x
+			var mid := r.get_center()
+			for side: float in [-RUT, RUT]:
+				var a := Vector2(mid.x + side, r.position.y) if along_y else Vector2(r.position.x, mid.y + side)
+				var b := Vector2(mid.x + side, r.end.y) if along_y else Vector2(r.end.x, mid.y + side)
+				_add_line(out, [a, b], RUT_WIDTH, Way.TRACK)
 	return out
 
 
@@ -295,6 +361,163 @@ static func _foot_paths(out: Array, roads: Array) -> void:
 			_add_line(out, [from, to], FOOT_WIDTH, Way.FOOT)
 
 
+## Every house's own way from its door (the middle of its front, HouseRegistry's too) to the nearest street, round whatever stands between
+## and never through a house: the nearest houses first, so that one deep in its quarter joins the way its neighbours have trodden. The same
+## for every bake of a town, so it is worked out once.
+static func _door_paths(out: Array) -> void:
+	var city := City.current()
+	if _paths_city != city:
+		_paths_city = city
+		_paths = _tread(city, out)
+	out.append_array(_paths)
+
+
+## `open`: the trails and roads of the country, for the houses that stand outside the walls.
+static func _tread(city: CityDef, open: Array) -> Array:
+	var roads := street_rects()
+	var houses: Array[Rect2] = city.houses()
+	var solid: Array[Rect2] = houses.duplicate()
+	solid.append_array(city.blockers())
+	for r: Rect2 in city.taverns() + [city.landmark(&"temple"), city.landmark(&"barracks"), city.landmark(&"smithy"), city.landmark(&"workshop")]:
+		solid.append(r)
+	if roads.is_empty() or houses.is_empty():
+		return []
+	var bounds: Rect2 = roads[0]
+	for r: Rect2 in roads + houses:
+		bounds = bounds.merge(r)
+	bounds = bounds.grow(2.0)
+	var grid := AStarGrid2D.new()
+	grid.region = Rect2i(Vector2i((bounds.position / PATH_CELL).floor()), Vector2i((bounds.size / PATH_CELL).ceil()) + Vector2i.ONE)
+	grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+	grid.update()
+	for s in solid:
+		var from := Vector2i(((s.position - Vector2.ONE * PATH_CLEAR) / PATH_CELL).ceil())
+		var to := Vector2i(((s.end + Vector2.ONE * PATH_CLEAR) / PATH_CELL).floor())
+		grid.fill_solid_region(Rect2i(from, to - from + Vector2i.ONE).intersection(grid.region))
+	var order: Array = []  # [how far from a street, the house]
+	for h in houses + city.more_doors():
+		var least := INF
+		for p in _streets_near(_door(h), roads, open):
+			least = minf(least, _door(h).distance_to(p))
+		if least < PATH_FAR:
+			order.append([least, h])
+	order.sort_custom(func(p: Array, q: Array) -> bool: return p[0] < q[0])
+	var laid: Array = []
+	var trodden := {}
+	for o: Array in order:
+		var pts := _way_from(o[1], roads, open, solid, grid, trodden, laid)
+		if not pts.is_empty():
+			_add_line(laid, pts, PATH_WIDTH, Way.FOOT, fposmod((pts[0] as Vector2).x * 7.3 + (pts[0] as Vector2).y * 3.1, 9.0))
+	return laid
+
+
+## Where a house's way begins: before the middle of its front, or before its garden's when that lies across the door.
+static func _door(h: Rect2) -> Vector2:
+	var door := Vector2(h.get_center().x, h.end.y + 0.04)
+	if _plots_city != City.current():  # (a town works its gardens out anew for everyone who asks)
+		_plots_city = City.current()
+		_plots = _plots_city.gardens()
+	for g in _plots:
+		if g.grow(0.08).has_point(door + Vector2(0.0, 0.14)):
+			return Vector2(clampf(door.x, g.position.x, g.end.x), g.end.y + 0.08)
+	return door
+
+
+## The nearest points of the streets, and of the country's roads and trails where `p` is off the streets' ground, the nearest first.
+static func _streets_near(p: Vector2, roads: Array[Rect2], open: Array) -> Array:
+	var near: Array = roads.map(func(r: Rect2) -> Vector2: return p.clamp(r.position, r.end))
+	if not (TownFloor._geo().town as Rect2).has_point(p):
+		for w: Array in open:
+			var on := Geometry2D.get_closest_point_to_segment(p, w[0], w[1])
+			if on.distance_to(p) < PATH_FAR:
+				near.append(on)
+	near.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.distance_squared_to(p) < b.distance_squared_to(p))
+	return near.slice(0, 3)
+
+
+## The free cell nearest to `p`, at most `reach` cells away; Vector2i.MAX when there is none.
+static func _free_cell(grid: AStarGrid2D, p: Vector2, reach: int) -> Vector2i:
+	var best := Vector2i.MAX
+	var least := INF
+	var mid := Vector2i((p / PATH_CELL).round())
+	for x in range(-reach, reach + 1):
+		for y in range(-reach, reach + 1):
+			var c := mid + Vector2i(x, y)
+			var d := (Vector2(c) * PATH_CELL).distance_squared_to(p)
+			if d < least and grid.is_in_boundsv(c) and not grid.is_point_solid(c):
+				least = d
+				best = c
+	return best
+
+
+static func _on_street(p: Vector2, roads: Array[Rect2]) -> bool:
+	for r in roads:
+		if r.has_point(p):
+			return true
+	return false
+
+
+## The way from house `h`'s door: its bends, door first; [] when it is shut in.
+static func _way_from(h: Rect2, roads: Array[Rect2], open: Array, solid: Array[Rect2], grid: AStarGrid2D, trodden: Dictionary, laid: Array) -> Array:
+	var door := _door(h)
+	var start := _free_cell(grid, door + Vector2(0.0, 0.1), 3)
+	if start == Vector2i.MAX or Vector2(start).y * PATH_CELL < h.end.y:
+		return []
+	var cells: Array[Vector2i] = []
+	for p: Vector2 in _streets_near(door, roads, open):
+		var goal := _free_cell(grid, p, 9)  # (a barrel or a lamp may stand right there at the kerb)
+		if goal == Vector2i.MAX:
+			continue
+		var found := grid.get_id_path(start, goal)
+		for i in found.size():  # as far as the first street or trodden way it meets
+			if trodden.has(found[i]) or _on_street(Vector2(found[i]) * PATH_CELL, roads):
+				found = found.slice(0, i + 1)
+				break
+		if not found.is_empty() and (cells.is_empty() or found.size() < cells.size()):
+			cells = found
+	if cells.is_empty() or cells.size() * PATH_CELL > PATH_FAR * 1.6:
+		return []
+	var line: Array = [door]
+	for c in cells:
+		line.append(Vector2(c) * PATH_CELL)
+	if trodden.has(cells[-1]):  # onto the middle of the way it joins
+		var on := Vector2.INF
+		for w: Array in laid:
+			var p := Geometry2D.get_closest_point_to_segment(line[-1], w[0], w[1])
+			if p.distance_to(line[-1]) < on.distance_to(line[-1]):
+				on = p
+		if on != Vector2.INF:
+			line.append(on)
+	for c in cells:
+		trodden[c] = true
+	# Drawn tight: from each bend straight on to the furthest point in sight.
+	var by: Array[Rect2] = []
+	for s in solid:
+		if s.intersects(h.grow(PATH_FAR * 1.6)):
+			by.append(s.grow(0.02))
+	var pts: Array = [door]
+	var i := 0
+	while i < line.size() - 1:
+		var j := line.size() - 1
+		while j > i + 1 and _through_any([line[i], line[j]], by):
+			j -= 1
+		pts.append(line[j])
+		i = j
+	return pts
+
+
+static func _through_any(pts: Array, solid: Array[Rect2]) -> bool:
+	for i in pts.size() - 1:
+		var a: Vector2 = pts[i]
+		var b: Vector2 = pts[i + 1]
+		var n := maxi(ceili(a.distance_to(b) / 0.12), 1)
+		for k in n + 1:
+			for r in solid:
+				if r.has_point(a.lerp(b, float(k) / n)):
+					return true
+	return false
+
+
 ## A winding path from each field's gate, and each barn's door, to the nearest road or trail.
 static func _field_paths(out: Array) -> void:
 	var city := City.current()
@@ -327,8 +550,7 @@ static func _through_field(a: Vector2, b: Vector2) -> bool:
 	return false
 
 
-static func _add_line(out: Array, pts: Array, width: float, kind: Way) -> void:
-	var along := 0.0
+static func _add_line(out: Array, pts: Array, width: float, kind: Way, along := 0.0) -> void:
 	for i in pts.size() - 1:
 		out.append([pts[i], pts[i + 1], width, kind, along])
 		along += (pts[i] as Vector2).distance_to(pts[i + 1])

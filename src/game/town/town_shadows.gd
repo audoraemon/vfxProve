@@ -639,7 +639,7 @@ func add_look_props(ld: TownLookDecor) -> void:
 	for p: Dictionary in ld.props:
 		if not TownLookDecor.SPRITES.has(p.prop) or float(p.lift) > 0.0:
 			continue
-		var sp: Dictionary = TownLookDecor.SPRITES[p.prop]
+		var sp := TownLookDecor.sprite_of(p.prop)
 		var key := "look_prop_%d|%s" % [int(p.prop), TownHour.sun_fall()]
 		if not _decor_masks.has(key):
 			var piece := img.get_region(Rect2i(Vector2i(sp.at), Vector2i(sp.size)))

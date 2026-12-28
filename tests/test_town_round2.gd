@@ -116,7 +116,7 @@ static func _props(t, city: StringName) -> void:
 			night_counts = [n_torch, n_lamp, n_lantern]
 			# Round 4: fewer (a wall torch every 2.5 cells, none on the tower tops, a street lamp every 5.5 cells).
 			# Landmarks redrawn: none beside a torch the wall carries by day as well.
-			t.check(n_torch > 20 and n_lamp > 20 and n_lantern > 60,
+			t.check(n_torch > 20 and n_lamp > 14 and n_lantern > 60,
 				"%s NIGHT: torches %d, lamps %d, lanterns %d" % [city, n_torch, n_lamp, n_lantern])
 			var doubled := 0
 			for p in ld.props:
@@ -124,9 +124,9 @@ static func _props(t, city: StringName) -> void:
 					doubled += 1 if (p.at as Vector2).distance_to(p.host.center()) <= TownLookDecor.TORCH_APART else 0
 			t.check(doubled == 0, "%s NIGHT: no second torch beside a wall's own (%d)" % [city, doubled])
 		else:
-			# Round 3: DAY shows far fewer props (no wall-walk torches, lamps on the main avenues and squares only, lanterns
-			# only near them), and its torches are unlit.
-			t.check(n_lamp <= int(night_counts[1]) and n_lantern * 2 <= int(night_counts[2]) and n_torch < int(night_counts[0]),
+			# Round 3: DAY shows far fewer props (no wall-walk torches, lanterns only near the main avenues and squares), and its
+			# torches are unlit. The street lamps are the same posts by day and night, give or take those a lantern's place keeps off.
+			t.check(absi(n_lamp - int(night_counts[1])) <= 6 and n_lantern * 2 <= int(night_counts[2]) and n_torch < int(night_counts[0]),
 				"%s DAY: far fewer props (torches %d, lamps %d, lanterns %d against NIGHT's %s)" % [city, n_torch, n_lamp,
 					n_lantern, str(night_counts)])
 			var unlit := true
@@ -136,8 +136,10 @@ static func _props(t, city: StringName) -> void:
 			t.check(unlit, "%s DAY: the torches are unlit" % city)
 		# Visual only: the walk grid and the field are exactly CURRENT's.
 		t.check(_solid_cells(env, town) == cur_cells, "%s %d: the walk grid is CURRENT's (no prop enters it)" % [city, look])
-		t.check([env.structures().size(), env.decor().size(), env.lights._lights.size()] == cur_counts,
-			"%s %d: no structure, decor or LightField entry is added" % [city, look])
+		# (Real streets lean firewood and barrels where CURRENT has a lamp in a yard, where there is room: a few pieces and lights fewer.)
+		var pieces: int = env.decor().size()
+		t.check(env.structures().size() == int(cur_counts[0]) and pieces <= int(cur_counts[1]) and pieces > int(cur_counts[1]) - 20 and env.lights._lights.size() <= int(cur_counts[2]),
+			"%s %d: no structure, decor or LightField entry is added (%s against %s)" % [city, look, [env.structures().size(), env.decor().size(), env.lights._lights.size()], cur_counts])
 		# A street lamp stands off the road and off every footprint; a lantern off its house; a torch on its wall or tower.
 		var feet: Array[Rect2] = []
 		for s in env.structures():

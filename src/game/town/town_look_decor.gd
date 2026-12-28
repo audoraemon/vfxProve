@@ -26,6 +26,8 @@ const LAMP_STEP := 5.5
 const LAMP_OUT := 0.3
 const LAMP_IN := 0.3
 const CLEAR := 0.5
+## Where the streets are lined (GroundSkin.streets()), no two lamps stand nearer than this.
+const LAMP_APART := 1.5
 const FOOT_CLEAR := 0.2
 ## DAY (round 3) shows far fewer props: no wall-walk torches, street lamps
 ## only along the main avenues (roads at least MAIN_ROAD wide) every DAY_LAMP_STEP and round the squares, and a lantern
@@ -81,6 +83,8 @@ const SPRITES := {
 	Prop.LAMP: {"at": Vector2i(0, 0), "size": Vector2i(11, 23), "anchor": Vector2(2, 22), "glass": Rect2(6, 6, 3, 4)},
 	Prop.LANTERN: {"at": Vector2i(12, 0), "size": Vector2i(9, 16), "anchor": Vector2(2, 15), "glass": Rect2(5, 5, 3, 3)},
 }
+## The street lamp where the whole town has one design (GroundSkin.lamp_set()).
+const TOWN_LAMP := {"at": Vector2i(48, 0), "size": Vector2i(16, 31), "anchor": Vector2(3, 29), "glass": Rect2(10, 8, 3, 4)}
 ## The props' post colours: its sun-side wood, its shaded side and its foot (round 4: light enough not to read as a black
 ## stick by DAY).
 const COL_POST := Color("9a6438")
@@ -96,10 +100,14 @@ const DAY_IRON := Color("5e4e46")
 const DAY_IRON_LIT := Color("9a8470")
 const DAY_IRON_SHADE := Color("4a3c36")
 const DAY_SKY := Color("a8cce2")
+## The posts of an iron town (tools/dev/make_street_lamp.py, "iron").
+const IRON_POST := Color("7d8088")
+const IRON_POST_DARK := Color("474a54")
 const DAY_SKY_HIGHLIGHT := Color("eaf5ff")
 const FLICKER_HZ := 10.0
 
 static var _atlas: ImageTexture
+static var _atlas_lamp := ""
 static var _material: ShaderMaterial
 
 var look := 0
@@ -142,6 +150,7 @@ static func plan(town: Town) -> Array[Dictionary]:
 		if s.kind == Structure.Kind.TORCH:
 			taken.append(s.footprint.get_center())
 	var own_lamps := PackedVector2Array()
+	var lamps := PackedVector2Array()
 	for d in town._decor:
 		if is_instance_valid(d):
 			taken.append(d.at)
@@ -182,8 +191,9 @@ static func plan(town: Town) -> Array[Dictionary]:
 		taken.append(g)
 	# Street lamps along both sides of every road, then round every square.
 	var spots: Array[Vector2] = []
-	var step := DAY_LAMP_STEP if day else LAMP_STEP
-	for r: Rect2 in (mains if day else roads):
+	var lined := GroundSkin.streets()  # every street has its row of lamps, by day too: the same posts, lit or not
+	var step := DAY_LAMP_STEP if day and not lined else LAMP_STEP
+	for r: Rect2 in (mains if day and not lined else roads):
 		var along_x := r.size.x >= r.size.y
 		var a0 := r.position.x if along_x else r.position.y
 		var a1 := r.end.x if along_x else r.end.y
@@ -205,10 +215,17 @@ static func plan(town: Town) -> Array[Dictionary]:
 			for i in n:
 				spots.append(a.lerp(b, (i + 0.5) / n))
 	var water: Array[Rect2] = city.rivers()
+	if lined:
+		lamps.append_array(own_lamps)
+		for s in town._built:
+			if is_instance_valid(s) and s.kind == Structure.Kind.TORCH:
+				lamps.append(s.footprint.get_center())
 	for g in spots:
 		if not _in(inside, g) or _hits(feet, g, FOOT_CLEAR) or _hits(water, g, 0.3) or _hits_roads(roads, g) \
-				or _near(taken, g, CLEAR) or _hits(town.keep_clear, g, 0.0):
+				or _near(taken, g, CLEAR) or _hits(town.keep_clear, g, 0.0) or _near(lamps, g, LAMP_APART):
 			continue
+		if lined:
+			lamps.append(g)
 		_put(out, Prop.LAMP, g, 0.0, null)
 		taken.append(g)
 	return out
@@ -277,14 +294,26 @@ static func _near(pts: PackedVector2Array, g: Vector2, d: float) -> bool:
 	return false
 
 
+## A prop's sprite in the atlas.
+static func sprite_of(prop: int) -> Dictionary:
+	return TOWN_LAMP if prop == Prop.LAMP and GroundSkin.lamp_set() != "" else SPRITES[prop]
+
+
 ## The shared atlas: the three prop sprites, then the flames' and glasses' four frames each (Structure's flame and lamp
 ## glass drawing: its colours and shapes), built once.
 static func atlas() -> ImageTexture:
-	if _atlas != null:
+	var lamp := GroundSkin.lamp_set()
+	if _atlas != null and _atlas_lamp == lamp:
 		return _atlas
+	_atlas_lamp = lamp
 	var img := Image.create(ATLAS.x, ATLAS.y, false, Image.FORMAT_RGBA8)
 	for k: int in SPRITES:
 		_post(img, k)
+	if lamp != "":  # the town's one street lamp, the same by night and by day
+		var post := (load("res://assets/pixellab/decor/%s/intact.png" % lamp) as Texture2D).get_image()
+		post.convert(Image.FORMAT_RGBA8)
+		for at: Vector2i in [TOWN_LAMP.at, TOWN_LAMP.at + DAY_SHIFT]:
+			img.blit_rect(post, Rect2i(Vector2i.ZERO, TOWN_LAMP.size), at)
 	var fl: Array = Structure.COL_FLAME
 	var torch := Structure.WALL_TORCH.get_image()
 	torch.convert(Image.FORMAT_RGBA8)
@@ -323,6 +352,12 @@ static func _post(img: Image, prop: int) -> void:
 	var at: Vector2i = SPRITES[prop].at
 	var iron := Structure.COL_IRON_CUP
 	var pane := Color("4a3a2a")
+	if GroundSkin.lamp_set() == "street_lamp_iron":  # an iron town's door lanterns hang from iron too
+		for shift: Vector2i in [Vector2i.ZERO, DAY_SHIFT]:
+			var day := shift != Vector2i.ZERO
+			SmallProps.paint(img, at + shift, rows, {"o": SmallProps.OUTLINE, "L": IRON_POST, "D": IRON_POST_DARK, "i": DAY_IRON_LIT, "I": DAY_IRON,
+				"x": DAY_IRON_SHADE, "H": DAY_SKY_HIGHLIGHT if day else pane, "S": DAY_SKY if day else pane, "s": FOOT_STONE, "g": FOOT_STONE.darkened(0.3)})
+		return
 	SmallProps.paint(img, at, rows, {"o": SmallProps.OUTLINE, "L": COL_POST, "D": COL_POST_DARK, "i": iron.lightened(0.2), "I": iron,
 		"x": iron.darkened(0.2), "H": pane, "S": pane, "s": FOOT_STONE, "g": FOOT_STONE.darkened(0.3)})
 	SmallProps.paint(img, at + DAY_SHIFT, rows, {"o": SmallProps.OUTLINE, "L": DAY_WOOD_LIT, "D": DAY_WOOD_SHADE, "i": DAY_IRON_LIT,
@@ -401,7 +436,7 @@ func _rects(p: Dictionary, origin: Vector2) -> Array[Rect2]:
 			out.append_array([Rect2(cup + Vector2(0, 1) - Vector2(FLAME_BASE), cell),
 				Rect2(Vector2(col, BAND_Y + ROW_FLAME_SMALL * CELL), cell)])
 		return out
-	var sp: Dictionary = SPRITES[p.prop]
+	var sp := sprite_of(p.prop)
 	var g: Rect2 = sp.glass
 	var src_at := Vector2(sp.at) + (Vector2(DAY_SHIFT) if look == Town.Look.DAY else Vector2.ZERO)
 	var top := (Iso.ground_to_screen(p.at) - Vector2(0, p.lift) - (sp.anchor as Vector2) - origin).round()

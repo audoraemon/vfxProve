@@ -32,7 +32,7 @@ const WINDOW_MAX := 30.0
 const LAMP_RADIUS := 48.0
 const LAMP_ALPHA := 0.5
 ## Decor sets that are lamps whether or not the manifest gives them a "glow".
-const LAMP_SETS := ["lamp_post", "lamp_house"]
+const LAMP_SETS := ["lamp_post", "lamp_house", "street_lamp_wood", "street_lamp_iron"]
 
 ## A pool's scale snaps to this step so the four bands stay even (96 * k and 48 * k are whole pixels).
 const SCALE_STEP := 1.0 / 48.0

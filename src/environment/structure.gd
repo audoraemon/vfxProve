@@ -590,7 +590,8 @@ func _sync_sprite() -> void:
 		_ruins_view.set_color(Color(self_modulate, shown))
 	var m := -1.0 if sprite.mirror else 1.0
 	_sprite_view.visible = state != &"ruins"
-	_sprite_view.set_color(self_modulate)
+	var lit_post := kind == Kind.TORCH and state != &"ruins" and TownLook.active == Town.Look.NIGHT and String(sprite.get("name", "")).begins_with("street_lamp")
+	_sprite_view.set_color(self_modulate * GroundSkin.LAMP_WARM if lit_post else self_modulate)
 	# The keep's banners came down (the Citadel at 20%): it stands bannerless from then on, and while they fall they
 	# slide down its walls and fade, as the procedural banner does.
 	var fallen: bool = _banner_fall >= 0.0 and sprite.stills.has(&"intact_fallen")
@@ -1471,6 +1472,12 @@ func _post_flame_tip() -> Vector2:
 func _draw_post_flame() -> void:
 	var tip := _post_flame_tip()
 	if art_tag == &"lamp":
+		if String(sprite.get("name", "")).begins_with("street_lamp"):  # its pane shows the sky while it is unlit, and faces front: no bar
+			if GroundSkin.lamps_lit():
+				var step := lamp_glass_step(_time, rng.seed)
+				_flame.draw_rect(Rect2(tip, (sprite.glass as Rect2).size), COL_FLAME[1] if step != 0 else COL_FLAME[2])
+				_flame.draw_rect(Rect2(tip + Vector2.ONE, Vector2(1, 2)), COL_FLAME[0])
+			return
 		var glass: Rect2 = sprite.get("glass", Rect2())
 		var r := Rect2(tip, glass.size if glass.has_area() else Vector2(6, 9))
 		draw_lamp_glass(_flame, r, lamp_glass_step(_time, rng.seed))

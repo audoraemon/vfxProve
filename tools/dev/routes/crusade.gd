@@ -730,11 +730,18 @@ static func column_work(bc, ctx: Dictionary, key: String) -> String:
 
 # --- death ------------------------------------------------------------------------------------------------------------------
 
+## So many marks Death spends on the engines' crews and no more: new men step up to an engine, and at level 6 six marks went to the catapult's before the last wave came, with none left for our line.
+const CREW_MARKS := 4
+
+
 ## Death's answers (spec 6.5): Mark the tower's and the catapult's crew until the engine stands, Mark the riders' captain and then the riders, light the oil pot under a crowd with a mark.
 static func tools_death(bc, ctx: Dictionary) -> String:
 	var unmarked := func(q: Person) -> bool: return DeathMarkFx.is_marked(q)
-	var w := crew_work(bc, ctx, "deathmark", unmarked)
-	if w == "":
+	var crews := int(ctx.memo.get("crew_marks", 0))
+	var w := crew_work(bc, ctx, "deathmark", unmarked) if crews < CREW_MARKS else ""
+	if w != "":
+		ctx.memo["crew_marks"] = crews + 1
+	else:
 		w = captain_work(bc, ctx, "deathmark", 0.0, unmarked)
 	if w == "":
 		w = rider_single(bc, ctx, "deathmark", 0.0, unmarked)

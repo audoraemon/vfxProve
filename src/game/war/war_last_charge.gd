@@ -4,7 +4,7 @@ extends RefCounted
 ## strike opens the lock on his spirit (WarMorale.lock). Pure: no node, no random number. The director tells it the clock, the spirit and what the knights do; it answers with words.
 
 ## The wave is called at this spirit or less, but no sooner than CALL_AFTER_SECOND after the second wave; at HORN_BY the clock calls it.
-const CALL_SPIRIT := 50.0
+const CALL_SPIRIT := 60.0
 const CALL_AFTER_SECOND := 8.0
 const HORN_BY := 160.0
 ## Called by the spirit it sets out SET_OUT_IN later, called by the clock at OUT_BY.

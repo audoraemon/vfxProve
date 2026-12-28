@@ -48,7 +48,7 @@ charge that feels like a punishment for playing well.
 
 **When the last wave comes** (the user chose A):
 
-- **A. When the spirit is low.** It is called at 50 % spirit, at 2:48 at the latest. Good play brings the peak sooner. The battle's clock
+- **A. When the spirit is low.** It is called at 60 % spirit (first 50 %, raised after the test battles), at 2:48 at the latest. Good play brings the peak sooner. The battle's clock
   moves, so all balance is proven again.
 - B. Same hour, but they really strike. Smallest change; a good player waits up to a minute at a locked 1 %.
 - C. The Champion must fall. The clearest boss fight; hard for gods that are weak against one strong man, and the most balance work.
@@ -63,7 +63,7 @@ charge that feels like a punishment for playing well.
 
 **The call.** The first moment one of these holds:
 
-- Halcyon's spirit is at or below **50 %**, and wave 2 set out at least **8 s** ago (so at 92 s at the earliest, 78 s against the Zealot; first 16 s, shortened so that nobody waits long at the lock);
+- Halcyon's spirit is at or below **60 %**, and wave 2 set out at least **8 s** ago (so at 92 s at the earliest, 78 s against the Zealot; first 16 s, shortened so that nobody waits long at the lock);
 - the clock reaches the hour of today's horn (160 s), so that they set out at **168 s** at the latest.
 
 At the call the camp's horn sounds with its dust and today's banner "HORNS IN THE CAMP - THE KNIGHTS AND THE CHAMPION COME". They set out 3 s
@@ -110,8 +110,8 @@ every foe's reach, and back to his post when they are gone. Before, they rode hi
 
 **What the player reads.**
 
-- The spirit bar shows a small notch at 50 % until the call, and today's lock sign, filling with what is owed, while the spirit cannot reach 0.
-- The strip's row, before the call: "The knights and the Champion come - sooner at 50 % spirit", with the countdown to 168 s. After the call: "The
+- The spirit bar shows a small notch at 60 % until the call, and today's lock sign, filling with what is owed, while the spirit cannot reach 0.
+- The strip's row, before the call: "The knights and the Champion come - sooner at 60 % spirit", with the countdown to 168 s. After the call: "The
   knights strike", with the countdown by their road and speed.
 - The banners at their setting out become two: "THE KNIGHTS CHARGE THE SOUTH FLANK", then the Champion's name with his ride in one
   ("SER CASSIAN, THE GILDED LANCE, RIDES"). Today there are three.

@@ -104,7 +104,7 @@ const BANNER_TURNED := "THE %s FOLLOW THEIR BANNER TO YOU"
 ## What a turned squad is called in the banner, by its unit.
 const TURN_NAMES := {"H1": "CRUSADERS", "H2": "PIKEMEN", "H3": "CROSSBOWMEN", "H5": "ZEALOTS", "H4": "KNIGHTS", "H10": "RIDERS"}
 ## The strip's rows of the last wave: till it is called (to the hour the clock calls it at), then till the knights strike.
-const ROW_KNIGHTS_COME := "The knights and the Champion come (sooner at 50% spirit)"
+const ROW_KNIGHTS_COME := "The knights and the Champion come (sooner at 60% spirit)"
 const ROW_STRIKE := "The knights strike"
 const TAG_RAM_BLOWS := "RAM - GATE %d"
 const TAG_CHAMPION := "CHAMPION"

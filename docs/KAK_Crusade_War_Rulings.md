@@ -858,6 +858,7 @@ Ruling: CX-5-3 - A knight within 2.5 of our line has struck, whatever holds him:
 Ruling: CX-5-4 - The call can come 8 s after the second wave (the spec said 16), and the lock opens 55 s after they set out at the latest (the spec said 60). Dominion stood at the lock for 31 s in the middle case, now 23. At 50 s the lock opened moments before the strike in 14 of 219 battles.
 Ruling: CX-5-5 - Tried and left out: a lock at 10 % and a lock that opens over 13 s. With half of the losses owed 10 % won 65 of 72 battles, as 20 % did; with all of them owed 13 s won 213 of 219 and 15 s 212. The approved numbers stay.
 Ruling: CX-5-6 - The wait at the lock counts only while the whole of what it holds is owed, because until then each blow still counts.
+Ruling: CX-5-8 - The last wave is called at 60 % spirit, not at the approved 50 (the spec allows this number to be tuned). At 50 Death won 29 of 36 test battles, five of them lost with nothing left to break but the opening lock; at 60 it won 35, the wait at the lock fell from 19 to 13 s in the middle case and from 3 long waits to none. The lock still opens over the approved 15 s.
 
 ### The ride and the strike
 

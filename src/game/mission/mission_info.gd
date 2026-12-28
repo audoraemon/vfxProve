@@ -185,7 +185,7 @@ const CRUSADE := {
 		{"title": "The standard bearers", "text": "Their banners spur the crusaders on. Fell one and their spirit drops. Turn one and his squad defects: 10 more lost.", "spot": "bearer"},
 		{"title": "The Champion", "text": "He waits at the rear, then rides to the front. Three wonders fell him; blades alone never do.", "spot": "champion"},
 		{"title": "The gate", "text": "Eight ram blows break it, and the night is lost. Your archers shoot from the wall above it.", "spot": "gate"},
-		{"title": "The spirit bars", "text": "Death and flight lower spirit; your god's kill near your host lifts yours. Theirs holds at 20% until the knights strike.", "spot": ""},
+		{"title": "The spirit bars", "text": "Death and flight lower spirit; your god's kill near your host lifts yours. Theirs holds at 20% until the knights strike; what you do meanwhile falls then.", "spot": ""},
 	],
 }
 

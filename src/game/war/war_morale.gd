@@ -51,19 +51,11 @@ const LOCK_OPENS_IN := 15.0
 ## Ours is empty below one whole point (Ruling BL-45): the war bar rounds up, so its last word is 1 %, and a host with less than that has nothing left the player can read.
 const OURS_EMPTY := 1.0
 
-## Lab only (never merged): --climax=<lock floor>,<opens in>,<call spirit>,<after second>,<owed share>.
-static var lab := _lab()
-static func _lab() -> Array:
-	for a in OS.get_cmdline_user_args():
-		if a.begins_with("--climax="):
-			return Array(a.trim_prefix("--climax=").split(",")).map(func(x: String) -> float: return float(x))
-	return [LOCK_FLOOR, LOCK_OPENS_IN, 50.0, 16.0, 1.0]
-
 var ours := START
 var theirs := START
 ## Halcyon's spirit cannot fall below this: LOCK_FLOOR from lock() on, falling to 0 after open_lock().
 var theirs_floor := 0.0
-## What the lock held back of the Champion's fall: taken as it opens. (Only his fall is owed; any other loss under the lock is cut.)
+## What the lock has held back of Halcyon's losses: taken as it opens, so no blow struck while it holds is lost (Ruling CX-5-1).
 var owed := 0.0
 ## Seconds Halcyon's spirit has stood at the shut lock (the bar does not move): the gate measures it.
 var held := 0.0
@@ -93,7 +85,7 @@ func setup(host: int, crusade: int) -> WarMorale:
 
 ## Halcyon's spirit holds at LOCK_FLOOR from now on.
 func lock() -> void:
-	theirs_floor = float(lab[0])
+	theirs_floor = LOCK_FLOOR
 	owed = 0.0
 	_opening = false
 
@@ -164,7 +156,7 @@ func defection() -> void:
 
 
 func champion_felled() -> void:
-	_theirs(CHAMPION_FELLED, 1.0)
+	_theirs(CHAMPION_FELLED)
 
 
 func gate_struck() -> void:
@@ -208,7 +200,7 @@ func step(delta: float) -> void:
 		if locked() and theirs <= theirs_floor + EMPTY and owed >= theirs_floor:  # (nothing left to win before the knights come)
 			held += delta
 		return
-	theirs_floor = maxf(theirs_floor - float(lab[0]) / float(lab[1]) * delta, 0.0)
+	theirs_floor = maxf(theirs_floor - LOCK_FLOOR / LOCK_OPENS_IN * delta, 0.0)
 	if not locked():
 		theirs_floor = 0.0
 		_opening = false
@@ -239,8 +231,8 @@ func _ours(by: float) -> void:
 	ours = maxf(ours - by, 0.0)
 
 
-func _theirs(by: float, share := float(lab[4])) -> void:
+func _theirs(by: float) -> void:
 	var was := theirs
 	theirs = maxf(theirs - by, minf(theirs, theirs_floor))  # (the floor stops a fall; it never lifts the bar)
 	if locked():
-		owed += (by - (was - theirs)) * share
+		owed += by - (was - theirs)

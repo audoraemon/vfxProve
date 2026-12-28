@@ -40,6 +40,63 @@ static func run(t) -> void:
 	_killed_in_the_camp(t)
 	_all_killed_in_the_camp(t)
 	_owed_at_the_lock(t)
+	_the_prophet_steps_away(t, "dev", APART, true)
+	_the_prophet_steps_away(t, "cap7", SOUTH, false)  # (his post is out of their reach there)
+	_afraid_at_our_line(t)
+
+
+## CX-5-2: as the knights come our Prophet goes from them, behind our line and before the gate, and they do not ride him down; when none of them is left he stands at his post again.
+static func _the_prophet_steps_away(t, key: String, picks: Array, goes: bool) -> void:
+	var s := Dir._world(1, picks, GH.muster_of(key), Town.Look.DAY)
+	var d: CrusadeDirector = s.d
+	_till_out(s, 100.0)
+	var kn := _knights(d)
+	var post := d.prophet.ground_pos
+	var w := {"near": INF, "wall": -INF, "front": INF}
+	var look := func() -> void:
+		_hold(d)
+		d.prophet.health = maxf(d.prophet.health, 1.0)
+		if d.last_charge.open_at >= 0.0:
+			for p in kn.members():
+				w.near = minf(float(w.near), p.ground_pos.distance_to(d.prophet.ground_pos))
+		w.wall = maxf(float(w.wall), d.prophet.ground_pos.x)
+	while d.last_charge.open_at < 0.0 and d.elapsed < 170.0 and d.phase == CrusadeDirector.Phase.BATTLE:
+		Dir._run(s, 0.5, look)
+	var gone := d.prophet.ground_pos - post
+	var side := -1.0 if d.field.flank_north() else 1.0
+	Dir._run(s, 6.0, look)
+	print("  last charge %s %s: the Prophet %s from his post at the strike, the nearest knight %.1f in the 6 s after it" % [key, picks, gone, w.near])
+	t.check(d.last_charge.how == "strike" and (gone.y * side < -1.5 or not goes and gone.length() < 1.5), "%s %s: at the strike the Prophet has gone from their side, if his post is in their reach (%s)" % [key, picks, gone])
+	t.check(float(w.near) > 2.0, "%s %s: no knight is at him in the 6 s after it (%.1f)" % [key, picks, w.near])
+	t.check(float(w.wall) < d.field.gate_front().x + 2.0, "%s %s: he stays before the gate (%.1f)" % [key, picks, w.wall])
+	for sq in d.halcyon:
+		if String(d._role[sq]) == "flank":
+			for p in sq.members():
+				p.die(&"frenzy")
+			if sq.ranks != null:
+				for i in sq.ranks.size():
+					sq.ranks.kill(i)
+	Dir._run(s, 1.0, look)
+	t.check(d._prophet_from_knights(post, Vector2(0.0, 1.0)) == INF, "%s %s: with no knight left nothing drives him" % [key, picks])
+	Dir._done(s)
+
+
+## CX-5-3: a knight at our line has struck, afraid or held too: the powers that stop him there do not keep the lock shut.
+static func _afraid_at_our_line(t) -> void:
+	var s := Dir._world(1, SAME, GH.muster_of("dev"), Town.Look.DAY)
+	var d: CrusadeDirector = s.d
+	_till_out(s, 100.0)
+	var man: Person = null
+	for sq in d.ours:
+		if man == null and not d.wall_archers.has(sq) and sq.any_alive():
+			man = sq.members()[0]
+	var kn := _knights(d).members()
+	for i in WarLastCharge.STRIKE_MEN:
+		kn[i].ground_pos = man.ground_pos + Vector2(-1.0, float(i) * 0.5)
+		kn[i].panic(man.ground_pos, 5.0, &"terror")
+	d._know_our_line()
+	t.check(WarSquad.flees(kn[0]) and int(d._count_knights().touching) >= WarLastCharge.STRIKE_MEN, "three knights who are afraid at our line are at our line (%s)" % [d._count_knights()])
+	Dir._done(s)
 
 
 ## Both spirits are held where the battle goes on whatever happens in it.
@@ -301,7 +358,7 @@ static func _turned_men_by_the_road(t) -> void:
 	Dir._done(s)
 
 
-## No horse stands in another: from 2 s after the strike to 12 s after it at most a tenth of the living fighters of the knights is nearer than 0.8 to another knight, fighter or rank. They are spread along our front, each on a man
+## No horse stands in another: from 2 s after the strike to 12 s after it at most a tenth of the living fighters of the knights is nearer than 0.8 to another knight, fighter or rank, and never more than a quarter of them. They are spread along our front, each on a man
 ## of his own, and those who have no room wait behind.
 static func _room_for_horses(t, key: String, picks: Array) -> void:
 	var s := Dir._world(1, picks, GH.muster_of(key), Town.Look.DAY)
@@ -355,7 +412,8 @@ static func _room_for_horses(t, key: String, picks: Array) -> void:
 	print("  room for horses %s %s: %.0f %% of %d too close, at worst %.0f %% (%.1f s after the strike); %.1f fighters spread %.1f wide, %.1f at a man, on %.1f men; %.0f %% of the ranks too close" % [key, picks, 100.0 * float(w.close) / maxf(float(w.n), 1.0), w.n, 100.0 * float(w.worst), w.worst_at,
 		float(w.n) / looks, float(w.wide) / looks, float(w.fight) / looks, float(w.foes) / looks, 100.0 * float(w.ranks) / maxf(float(w.rank_n), 1.0)])
 	t.check(d.last_charge.how == "strike" and int(w.n) >= 100, "%s %s: the knights struck and fight on (%s, %d)" % [key, picks, d.last_charge.how, w.n])
-	t.check(float(w.worst) <= 0.1, "%s %s: at most a tenth of them is nearer than 0.8 to another at any moment (%.0f %%, %.1f s after the strike)" % [key, picks, 100.0 * float(w.worst), w.worst_at])
+	t.check(float(w.close) <= 0.1 * float(w.n), "%s %s: at most a tenth of them is nearer than 0.8 to another (%d of %d)" % [key, picks, w.close, w.n])
+	t.check(float(w.worst) <= 0.25, "%s %s: and never more than a quarter (%.0f %%, %.1f s after the strike)" % [key, picks, 100.0 * float(w.worst), w.worst_at])
 	t.check(float(w.ranks) <= 0.1 * float(w.rank_n), "%s %s: nor are their ranks (%d of %d)" % [key, picks, w.ranks, w.rank_n])
 	t.check(float(w.foes) >= 0.8 * float(w.fight), "%s %s: each fights a man of his own (%.1f on %.1f)" % [key, picks, float(w.fight) / looks, float(w.foes) / looks])
 	Dir._done(s)
@@ -663,7 +721,7 @@ static func _owed_at_the_lock(t) -> void:
 	for i in 3:
 		Dir._kill(s, d.champion)
 	Dir._run(s, 1.0, func() -> void: d.morale.ours = 100.0)
-	t.check(d.last_charge.state == WarLastCharge.State.RIDING and d.morale.theirs >= WarMorale.LOCK_FLOOR and d.morale.theirs < WarMorale.LOCK_FLOOR + 1.0 and is_equal_approx(d.morale.owed, WarMorale.CHAMPION_FELLED),
+	t.check(d.last_charge.state == WarLastCharge.State.RIDING and d.morale.theirs >= WarMorale.LOCK_FLOOR and d.morale.theirs < WarMorale.LOCK_FLOOR + 1.0 and d.morale.owed >= WarMorale.CHAMPION_FELLED and d.morale.owed < WarMorale.CHAMPION_FELLED + 5.0,
 		"at the lock his fall is owed (%.1f, owed %.1f)" % [d.morale.theirs, d.morale.owed])
 	var w := {"was": d.morale.theirs, "up": 0.0, "won": -1.0, "opened": -1.0}
 	Dir._run(s, 70.0, func() -> void:

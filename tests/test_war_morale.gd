@@ -171,7 +171,7 @@ static func _cast_caps(t) -> void:
 	t.near(m.theirs, 100.0 - m.per_crusader, 0.0001, "cast_began starts that cast's tally afresh")
 
 
-## The lock on Halcyon's spirit (the climax, 2026-12-28): it holds at LOCK_FLOOR until it is opened, then gives way evenly; what it holds back of the Champion's fall is owed and paid as it opens.
+## The lock on Halcyon's spirit (the climax, 2026-12-28): it holds at LOCK_FLOOR until it is opened, then gives way evenly; what it holds back is owed and paid as it opens (CX-5-1).
 static func _the_lock(t) -> void:
 	var m := WarMorale.new().setup(150, 600)
 	t.check(not m.locked(), "no lock before the battle sets one")
@@ -183,7 +183,8 @@ static func _the_lock(t) -> void:
 	t.near(m.theirs, 20.0, 0.0001, "deaths stop at the lock")
 	for i in 600:
 		m.step(0.05)
-	t.check(m.theirs == 20.0 and m.theirs_floor == 20.0 and m.owed == 0.0, "a lock nobody opens stays, and deaths under it are not owed")
+	t.check(m.theirs == 20.0 and m.theirs_floor == 20.0, "a lock nobody opens stays")
+	t.near(m.owed, 400.0 * m.per_crusader - 80.0, 0.001, "and every death under it is owed")
 	m.rallied(20)
 	t.check(m.theirs > 20.0 and m.theirs_floor == 20.0, "men who rally raise the spirit, never the floor")
 	m.crusader_died()
@@ -205,6 +206,23 @@ static func _the_lock(t) -> void:
 	for i in 200:
 		m.crusader_died()
 	t.check(m.routed_theirs(), "and the spirit can break")
+
+	m = WarMorale.new().setup(150, 600)
+	m.lock()
+	m.theirs = 20.0
+	for i in 10:
+		m.crusader_died()
+	m.step(5.0)
+	t.near(m.held, 0.0, 0.0001, "while a blow still counts the wait is not counted")
+	m.open_lock()
+	for i in 301:
+		m.step(0.05)
+	t.near(m.theirs, 20.0 - 10.0 * m.per_crusader, 0.001, "ten deaths under the lock take ten deaths' share as it opens, no more")
+	m.lock()
+	m.theirs = 20.0
+	m.owed = 20.0
+	m.step(5.0)
+	t.near(m.held, 5.0, 0.0001, "with the whole of what the lock holds owed, the wait is counted")
 
 	m = WarMorale.new().setup(150, 600)
 	m.lock()

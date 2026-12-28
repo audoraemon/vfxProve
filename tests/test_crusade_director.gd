@@ -612,6 +612,10 @@ static func _last_wave_words(t) -> void:
 	var bar := Rect2(100.0, 10.0, 200.0, 8.0)
 	var tick := Hud.war_notch(bar, 0.5)
 	t.check(is_equal_approx(tick.size.x, 1.0) and absf(tick.get_center().x - (bar.end.x - 50.0)) <= 0.51 and bar.encloses(tick) and not Hud.war_notch(bar, -1.0).has_area(), "the notch is a tick 1 px wide where his gold ends at half, and none once he is called (%s)" % tick)
+	t.check([0.0, 0.02, 0.5, 0.99, 1.0].map(func(x: float) -> float: return Hud.lock_fill(x)) == [0.0, 1.0, 2.0, 4.0, 5.0], "the lock fills with what is owed: a little shows at once, full only when nothing is left to win")
+	d.morale.owed = 10.0
+	t.near(float(d._build_bar().owed), 0.5, 0.0001, "half of what it holds is owed")
+	d.morale.owed = 0.0
 	for details in [false, true]:
 		for area: Vector2i in [Vector2i(640, 360), Vector2i(853, 360), Vector2i(1920, 1080)]:
 			UiScale.set_test_area(area)

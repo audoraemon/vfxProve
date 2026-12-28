@@ -1,11 +1,10 @@
 {
- "hash": "7da422db70111d66",
- "updated": "2026-12-28T21:26:33+07:00",
+ "hash": "48ace2153cb5cf06",
+ "updated": "2026-12-28T23:28:00+07:00",
  "changes": {
-  "date": "<t:1798467993:f>",
+  "date": "<t:1798475280:f>",
   "items": [
-   "Started: Evening and dawn: two new times of day",
-   "review: Landmarks redrawn: castle, town towers, gate and walls"
+   "review: Evening and dawn: two new times of day"
   ]
  },
  "snapshot": {
@@ -574,9 +573,9 @@
    },
    "evening-and-dawn": {
     "title": "Evening and dawn: two new times of day",
-    "status": "doing",
+    "status": "review",
     "area": "Town",
-    "needs_you": false,
+    "needs_you": true,
     "branch": "feat/evening-dawn",
     "updated": "2026-12-28",
     "order": 960
@@ -2842,27 +2841,19 @@
     "pushed": false
    },
    {
-    "name": "feat/climax-tune",
-    "ahead": 12,
-    "behind": 0,
-    "date": "2026-12-28",
-    "subject": "lab: what the lock holds back can be owed; the risen stand up under the knights (not to be merged as it is)",
-    "pushed": false
-   },
-   {
     "name": "feat/crusade-climax",
-    "ahead": 10,
+    "ahead": 27,
     "behind": 0,
     "date": "2026-12-28",
-    "subject": "fix: Crusade War, the climax: the Champion rides in as a horseman and leaves his horse at our front",
+    "subject": "docs: the climax's spec tells what the tuning changed",
     "pushed": false
    },
    {
-    "name": "feat/crusade-ending",
-    "ahead": 6,
+    "name": "feat/climax-tune",
+    "ahead": 18,
     "behind": 0,
     "date": "2026-12-28",
-    "subject": "perf: Crusade War ending, the rout costs no more than the battle",
+    "subject": "feat: the knights are called from 8 s after the second wave, the lock opens 50 s after they set out at the latest; tools: Decree, Death and Passage time their powers by the strike",
     "pushed": false
    },
    {
@@ -2882,15 +2873,15 @@
     "pushed": true
    },
    {
-    "name": "feat/landmarks",
-    "ahead": 3,
+    "name": "feat/staging",
+    "ahead": 4,
     "behind": 0,
     "date": "2026-12-28",
-    "subject": "feat: the castle, wall towers, gate and town walls redrawn in stone, with torches that burn like torches",
+    "subject": "feat: evening and dawn: a day is now a noon, a golden evening or a misty dawn",
     "pushed": true
    },
    {
-    "name": "feat/staging",
+    "name": "feat/landmarks",
     "ahead": 3,
     "behind": 0,
     "date": "2026-12-28",
@@ -2946,6 +2937,38 @@
     "pushed": true
    },
    {
+    "name": "ci/war-climax-lab-cx-2",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-28",
+    "subject": "ci: battle lab cx-2",
+    "pushed": true
+   },
+   {
+    "name": "ci/war-climax-lab-cx-3",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-28",
+    "subject": "ci: battle lab cx-3",
+    "pushed": true
+   },
+   {
+    "name": "ci/war-climax-lab-cx-4",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-28",
+    "subject": "ci: battle lab cx-4",
+    "pushed": true
+   },
+   {
+    "name": "ci/war-climax-lab-open13",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-28",
+    "subject": "ci: battle lab open13",
+    "pushed": true
+   },
+   {
     "name": "ci/war-climax-lab-tune1",
     "ahead": 1,
     "behind": 0,
@@ -2959,6 +2982,14 @@
     "behind": 0,
     "date": "2026-12-28",
     "subject": "ci: battle lab tune2",
+    "pushed": true
+   },
+   {
+    "name": "ci/war-climax-lab-tune3",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-28",
+    "subject": "ci: battle lab tune3",
     "pushed": true
    },
    {

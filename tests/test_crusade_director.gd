@@ -598,6 +598,7 @@ static func _tags(t) -> void:
 				seen[key] = true
 	t.check(not seen.is_empty(), "a War Priest's chant shows a SANCTIFYING countdown")
 	t.check(ok_edge, "every moving tag points from the edge")
+	d.prophet.health = 1.0e6  # (the tags are asked for here, not who outlives the uncast battle: on some fields he has fallen by now)
 	_run(s, CrusadeDirector.CHAMPION_AT - 36.0)
 	var labels := []
 	for tag in d.tags():

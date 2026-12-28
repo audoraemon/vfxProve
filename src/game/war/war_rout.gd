@@ -39,9 +39,14 @@ const PUMP_HIGH := 0.7
 const STILL_SHARE := 1.0 / 6.0
 const CAMERA_SHARE := 0.84
 const CHEER_FX_EVERY := 0.3
-## A runner looks for his way every STEER_EVERY frames (each on his own frame) and holds it between, unless it meets something. What is in the way is asked once for each OPEN_CELL of ground
-## (a cell's middle is nearer to any point of it than TRAP_PAD).
-const STEER_EVERY := 4
+## A runner looks for his way every STEER_EVERY frames (each on his own frame) and goes straight on between: he looked LOOK_AHEAD ahead, more than he covers before he looks again. What is
+## in the way is asked once for each OPEN_CELL of ground (a cell's middle is nearer to any point of it than TRAP_PAD).
+const STEER_EVERY := 8
+## A man out of the view (VIEW_PAD px beyond it) is stepped once in AWAY_EVERY frames, by all of them at once, and not drawn.
+const AWAY_EVERY := 6
+const VIEW_PAD := 48.0
+## The host's rear is found again once in REAR_EVERY frames.
+const REAR_EVERY := 6
 const OPEN_CELL := 0.2
 ## The height of one band of the drawn ranks on the screen (the y-sort's grain).
 const BAND := 8.0
@@ -89,8 +94,13 @@ class Man:
 	var runs := false  # his design has a running clip of its own
 	var frame := 0  # the frame held while he does not walk or run
 	var pumps: Array  # his design's PUMPS
-	var turn := 0  # which of the STEER_EVERY frames is his
+	var turn := 0  # which of the frames between steps and looks is his
 	var steered := false
+	var since := 0  # frames since he looked for his way
+	var px := Vector2.ZERO  # where he stands on the screen's plane, and whether that is in the view
+	var seen := true
+	var drawn := true  # this class draws him (a figure it does not draw shows himself)
+	var off := Vector2.ZERO  # a figure: how far aside he was drawn when the battle was won, kept
 	var light := Color.WHITE
 
 
@@ -127,6 +137,7 @@ var _layers: Array[WeakRef] = []
 var _lights: LightField
 var _rear := Vector2.INF
 var _field: WarField
+var _view := Rect2()  # the view this frame (screen plane px); no area: no camera, everything is seen
 var _grid: WalkGrid
 var _stakes: Array[PackedVector2Array] = []
 var _barricade := PackedVector2Array()
@@ -157,13 +168,20 @@ func setup(d: CrusadeDirector) -> WarRout:
 				continue
 			seen[p.get_instance_id()] = true
 			_take_figure(p)
+	if d.crowd != null:
+		d.crowd.ending_hold = true  # (nobody is moved aside for elbow room under the ending)
 	_break_host()
 	for m in _men:
 		m.from = m.at
+		m.px = Iso.ground_to_screen(m.at) + m.off
+		if m.figure and m.drawn:
+			m.p.visible = false
+			m.light = _light_at(m.at)
 	_give_chase()
 	for m in _men:
 		m.pumps = PUMPS.get(PeopleArt.plain(m.design), [NO_PUMP, NO_PUMP])
-		m.turn = int(m.h * 977.0) % STEER_EVERY
+		m.turn = int(m.h * 977.0) % (STEER_EVERY * AWAY_EVERY)
+		m.since = m.turn % STEER_EVERY
 	_drop_standards(d)
 	return self
 
@@ -196,44 +214,87 @@ func in_trap(g: Vector2) -> bool:
 func step(delta: float) -> void:
 	_t += delta
 	_frame += 1
-	var run_x := PackedFloat32Array()
+	_view = _view_now()
 	var cheering: Array[Man] = []
-	_crowd.clear()
+	if _frame % STEER_EVERY == 1:
+		_crowd.clear()
+		for m in _men:
+			if m.does == Do.FLEE:
+				var c := Vector2i((m.at / ROOM).floor())
+				_crowd[c] = (_crowd.get(c, Vector3.ZERO) as Vector3) + Vector3(m.at.x, m.at.y, 1.0)
 	for m in _men:
-		if m.does == Do.FLEE:
-			var c := Vector2i((m.at / ROOM).floor())
-			_crowd[c] = (_crowd.get(c, Vector3.ZERO) as Vector3) + Vector3(m.at.x, m.at.y, 1.0)
-	for m in _men:
-		if m.does == Do.GONE or not _alive(m):
+		var frames := 1
+		if not m.seen:
+			if (_frame + m.turn) % AWAY_EVERY != 0:
+				continue
+			frames = AWAY_EVERY
+		if m.does == Do.GONE:
 			continue
 		var p := m.p
-		if p != null:
+		if m.figure:
+			if not _alive(m):
+				if m.drawn and is_instance_valid(m.p):  # (the dead are drawn by themselves)
+					m.drawn = false
+					m.p.visible = true
+				continue
 			if p.state != DummyEnemy.State.WANDER or p.is_frozen() or p.is_down():
+				if m.drawn:  # (a power still playing has taken him: he shows himself from now)
+					m.drawn = false
+					p.visible = true
 				m.at = p.ground_pos
 				continue
 			p.mind = Person.Mind.HOLD  # (whatever a power still playing has put in his head, his part here is this)
-			m.at = p.ground_pos
 		m.hop = 0.0
 		if _t < m.wait:
 			m.anim = IDLE
 			m.frame = -1
 		elif m.does == Do.FLEE:
-			_flee(m, delta)
+			_flee(m, delta * frames, frames)
 		elif m.does == Do.CHASE:
-			_chase(m, delta)
+			_chase(m, delta * frames)
 		if m.does == Do.CHEER and _t >= m.wait:
 			_cheer(m)
 			cheering.append(m)
-		if m.does == Do.FLEE:
-			run_x.append(m.at.x)
-		if p != null:
-			_pose(m, p)
-	_rear = _rear_of(run_x)
+		m.px = Iso.ground_to_screen(m.at) + m.off
+		m.seen = not _view.has_area() or _view.has_point(m.px)
+		if m.figure:
+			if not m.drawn:
+				_pose(m, p)
+			elif p.ground_pos != m.at:
+				p.ground_pos = m.at
+				p._sync_position()  # (his banner, where he carries one, goes with him)
+	if _frame % REAR_EVERY == 1:
+		_rear = _rear_of()
 	_cheer_fx(delta, cheering)
 	_redraw_ranks()
 
 
-func _rear_of(run_x: PackedFloat32Array) -> Vector2:
+## The view now, on the screen's plane, VIEW_PAD beyond its edges.
+func _view_now() -> Rect2:
+	var d := _director()
+	if d == null or d._moments == null or not is_instance_valid(d._moments) or d._moments._ctx == null:
+		return Rect2()
+	var cam := d._moments._ctx.shake
+	if cam == null or not cam.is_inside_tree():
+		return Rect2()
+	var size := cam.get_viewport_rect().size / maxf(cam.zoom.x, 0.05)
+	return Rect2(cam.get_screen_center_position() - size * 0.5, size).grow(VIEW_PAD)
+
+
+func _light_at(at: Vector2) -> Color:
+	if _lights == null:
+		return Color.WHITE
+	var amb := _lights.ambient
+	var mod := Color(amb * _lights.tint.r, amb * _lights.tint.g, amb * _lights.tint.b)
+	var c := DummyEnemy.lit(_lights.sample(at), maxf(amb, 0.01), _lights.tint)
+	return Color(c.r / maxf(mod.r, 0.01), c.g / maxf(mod.g, 0.01), c.b / maxf(mod.b, 0.01))
+
+
+func _rear_of() -> Vector2:
+	var run_x := PackedFloat32Array()
+	for m in _men:
+		if m.does == Do.FLEE:
+			run_x.append(m.at.x)
 	if run_x.is_empty():
 		return Vector2.INF
 	run_x.sort()
@@ -248,6 +309,9 @@ func _rear_of(run_x: PackedFloat32Array) -> Vector2:
 
 
 func teardown() -> void:
+	var d := _director()
+	if d != null and d.crowd != null:
+		d.crowd.ending_hold = false
 	if is_instance_valid(_holder):
 		_holder.queue_free()
 	_holder = null
@@ -297,6 +361,11 @@ func _take_figure(p: Person) -> void:
 	m.runs = p._own_art(RUN)
 	m.at = p.ground_pos
 	m.pace = p.pace
+	p._design()
+	m.info = p._design_info
+	m.off = p.elbow + p.lag
+	m.face = p.drawn_facing()
+	m.drawn = p.deck_h <= 0.0 and p.statuses.is_empty()  # (who stands on the wall, or burns or freezes, shows himself)
 	p.fight_target = null
 	p.mind = Person.Mind.HOLD
 	p._goal = Vector2.INF
@@ -501,15 +570,17 @@ func _round_works(m: Man, want: Vector2) -> Vector2:
 	return want
 
 
-func _flee(m: Man, delta: float) -> void:
+func _flee(m: Man, delta: float, frames: int) -> void:
 	m.run_t += delta
 	var far := m.pace * delta
 	m.frame = -1
-	if m.steered and (_frame + m.turn) % STEER_EVERY != 0 and not _blocked(m.at + m.way * maxf(far, LOOK_AHEAD)):
+	m.since += frames
+	if m.steered and m.since < STEER_EVERY and not _blocked(m.at + m.way * maxf(far, LOOK_AHEAD)):
 		m.at += m.way * far
 		m.gone += far
 		_after_step(m)
 		return
+	m.since = 0
 	var at := m.at
 	var east := WarField.STREAM_X + WarField.STREAM_W
 	var lane := (m.h - 0.5) * (WarField.FORD_W - 0.8)
@@ -543,8 +614,7 @@ func _after_step(m: Man) -> void:
 		m.does = Do.GONE
 		if m.p != null:
 			m.p.visible = false
-	if m.p != null:
-		m.p.ground_pos = m.at
+			m.p.ground_pos = m.at
 	m.face = WarRankLayer.facing_index(m.way)
 
 
@@ -558,8 +628,6 @@ func _chase(m: Man, delta: float) -> void:
 	m.frame = -1
 	m.anim = WALK
 	m.face = WarRankLayer.facing_index(m.way)
-	if m.p != null:
-		m.p.ground_pos = m.at
 
 
 func _cheer(m: Man) -> void:
@@ -635,9 +703,9 @@ func _redraw_ranks() -> void:
 	for b: Band in _bands.values():
 		b.men.clear()
 	for m in _men:
-		if m.figure or m.does == Do.GONE:
+		if not m.drawn or not m.seen or m.does == Do.GONE or (m.figure and not _alive(m)):
 			continue
-		var k := int(floorf((m.at.x + m.at.y) * 16.0 / BAND))
+		var k := int(floorf(m.px.y * 2.0 / BAND))
 		var band: Band = _bands.get(k)
 		if band == null:
 			band = Band.new()
@@ -655,9 +723,8 @@ func _redraw_ranks() -> void:
 		mod = Color(amb * _lights.tint.r, amb * _lights.tint.g, amb * _lights.tint.b)
 		for i in range(_frame % LIGHT_EVERY, _men.size(), LIGHT_EVERY):
 			var m := _men[i]
-			if not m.figure:
-				var c := DummyEnemy.lit(_lights.sample(m.at), maxf(amb, 0.01), _lights.tint)
-				m.light = Color(c.r / maxf(mod.r, 0.01), c.g / maxf(mod.g, 0.01), c.b / maxf(mod.b, 0.01))
+			if m.drawn and m.seen:
+				m.light = _light_at(m.at)
 	for b: Band in _bands.values():
 		b.modulate = mod
 		b.visible = not b.men.is_empty()
@@ -670,7 +737,7 @@ func draw_band(ci: Node2D, men: Array) -> void:
 		var row := m.anim * 4 + m.face
 		var under: Array = Person.foot_shadow(PeopleArt.under(m.info, row, Rect2(-4, -1, 9, 2)), DummyEnemy.COL_SHADOW)
 		var r: Rect2 = under[0]
-		var at := Iso.ground_to_screen(m.at).round() - ci.position
+		var at := m.px.round() - ci.position
 		ci.draw_texture_rect_region(m.info[8][0], Rect2(at + r.position, r.size), m.info[8][1], under[1], false, false)
 	for m: Man in men:
 		var info := m.info
@@ -684,5 +751,5 @@ func draw_band(ci: Node2D, men: Array) -> void:
 		elif m.anim == WALK or m.anim == RUN:
 			frame = mini(int(_stride_at(m) * float(n)), n - 1)
 		var src := Rect2(info[0] + Vector2(frame * cell.x, info[9][row] * cell.y), cell)
-		var at := Iso.ground_to_screen(m.at).round() - ci.position - (info[2] as Vector2) * k + Vector2(0.0, m.hop)
+		var at := m.px.round() - ci.position - (info[2] as Vector2) * k + Vector2(0.0, m.hop)
 		ci.draw_texture_rect_region(info[6], Rect2(at, cell * k), src, m.light, false, false)

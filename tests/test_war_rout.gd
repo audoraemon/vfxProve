@@ -137,8 +137,8 @@ static func _rout(t) -> void:
 			break
 	d.ending_step(DT)
 	OS.remove_logger(errors)
-	t.check(errors.seen.is_empty() and rout._bands.values().all(func(b: Node) -> bool: return b.men.all(func(m: WarRout.Man) -> bool: return not m.figure)),
-		"a figure freed under the ending is nobody: never drawn as a rank (%s)" % [errors.seen.slice(0, 2)])
+	t.check(errors.seen.is_empty() and rout._bands.values().all(func(b: Node) -> bool: return b.men.all(func(m: WarRout.Man) -> bool: return not m.figure or is_instance_valid(m.p))),
+		"a figure freed under the ending is nobody: never drawn (%s)" % [errors.seen.slice(0, 2)])
 	Kit._done(s)
 	_hud(t)
 

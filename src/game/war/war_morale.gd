@@ -51,6 +51,14 @@ const LOCK_OPENS_IN := 15.0
 ## Ours is empty below one whole point (Ruling BL-45): the war bar rounds up, so its last word is 1 %, and a host with less than that has nothing left the player can read.
 const OURS_EMPTY := 1.0
 
+## Lab only (never merged): --climax=<lock floor>,<opens in>,<call spirit>,<after second>.
+static var lab := _lab()
+static func _lab() -> Array:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--climax="):
+			return Array(a.trim_prefix("--climax=").split(",")).map(func(x: String) -> float: return float(x))
+	return [LOCK_FLOOR, LOCK_OPENS_IN, 50.0, 16.0]
+
 var ours := START
 var theirs := START
 ## Halcyon's spirit cannot fall below this: LOCK_FLOOR from lock() on, falling to 0 after open_lock().
@@ -85,7 +93,7 @@ func setup(host: int, crusade: int) -> WarMorale:
 
 ## Halcyon's spirit holds at LOCK_FLOOR from now on.
 func lock() -> void:
-	theirs_floor = LOCK_FLOOR
+	theirs_floor = float(lab[0])
 	owed = 0.0
 	_opening = false
 
@@ -203,7 +211,7 @@ func step(delta: float) -> void:
 		if locked() and theirs <= theirs_floor + EMPTY:
 			held += delta
 		return
-	theirs_floor = maxf(theirs_floor - LOCK_FLOOR / LOCK_OPENS_IN * delta, 0.0)
+	theirs_floor = maxf(theirs_floor - float(lab[0]) / float(lab[1]) * delta, 0.0)
 	if not locked():
 		theirs_floor = 0.0
 		_opening = false

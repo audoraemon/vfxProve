@@ -275,6 +275,62 @@ static func pot_work(bc, ctx: Dictionary, key: String) -> String:
 	return ""
 
 
+# --- the last wave (the climax, 2026-12-28) ------------------------------------------------------------------------------------
+
+## A cast on the knights wants this many of them (figures and ranks) in its reach.
+const KNIGHTS_WANT := 5
+
+
+## The knights who live and have set out: figures only (none before the horn).
+static func knight_list(d: CrusadeDirector) -> Array[Person]:
+	var out: Array[Person] = []
+	if not d.third_wave_out():
+		return out
+	for sq in d.halcyon:
+		if String(d._role.get(sq, "")) == "flank":
+			for q in sq.members():
+				if q.is_alive() and not q.parked and not q.inside:
+					out.append(q)
+	return out
+
+
+## Whether `key` waits for the knights: they ride, and a cast now would not be back when they strike.
+static func waits_for_knights(ctx: Dictionary, key: String) -> bool:
+	var d: CrusadeDirector = ctx.d
+	var left := d.strike_in() if d.third_wave_out() else -1.0
+	return left > 0.0 and ctx.slots.has(key) and left < (ctx.rules as Rules).cooldown_of(int(ctx.slots[key])) and knight_list(d).size() >= 3
+
+
+## Cast `key` where the most knights stand within `r`, from `from` seconds before they strike on: `clear` as in press_spot, `lead_secs` ahead of where they ride. "" when fewer than KNIGHTS_WANT.
+static func knight_work(bc, ctx: Dictionary, key: String, r: float, clear: float, from: float, lead_secs: float, extra := {}) -> String:
+	var d: CrusadeDirector = ctx.d
+	if not ready(bc, ctx, key) or (d.last_charge.state == WarLastCharge.State.RIDING and d.strike_in() > from):
+		return ""
+	var best := knight_spot(ctx, key, r, clear, lead_secs)
+	if int(best.n) < KNIGHTS_WANT or not _cast(ctx, key, best.at, extra):
+		return ""
+	return "%s %d of the knights" % [key, int(best.n)]
+
+
+static func knight_spot(ctx: Dictionary, key: String, r: float, clear: float, lead_secs: float) -> Dictionary:
+	var d: CrusadeDirector = ctx.d
+	var out: Vector2 = d.line_facing()
+	var best := {"at": Vector2.INF, "n": 0, "who": []}
+	var ks := knight_list(d)
+	for c in ks:
+		for back: float in [0.0, 1.0, 2.0]:
+			var here := c.ground_pos + out * back
+			var at := here + (lead(ctx, c, lead_secs) - c.ground_pos if lead_secs > 0.0 else Vector2.ZERO)
+			var n := d.halcyon_near(here, r)
+			if n > int(best.n) and not (clear > 0.0 and d.ours_near(at, clear)) and d.cast_refusal(key, at) == "":
+				var who: Array[Person] = []
+				for q in ks:
+					if q.ground_pos.distance_to(here) <= r:
+						who.append(q)
+				best = {"at": at, "n": n, "who": who}
+	return best
+
+
 # --- the report line --------------------------------------------------------------------------------------------------------
 
 ## The numbers the report lines print.
@@ -916,6 +972,13 @@ static func act_passage(bc, ctx: Dictionary) -> String:
 		if cp0 != null and champion_rides(d) and d.morale.theirs > CHAMPION_STONE_ABOVE and d.cast_refusal("windfall", cp0.ground_pos) == "" \
 				and _cast(ctx, "windfall", lead(ctx, cp0, WindfallFx.T_DROP), {"dir": Vector2(0, 1), "mode": "stone"}):
 			return "windfall on the champion"
+	var kn := knight_work(bc, ctx, "skylift", SkyliftFx.RADIUS, SkyliftFx.RADIUS + 0.2, 4.0, SkyliftFx.T_TAKE, {"to": Vector2(-34.0, 0.0)})
+	if kn != "":
+		return kn
+	if waits_for_knights(ctx, "skylift"):
+		ctx = ctx.duplicate()
+		ctx.slots = (ctx.slots as Dictionary).duplicate()
+		ctx.slots.erase("skylift")
 	if String(ctx.memo.get("lifted", "")) == "tool":  # (a crew walks back for as long as a beam takes to come again: after a beam on an engine's crew the next is our line's)
 		var pressed := press_lift(bc, ctx)
 		if pressed != "":
@@ -988,6 +1051,13 @@ static func act_decree(bc, ctx: Dictionary) -> String:
 		return ""
 	if not ready(bc, ctx, "noleave"):
 		return ""
+	if d.third_wave_out() and not (d.last_charge.state == WarLastCharge.State.RIDING and d.strike_in() > 0.5):
+		var ks := knight_spot(ctx, "noleave", BreathFx.RADIUS, 0.0, 0.0)
+		if int(ks.n) >= KNIGHTS_WANT and GOD.cast_amber(bc, ctx, ks.at, ks.who):
+			ctx.memo["ambered"] = "knights"
+			return "leaving is prohibited on %d of the knights" % int(ks.n)
+	if waits_for_knights(ctx, "noleave"):
+		return ""
 	if String(ctx.memo.get("ambered", "")) == "tool":  # (laid on three engines' crews and the riders one after another, our line fell behind them: after a cell on one of those the next is our line's)
 		var pressed := press_amber(bc, ctx)
 		if pressed != "":
@@ -1049,7 +1119,10 @@ static func act_dominion(bc, ctx: Dictionary) -> String:
 			var hand := _whisper_hand(d, m)
 			if hand != null and d.cast_refusal("whisper", hand.ground_pos) == "" and _cast(ctx, "whisper", hand.ground_pos, {"target": hand, "order": "attack", "foe": m}):
 				return "whisper a footman onto the priest at %s" % _words(m)
-	if ready(bc, ctx, "discord"):
+	var kd := knight_work(bc, ctx, "discord", DiscordFx.DISCORD_R, 0.0, 0.5, 0.0)
+	if kd != "":
+		return kd
+	if ready(bc, ctx, "discord") and not waits_for_knights(ctx, "discord"):
 		var spot := press_spot(d, "discord", DiscordFx.DISCORD_R, DiscordFx.DISCORD_R + 0.2, true)  # (who forgets the fight before our line strikes nobody: before a column on the road)
 		if int(spot.n) >= PRESS_WANT and _cast(ctx, "discord", spot.at):
 			return "discord %d of the men before our line" % int(spot.n)

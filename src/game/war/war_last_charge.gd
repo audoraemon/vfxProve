@@ -38,14 +38,14 @@ func setup(second_at: float) -> WarLastCharge:
 
 ## The earliest moment the spirit can call them.
 func earliest() -> float:
-	return _second_at + CALL_AFTER_SECOND
+	return _second_at + float(WarMorale.lab[3])
 
 
 ## The clock and Halcyon's spirit now: &"called" when the wave is called and &"out" when it sets out, each told once, else &"".
 func step(elapsed: float, spirit: float) -> StringName:
 	match state:
 		State.WAITING:
-			var low := spirit <= CALL_SPIRIT and elapsed >= earliest()
+			var low := spirit <= float(WarMorale.lab[2]) and elapsed >= earliest()
 			if low or elapsed >= HORN_BY:
 				state = State.CALLED
 				called_at = elapsed

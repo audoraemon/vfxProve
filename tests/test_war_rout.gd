@@ -63,7 +63,7 @@ static func _rout(t) -> void:
 	Kit._run(s, 110.0)
 	t.check(d.phase == CrusadeDirector.Phase.BATTLE, "the battle still runs at 110 s")
 	var dropped := [0]
-	rules.banners_dropped.connect(func() -> void: dropped[0] += 1)
+	rules.hushed.connect(func() -> void: dropped[0] += 1)
 	d._end(CrusadeDirector.Phase.WON, "broken")
 	t.check(dropped[0] == 1 and (s.banners as Array).back() == CrusadeDirector.BANNER_WON, "the banners waiting are dropped and the win is said")
 	for sq: WarSquad in d.halcyon + d.ours + d.host_reserve:
@@ -73,7 +73,10 @@ static func _rout(t) -> void:
 	var ours := _men([d.ours, d.host_reserve])
 	var counts := [d.living(d.halcyon), d.living(d.ours) + d.living(d.host_reserve), d.morale.theirs, d.morale.ours]
 	d.ending_step(0.0)  # (as Mission does, before another frame)
-	_ending(s, 3.0)
+	_ending(s, 0.1)
+	var early := d.rout._men.filter(func(m: WarRout.Man) -> bool: return m.does == WarRout.Do.FLEE and m.at != m.from).size()
+	t.check(early > 0, "the front turns within 0.3 s as seen (%d)" % early)
+	_ending(s, 2.9)
 	var rout := d.rout
 	t.check(rout != null, "the rout is on")
 	var after := rout.positions(true)
@@ -105,6 +108,27 @@ static func _rout(t) -> void:
 		cheered += 1 if m.does == WarRout.Do.CHEER else 0
 	t.check(mine == ours.size() and chased > 0 and farthest <= WarRout.CHASE + 0.1, "ours near the foe go after him, at most CHASE (%d of %d, %.1f)" % [chased, mine, farthest])
 	t.check(cheered > mine / 2, "most of ours cheer (%d of %d)" % [cheered, mine])
+	var shown := {}  # instance of a cheering man -> {[clip, frame, hop]: true}
+	var camera := 0
+	for i in 12:
+		_ending(s, DT)
+		for m: WarRout.Man in rout._men:
+			if m.does == WarRout.Do.CHEER:
+				if not shown.has(m):
+					shown[m] = {}
+				shown[m]["%d %d %d" % [m.anim, m.frame, int(m.hop)]] = true
+	var pumping := 0
+	for m: WarRout.Man in shown:
+		pumping += 1 if shown[m].size() > 1 else 0
+		camera += 1 if m.face == PeopleArt.Facing.SW or m.face == PeopleArt.Facing.SE else 0
+	var share := float(pumping) / maxf(shown.size(), 1.0)
+	var front := float(camera) / maxf(shown.size(), 1.0)
+	t.check(share > 0.65 and share < 0.95, "cheering moves, and about one man in six stands still (%.2f move)" % share)
+	t.check(front > 0.55 and front < 0.85, "about 70%% of them face the camera (%.2f)" % front)
+	var half := Vector2(640, 360)
+	t.check(WarMoments.follow_goal(Vector2.ZERO, Vector2(400, 100), half) == Vector2.ZERO, "with our line in view the view's middle is the host's rear")
+	var goal := WarMoments.follow_goal(Vector2.ZERO, Vector2(700, 0), half)
+	t.check(goal.x > 0.0 and goal.x <= half.x * WarMoments.HOME_SHIFT and rout.rear() != Vector2.INF, "a line just out of view draws it back a little")
 	var errors := TM.Errors.new()
 	OS.add_logger(errors)
 	for m: WarRout.Man in rout._men:
@@ -116,6 +140,20 @@ static func _rout(t) -> void:
 	t.check(errors.seen.is_empty() and rout._bands.values().all(func(b: Node) -> bool: return b.men.all(func(m: WarRout.Man) -> bool: return not m.figure)),
 		"a figure freed under the ending is nobody: never drawn as a rank (%s)" % [errors.seen.slice(0, 2)])
 	Kit._done(s)
+	_hud(t)
+
+
+## A won battle's ending shows the win and nothing else.
+static func _hud(t) -> void:
+	var hud := Hud.new()
+	hud.push_banner("WAITING")
+	hud.hush()
+	hud.push_banner("THE WIN")
+	hud.push_banner("CHAIN!")
+	hud.push_banner("why not", true)
+	hud.push_subtitle("a line")
+	t.check(hud.banners() == PackedStringArray(["THE WIN"]) and hud.subtitles().is_empty() and hud.all_tags().is_empty(), "the win's banner alone, no line, no tag (%s)" % hud.banners())
+	hud.free()
 
 
 ## The ending a Mission plays: skipped, restarted or paused, the time runs as before and one result comes.

@@ -22,13 +22,27 @@ const DRIFT := 0.45
 const DRIFT_SECONDS := 2.0
 ## Men nearer than this to each other (the side of a grid cell) push apart as they run, so a way round something is a crowd and never a single file.
 const ROOM := 0.6
-## A cheering man hops HOP_PX for HOP_SECONDS, every HOP_EVERY or so.
-const HOP_PX := 2.0
-const HOP_SECONDS := 0.28
-const HOP_EVERY := 0.9
+## The first FRONT_SHARE of the host's depth turns within FRONT_WAIT (seconds of battle: the win is in slow motion, so 0.3 s as seen).
+const FRONT_SHARE := 0.15
+const FRONT_WAIT := 0.09
+## A runner's pace, as a share of the panic pace: no two men quite alike.
+const PACE_LOW := 0.85
+const PACE_HIGH := 1.25
+## The ground one loop of a clip covers (units): the frame shown is the ground gone, so feet do not slide whatever the pace.
+const WALK_STRIDE := 0.5
+const RUN_STRIDE := 1.07
+## A cheering man pumps his weapon once in PUMP_LOW..PUMP_HIGH seconds, and hops HOP_PX while it is up. STILL_SHARE of them only look after the fled; CAMERA_SHARE of the rest face the camera
+## (some 70 % of all).
+const HOP_PX := 3.0
+const PUMP_LOW := 0.45
+const PUMP_HIGH := 0.7
+const STILL_SHARE := 1.0 / 6.0
+const CAMERA_SHARE := 0.84
 const CHEER_FX_EVERY := 0.3
-## The frame of the swing a cheering man holds (the design's: the first).
-const CHEER_FRAME := 0
+## A runner looks for his way every STEER_EVERY frames (each on his own frame) and holds it between, unless it meets something. What is in the way is asked once for each OPEN_CELL of ground
+## (a cell's middle is nearer to any point of it than TRAP_PAD).
+const STEER_EVERY := 4
+const OPEN_CELL := 0.2
 ## The height of one band of the drawn ranks on the screen (the y-sort's grain).
 const BAND := 8.0
 ## How often a drawn man reads the light on him again, in frames.
@@ -38,6 +52,15 @@ const RUN := 2
 const WALK := 1
 const IDLE := 0
 const SWING := 7
+
+## A pump, by the design: [seen from the front, seen from behind], each a loop of [clip, frame] with the arm up in its middle half. A design not here only hops.
+const PUMPS := {
+	"militia_spear": [[[IDLE, 0], [SWING, 0], [SWING, 0], [IDLE, 0]], [[SWING, 0], [SWING, 1], [SWING, 2], [SWING, 1]]],
+	"zealot_brawler": [[[SWING, 2], [SWING, 3], [SWING, 4], [SWING, 3]], [[SWING, 3], [SWING, 4], [SWING, 4], [SWING, 3]]],
+	"shield_veteran": [[[SWING, 2], [SWING, 3], [SWING, 4], [SWING, 3]], [[SWING, 2], [SWING, 3], [SWING, 4], [SWING, 5], [SWING, 4], [SWING, 3]]],
+	"militia_archer": [[[IDLE, 0], [SWING, 2], [SWING, 2], [IDLE, 0]], [[IDLE, 0], [SWING, 2], [SWING, 2], [IDLE, 0]]],
+}
+const NO_PUMP := [[IDLE, 0], [IDLE, 0]]
 
 enum Do { FLEE, CHASE, CHEER, GONE }
 
@@ -62,6 +85,12 @@ class Man:
 	var anim := 0
 	var phase := 0.0
 	var hop := 0.0
+	var gone := 0.0  # ground covered: his clip's frame
+	var runs := false  # his design has a running clip of its own
+	var frame := 0  # the frame held while he does not walk or run
+	var pumps: Array  # his design's PUMPS
+	var turn := 0  # which of the STEER_EVERY frames is his
+	var steered := false
 	var light := Color.WHITE
 
 
@@ -96,13 +125,14 @@ var _holder: Holder
 var _bands := {}  # band number -> Band
 var _layers: Array[WeakRef] = []
 var _lights: LightField
-var _middle := Vector2.INF
+var _rear := Vector2.INF
 var _field: WarField
 var _grid: WalkGrid
 var _stakes: Array[PackedVector2Array] = []
 var _barricade := PackedVector2Array()
 ## The works that bar a runner's way west, each [its north end, its south end]; and who runs where this frame: cell -> (x sum, y sum, men).
 var _bars: Array[PackedVector2Array] = []
+var _shut := {}  # OPEN_CELL cell -> whether the works or the ground bar it
 var _crowd := {}
 
 
@@ -131,13 +161,16 @@ func setup(d: CrusadeDirector) -> WarRout:
 	for m in _men:
 		m.from = m.at
 	_give_chase()
+	for m in _men:
+		m.pumps = PUMPS.get(PeopleArt.plain(m.design), [NO_PUMP, NO_PUMP])
+		m.turn = int(m.h * 977.0) % STEER_EVERY
 	_drop_standards(d)
 	return self
 
 
-## The middle of those of Halcyon's who still run on the field (Vector2.INF: none): the view goes after it.
-func middle() -> Vector2:
-	return _middle
+## The middle of the rear third (the easternmost) of those of Halcyon's who still run on the field (Vector2.INF: none): the view goes after it.
+func rear() -> Vector2:
+	return _rear
 
 
 ## Where every living man of a side stands now ({halcyon: true} his host's), those who have left the field too.
@@ -163,8 +196,7 @@ func in_trap(g: Vector2) -> bool:
 func step(delta: float) -> void:
 	_t += delta
 	_frame += 1
-	var sum := Vector2.ZERO
-	var n := 0
+	var run_x := PackedFloat32Array()
 	var cheering: Array[Man] = []
 	_crowd.clear()
 	for m in _men:
@@ -184,6 +216,7 @@ func step(delta: float) -> void:
 		m.hop = 0.0
 		if _t < m.wait:
 			m.anim = IDLE
+			m.frame = -1
 		elif m.does == Do.FLEE:
 			_flee(m, delta)
 		elif m.does == Do.CHASE:
@@ -192,13 +225,26 @@ func step(delta: float) -> void:
 			_cheer(m)
 			cheering.append(m)
 		if m.does == Do.FLEE:
-			sum += m.at
-			n += 1
+			run_x.append(m.at.x)
 		if p != null:
 			_pose(m, p)
-	_middle = sum / float(n) if n > 0 else Vector2.INF
+	_rear = _rear_of(run_x)
 	_cheer_fx(delta, cheering)
 	_redraw_ranks()
+
+
+func _rear_of(run_x: PackedFloat32Array) -> Vector2:
+	if run_x.is_empty():
+		return Vector2.INF
+	run_x.sort()
+	var from := run_x[run_x.size() * 2 / 3]
+	var sum := Vector2.ZERO
+	var n := 0
+	for m in _men:
+		if m.does == Do.FLEE and m.at.x >= from and _alive(m):
+			sum += m.at
+			n += 1
+	return sum / float(n) if n > 0 else Vector2.INF
 
 
 func teardown() -> void:
@@ -247,6 +293,8 @@ func _take_figure(p: Person) -> void:
 	var m := _new_man(p.get_instance_id())
 	m.p = p
 	m.figure = true
+	m.design = p._design()
+	m.runs = p._own_art(RUN)
 	m.at = p.ground_pos
 	m.pace = p.pace
 	p.fight_target = null
@@ -274,6 +322,7 @@ func _take_ranks(sq: WarSquad) -> void:
 		var m := _new_man(sq.index * 1009 + i * 7 + (0 if theirs else 500009))
 		m.design = layer._design
 		m.info = layer._info
+		m.runs = (int(m.info[5]) >> RUN) & 1 == 1
 		m.at = ranks.pos[i]
 		m.pace = unit_pace * ranks.pace_of(i)
 		m.face = layer.face_of(i)
@@ -317,8 +366,8 @@ func _break_host() -> void:
 		if m.does != Do.FLEE:
 			continue
 		var k := (front - m.at.x) / maxf(front - back, 0.001)
-		m.wait = clampf(k * 0.9 + m.h * 0.1, 0.0, 1.0) * START_SPREAD
-		m.pace *= Person.PANIC_SPEED * (0.9 + 0.2 * fposmod(m.h * 7.0, 1.0))
+		m.wait = m.h * FRONT_WAIT + clampf((k - FRONT_SHARE) / (1.0 - FRONT_SHARE), 0.0, 1.0) * (START_SPREAD - FRONT_WAIT)
+		m.pace *= Person.PANIC_SPEED * lerpf(PACE_LOW, PACE_HIGH, fposmod(m.h * 7.0, 1.0))
 		m.way = Vector2.LEFT
 
 
@@ -380,15 +429,24 @@ func _drop_standards(d: CrusadeDirector) -> void:
 # --- a man's step -----------------------------------------------------------------------------------------------------------------
 
 func _blocked(g: Vector2) -> bool:
+	var cell := Vector2i((g / OPEN_CELL).floor())
+	var shut: Variant = _shut.get(cell)
+	if shut == null:
+		shut = _shut_at((Vector2(cell) + Vector2(0.5, 0.5)) * OPEN_CELL)
+		_shut[cell] = shut
+	if shut:
+		return true
+	var d := _director()  # (a pit may open under the ending: asked each time)
+	return d != null and d.hazards != null and d.hazards.count() > 0 and d.hazards.hole_at(g, HOLE_PAD)
+
+
+func _shut_at(g: Vector2) -> bool:
 	if _grid != null and not _grid.walkable(g):
 		return true
 	for s in _stakes:
 		if WarWorks._seg_dist(g, s[0], s[1]) <= WarWorks.STAKES_HALF_W + TRAP_PAD:
 			return true
-	if _barricade.size() == 2 and WarWorks._seg_dist(g, _barricade[0], _barricade[1]) <= WarWorks.BARRICADE_HALF_W + TRAP_PAD:
-		return true
-	var d := _director()
-	return d != null and d.hazards != null and d.hazards.count() > 0 and d.hazards.hole_at(g, HOLE_PAD)
+	return _barricade.size() == 2 and WarWorks._seg_dist(g, _barricade[0], _barricade[1]) <= WarWorks.BARRICADE_HALF_W + TRAP_PAD
 
 
 ## The way to the nearest open ground (Vector2.ZERO: none near).
@@ -445,6 +503,13 @@ func _round_works(m: Man, want: Vector2) -> Vector2:
 
 func _flee(m: Man, delta: float) -> void:
 	m.run_t += delta
+	var far := m.pace * delta
+	m.frame = -1
+	if m.steered and (_frame + m.turn) % STEER_EVERY != 0 and not _blocked(m.at + m.way * maxf(far, LOOK_AHEAD)):
+		m.at += m.way * far
+		m.gone += far
+		_after_step(m)
+		return
 	var at := m.at
 	var east := WarField.STREAM_X + WarField.STREAM_W
 	var lane := (m.h - 0.5) * (WarField.FORD_W - 0.8)
@@ -464,10 +529,16 @@ func _flee(m: Man, delta: float) -> void:
 		if apart.length_squared() < 0.0001:
 			apart = Vector2.from_angle(m.h * TAU)
 		want = (want + apart.normalized() * 0.25 * minf(here.z - 1.0, 4.0)).normalized()
-	if _walk(m, want, m.pace * delta):
-		m.anim = RUN
+	m.steered = _walk(m, want, far)
+	if m.steered:
+		m.anim = RUN if m.runs else WALK
+		m.gone += far
 	else:
 		m.anim = IDLE
+	_after_step(m)
+
+
+func _after_step(m: Man) -> void:
 	if m.at.x <= _field.west_edge() + LEAVE_PAD:
 		m.does = Do.GONE
 		if m.p != null:
@@ -483,6 +554,8 @@ func _chase(m: Man, delta: float) -> void:
 		m.does = Do.CHEER
 		return
 	m.left -= far
+	m.gone += far
+	m.frame = -1
 	m.anim = WALK
 	m.face = WarRankLayer.facing_index(m.way)
 	if m.p != null:
@@ -490,31 +563,55 @@ func _chase(m: Man, delta: float) -> void:
 
 
 func _cheer(m: Man) -> void:
-	m.anim = SWING
-	# He shouts after the fled: half face the way they ran, half half-turn to their own side (their faces show).
-	m.face = WarRankLayer.facing_index(Vector2.LEFT) if m.h < 0.4 else (PeopleArt.Facing.SW if m.h < 0.8 else PeopleArt.Facing.SE)
-	var every := HOP_EVERY + 0.6 * fposmod(m.h * 3.0, 1.0)
-	if fposmod(_t + m.h * every, every) < HOP_SECONDS:
+	var still := fposmod(m.h * 29.0, 1.0) < STILL_SHARE
+	if still or fposmod(m.h * 17.0, 1.0) >= CAMERA_SHARE:
+		m.face = WarRankLayer.facing_index(Vector2.LEFT)  # after the fled
+	else:
+		m.face = PeopleArt.Facing.SW if fposmod(m.h * 41.0, 1.0) < 0.5 else PeopleArt.Facing.SE
+	if still:
+		m.anim = IDLE
+		m.frame = 0
+		return
+	var back := m.face == PeopleArt.Facing.NE or m.face == PeopleArt.Facing.NW
+	var loop: Array = m.pumps[1 if back else 0]
+	var period := lerpf(PUMP_LOW, PUMP_HIGH, fposmod(m.h * 3.0, 1.0))
+	var at := fposmod(_t / period + m.h * 7.0, 1.0)
+	var shown: Array = loop[int(at * loop.size())]
+	m.anim = shown[0]
+	m.frame = shown[1]
+	if at >= 0.25 and at < 0.75:
 		m.hop = -HOP_PX
+
+
+## Where in its loop a walking or running man's clip is (0..1): by the ground he has covered, each from his own foot.
+func _stride_at(m: Man) -> float:
+	return fposmod(m.gone / (RUN_STRIDE if m.anim == RUN else WALK_STRIDE) + m.h, 1.0)
 
 
 ## A figure shows the man's clip.
 func _pose(m: Man, p: Person) -> void:
 	p.draw_shift = Vector2(0.0, m.hop)
-	if m.anim == SWING:
+	if m.does == Do.CHEER and _t >= m.wait:
 		p._facing = 1 if m.face == PeopleArt.Facing.SE or m.face == PeopleArt.Facing.NE else -1
 		p._back = m.face == PeopleArt.Facing.NE or m.face == PeopleArt.Facing.NW
-		p._design()
-		var frames: int = p._design_info[4][SWING * 4 + m.face]
-		p.show_crew(SWING, 0.3, (CHEER_FRAME + 0.5) / maxf(frames, 1.0))
+		if m.anim == SWING:
+			p._design()
+			var frames: int = p._design_info[4][SWING * 4 + m.face]
+			p.show_crew(SWING, 0.3, (mini(m.frame, frames - 1) + 0.5) / maxf(frames, 1.0))
+		else:
+			p.crew_show_left = 0.0
 	elif m.anim == IDLE:
 		p.crew_show_left = 0.0
 	else:
 		p.face_toward(m.way)
-		if m.anim == RUN and p._own_art(RUN):
-			p.show_crew(RUN, 0.3)
+		p._design()
+		var n: int = p._design_info[4][m.anim * 4 + WarRankLayer.facing_index(m.way)]
+		var at := _stride_at(m)
+		if p._own_art(m.anim):
+			p.show_crew(m.anim, 0.3, at / p._legs(n) if m.anim == WALK else at)
 		else:
 			p.crew_show_left = 0.0
+			p.set_walk_phase(at * float(n) / PeopleArt.FPS_AT[WALK])
 			p.show_walk(0.3)
 	p._sync_position()
 
@@ -581,7 +678,11 @@ func draw_band(ci: Node2D, men: Array) -> void:
 		var cell: Vector2 = info[3]
 		var k: float = info[7]
 		var n: int = info[4][row]
-		var frame := mini(CHEER_FRAME, n - 1) if m.anim == SWING else int(floorf((_t + m.phase) * PeopleArt.FPS_AT[m.anim])) % maxi(n, 1)
+		var frame := int(floorf((_t + m.phase) * PeopleArt.FPS_AT[m.anim])) % maxi(n, 1)
+		if m.frame >= 0:
+			frame = mini(m.frame, n - 1)
+		elif m.anim == WALK or m.anim == RUN:
+			frame = mini(int(_stride_at(m) * float(n)), n - 1)
 		var src := Rect2(info[0] + Vector2(frame * cell.x, info[9][row] * cell.y), cell)
 		var at := Iso.ground_to_screen(m.at).round() - ci.position - (info[2] as Vector2) * k + Vector2(0.0, m.hop)
 		ci.draw_texture_rect_region(info[6], Rect2(at, cell * k), src, m.light, false, false)

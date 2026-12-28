@@ -25,8 +25,8 @@ signal chained(at: Vector2)
 signal banner(text: String)
 ## The same, with no sound of its own (the HUD pushes it as a quiet banner): the town growing uneasy.
 signal quiet_banner(text: String)
-## The banners still waiting are dropped (a won crusade says so at once).
-signal banners_dropped
+## A won crusade's ending begins: the screen is cleared for it (the HUD drops the banners waiting, shows the win alone, and no map tag or edge arrow).
+signal hushed
 ## Cael speaks (v0.10 M5, spec §5.2): a line of his, shown under the banners (the HUD's subtitle).
 signal subtitle(text: String)
 ## The mission ended. reason: "citadel" (won), "escapes" or "timeout".

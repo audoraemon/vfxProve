@@ -25,8 +25,13 @@ const STOP_CHAMPION := Vector2(1.0, 0.22)
 ## A blow's sparks come from one blow in this many (a melee of two hundred is a hail of them), and no clash is spawned off the screen.
 const CLASH_EVERY := 3
 const GLIDE_SECONDS := 1.6
-## A won battle's view goes on after the fleeing host this fast (screen px a real second), once it has reached our line.
-const FOLLOW_PX := 45.0
+## A won battle's view stays on our line until FOLLOW_FROM real seconds after the win, and by FOLLOW_TO has the fleeing host's rear third near the middle. FOLLOW_EASE (a second) smooths
+## the goal as men leave the field. Our line is kept in the view, HOME_MARGIN px inside its edge, when that moves the middle by no more than HOME_SHIFT of the half view.
+const FOLLOW_FROM := 3.0
+const FOLLOW_TO := 7.0
+const FOLLOW_EASE := 3.0
+const HOME_MARGIN := 90.0
+const HOME_SHIFT := 0.15
 
 var fx: WarFx
 var flags: WarFlags
@@ -41,7 +46,12 @@ var _pulse := {}
 var _glide: Array[Dictionary] = []
 var _glide_from := Vector2.INF
 var _glide_t := 0.0
+## The ending's view (a won battle): real seconds since the win, where our line stood then (screen px), where the view set out from, the eased goal and what was last written.
 var _follow := false
+var _follow_t := 0.0
+var _follow_home := Vector2.INF
+var _follow_from := Vector2.INF
+var _follow_goal := Vector2.INF
 var _follow_at := Vector2.INF
 var _stop_in := -1.0
 var _field_ref: WeakRef
@@ -133,7 +143,9 @@ func _on_cue(kind: StringName, at: Vector2) -> void:
 			flags.raise_god(spot, WarPalette.god_colour())
 			_shot(spot, [GLIDE_SECONDS], false)
 			_follow = true
-			_follow_at = Vector2.INF
+			_follow_t = 0.0
+			_follow_home = Iso.ground_to_screen(spot)
+			_follow_from = Vector2.INF
 		&"lose":
 			flags.raise_sun(at)
 			_shot(at, [GLIDE_SECONDS], false)
@@ -223,7 +235,7 @@ func _process(delta: float) -> void:
 				_glide_from = leg.to
 				_glide_t = 0.0
 				_glide.remove_at(0)
-	if _follow and _glide.is_empty():
+	if _follow:
 		_follow_host(real)
 	if _stop_in >= 0.0:
 		_stop_in -= real
@@ -235,20 +247,41 @@ func _process(delta: float) -> void:
 	_pulses(d, delta)
 
 
-## The view goes slowly after the fleeing host (Crusade War climax); a pan key ends it for good, as it ends a glide.
+## The view goes after the fleeing host (Crusade War climax): a pan key, or anything else that moves it, ends that for good.
 func _follow_host(real: float) -> void:
 	var d := _director()
 	if Battlefield.key_pan_dir() != Vector2.ZERO:
 		_follow = false
 		return
-	if d == null or d.rout == null or d.rout.middle() == Vector2.INF or not _real() or _ctx.shake == null:
+	_follow_t += real
+	if _follow_t < FOLLOW_FROM or not _glide.is_empty() or d == null or d.rout == null or not _real() or _ctx.shake == null:
 		return
 	var cam := _ctx.shake
+	if _follow_from != Vector2.INF and cam.position != _follow_at:
+		_follow = false  # the player's hand
+		return
+	var rear := d.rout.rear()
 	var size := cam.get_viewport_rect().size if cam.is_inside_tree() else Vector2(1280.0, 720.0)
-	if _follow_at == Vector2.INF or _follow_at.round() != cam.position.round():
-		_follow_at = cam.position  # (someone else moved the view: go on from there)
-	_follow_at = _follow_at.move_toward(Mission.clamp_view(Iso.ground_to_screen(d.rout.middle()), cam.zoom.x, size), FOLLOW_PX * real)
-	cam.position = _follow_at.round()
+	if rear != Vector2.INF:
+		var goal := follow_goal(Iso.ground_to_screen(rear), _follow_home, size * 0.5 / maxf(cam.zoom.x, 0.05))
+		goal = Mission.clamp_view(goal, cam.zoom.x, size)
+		_follow_goal = goal if _follow_from == Vector2.INF else _follow_goal.lerp(goal, 1.0 - exp(-FOLLOW_EASE * real))
+	if _follow_goal == Vector2.INF:
+		return
+	if _follow_from == Vector2.INF:
+		_follow_from = cam.position
+	var k := smoothstep(FOLLOW_FROM, FOLLOW_TO, _follow_t)
+	_follow_at = _follow_from.lerp(_follow_goal, k).round()
+	cam.position = _follow_at
+	_follow_at = cam.position
+
+
+## Where the view's middle goes (screen px): the host's rear, drawn back toward our line `home` far enough to keep it in a view of half size `half`, never more than HOME_SHIFT of it.
+static func follow_goal(rear: Vector2, home: Vector2, half: Vector2) -> Vector2:
+	var off := home - rear
+	var room := (half - Vector2(HOME_MARGIN, HOME_MARGIN)).max(Vector2.ZERO)
+	var over := Vector2(signf(off.x) * maxf(absf(off.x) - room.x, 0.0), signf(off.y) * maxf(absf(off.y) - room.y, 0.0))
+	return rear + over.clamp(-half * HOME_SHIFT, half * HOME_SHIFT)
 
 
 ## A priest's ring pulses with his chant: a ring of gold widening from its middle, a soft chant with it.

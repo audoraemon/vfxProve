@@ -3815,7 +3815,7 @@ func _end(to: Phase, why: String) -> void:
 	if to == Phase.WON:
 		_final_report = report()  # (the report is fixed at the win: a power still playing under the ending changes nothing)
 		if rules != null:
-			rules.banners_dropped.emit()  # (the win is said at once, not behind the banners still waiting)
+			rules.hushed.emit()  # (the win is said at once and alone, and no tag or arrow stands over the ending)
 	match why:
 		"broken", "cleared":
 			_banner(BANNER_WON)

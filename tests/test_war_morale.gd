@@ -6,6 +6,7 @@ static func run(t) -> void:
 	_defection_and_floor(t)
 	_great_host_shares(t)
 	_cast_caps(t)
+	_the_lock(t)
 	var m := WarMorale.new().setup(50, 150)
 	t.check(m.ours == 100.0 and m.theirs == 100.0 and not m.routed_ours() and not m.routed_theirs() and m.warning() == "",
 		"both bars start at 100, nothing routed, no warning")
@@ -168,3 +169,93 @@ static func _cast_caps(t) -> void:
 	m.cast_began(3)
 	m.crusader_died(3)
 	t.near(m.theirs, 100.0 - m.per_crusader, 0.0001, "cast_began starts that cast's tally afresh")
+
+
+## The lock on Halcyon's spirit (the climax, 2026-12-28): it holds at LOCK_FLOOR until it is opened, then gives way evenly; what it holds back of the Champion's fall is owed and paid as it opens.
+static func _the_lock(t) -> void:
+	var m := WarMorale.new().setup(150, 600)
+	t.check(not m.locked(), "no lock before the battle sets one")
+	m.lock()
+	m.lock()
+	t.check(m.locked() and m.theirs_floor == WarMorale.LOCK_FLOOR and m.theirs == 100.0 and m.owed == 0.0, "locked, at 20, and a second lock is the same as one")
+	for i in 400:
+		m.crusader_died()
+	t.near(m.theirs, 20.0, 0.0001, "deaths stop at the lock")
+	for i in 600:
+		m.step(0.05)
+	t.check(m.theirs == 20.0 and m.theirs_floor == 20.0 and m.owed == 0.0, "a lock nobody opens stays, and deaths under it are not owed")
+	m.rallied(20)
+	t.check(m.theirs > 20.0 and m.theirs_floor == 20.0, "men who rally raise the spirit, never the floor")
+	m.crusader_died()
+	m.open_lock()
+	t.check(m.theirs_floor == 20.0, "opening it lowers nothing yet")
+	for i in 150:
+		m.step(0.05)
+	t.near(m.theirs_floor, 10.0, 0.001, "7.5 s on the floor is at 10")
+	m.open_lock()
+	for i in 200:
+		m.crusader_died()
+	t.near(m.theirs, m.theirs_floor, 0.0001, "deaths take the spirit down to the floor as it is now, no lower")
+	t.check(not m.routed_theirs(), "and break nothing yet")
+	m.rallied(20)
+	t.near(m.theirs_floor, 10.0, 0.001, "a rally does not raise the floor while it falls")
+	for i in 150:
+		m.step(0.05)
+	t.check(m.theirs_floor == 0.0 and not m.locked(), "15 s after it was opened (a second opening changes nothing) the lock is gone")
+	for i in 200:
+		m.crusader_died()
+	t.check(m.routed_theirs(), "and the spirit can break")
+
+	m = WarMorale.new().setup(150, 600)
+	m.lock()
+	m.theirs = 45.0
+	m.champion_felled()
+	t.near(m.theirs, 20.0, 0.0001, "the Champion felled at 45 under the lock leaves 20")
+	t.near(m.owed, 15.0, 0.0001, "and 15 owed")
+	for i in 100:
+		m.step(0.05)
+	t.check(m.theirs == 20.0, "nothing of it is paid while the lock holds")
+	m.open_lock()
+	var was := m.theirs
+	var up := false
+	for i in 300:
+		m.step(0.05)
+		up = up or m.theirs > was
+		was = m.theirs
+	t.near(m.theirs, 5.0, 0.0001, "15 s of opening pay the whole debt: 5 left")
+	t.check(m.owed == 0.0 and not up, "once, and the bar never goes up")
+	for i in 100:
+		m.step(0.05)
+	t.near(m.theirs, 5.0, 0.0001, "nothing more is taken after")
+
+	m = WarMorale.new().setup(150, 600)
+	m.lock()
+	m.theirs = 20.0
+	m.champion_felled()
+	t.near(m.owed, 40.0, 0.0001, "felled with the spirit at the lock already, all his 40 are owed")
+	m.open_lock()
+	for i in 301:
+		m.step(0.05)
+	t.check(m.routed_theirs(), "and decide the battle within 15 s of the strike")
+
+	m = WarMorale.new().setup(150, 600)
+	m.lock()
+	m.open_lock()
+	for i in 150:
+		m.step(0.05)
+	m.theirs = 30.0
+	m.champion_felled()
+	t.near(m.theirs, 10.0, 0.001, "felled while the lock opens: down to the floor as it is now")
+	for i in 160:
+		m.step(0.05)
+	t.check(m.routed_theirs(), "and the rest as it goes on opening")
+
+	m = WarMorale.new().setup(150, 600)
+	m.theirs = 5.0
+	m.lock()
+	m.crusader_died()
+	t.check(m.theirs <= 5.0, "a spirit already under the floor is not lifted to it by a death (%.2f)" % m.theirs)
+	m.lock()
+	m.open_lock()
+	m.setup(150, 600)
+	t.check(not m.locked() and m.owed == 0.0 and m.theirs == 100.0, "a new battle starts with no lock and no debt")

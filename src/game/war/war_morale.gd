@@ -44,13 +44,20 @@ const WAVER_WORDS := "OUR HOST WAVERS"
 const BREAK_WORDS := "OUR HOST WILL BREAK"
 ## A bar this low is empty (float dust).
 const EMPTY := 0.01
+## The climax (2026-12-28): from the start of the battle Halcyon's spirit cannot fall below LOCK_FLOOR; once his knights strike our line (CrusadeDirector asks WarLastCharge) the lock opens, and the floor
+## falls evenly to nothing in LOCK_OPENS_IN seconds, so no single power ends the battle the moment they arrive.
+const LOCK_FLOOR := 20.0
+const LOCK_OPENS_IN := 15.0
 ## Ours is empty below one whole point (Ruling BL-45): the war bar rounds up, so its last word is 1 %, and a host with less than that has nothing left the player can read.
 const OURS_EMPTY := 1.0
 
 var ours := START
 var theirs := START
-## Halcyon's spirit cannot fall below this (CW-P21: 1 until wave 3 is on the field, so nothing breaks it before the Champion arrives; 0 after).
+## Halcyon's spirit cannot fall below this: LOCK_FLOOR from lock() on, falling to 0 after open_lock().
 var theirs_floor := 0.0
+## What the lock held back of the Champion's fall: taken as it opens. (Only his fall is owed; any other loss under the lock is cut.)
+var owed := 0.0
+var _opening := false
 ## What one death takes from each side, set by setup().
 var per_crusader := 0.0
 var per_militia := 0.0
@@ -65,9 +72,29 @@ func setup(host: int, crusade: int) -> WarMorale:
 	theirs = START
 	per_crusader = START / (THEIRS_BREAK * float(maxi(crusade, 1)))
 	per_militia = START / (OURS_BREAK * float(maxi(host, 1)))
+	theirs_floor = 0.0
+	owed = 0.0
+	_opening = false
 	_cast_taken.clear()
 	_cast_gave.clear()
 	return self
+
+
+## Halcyon's spirit holds at LOCK_FLOOR from now on.
+func lock() -> void:
+	theirs_floor = LOCK_FLOOR
+	owed = 0.0
+	_opening = false
+
+
+## The lock gives way from now on (step); a second call changes nothing.
+func open_lock() -> void:
+	_opening = true
+
+
+## Whether Halcyon's spirit cannot reach nothing now.
+func locked() -> bool:
+	return theirs_floor > EMPTY
 
 
 ## Cast number `cast_no` begins: its tallies start at nothing.
@@ -126,7 +153,10 @@ func defection() -> void:
 
 
 func champion_felled() -> void:
+	var was := theirs
 	_theirs(CHAMPION_FELLED)
+	if locked():
+		owed += CHAMPION_FELLED - (was - theirs)
 
 
 func gate_struck() -> void:
@@ -164,9 +194,18 @@ func rallied(n: int, our_side := false) -> void:
 		theirs = minf(theirs + 0.5 * per_crusader * float(n), START)
 
 
-## Nothing regenerates (CW12: no waiting game).
-func step(_delta: float) -> void:
-	pass
+## Nothing regenerates (CW12: no waiting game). A lock that opens gives way by `delta`, and what is owed is taken down to where it holds now.
+func step(delta: float) -> void:
+	if not _opening:
+		return
+	theirs_floor = maxf(theirs_floor - LOCK_FLOOR / LOCK_OPENS_IN * delta, 0.0)
+	if not locked():
+		theirs_floor = 0.0
+		_opening = false
+	if owed > 0.0:
+		var by := clampf(theirs - theirs_floor, 0.0, owed)
+		theirs -= by
+		owed = owed - by if locked() else 0.0
 
 
 func routed_theirs() -> bool:
@@ -191,4 +230,4 @@ func _ours(by: float) -> void:
 
 
 func _theirs(by: float) -> void:
-	theirs = maxf(theirs - by, theirs_floor)
+	theirs = maxf(theirs - by, minf(theirs, theirs_floor))  # (the floor stops a fall; it never lifts the bar)

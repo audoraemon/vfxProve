@@ -479,6 +479,7 @@ func teardown() -> void:
 	_knights_all = 0
 	_broad.clear()
 	_knights_deep.clear()
+	_walks_far = false
 	_line_men.clear()
 	_after_champion.clear()
 	_champion_at = Vector2.INF
@@ -3832,7 +3833,7 @@ func _ride_knights(sq: WarSquad) -> void:
 	_ride(sq, _knight_road(), _hunt_goal(_knights_goal) if _plan.hunt.has("flank") else _knights_goal)  # (the Hunter's ride at our leaders first: CW3-34)
 
 
-## The Champion rides at the knights' speed on the road of the host, on the ford's inner side.
+## The Champion rides at the knights' speed on the road of the host, on the ford's inner side, and is drawn as one of them (CX-2-11: he has no art of his own on a horse). With no knight left he goes on foot.
 func _ride_champion() -> void:
 	var sq := _champion_squad()
 	if sq == null:
@@ -3840,6 +3841,44 @@ func _ride_champion() -> void:
 	var lane := field.ford_y() - signf(field.ford_y()) * FORD_LANE
 	var pts: Array[Vector2] = [Vector2(WarField.STREAM_X - 3.0, lane), Vector2(WarField.STREAM_X + WarField.STREAM_W + 3.0, lane)]
 	_ride(sq, pts, _champion_goal)
+	if int(_count_knights().able) > 0:
+		champion.design_wanted = WarUnits.design(WarUnits.H4)
+	else:
+		sq.stop_riding()
+		_champion_walks(sq)
+
+
+## So near our front he leaves his horse. If his ride ends far from it he walks the rest of the road as every wave's foot does, at WAVE_PACE; at our front he has his own pace (CX-2-13).
+const DISMOUNT_AT := 4.0
+var _walks_far := false
+
+
+func _champion_walks(sq: WarSquad) -> void:
+	var far := sq.current_order == WarSquad.Order.MARCH and _nearest_of_ours(sq.lead(), CHARGE_FROM) > CHARGE_FROM
+	if far != _walks_far:
+		_walks_far = far
+		champion.pace *= WAVE_PACE if far else 1.0 / WAVE_PACE
+
+
+## Whether his ride is over, at this look: he is at our front (`near`: how far from it) or at the place he rides to (the gate, when no company of ours stands), a blow fell there, or his knights are gone.
+func _his_ride_is_over(sq: WarSquad, near: float) -> bool:
+	if not sq.riding() or near <= DISMOUNT_AT or sq.lead().distance_to(_champion_goal()) <= DISMOUNT_AT or int(_count_knights().able) <= 0:
+		return true
+	if near > CHARGE_FROM:
+		return false
+	var by: Object = champion.struck_by.get_ref() if champion.struck_by != null and crowd.clock() - champion.struck_at <= 0.5 else null
+	return champion.swing_rest() > 0.0 or (by is Person and (by as Person).ground_pos.distance_to(champion.ground_pos) <= WarSquad.BLOCKS)
+
+
+## He gets off: his own looks, a puff of dust, and from now on he goes on foot and for everybody he sees.
+func _champion_dismounts(sq: WarSquad) -> void:
+	if champion.design_wanted == WarUnits.design(WarUnits.H9):
+		return
+	champion.design_wanted = WarUnits.design(WarUnits.H9)
+	sq.stop_riding()
+	if dust != null:
+		for i in 3:
+			dust.add(champion.ground_pos)
 
 
 func _ride(sq: WarSquad, pts: Array[Vector2], goal: Callable) -> void:
@@ -3875,15 +3914,19 @@ func _ride_look() -> void:
 		var role := String(_role[sq])
 		if (role != "flank" and role != "champion") or sq.broken() or not sq.any_alive() or not sq.current_order in [WarSquad.Order.MARCH, WarSquad.Order.CHARGE]:
 			continue
-		var near := _nearest_of_ours(sq.lead(), WIDEN_FROM) if sq.riding() else 0.0
+		var walks := sq.current_order == WarSquad.Order.MARCH and (sq.target is Callable or _routes.has(sq))
+		var near := _nearest_of_ours(sq.lead(), WIDEN_FROM) if walks else 0.0
+		if role == "champion" and _his_ride_is_over(sq, near):
+			_champion_dismounts(sq)
+			_champion_walks(sq)
 		if role == "flank" and near <= WIDEN_FROM and (near <= CHARGE_FROM or sq.lead().x - _length_of(sq) > WarField.STREAM_X + WarField.STREAM_W) and not _broad.has(sq.get_instance_id()):  # (not while the last of them ride through the ford)
 			_broad[sq.get_instance_id()] = true
 			sq.lay_ranks_anew()
 		if role == "flank":
 			_knights_close(sq)
-		if near > CHARGE_FROM:
+		if near > CHARGE_FROM or (role == "champion" and sq.riding()):
 			continue
-		if sq.riding() or (not sq.target is Callable and not _routes.has(sq)):
+		if walks or (not sq.target is Callable and not _routes.has(sq)):
 			_routes.erase(sq)
 			if role == "flank":
 				sq.elbows = WarElbows.new()
@@ -4596,7 +4639,7 @@ func _work_effects(dt: float) -> void:
 					p.free_pace(_hold_key)
 				else:
 					p.hold_pace(_hold_key, share)
-			if stakes:
+			if stakes and p != champion:  # (the horse he comes on is a picture: it costs him nothing he did not lose on foot)
 				var hurt := works.touch(p)
 				if hurt > 0.0:
 					p.hurt(hurt, null)  # the row's point, a crusader blow: it never kills as a power does

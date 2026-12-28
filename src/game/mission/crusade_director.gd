@@ -7660,17 +7660,25 @@ const PROPHET_REAR: Array[float] = [0.0, 1.5, 3.0]
 const HORSE_REACH := 3.0
 
 
-## How far `at` is out of the reach of the nearest of Halcyon's fighters on the field: his weapon's reach (a bolt's too), and HORSE_REACH more on a horse.
-func _out_of_reach(at: Vector2) -> float:
+## How far `at` is out of the reach of the nearest of `men` (_reaches): his weapon's reach (a bolt's too), and HORSE_REACH more on a horse.
+func _out_of_reach(at: Vector2, men: PackedVector3Array) -> float:
 	var best := INF
+	for m in men:
+		best = minf(best, Vector2(m.x, m.y).distance_to(at) - m.z)
+	return best
+
+
+## Halcyon's men who can strike: where each stands (x, y) and how far he reaches (z).
+func _reaches() -> PackedVector3Array:
+	var out := PackedVector3Array()
 	for sq in halcyon:
 		if sq.offstage or sq.broken() or _turned.has(sq) or not sq.any_alive():
 			continue
 		var reach := float(WarUnits.stats(sq.unit()).reach) + (HORSE_REACH if sq.unit() in [WarUnits.H4, WarUnits.H10] else 0.0)
 		for p in sq.members():
 			if p.is_alive() and not p.parked and not WarSquad.flees(p):
-				best = minf(best, p.ground_pos.distance_to(at) - reach)
-	return best
+				out.append(Vector3(p.ground_pos.x, p.ground_pos.y, reach))
+	return out
 
 
 ## How far to the right of his post (along `across`) the Prophet stands from the knights: behind the far end of our line, on the side they do not strike, from PROPHET_SEES seconds before the strike
@@ -7733,13 +7741,14 @@ func _prophet_place(foes: Array[Dictionary]) -> Vector2:
 	_prophet_stays = false
 	if from_knights != INF:
 		var places: Array[Vector3] = [Vector3(INF, 0.0, -INF), Vector3(INF, 0.0, -INF)]  # (how far aside, how far back, how far out of reach: the best clear of the engines' roads, the best of all)
+		var men := _reaches()
 		for part: float in PROPHET_STEPS:
 			var off := from_knights * part
 			var clear := true
 			for x in roads:
 				clear = clear and absf(off - x) >= PROPHET_ASIDE
 			for back: float in PROPHET_REAR:
-				var r := _out_of_reach(post + across * off - f * back)
+				var r := _out_of_reach(post + across * off - f * back, men)
 				if _prophet_off != INF and absf(off - _prophet_off) < 0.5 and back == _prophet_rear:
 					r += PROPHET_BETTER
 				for k in [0, 1] if clear else [1]:

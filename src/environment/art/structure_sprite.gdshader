@@ -105,6 +105,13 @@ uniform bool face_run = false;
 uniform float face_deck = 0.0;
 uniform bool power_night = false;
 
+// DAY's sun, up and to the left (TownLook.sprite_params()): the faces turned to it warm, the others in the blue of the sky. 0: as painted.
+uniform float sun_amt = 0.0;
+const vec3 SUN_DIR = vec3(-0.45, 0.45, 0.77);
+const vec3 SUN_WARM = vec3(1.09, 1.02, 0.90);
+const vec3 SUN_COOL = vec3(0.73, 0.86, 1.03);
+const float SUN_PALE = 0.4;  // pale stone takes a tint far more than wood or tile does: this much of the sun's and the sky's colour
+
 #include "res://src/game/town/face_light.gdshaderinc"
 
 
@@ -122,6 +129,21 @@ float facing_at(vec2 local) {
 	n = face_mirror ? n.yxz : n;
 	float k = clamp(0.55 + 0.8 * dot(n, vec3(normalize(light_dir), 0.35)), 0.2, 1.35);
 	return f.a > 0.5 ? mix(FACING, k, sure) : FACING;
+}
+
+// `c` in the sun or in the shade, by the way the texel at `local` faces.
+vec3 sun_light(vec3 c, vec2 local) {
+	vec4 f = texture(face_map, (local + 0.5) / vec2(textureSize(face_map, 0)));
+	if (f.a < 0.5) {
+		return c;
+	}
+	vec3 n = normalize(vec3(f.xy * 2.0 - 1.0, f.z));
+	n = face_mirror ? n.yxz : n;
+	float k = clamp((dot(n, SUN_DIR) - 0.12) / 0.5, -1.0, 1.0) * sun_amt;
+	vec3 light = k > 0.0 ? mix(vec3(1.0), SUN_WARM, k) : mix(vec3(1.0), SUN_COOL, -k);
+	float top = max(max(c.r, c.g), c.b);
+	float hue = (top - min(min(c.r, c.g), c.b)) / max(top, 0.01);
+	return c * mix(vec3(dot(light, vec3(0.299, 0.587, 0.114))), light, mix(SUN_PALE, 1.0, smoothstep(0.18, 0.42, hue)));
 }
 
 // `c` under the powers' light; `d` px from the front corner, `local` px in the frame.
@@ -320,6 +342,9 @@ void fragment() {
 		}
 	}
 	if (!glow) {
+		if (sun_amt > 0.0 && use_face) {
+			c = sun_light(c, floor(UV / TEXTURE_PIXEL_SIZE) - frame_origin);
+		}
 		vec3 lit = light_col;
 		if (max(lit.r, max(lit.g, lit.b)) > 0.0) {
 			lit *= facing_at(floor(UV / TEXTURE_PIXEL_SIZE) - frame_origin);

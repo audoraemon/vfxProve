@@ -57,6 +57,7 @@ var _shown := 0
 
 func setup(field: EnemyField) -> Remains:
 	_field = field
+	Moonlit.wear(self)
 	field.enemy_killed.connect(_on_killed)
 	return self
 

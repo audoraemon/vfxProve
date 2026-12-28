@@ -13,13 +13,27 @@ static var active = 0
 const GROUP := &"town_look"
 
 
+static var sun_enabled := true
+static var _sun_read := false
+static var _sun_off := false
+
+
+## DAY's sun and shade (docs/superpowers/specs/2026-12-28-sun-and-shade.md): walls turned to the sun warm, walls turned away and every
+## shadow in the blue of the sky, the paving grey. `--sun=off`: the day as it was before.
+static func sun() -> bool:
+	if not _sun_read:
+		_sun_read = true
+		_sun_off = "--sun=off" in OS.get_cmdline_user_args()
+	return sun_enabled and not _sun_off and not City.current().pocket()
+
+
 ## The ground (floor, plants, forest) is baked and modulated by this: today's gold in CURRENT, neutral otherwise.
 static func ground_tint(look) -> Color:
 	if look == Town.Look.CURRENT:
 		return Town.GROUND_EVENING
 	if look == Town.Look.DAY:
 		# Clean sunlight (round 2): the grass green and the stones grey, barely warm; the grade's tone split lights it.
-		return Color(1.04, 1.0, 0.92)
+		return Color(1.02, 1.0, 0.95) if sun() else Color(1.04, 1.0, 0.92)
 	return Color.WHITE
 
 
@@ -28,7 +42,7 @@ static func light_tint(look) -> Color:
 	match look:
 		Town.Look.DAY:
 			# Clear sun, a little warm: no global orange (round 2), the warmth is in the lit faces (grade's tone split).
-			return Color(1.06, 1.0, 0.90)
+			return Color(1.04, 1.0, 0.94) if sun() else Color(1.06, 1.0, 0.90)
 		Town.Look.NIGHT:
 			# Moonlight: cool blue-grey.
 			return Color(0.80, 0.88, 1.0)
@@ -47,6 +61,8 @@ static func ambient(look) -> float:
 static func shadow_colour(look) -> Color:
 	if look == Town.Look.NIGHT:
 		return Color(0.03, 0.05, 0.16, 0.30)
+	if sun():  # the sky's blue in the shade
+		return Color(0.125, 0.165, 0.34, 0.58)
 	if GroundSkin.here():  # on the rich ground's stones the slate read as violet
 		return Color(0.13, 0.13, 0.23, 0.56)
 	return Color(0.14, 0.17, 0.38, 0.58)
@@ -75,11 +91,13 @@ static func grade(look) -> Dictionary:
 	# over a wider neighbourhood (lod 4) with a wider dead zone, so small details (paving, timber, clutter) are not
 	# sharpened into a busy look. The haze is kept.
 	# 2026-12-27: the highlights less yellow (warm, local_warm), so that cream cloth reads as linen and shows its folds.
+	# 2026-12-28 (sun()): warm in the sun, the sky's blue in the shade; most of the day was one tan.
 	return {"lift": Vector3(0.01, 0.008, 0.0), "gain": Vector3(1.02, 1.0, 0.98),
-		"warm": Vector3(1.04, 1.01, 0.96), "cool": Vector3(0.94, 0.97, 1.04), "split": 0.42, "spread": 0.30,
-		"keep_lit": 0.0, "calm": 0.0, "shoulder": 0.30, "knee": 0.50,
-		"local_amt": 0.7, "local_lod": 4.0, "local_dead": 0.09, "local_warm": Vector3(1.05, 1.0, 0.92), "local_cool": Vector3(0.90, 0.95, 1.08),
-		"saturation": 1.04, "contrast": 1.05, "pivot": 0.42}
+		"warm": Vector3(1.05, 1.01, 0.95) if sun() else Vector3(1.04, 1.01, 0.96),
+		"cool": Vector3(0.86, 0.95, 1.12) if sun() else Vector3(0.94, 0.97, 1.04), "split": 0.42, "spread": 0.30,
+		"keep_lit": 0.0, "calm": 0.0, "shoulder": 0.24 if sun() else 0.30, "knee": 0.50,
+		"local_amt": 0.7, "local_lod": 4.0, "local_dead": 0.09, "local_warm": Vector3(1.04, 1.0, 0.96) if sun() else Vector3(1.05, 1.0, 0.92), "local_cool": Vector3(0.90, 0.95, 1.08),
+		"saturation": 1.04, "contrast": 1.09 if sun() else 1.05, "pivot": 0.42}
 
 
 ## The atmosphere of a look over the active city (TownGrade's uniforms, town_grade.gdshader atmosphere()): DAY's haze
@@ -153,7 +171,7 @@ static func sprite_params(look) -> Dictionary:
 		# bright specks on the dark roofs.
 		return {"window_hot": 0.9, "rim_amt": 0.35, "rim_col": Vector3(0.50, 0.60, 0.85), "lone_glow_off": true, "power_night": true}
 	if look == Town.Look.DAY:
-		return {"rim_amt": 0.55, "rim_col": Vector3(1.0, 0.88, 0.58)}
+		return {"rim_amt": 0.55, "rim_col": Vector3(1.0, 0.88, 0.58), "sun_amt": 1.0 if sun() else 0.0}
 	return {}
 
 
@@ -185,8 +203,11 @@ static func light_warm(look) -> Vector3:
 ## small and the streets between them dark. DAY: none (the shader's defaults, off).
 static func light_mix(look) -> Dictionary:
 	if look == Town.Look.NIGHT:
-		return {"light_replace": 0.92, "light_mono": 0.55, "light_floor": 0.14, "light_boost": 2.2,
+		var out := {"light_replace": 0.92, "light_mono": 0.55, "light_floor": 0.14, "light_boost": 2.2,
 			"light_knee": 0.6, "light_bend": 1.6, "light_pow": 2.0, "light_steps": 0.0}
+		if Moonlit.on(look):
+			out.merge(Moonlit.LAMPS, true)
+		return out
 	return {}
 
 

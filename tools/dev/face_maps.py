@@ -13,6 +13,8 @@ import numpy as np
 from PIL import Image
 from scipy import ndimage as nd
 
+from small_decor.sunlit_cathedral import right_faces
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, "..", ".."))
 SETS = os.path.join(ROOT, "assets", "pixellab", "buildings")
@@ -26,6 +28,7 @@ TOPS = {"town_gate": (62, "flat"), "town_tower_s": (118, "flat"), "town_tower_e"
         "town_tower_e_hi": (118, "flat"), "town_tower_corner": (84, "flat"), "town_tower_corner_s": (84, "flat"),
         "town_tower_corner_e": (84, "flat"), "town_tower_corner_e_s": (84, "flat"), "town_wall": (36, "flat"),
         "town_postern": (36, "flat"), "bridge_stone": (17, "flat"), "citadel_keep": (112, "flat"), "citadel_tower": (84, "flat"), "cottage_red": (24, "R"), "cottage_blue": (26, "R")}
+SIDES = {"cathedral": right_faces}            # no one front corner: which pixels face right
 RUNS = ("town_wall", "town_postern")          # one long front, no corner
 ROUND = ("tree_", "oak_", "gpt_oak", "gpt_tree", "stall_", "fountain", "well", "torch_post", "lamp_post", "gpt_orchard", "gpt_vineyard",
          "gpt_icehouse", "gpt_charcoal")
@@ -86,6 +89,8 @@ def face_map(name, m):
         fx, fy = m["footprint"]
         wall, roof = TOPS.get(name, (float(m.get("height", 24)), "L" if fx >= fy else "R"))
         left = np.ones_like(a) if run else xx < ax
+        if name in SIDES:
+            left = ~SIDES[name](h, w)
         n[left] = (0, 1, 0)
         n[~left] = (1, 0, 0)
         kind[a & left], kind[a & ~left] = 255, 230
@@ -97,7 +102,10 @@ def face_map(name, m):
                 top &= (lum > soft - 0.02) | (rise > wall + 14)
             lean = (0, 0, 1)
         else:
-            top = nd.binary_closing(a & roofish(im[..., :3]) & (rise > wall * 0.45), iterations=3) & a
+            hue = roofish(im[..., :3])
+            if name in SIDES:   # copper
+                hue |= (im[..., 1] > im[..., 0] + 0.03) & (im[..., 2] > im[..., 0] + 0.02)
+            top = nd.binary_closing(a & hue & (rise > wall * 0.45), iterations=1 if name in SIDES else 3) & a
             lab, k = nd.label(top)
             if k:
                 sizes = nd.sum(top, lab, range(1, k + 1))

@@ -180,7 +180,8 @@ static func _look(t) -> void:
 	t.check(rich.b > rich.r and rich.b - rich.r < plain.b - plain.r, "the shadow on stone is still cool, and less violet")
 	var shared := FileAccess.get_file_as_string("res://src/game/town/ground_noise.gdshaderinc")
 	var ids := {"MEADOW": GroundSkin.Id.MEADOW, "COBBLE": GroundSkin.Id.COBBLE, "FLAG": GroundSkin.Id.FLAG, "BLOCK": GroundSkin.Id.BLOCK,
-		"YARD": GroundSkin.Id.YARD, "FIELD": GroundSkin.Id.FIELD, "SAND": GroundSkin.Id.SAND, "LAWN": GroundSkin.Id.LAWN, "MUD": GroundSkin.Id.MUD}
+		"YARD": GroundSkin.Id.YARD, "FIELD": GroundSkin.Id.FIELD, "SAND": GroundSkin.Id.SAND, "LAWN": GroundSkin.Id.LAWN, "MUD": GroundSkin.Id.MUD,
+		"STREET": GroundSkin.Id.STREET}
 	var differ := []
 	for n: String in ids:
 		if not shared.contains("const int ID_%s = %d;" % [n, ids[n]]):

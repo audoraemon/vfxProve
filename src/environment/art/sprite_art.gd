@@ -241,6 +241,8 @@ static func name_for(s: Structure) -> String:
 		Structure.Kind.SHRINE:
 			return _prayers_shrine(s)
 		Structure.Kind.TORCH:
+			if s.art_tag == &"lamp" and GroundSkin.lamp_set() != "":
+				return _have(GroundSkin.lamp_set())
 			return _have("lamp_post" if s.art_tag == &"lamp" else "torch_post")
 		Structure.Kind.TREE:
 			if s.art_tag == &"oak":

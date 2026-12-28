@@ -32,6 +32,9 @@ func mist_quarters() -> Array: return districts()
 func structures() -> Array[Dictionary]: return []          # as TownLayout.structures()
 func houses() -> Array[Rect2]: return []
 func blockers() -> Array[Rect2]: return []
+## The fronts of the homes and shops that are not in houses(), a piece of the building for each of its doors: a trodden way leads to
+## each (GroundSkin). Their doors look the way a house's does, down the y axis.
+func more_doors() -> Array[Rect2]: return []
 func anchors() -> Dictionary: return {}                    # as TownLayout.anchors()
 ## Who lives here: district name (a landmark() rect) -> {job (CitizenProfile.JOBS) -> count}. Empty: the crowd deals
 ## citizens() by CitizenProfile.SHARES into every house, as at Aldermere.

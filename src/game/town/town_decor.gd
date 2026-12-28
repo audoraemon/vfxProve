@@ -227,6 +227,7 @@ static func _houses(out: Array[Dictionary], solid: Array[Rect2]) -> void:
 		hosts.append(st)
 	for t: Rect2 in city.taverns():
 		hosts.append(t)
+	var tidy := GroundSkin.streets()
 	for i in hosts.size():
 		var r := hosts[i]
 		var placed := 0
@@ -260,10 +261,23 @@ static func _houses(out: Array[Dictionary], solid: Array[Rect2]) -> void:
 					kind = Decor.Kind.BUSH
 				else:
 					kind = Decor.Kind.LAMP
+				if tidy:
+					kind = _leaning(kind, city, r, i)
 				_add(out, kind, g)
 				placed += 1
 	for g in city.gardens():
 		_add(out, Decor.Kind.GARDEN, g.position, g.size)
+
+
+## Props in order (GroundSkin.streets()): what leans on a wall belongs there. No street lamp stands in a yard (they line the streets,
+## TownLookDecor); a house has its firewood instead; and round the stalls, the taverns and the halls, on the paving, no bush grows.
+static func _leaning(kind: Decor.Kind, city: CityDef, r: Rect2, i: int) -> Decor.Kind:
+	var home := i < city.houses().size()
+	if kind == Decor.Kind.LAMP:
+		return Decor.Kind.LOGS if home and minf(r.size.x, r.size.y) > 0.6 else Decor.Kind.BARREL
+	if kind in [Decor.Kind.BUSH, Decor.Kind.FLOWERS] and not home:
+		return Decor.Kind.CRATES if _h(i, 77) < 0.5 else Decor.Kind.BARREL
+	return kind
 
 
 ## Bunting strung between the market's torch posts, across its north and south edges.

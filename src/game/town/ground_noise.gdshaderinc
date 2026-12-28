@@ -22,6 +22,7 @@ const int ID_FIELD = 6;
 const int ID_SAND = 7;
 const int ID_LAWN = 8;
 const int ID_MUD = 9;
+const int ID_STREET = 10;
 
 const int KIND_EARTH = 0;
 const int KIND_ROAD = 1;

@@ -243,6 +243,10 @@ func _sync_glass() -> void:
 		return
 	var n := DecorSprites.name_for(kind, seed_value, size, at) if not down else ""
 	var r := DecorSprites.glass_rect(DecorSprites.decor_set(n), DecorSprites.flipped(kind, seed_value)) if n != "" 		else Rect2()
+	if n.begins_with("street_lamp") and not GroundSkin.lamps_lit():
+		r = Rect2()
+	if is_instance_valid(_glow):
+		_glow.visible = not n.begins_with("street_lamp") or r.has_area()
 	_glass.scale = Vector2.ONE * ArtTuning.scale(tuning_key()) * scale_mul
 	_glass.place(r)
 
@@ -265,7 +269,10 @@ func _art_state() -> void:
 
 ## Its colour now: its tuning, times tint_mul, charred by char_amount.
 func _tint() -> Color:
-	return (ArtTuning.tint(tuning_key()) * tint_mul).lerp(Structure.COL_CHAR, char_amount * 0.7)
+	var own := ArtTuning.tint(tuning_key()) * tint_mul
+	if kind == Kind.LAMP and not down and TownLook.active == Town.Look.NIGHT and GroundSkin.lamp_set() != "":
+		own *= GroundSkin.LAMP_WARM
+	return own.lerp(Structure.COL_CHAR, char_amount * 0.7)
 
 
 ## Whether a piece ({kind, at, size, seed}) is drawn by a live node of its own now, not by the floor bake or a pile:

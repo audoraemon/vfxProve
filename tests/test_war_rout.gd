@@ -117,7 +117,7 @@ static func _rout(t) -> void:
 			if m.does == WarRout.Do.CHEER:
 				if not shown.has(m):
 					shown[m] = {}
-				shown[m]["%d %d %d" % [m.anim, m.frame, int(m.hop)]] = true
+				shown[m]["%d %d %d %d" % [m.anim, m.frame, int(m.hop), m.shout]] = true
 	var pumping := 0
 	for m: WarRout.Man in shown:
 		pumping += 1 if shown[m].size() > 1 else 0
@@ -126,6 +126,8 @@ static func _rout(t) -> void:
 	var front := float(camera) / maxf(shown.size(), 1.0)
 	t.check(share > 0.65 and share < 0.95, "cheering moves, and about one man in six stands still (%.2f move)" % share)
 	t.check(front > 0.55 and front < 0.85, "about 70%% of them face the camera (%.2f)" % front)
+	t.check(["militia_spear", "militia_archer", "shield_veteran"].all(func(d: String) -> bool: return int(PeopleArt.cheer_of(d).get("frames", 0)) == 4) and PeopleArt.cheer_of("zealot_brawler").is_empty(),
+		"spearmen, archers and veterans have a 4-frame cheer clip, brawlers none")
 	var half := Vector2(640, 360)
 	t.check(WarMoments.follow_goal(Vector2.ZERO, Vector2(400, 100), half) == Vector2.ZERO, "with our line in view the view's middle is the host's rear")
 	var goal := WarMoments.follow_goal(Vector2.ZERO, Vector2(700, 0), half)

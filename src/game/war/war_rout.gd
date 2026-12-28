@@ -40,8 +40,13 @@ const HOP_PX := 6.0
 const JUMP_UP := 0.12
 const JUMP_DOWN := 0.34
 const JUMP_LOW := 0.9  # seconds from one jump to the next, at least and at most
-const JUMP_HIGH := 1.15
-## One hatted man in four, not of the front row (a comrade stands before him), throws his hat once or twice: a copy of the hat cut from his own frame flies up and turns by quarter turns. His
+const JUMP_HIGH := 1.1
+## A man whose design has a cheer clip (PeopleArt.cheer_of()) shouts once a jump: from these seconds after it begins he shows the clip's frame 1, then 2 (his weapon up, over the top of the
+## jump, the longest), then 3, then stands (frame 0).
+const SHOUT_UP := 0.06
+const SHOUT_HELD := 0.54
+const SHOUT_DOWN := 0.64
+## One hatted man in eight, not of the front row (a comrade stands before him), throws his hat once or twice: a copy of the hat cut from his own frame flies up and turns by quarter turns. His
 ## head is not drawn bare: there is no such art. HATS: design -> the hat's rect in the idle frame, one for each facing.
 const HATS := {"militia_spear": [Rect2(14, 4, 9, 7), Rect2(9, 4, 9, 7), Rect2(9, 3, 12, 8), Rect2(11, 3, 11, 8)]}
 const HAT_SECONDS := 0.9
@@ -117,6 +122,8 @@ class Man:
 	var off := Vector2.ZERO  # a figure: how far aside he was drawn when the battle was won, kept
 	var light := Color.WHITE
 	var throws := 0  # times he throws his hat
+	var clip := {}  # his design's cheer clip
+	var shout := -1  # the clip's frame he shows (-1: none, his own frames)
 	var cheered := -1.0  # when he began to cheer
 
 
@@ -210,6 +217,7 @@ func setup(d: CrusadeDirector) -> WarRout:
 	_give_hats()
 	for m in _men:
 		m.pumps = PUMPS.get(PeopleArt.plain(m.design), [NO_PUMP, NO_PUMP])
+		m.clip = PeopleArt.cheer_of(m.design)
 		m.turn = int(m.h * 977.0) % (STEER_EVERY * AWAY_EVERY)
 		m.since = m.turn % STEER_EVERY
 	_drop_standards(d)
@@ -682,6 +690,7 @@ func _cheer(m: Man) -> void:
 	if still:
 		m.anim = IDLE
 		m.frame = 0
+		m.shout = -1
 		return
 	var back := m.face == PeopleArt.Facing.NE or m.face == PeopleArt.Facing.NW
 	var loop: Array = m.pumps[1 if back else 0]
@@ -694,12 +703,22 @@ func _cheer(m: Man) -> void:
 		m.cheered = _t
 	if m.drawn:  # (a man who shows himself would take his shadow up with him)
 		m.hop = -_jump(m)
+	if not m.clip.is_empty():
+		var since := _since_jump(m)
+		m.shout = 1 if since < SHOUT_UP else (2 if since < SHOUT_HELD else (3 if since < SHOUT_DOWN else 0))
+		m.anim = IDLE
+		m.frame = 0
+
+
+## Seconds since his last jump began: each man jumps in his own time.
+func _since_jump(m: Man) -> float:
+	var every := lerpf(JUMP_LOW, JUMP_HIGH, fposmod(m.h * 19.0, 1.0))
+	return fposmod(_t + m.h * 7.0 * every, every)
 
 
 ## How high (px) he is in his jump now.
 func _jump(m: Man) -> float:
-	var every := lerpf(JUMP_LOW, JUMP_HIGH, fposmod(m.h * 19.0, 1.0))
-	var at := fposmod(_t + m.h * 7.0 * every, every)
+	var at := _since_jump(m)
 	if at < JUMP_UP:
 		var up := 1.0 - at / JUMP_UP
 		return roundf(HOP_PX * (1.0 - up * up))
@@ -719,7 +738,7 @@ func _give_hats() -> void:
 			cells[c] = PackedVector2Array()
 		cells[c].append(m.at)
 	for m in _men:
-		if m.does == Do.FLEE or not HATS.has(m.design) or int(m.h * 997.0) % 4 != 0 or not _covered(cells, m.at):
+		if m.does == Do.FLEE or not HATS.has(m.design) or int(m.h * 997.0) % 8 != 0 or not _covered(cells, m.at):
 			continue
 		m.throws = 1 + int(m.h * 991.0) % 2
 
@@ -867,5 +886,11 @@ func draw_band(ci: Node2D, men: Array) -> void:
 		elif m.anim == WALK or m.anim == RUN:
 			frame = mini(int(_stride_at(m) * float(n)), n - 1)
 		var src := Rect2(info[0] + Vector2(frame * cell.x, info[9][row] * cell.y), cell)
-		var at := m.px.round() - ci.position - (info[2] as Vector2) * k + Vector2(0.0, m.hop)
+		var foot: Vector2 = info[2]
+		if m.shout >= 0:
+			var clip := m.clip
+			cell = Vector2(clip.cell[0], clip.cell[1])
+			foot = Vector2(clip.foot[0], clip.foot[1])
+			src = Rect2(Vector2(clip.at[0], clip.at[1]) + Vector2(float(m.shout), float(m.face)) * cell, cell)
+		var at := m.px.round() - ci.position - foot * k + Vector2(0.0, m.hop)
 		ci.draw_texture_rect_region(info[6], Rect2(at, cell * k), src, m.light, false, false)

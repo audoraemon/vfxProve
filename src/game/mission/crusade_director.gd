@@ -478,6 +478,7 @@ func teardown() -> void:
 	last_charge = null
 	_knights_all = 0
 	_broad.clear()
+	_line_men.clear()
 	_after_champion.clear()
 	_champion_at = Vector2.INF
 	if is_instance_valid(_moments):
@@ -1865,6 +1866,7 @@ func _turn(sq: WarSquad) -> void:
 	_pressing.erase(sq)
 	_fled.erase(sq)
 	sq.front_to = Vector2.ZERO
+	sq.stop_riding()  # (the knights on their road)
 	var block := block_of(sq)
 	if block != null:
 		block.release(sq)  # a turned squad leaves its block (CW2-2); the rest close up
@@ -3837,6 +3839,8 @@ func _ride_champion() -> void:
 
 func _ride(sq: WarSquad, pts: Array[Vector2], goal: Callable) -> void:
 	sq.ride_on(WarPace.ride_speed(float(WarUnits.stats(WarUnits.H4).pace)), Vector2(WarField.STREAM_X - FORD_BANKS, WarField.STREAM_X + WarField.STREAM_W + FORD_BANKS))
+	_know_our_line()
+	sq.goes_for = _is_our_line
 	_routes[sq] = {"pts": pts, "i": 0, "then": WarSquad.Order.MARCH, "to": goal, "live": true}
 	sq.order(WarSquad.Order.MARCH, pts[0])
 
@@ -3860,6 +3864,7 @@ func _knights_goal() -> Vector2:
 func _ride_look() -> void:
 	if not third_wave_out():
 		return
+	_know_our_line()
 	_guards_look()
 	for sq in halcyon:
 		var role := String(_role[sq])
@@ -3880,6 +3885,27 @@ func _ride_look() -> void:
 			morale.open_lock()
 
 
+## The fighters of our own line, by instance id: nobody of a squad that came over to us, no archer on the wall, nobody who stands more than LINE_DEEP before our front. They alone are struck by the last charge: the riders
+## leave their road for them, go for them, and open the lock at them. Known anew at every look once the wave is out.
+var _line_men := {}
+const LINE_DEEP := 12.0
+
+
+func _know_our_line() -> void:
+	_line_men.clear()
+	var front := line_front()
+	for sq in ours:
+		if _turned.has(sq) or wall_archers.has(sq):
+			continue
+		for q in sq.members():
+			if (q.ground_pos - front).dot(_anchors.facing) <= LINE_DEEP:
+				_line_men[q.get_instance_id()] = q.ground_pos
+
+
+func _is_our_line(q: Person) -> bool:
+	return _line_men.has(q.get_instance_id())
+
+
 ## Halcyon's knights now: how many he has (`all`), how many of them neither fled nor fell (`able`), and how many are at one of our men (`touching`).
 func _count_knights() -> Dictionary:
 	var out := {"all": 0, "able": 0, "touching": 0}
@@ -3896,16 +3922,11 @@ func _count_knights() -> Dictionary:
 	return out
 
 
-## How far `at` is from the nearest of our fighters on the ground (INF: none within `reach`).
+## How far `at` is from the nearest fighter of our own line (_line_men; INF: none within `reach`).
 func _nearest_of_ours(at: Vector2, reach: float) -> float:
 	var best := INF
-	for sq in ours:
-		if wall_archers.has(sq):
-			continue
-		for q in sq.members():
-			var d := q.ground_pos.distance_squared_to(at)
-			if d < best:
-				best = d
+	for id: int in _line_men:
+		best = minf(best, (_line_men[id] as Vector2).distance_squared_to(at))
 	return sqrt(best) if best <= reach * reach else INF
 
 

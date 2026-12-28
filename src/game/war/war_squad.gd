@@ -818,11 +818,55 @@ const RIDE_EASE_TIME := 1.0
 var _ride_wide := 1.0
 
 
+## Whom the squad goes for (Callable(Person) -> bool; not set: every foe it sees). Any other foe it leaves alone, but for one who stands within BLOCKS of a man of it: that man strikes him. A squad that rides
+## (riding()) goes for nobody: who stands so near before a rider, or has just struck him, is struck as he passes, and he rides on.
+var goes_for := Callable()
+const BLOCKS := 1.5
+
+
+## The foes among `foes` whom the squad does not go for; `foes` keeps the others.
+func _leave_alone(foes: Array[Person]) -> Array[Person]:
+	var out: Array[Person] = []
+	if not goes_for.is_valid():
+		return out
+	var kept := 0
+	for q in foes:
+		if goes_for.call(q):
+			foes[kept] = q
+			kept += 1
+		else:
+			out.append(q)
+	foes.resize(kept)
+	return out
+
+
+## The nearest of `foes` who stands within BLOCKS of `p` (null: nobody); of a rider's (`rides`) only one before him, no more than half as far to the side, or the one who struck him last.
+func _in_the_way(p: Person, foes: Array[Person], rides := false) -> Person:
+	var best: Person = null
+	var best_d := BLOCKS * BLOCKS
+	var hitter: Object = p.struck_by.get_ref() if rides and p.struck_by != null and _d.crowd.clock() - p.struck_at <= THREAT_MEMORY else null
+	for q in foes:
+		var off := q.ground_pos - p.ground_pos
+		var d := off.length_squared()
+		if d > best_d or not q.is_alive() or (rides and q != hitter and (off.dot(facing) < 0.0 or absf(off.cross(facing)) > BLOCKS * 0.5)):
+			continue
+		best = q
+		best_d = d
+	return best
+
+
 ## The squad rides from now on at `speed` whenever it marches; `ford`: where its road is narrow (ride_ford).
 func ride_on(speed: float, ford := Vector2.ZERO) -> void:
 	ride = speed
 	ride_ford = ford
 	_ride_wide = 1.0
+
+
+## Its ride is over for good, and it goes for every foe again (it came over to the other side).
+func stop_riding() -> void:
+	goes_for = Callable()
+	if ride > 0.0:
+		_ride_ends()
 
 
 ## Whether it rides along its road now.
@@ -1419,6 +1463,7 @@ func _look() -> void:
 	var at := centre()
 	if current_order != Order.ROUT and _d != null and _d.crowd != null and _d.crowd._field != null:
 		foes = _foes_within(at, scan)
+	var others := _leave_alone(foes)
 	var active: Array[Person] = []
 	var lying: Array[Person] = []  # (A6: the front at rest: they keep their slots, and the look sends them nowhere)
 	var away := {}  # (the rank places whose men run or are held: the files close up past them)
@@ -1434,6 +1479,7 @@ func _look() -> void:
 			_unleash(p)
 			continue
 		if held(p):
+			p.rides_on = false
 			_note_away(p, away)
 			_cap(p, INF)
 			_unleash(p)
@@ -1476,6 +1522,7 @@ func _look() -> void:
 		gallop = maxf(gallop, ride)
 	for p in active:
 		p.blow_scale = aura(p)
+		p.rides_on = rides
 		if current_order == Order.MARCH:
 			if not is_equal_approx(float(p.pace_holds.get(me, 1.0)), FIGURE_STEP):
 				p.hold_pace(me, FIGURE_STEP)  # the whole column steps at one pace, the lead's
@@ -1515,6 +1562,14 @@ func _look() -> void:
 				var met := _threats(p, foes)  # (M8: a foe at his blade comes before his place, whichever side he stands on)
 				if not met.is_empty():
 					foe = _nearest(p, met)
+			if not others.is_empty() and (foe == null or p.ground_pos.distance_to(foe.ground_pos) > BLOCKS):
+				var barring := _in_the_way(p, others)
+				foe = barring if barring != null else foe
+		elif rides and blow > 0.0 and p.swing_rest() <= 0.0:
+			var by := _in_the_way(p, foes, true)
+			by = by if by != null else _in_the_way(p, others, true)
+			if by != null:
+				p.strike_by(by, blow)
 		if foe != null:
 			if not _rank_aim.is_empty():
 				_rank_aim.erase(p.get_instance_id())

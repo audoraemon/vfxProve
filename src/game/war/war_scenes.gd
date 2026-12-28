@@ -48,6 +48,11 @@ static func champion_index(field: WarField) -> int:
 	return _pick(field, 11, CHAMPIONS.size())
 
 
-## The banner of Champion `i` (a muster's `champion`); the field's own pick for an index out of range.
+## The banner as Champion `i` sets out: his name, and that he rides.
+static func rides_line_at(i: int, field: WarField = null) -> String:
+	return champion_line_at(i, field) + ", RIDES"
+
+
+## The name and title of Champion `i` (a muster's `champion`); the field's own pick for an index out of range.
 static func champion_line_at(i: int, field: WarField = null) -> String:
 	return CHAMPIONS[i] if i >= 0 and i < CHAMPIONS.size() else champion_line(field)

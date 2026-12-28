@@ -446,6 +446,8 @@ const SUITES := [
 	"res://tests/test_rite_gifts.gd",
 	"res://tests/test_war_figures.gd",
 	"res://tests/test_war_morale.gd",
+	"res://tests/test_war_last_charge.gd",
+	"res://tests/test_war_elbows.gd",
 	"res://tests/test_war_squad.gd",
 	"res://tests/test_war_formation.gd",
 	"res://tests/test_war_battalion.gd",
@@ -479,6 +481,7 @@ const SUITES := [
 	"res://tests/test_war_parts.gd",
 	"res://tests/test_war_crew_stand.gd",
 	"res://tests/test_crusade_director.gd",
+	"res://tests/test_crusade_last_charge.gd",
 	"res://tests/test_crusade_great_host.gd",
 	"res://tests/test_crusade_on_the_field.gd",
 	"res://tests/test_crusade_engine_holes.gd",
@@ -653,6 +656,7 @@ const SUITES := [
 	"res://tests/test_crusade_cw4_seams.gd",
 	"res://tests/test_crusade_wrap.gd",
 	"res://tests/test_crusade_fallen.gd",
+	"res://tests/test_war_rout.gd",
 ]
 
 var failures := 0

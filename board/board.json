@@ -1,9 +1,12 @@
 {
- "hash": "f378a24973ef8b83",
- "updated": "2026-12-28T06:50:02+07:00",
+ "hash": "c0446b2b2bde1668",
+ "updated": "2026-12-28T08:46:56+07:00",
  "changes": {
-  "date": "<t:1798415402:f>",
-  "items": []
+  "date": "<t:1798422416:f>",
+  "items": [
+   "New: Marching: small leftovers",
+   "review: Crusade War: blocks march and turn like men"
+  ]
  },
  "snapshot": {
   "project": {
@@ -168,18 +171,26 @@
     "title": "Crusade War 4 (round 2 of 4): the Battle Line",
     "status": "review",
     "area": "Mission",
-    "needs_you": true,
+    "needs_you": false,
     "branch": "feat/staging",
-    "updated": "2026-12-27",
+    "updated": "2026-12-28",
     "order": 948
+   },
+   "crusade-march-leftovers": {
+    "title": "Marching: small leftovers",
+    "status": "todo",
+    "area": "Mission",
+    "needs_you": false,
+    "updated": "2026-12-28",
+    "order": 950
    },
    "crusade-march": {
     "title": "Crusade War: blocks march and turn like men",
-    "status": "doing",
+    "status": "review",
     "area": "Mission",
-    "needs_you": false,
-    "branch": "feat/crusade-march",
-    "updated": "2026-12-27",
+    "needs_you": true,
+    "branch": "feat/staging",
+    "updated": "2026-12-28",
     "order": 949
    },
    "crusade-war-2": {
@@ -2772,7 +2783,7 @@
   "branches": [
    {
     "name": "feat/crusade-march",
-    "ahead": 109,
+    "ahead": 111,
     "behind": 0,
     "date": "2026-12-28",
     "subject": "docs: what the speed work had moved, and what proves such work (MA-18)",
@@ -2819,6 +2830,22 @@
     "pushed": false
    },
    {
+    "name": "feat/staging",
+    "ahead": 31,
+    "behind": 0,
+    "date": "2026-12-28",
+    "subject": "feat: Crusade War, marching and turning like men",
+    "pushed": true
+   },
+   {
+    "name": "feat/march-squash",
+    "ahead": 31,
+    "behind": 0,
+    "date": "2026-12-28",
+    "subject": "feat: Crusade War, marching and turning like men",
+    "pushed": false
+   },
+   {
     "name": "ci/war-march",
     "ahead": 30,
     "behind": 0,
@@ -2832,14 +2859,6 @@
     "behind": 0,
     "date": "2026-12-28",
     "subject": "ci: battle lab ma-3",
-    "pushed": true
-   },
-   {
-    "name": "feat/staging",
-    "ahead": 30,
-    "behind": 0,
-    "date": "2026-12-28",
-    "subject": "feat: each house its own roof, plaster, shutters and moss, town walls with ivy, damp, rain lines and odd stones (BuildingCoat; --coats=off for the old look)",
     "pushed": true
    },
    {

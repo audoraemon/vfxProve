@@ -6,7 +6,9 @@ extends RefCounted
 ## (but once, at the start, by a grid). Each man's own numbers come from his id, so a battle ends the same way every time.
 
 ## Our men chase at most this far (ground units), and go after a foe no farther than FOE_REACH.
-const CHASE := 4.0
+const CHASE := 2.0
+const KNOT := 3.0  # ground units to a side: how near men stand to be one knot
+const CHASE_UNTIL := 2.0  # the rout's own seconds (the ending's slow opening holds them back): whoever still runs after a foe stops and cheers within 3 real seconds of the win
 const FOE_REACH := 6.0
 ## The front of the host runs first, the last men this much later (seconds of battle).
 const START_SPREAD := 2.0
@@ -160,6 +162,7 @@ var _bands := {}  # band number -> Band
 var _layers: Array[WeakRef] = []
 var _lights: LightField
 var _rear := Vector2.INF
+var _front := Vector2.INF
 var _field: WarField
 var _hats: Hats
 var _view := Rect2()  # the view this frame (screen plane px); no area: no camera, everything is seen
@@ -216,6 +219,11 @@ func setup(d: CrusadeDirector) -> WarRout:
 ## The middle of the rear third (the easternmost) of those of Halcyon's who still run on the field (Vector2.INF: none): the view goes after it.
 func rear() -> Vector2:
 	return _rear
+
+
+## The front of our line: the thickest knot of the westernmost third of ours, toward where the foe stood. A knot, not a middle: the middle of a line with gaps in it may be bare ground.
+func front() -> Vector2:
+	return _front
 
 
 ## Where every living man of a side stands now ({halcyon: true} his host's), those who have left the field too.
@@ -289,6 +297,7 @@ func step(delta: float) -> void:
 				p._sync_position()  # (his banner, where he carries one, goes with him)
 	if _frame % REAR_EVERY == 1:
 		_rear = _rear_of()
+		_front = _front_of()
 	_cheer_fx(delta, cheering)
 	_redraw_ranks()
 
@@ -312,6 +321,27 @@ func _light_at(at: Vector2) -> Color:
 	var mod := Color(amb * _lights.tint.r, amb * _lights.tint.g, amb * _lights.tint.b)
 	var c := DummyEnemy.lit(_lights.sample(at), maxf(amb, 0.01), _lights.tint)
 	return Color(c.r / maxf(mod.r, 0.01), c.g / maxf(mod.g, 0.01), c.b / maxf(mod.b, 0.01))
+
+
+func _front_of() -> Vector2:
+	var xs := PackedFloat32Array()
+	for m in _men:
+		if not _is_theirs(m) and _alive(m):
+			xs.append(m.at.x)
+	if xs.is_empty():
+		return Vector2.INF
+	xs.sort()
+	var to := xs[xs.size() / 3]
+	var knots := {}
+	var best := Vector3.ZERO
+	for m in _men:
+		if not _is_theirs(m) and _alive(m) and m.at.x <= to:
+			var c := Vector2i((m.at / KNOT).floor())
+			var knot: Vector3 = (knots.get(c, Vector3.ZERO) as Vector3) + Vector3(m.at.x, m.at.y, 1.0)
+			knots[c] = knot
+			if knot.z > best.z:
+				best = knot
+	return Vector2(best.x, best.y) / best.z if best.z > 0.0 else Vector2.INF
 
 
 func _rear_of() -> Vector2:
@@ -633,7 +663,7 @@ func _after_step(m: Man) -> void:
 
 func _chase(m: Man, delta: float) -> void:
 	var far := minf(m.pace * delta, m.left)
-	if far <= 0.0 or not _walk(m, m.way, far):
+	if _t >= CHASE_UNTIL or far <= 0.0 or not _walk(m, m.way, far):
 		m.does = Do.CHEER
 		return
 	m.left -= far

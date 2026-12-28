@@ -1,5 +1,5 @@
 extends RefCounted
-## The ending of a won battle (WarRout, design 2026-12-28): Halcyon's host runs west and no man stands on the stakes or in a hole, our men chase a few steps and cheer, nothing is counted, and the
+## The ending of a won battle (WarRout, design 2026-12-28): Halcyon's host runs west and no man stands on the barricade or in a hole, our men chase a few steps and cheer, nothing is counted, and the
 ## ending can be skipped, restarted or paused without leaving the time slow. Every other mission's ending is as it was.
 
 const Kit := preload("res://tests/test_crusade_director.gd")
@@ -90,6 +90,7 @@ static func _rout(t) -> void:
 	var keys := theirs.values()
 	t.check(after.size() == keys.size() and after.size() > 100, "every living man of Halcyon's is in the rout (%d of %d)" % [after.size(), keys.size()])
 	t.check(float(west) >= 0.9 * float(after.size()), "3 s in, at least 90%% of them are farther west (%d of %d)" % [west, after.size()])
+	t.check(not rout._men.any(func(m: WarRout.Man) -> bool: return m.does == WarRout.Do.CHASE), "3 s after the win nobody still chases: they cheer")
 	t.check(trapped == 0, "none stands on the barricade or in a hole (%d)" % trapped)
 	_ending(s, 5.0)
 	t.check(JSON.stringify(d.report()) == report, "8 s on, the report is the report of the win")
@@ -128,7 +129,7 @@ static func _rout(t) -> void:
 	var half := Vector2(640, 360)
 	t.check(WarMoments.follow_goal(Vector2.ZERO, Vector2(400, 100), half) == Vector2.ZERO, "with our line in view the view's middle is the host's rear")
 	var goal := WarMoments.follow_goal(Vector2.ZERO, Vector2(700, 0), half)
-	t.check(goal.x > 0.0 and goal.x <= half.x * WarMoments.HOME_SHIFT and rout.rear() != Vector2.INF, "a line just out of view draws it back a little")
+	t.check(goal == Vector2(700.0 - half.x + WarMoments.FRONT_MARGIN.x, 0.0) and rout.rear() != Vector2.INF and rout.front() != Vector2.INF, "a host gone far stops the view where our front is at its edge")
 	var errors := TM.Errors.new()
 	OS.add_logger(errors)
 	for m: WarRout.Man in rout._men:

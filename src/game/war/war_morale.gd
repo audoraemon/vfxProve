@@ -57,7 +57,7 @@ static func _lab() -> Array:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--climax="):
 			return Array(a.trim_prefix("--climax=").split(",")).map(func(x: String) -> float: return float(x))
-	return [LOCK_FLOOR, LOCK_OPENS_IN, 50.0, 16.0, 0.0]
+	return [LOCK_FLOOR, LOCK_OPENS_IN, 50.0, 16.0, 1.0]
 
 var ours := START
 var theirs := START
@@ -205,7 +205,7 @@ func rallied(n: int, our_side := false) -> void:
 ## Nothing regenerates (CW12: no waiting game). A lock that opens gives way by `delta`, and what is owed is taken down to where it holds now.
 func step(delta: float) -> void:
 	if not _opening:
-		if locked() and theirs <= theirs_floor + EMPTY:
+		if locked() and theirs <= theirs_floor + EMPTY and owed >= theirs_floor:  # (nothing left to win before the knights come)
 			held += delta
 		return
 	theirs_floor = maxf(theirs_floor - float(lab[0]) / float(lab[1]) * delta, 0.0)

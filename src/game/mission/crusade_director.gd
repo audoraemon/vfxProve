@@ -3986,7 +3986,7 @@ func _count_knights() -> Dictionary:
 		if not third_wave_out():
 			continue
 		for p in sq.members():
-			if not p.parked and not WarSquad.flees(p) and not WarSquad.held(p) and _nearest_of_ours(p.ground_pos, WarLastCharge.STRIKE_NEAR) <= WarLastCharge.STRIKE_NEAR:
+			if p.is_alive() and not p.parked and _nearest_of_ours(p.ground_pos, WarLastCharge.STRIKE_NEAR) <= WarLastCharge.STRIKE_NEAR:
 				out.touching += 1
 	return out
 
@@ -7593,6 +7593,26 @@ func _way_cuts(eng_at: Vector2, on: PackedVector2Array, at: Vector2, face: Vecto
 const PROPHET_SEES := 12.0
 
 
+## The places he can choose from the knights: these shares of the way to the far end of our line, and he leaves one for another only when it is this much farther out of reach.
+const PROPHET_STEPS: Array[float] = [1.0, 0.75, 0.5, 0.25, 0.0]
+const PROPHET_BETTER := 1.0
+## A knight's or a scout's horse brings him this much nearer before the Prophet can step aside.
+const HORSE_REACH := 3.0
+
+
+## How far `at` is out of the reach of the nearest of Halcyon's fighters on the field: his weapon's reach (a bolt's too), and HORSE_REACH more on a horse.
+func _out_of_reach(at: Vector2) -> float:
+	var best := INF
+	for sq in halcyon:
+		if sq.offstage or sq.broken() or _turned.has(sq) or not sq.any_alive():
+			continue
+		var reach := float(WarUnits.stats(sq.unit()).reach) + (HORSE_REACH if sq.unit() in [WarUnits.H4, WarUnits.H10] else 0.0)
+		for p in sq.members():
+			if p.is_alive() and not p.parked and not WarSquad.flees(p):
+				best = minf(best, p.ground_pos.distance_to(at) - reach)
+	return best
+
+
 ## How far to the right of his post (along `across`) the Prophet stands from the knights: behind the far end of our line, on the side they do not strike, from PROPHET_SEES seconds before the strike
 ## for as long as any of them can fight. INF: no charge drives him.
 func _prophet_from_knights(post: Vector2, across: Vector2) -> float:
@@ -7650,11 +7670,22 @@ func _prophet_place(foes: Array[Dictionary]) -> Vector2:
 				best = off
 	var from_knights := _prophet_from_knights(post, across)
 	if from_knights != INF:
-		for x in ways:  # (not on an engine's road)
-			if absf(from_knights - x) < PROPHET_ASIDE:
-				from_knights = x + signf(from_knights) * PROPHET_ASIDE
-		_prophet_off = from_knights
-		return post + across * from_knights
+		var choice := INF
+		var room := -INF
+		for part: float in PROPHET_STEPS:
+			var off := from_knights * part
+			var clear := true  # (not on an engine's road)
+			for x in ways:
+				clear = clear and absf(off - x) >= PROPHET_ASIDE
+			if not clear:
+				continue
+			var r := _out_of_reach(post + across * off) + (PROPHET_BETTER if _prophet_off != INF and absf(off - _prophet_off) < 0.5 else 0.0)
+			if r > room:
+				room = r
+				choice = off
+		if choice != INF:
+			_prophet_off = choice
+			return post + across * choice
 	_prophet_off = best
 	return post if best == INF else post + f * fore + across * best
 

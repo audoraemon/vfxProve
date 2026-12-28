@@ -138,6 +138,7 @@ const FINISH_BELOW := 25.0
 const RAISE_BELOW := 55.0
 ## Passage stones the Champion before anything else once he has ridden this long (s after wave 3) and still stands.
 const CHAMPION_STONE_AFTER := 30.0
+const CROWD_STONE := 15.0  # but a crowd this large first, once the last wave is out: a stone is one of the three wounds he takes, and on a crowd it kills 20 to 50
 const CHAMPION_STONE_ABOVE := 25.0  # and only while Halcyon is still strong: the last of his spirit is the host's to finish, not a stone that may miss
 ## Death: from LATE_RAISE_FROM s a line under LATE_RAISE_BELOW is raised for before anything else; the ram's crew is marked from RAM_MARK_FROM s once the gate has RAM_MARK_GATE blows left or fewer.
 const LATE_RAISE_FROM := 100.0
@@ -996,7 +997,9 @@ static func act_passage(bc, ctx: Dictionary) -> String:
 		var end := densest(d, "windfall", 2.4, Callable(), 2.2) if ready(bc, ctx, "windfall") else {}  # the last of his spirit: on the thickest of his host, before any engine (what the lock holds back is owed)
 		if float(end.get("n", 0.0)) >= 1.0 and _cast(ctx, "windfall", end.at, {"dir": Vector2(0, 1), "mode": "oil"}):
 			return "windfall on %d, the last of Halcyon's spirit" % int(end.n)
-	if d.elapsed >= wave3_at(d) + CHAMPION_STONE_AFTER and ready(bc, ctx, "windfall") and not gallops(ctx, champion(d)):  # the Champion first: one stone is 40 of Halcyon's spirit, his priest or not (seed 3 hill vs the Siege-master lost at dawn with him alive)
+	var crowd := densest(d, "windfall", 2.4, Callable(), 2.2) if d.third_wave_out() and ready(bc, ctx, "windfall") else {}
+	var many := float(crowd.get("n", 0.0)) >= CROWD_STONE
+	if not many and d.elapsed >= wave3_at(d) + CHAMPION_STONE_AFTER and ready(bc, ctx, "windfall") and not gallops(ctx, champion(d)):  # the Champion first, his priest or not (seed 3 hill vs the Siege-master lost at dawn with him alive)
 		var cp0 := champion(d)
 		if cp0 != null and champion_rides(d) and d.morale.theirs > CHAMPION_STONE_ABOVE and d.cast_refusal("windfall", cp0.ground_pos) == "" \
 				and _cast(ctx, "windfall", lead(ctx, cp0, WindfallFx.T_DROP), {"dir": Vector2(0, 1), "mode": "stone"}):
@@ -1026,7 +1029,7 @@ static func act_passage(bc, ctx: Dictionary) -> String:
 			if _cast(ctx, "windfall", at, {"dir": Vector2(0, 1), "mode": "stone"}):
 				return "windfall across the ram's road"
 		var c := champion(d)
-		if c != null and champion_rides(d) and not gallops(ctx, c) and champion_priest(d) == null and d.cast_refusal("windfall", c.ground_pos) == "" \
+		if not many and c != null and champion_rides(d) and not gallops(ctx, c) and champion_priest(d) == null and d.cast_refusal("windfall", c.ground_pos) == "" \
 				and _cast(ctx, "windfall", lead(ctx, c, WindfallFx.T_DROP), {"dir": Vector2(0, 1), "mode": "stone"}):
 			return "windfall on the champion"
 		var best := densest(d, "windfall", 2.4, Callable(), 2.2)

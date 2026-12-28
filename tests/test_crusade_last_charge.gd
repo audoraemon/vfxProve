@@ -27,6 +27,10 @@ static func run(t) -> void:
 	_called_as_they_come(t)
 	_the_road_is_shared(t)
 	_turned_men_by_the_road(t)
+	_room_for_horses(t, "dev", SAME)
+	_room_for_horses(t, "dev", APART)
+	_room_for_horses(t, "cap7", SAME)
+	_room_for_horses(t, "cap7", APART)
 	_where_they_go(t)
 	_never_still(t)
 	_the_champion_rides(t)
@@ -291,6 +295,66 @@ static func _turned_men_by_the_road(t) -> void:
 			d._turned[sq] = true
 	d._know_our_line()
 	t.check(d._nearest_of_ours(man.ground_pos, 1.0) == INF, "but not once his squad is one that came over")
+	Dir._done(s)
+
+
+## No horse stands in another: from 2 s after the strike to 12 s after it at most a tenth of the living fighters of the knights is nearer than 0.8 to another knight, fighter or rank. They are spread along our front, each on a man
+## of his own, and those who have no room wait behind.
+static func _room_for_horses(t, key: String, picks: Array) -> void:
+	var s := Dir._world(1, picks, GH.muster_of(key), Town.Look.DAY)
+	var d: CrusadeDirector = s.d
+	var kn := _knights(d)
+	_till_out(s, 100.0)
+	var w := {"n": 0, "close": 0, "worst": 0.0, "worst_at": 0.0, "next": 0.0, "wide": 0.0, "foes": 0, "fight": 0, "looks": 0, "ranks": 0, "rank_n": 0}
+	while d.last_charge.open_at < 0.0 and d.phase == CrusadeDirector.Phase.BATTLE and d.elapsed < 170.0:
+		Dir._run(s, 0.1, func() -> void: _hold(d))
+	Dir._run(s, 12.0, func() -> void:
+		_hold(d)
+		var after := d.elapsed - d.last_charge.open_at
+		if after < 2.0 or after < float(w.next):
+			return
+		w.next = after + 0.25
+		var men := PackedVector2Array()
+		var on := {}
+		for p in kn.members():
+			if p.is_alive():
+				men.append(p.ground_pos)
+				if p.mind == Person.Mind.FIGHT and is_instance_valid(p.fight_target) and p.ground_pos.distance_to(p.fight_target.ground_pos) <= p.fight_reach + 0.05:
+					on[p.fight_target.get_instance_id()] = true
+					w.fight += 1
+		var all := men.duplicate()
+		for i in kn.ranks.size():
+			if kn.ranks.is_living(i):
+				all.append(kn.rank_world(i))
+		var close := 0
+		var lo := INF
+		var hi := -INF
+		for i in all.size():
+			var near := false
+			for j in all.size():
+				near = near or (j != i and all[i].distance_squared_to(all[j]) < 0.64)
+			if i < men.size():
+				close += int(near)
+				lo = minf(lo, men[i].y)
+				hi = maxf(hi, men[i].y)
+			elif after >= 5.0:  # (they come up from the road's narrow body meanwhile)
+				w.ranks += int(near)
+				w.rank_n += 1
+		w.n += men.size()
+		w.close += close
+		w.wide += hi - lo
+		w.foes += on.size()
+		w.looks += 1
+		if men.size() > 0 and float(close) / float(men.size()) > float(w.worst):
+			w.worst = float(close) / float(men.size())
+			w.worst_at = after)
+	var looks := maxf(float(w.looks), 1.0)
+	print("  room for horses %s %s: %.0f %% of %d too close, at worst %.0f %% (%.1f s after the strike); %.1f fighters spread %.1f wide, %.1f at a man, on %.1f men; %.0f %% of the ranks too close" % [key, picks, 100.0 * float(w.close) / maxf(float(w.n), 1.0), w.n, 100.0 * float(w.worst), w.worst_at,
+		float(w.n) / looks, float(w.wide) / looks, float(w.fight) / looks, float(w.foes) / looks, 100.0 * float(w.ranks) / maxf(float(w.rank_n), 1.0)])
+	t.check(d.last_charge.how == "strike" and int(w.n) >= 100, "%s %s: the knights struck and fight on (%s, %d)" % [key, picks, d.last_charge.how, w.n])
+	t.check(float(w.worst) <= 0.1, "%s %s: at most a tenth of them is nearer than 0.8 to another at any moment (%.0f %%, %.1f s after the strike)" % [key, picks, 100.0 * float(w.worst), w.worst_at])
+	t.check(float(w.ranks) <= 0.1 * float(w.rank_n), "%s %s: nor are their ranks (%d of %d)" % [key, picks, w.ranks, w.rank_n])
+	t.check(float(w.foes) >= 0.8 * float(w.fight), "%s %s: each fights a man of his own (%.1f on %.1f)" % [key, picks, float(w.fight) / looks, float(w.foes) / looks])
 	Dir._done(s)
 
 

@@ -33,7 +33,19 @@ const WALK_STRIDE := 0.5
 const RUN_STRIDE := 1.07
 ## A cheering man pumps his weapon once in PUMP_LOW..PUMP_HIGH seconds, and hops HOP_PX while it is up. STILL_SHARE of them only look after the fled; CAMERA_SHARE of the rest face the camera
 ## (some 70 % of all).
-const HOP_PX := 3.0
+## A cheering man jumps HOP_PX world pixels (6 px of the art), up in JUMP_UP seconds and down in JUMP_DOWN, about once a second, each in his own time, and rests between. His shadow stays on the ground.
+const HOP_PX := 6.0
+const JUMP_UP := 0.12
+const JUMP_DOWN := 0.34
+const JUMP_LOW := 0.9  # seconds from one jump to the next, at least and at most
+const JUMP_HIGH := 1.15
+## One hatted man in four, not of the front row (a comrade stands before him), throws his hat once or twice: a copy of the hat cut from his own frame flies up and turns by quarter turns. His
+## head is not drawn bare: there is no such art. HATS: design -> the hat's rect in the idle frame, one for each facing.
+const HATS := {"militia_spear": [Rect2(14, 4, 9, 7), Rect2(9, 4, 9, 7), Rect2(9, 3, 12, 8), Rect2(11, 3, 11, 8)]}
+const HAT_SECONDS := 0.9
+const HAT_LOW := 18.0
+const HAT_HIGH := 26.0
+const HAT_AGAIN := 1.9  # seconds from his first throw to his second
 const PUMP_LOW := 0.45
 const PUMP_HIGH := 0.7
 const STILL_SHARE := 1.0 / 6.0
@@ -60,7 +72,7 @@ const SWING := 7
 
 ## A pump, by the design: [seen from the front, seen from behind], each a loop of [clip, frame] with the arm up in its middle half. A design not here only hops.
 const PUMPS := {
-	"militia_spear": [[[IDLE, 0], [SWING, 0], [SWING, 0], [IDLE, 0]], [[SWING, 0], [SWING, 1], [SWING, 2], [SWING, 1]]],
+	"militia_spear": [[[IDLE, 0]], [[IDLE, 0]]],  # (the spear stands upright in his idle frame, and goes up with him)
 	"zealot_brawler": [[[SWING, 2], [SWING, 3], [SWING, 4], [SWING, 3]], [[SWING, 3], [SWING, 4], [SWING, 4], [SWING, 3]]],
 	"shield_veteran": [[[SWING, 2], [SWING, 3], [SWING, 4], [SWING, 3]], [[SWING, 2], [SWING, 3], [SWING, 4], [SWING, 5], [SWING, 4], [SWING, 3]]],
 	"militia_archer": [[[IDLE, 0], [SWING, 2], [SWING, 2], [IDLE, 0]], [[IDLE, 0], [SWING, 2], [SWING, 2], [IDLE, 0]]],
@@ -102,6 +114,8 @@ class Man:
 	var drawn := true  # this class draws him (a figure it does not draw shows himself)
 	var off := Vector2.ZERO  # a figure: how far aside he was drawn when the battle was won, kept
 	var light := Color.WHITE
+	var throws := 0  # times he throws his hat
+	var cheered := -1.0  # when he began to cheer
 
 
 class Band:
@@ -116,6 +130,16 @@ class Band:
 
 
 ## The drawn ranks' holder: it goes when the battle's own rank layers go (a restart, the next night).
+class Hats:
+	extends Node2D
+	var rout: WeakRef
+
+	func _draw() -> void:
+		var r := rout.get_ref() as WarRout
+		if r != null:
+			r.draw_hats(self)
+
+
 class Holder:
 	extends Node2D
 	var guard: Object
@@ -137,6 +161,7 @@ var _layers: Array[WeakRef] = []
 var _lights: LightField
 var _rear := Vector2.INF
 var _field: WarField
+var _hats: Hats
 var _view := Rect2()  # the view this frame (screen plane px); no area: no camera, everything is seen
 var _grid: WalkGrid
 var _stakes: Array[PackedVector2Array] = []
@@ -174,10 +199,13 @@ func setup(d: CrusadeDirector) -> WarRout:
 	for m in _men:
 		m.from = m.at
 		m.px = Iso.ground_to_screen(m.at) + m.off
+		if m.figure and _holder == null:
+			m.drawn = false
 		if m.figure and m.drawn:
 			m.p.visible = false
 			m.light = _light_at(m.at)
 	_give_chase()
+	_give_hats()
 	for m in _men:
 		m.pumps = PUMPS.get(PeopleArt.plain(m.design), [NO_PUMP, NO_PUMP])
 		m.turn = int(m.h * 977.0) % (STEER_EVERY * AWAY_EVERY)
@@ -647,8 +675,72 @@ func _cheer(m: Man) -> void:
 	var shown: Array = loop[int(at * loop.size())]
 	m.anim = shown[0]
 	m.frame = shown[1]
-	if at >= 0.25 and at < 0.75:
-		m.hop = -HOP_PX
+	if m.cheered < 0.0:
+		m.cheered = _t
+	if m.drawn:  # (a man who shows himself would take his shadow up with him)
+		m.hop = -_jump(m)
+
+
+## How high (px) he is in his jump now.
+func _jump(m: Man) -> float:
+	var every := lerpf(JUMP_LOW, JUMP_HIGH, fposmod(m.h * 19.0, 1.0))
+	var at := fposmod(_t + m.h * 7.0 * every, every)
+	if at < JUMP_UP:
+		var up := 1.0 - at / JUMP_UP
+		return roundf(HOP_PX * (1.0 - up * up))
+	if at < JUMP_UP + JUMP_DOWN:
+		return roundf(HOP_PX * (0.5 + 0.5 * cos(PI * (at - JUMP_UP) / JUMP_DOWN)))
+	return 0.0
+
+
+## Who throws his hat: of ours in a hatted design, one in four of those who have a comrade before them (west, toward where the foe stood).
+func _give_hats() -> void:
+	var cells := {}
+	for m in _men:
+		if m.does == Do.FLEE:
+			continue
+		var c := Vector2i(m.at.floor())
+		if not cells.has(c):
+			cells[c] = PackedVector2Array()
+		cells[c].append(m.at)
+	for m in _men:
+		if m.does == Do.FLEE or not HATS.has(m.design) or int(m.h * 997.0) % 4 != 0 or not _covered(cells, m.at):
+			continue
+		m.throws = 1 + int(m.h * 991.0) % 2
+
+
+func _covered(cells: Dictionary, at: Vector2) -> bool:
+	var c := Vector2i(at.floor())
+	for dx: int in [-1, 0]:
+		for dy: int in [-1, 0, 1]:
+			for g: Vector2 in cells.get(c + Vector2i(dx, dy), PackedVector2Array()):
+				if at.x - g.x > 0.2 and at.x - g.x < 1.2 and absf(at.y - g.y) < 0.5:
+					return true
+	return false
+
+
+## The hats in the air, over everybody.
+func draw_hats(ci: Node2D) -> void:
+	for m in _men:
+		if m.throws == 0 or m.cheered < 0.0 or not m.drawn or not m.seen or m.does != Do.CHEER:
+			continue
+		var t := _t - m.cheered - 0.2 - m.h * 1.3
+		if t > HAT_AGAIN and m.throws > 1:
+			t -= HAT_AGAIN
+		if t < 0.0 or t >= HAT_SECONDS:
+			continue
+		var u := t / HAT_SECONDS
+		var info := m.info
+		var row := IDLE * 4 + m.face
+		var cell: Vector2 = info[3]
+		var k: float = info[7]
+		var hat: Rect2 = HATS[m.design][m.face]
+		var src := Rect2(info[0] + Vector2(0.0, info[9][row] * cell.y) + hat.position, hat.size)
+		var head := m.px.round() - (info[2] as Vector2) * k + (hat.position + hat.size * 0.5) * k
+		var high := lerpf(HAT_LOW, HAT_HIGH, fposmod(m.h * 23.0, 1.0)) * 4.0 * u * (1.0 - u)
+		var at := (head + Vector2(m.hand * 3.0 * sin(PI * u), -high)).round()
+		ci.draw_set_transform(at, float(int(u * 8.0) % 4) * PI * 0.5 * m.hand)
+		ci.draw_texture_rect_region(info[6], Rect2(-hat.size * k * 0.5, hat.size * k), src, m.light, false, false)
 
 
 ## Where in its loop a walking or running man's clip is (0..1): by the ground he has covered, each from his own foot.
@@ -725,6 +817,15 @@ func _redraw_ranks() -> void:
 			var m := _men[i]
 			if m.drawn and m.seen:
 				m.light = _light_at(m.at)
+	if _hats == null:
+		_hats = Hats.new()
+		_hats.rout = weakref(self)
+		_hats.z_index = 1
+		_hats.material = WarPalette.material()
+		_hats.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		_holder.add_child(_hats)
+	_hats.modulate = mod
+	_hats.queue_redraw()
 	for b: Band in _bands.values():
 		b.modulate = mod
 		b.visible = not b.men.is_empty()

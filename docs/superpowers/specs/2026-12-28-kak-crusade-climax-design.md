@@ -88,7 +88,8 @@ time through the gateway. If the call finds them still on that road, they ride f
 **The lock.** One rule replaces "1 % until wave 3 is on the field" (CW-P21):
 
 - From the start of the battle Halcyon's spirit cannot fall below **20 %**.
-- **The strike** opens the lock: the first moment 3 or more knights fight, or stand within 2.5 units of one of ours. It also opens when
+- **The strike** opens the lock: the first moment 3 or more knights fight, or stand within 2.5 units of one of ours. A knight there counts
+  whatever holds him: frightened, held or fighting. It also opens when
   the charge is over before it lands (two thirds of the knights are dead, fled or turned), and 60 s after they set out at the latest.
 - The lock never opens before they set out. Knights killed in their camp count as soon as the rest set out.
 - The lock opens over **15 s**: the lowest the spirit can go falls evenly from 20 % to 0. So no single power ends the battle the moment
@@ -97,14 +98,19 @@ time through the gateway. If the call finds them still on that road, they ride f
 A god who destroys the knights in the camp or on their way is rewarded: the lock opens without a blow on our line. The earliest win that
 allows is about 118 s (104 s against the Zealot).
 
-**The Champion's fall** takes 40 spirit, as today. What the lock holds back of it is not lost: it is owed, and is taken as the lock opens. So a
-Champion felled early decides the battle within 15 s of the strike. Only his fall is owed; other losses under the lock are cut, as today.
+**What the lock holds back is owed** (changed while building): every loss of Halcyon's spirit under the lock, the Champion's 40 and each
+man's share alike, is not lost but owed, and is taken as the lock opens. So a Champion felled early decides the battle within 15 s of the
+strike. The first version owed only his fall and cut the rest; in the test battles the player's blows of 20 to 45 s then did nothing.
+The lock sign shows it: it fills with red from below as blows are owed, and is full when nothing more can be won before the strike.
+
+**Our Prophet** (changed while building): as the knights come near he walks along the back of our line, away from their side and out of
+every foe's reach, and back to his post when they are gone. Before, they rode him down within 8 s of the strike: a quarter of our spirit.
 
 "The field is cleared" (no living Halcyon man after the third wave has come) stays a win of its own.
 
 **What the player reads.**
 
-- The spirit bar shows a small notch at 50 % until the call, and today's lock sign while the spirit cannot reach 0.
+- The spirit bar shows a small notch at 50 % until the call, and today's lock sign, filling with what is owed, while the spirit cannot reach 0.
 - The strip's row, before the call: "The knights and the Champion come - sooner at 50 % spirit", with the countdown to 168 s. After the call: "The
   knights strike", with the countdown by their road and speed.
 - The banners at their setting out become two: "THE KNIGHTS CHARGE THE SOUTH FLANK", then the Champion's name with his ride in one

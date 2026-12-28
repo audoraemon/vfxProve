@@ -275,6 +275,67 @@ static func pot_work(bc, ctx: Dictionary, key: String) -> String:
 	return ""
 
 
+# --- the last wave (the climax, 2026-12-28) ------------------------------------------------------------------------------------
+
+## A cast on the knights wants this many of them (figures and ranks) in its reach.
+const KNIGHTS_WANT := 5
+
+
+## The knights who live and have set out: figures only (none before the horn).
+static func knight_list(d: CrusadeDirector) -> Array[Person]:
+	var out: Array[Person] = []
+	if not d.third_wave_out():
+		return out
+	for sq in d.halcyon:
+		if String(d._role.get(sq, "")) == "flank":
+			for q in sq.members():
+				if q.is_alive() and not q.parked and not q.inside:
+					out.append(q)
+	return out
+
+
+## Whether `p` goes at a horse's pace: a stone that takes most of a second to fall misses him.
+static func gallops(ctx: Dictionary, p: Person) -> bool:
+	return p != null and lead(ctx, p, 1.0).distance_to(p.ground_pos) > 1.5
+
+
+## Whether `key` waits for the knights: they ride, and a cast now would not be back `late` seconds after they strike.
+static func waits_for_knights(ctx: Dictionary, key: String, late := 0.0) -> bool:
+	var d: CrusadeDirector = ctx.d
+	var left := d.strike_in() if d.third_wave_out() else -1.0
+	return left > 0.0 and ctx.slots.has(key) and left < (ctx.rules as Rules).cooldown_of(int(ctx.slots[key])) - late and knight_list(d).size() >= 3
+
+
+## Cast `key` where the most knights stand within `r`, from `from` seconds before they strike on: `clear` as in press_spot, `lead_secs` ahead of where they ride. "" when fewer than KNIGHTS_WANT.
+static func knight_work(bc, ctx: Dictionary, key: String, r: float, clear: float, from: float, lead_secs: float, extra := {}) -> String:
+	var d: CrusadeDirector = ctx.d
+	if not ready(bc, ctx, key) or (d.last_charge.state == WarLastCharge.State.RIDING and d.strike_in() > from):
+		return ""
+	var best := knight_spot(ctx, key, r, clear, lead_secs)
+	if int(best.n) < KNIGHTS_WANT or not _cast(ctx, key, best.at, extra):
+		return ""
+	return "%s %d of the knights" % [key, int(best.n)]
+
+
+static func knight_spot(ctx: Dictionary, key: String, r: float, clear: float, lead_secs: float) -> Dictionary:
+	var d: CrusadeDirector = ctx.d
+	var out: Vector2 = d.line_facing()
+	var best := {"at": Vector2.INF, "n": 0, "who": []}
+	var ks := knight_list(d)
+	for c in ks:
+		for back: float in [0.0, 1.0, 2.0]:
+			var here := c.ground_pos + out * back
+			var at := here + (lead(ctx, c, lead_secs) - c.ground_pos if lead_secs > 0.0 else Vector2.ZERO)
+			var n := d.halcyon_near(here, r)
+			if n > int(best.n) and not (clear > 0.0 and d.ours_near(at, clear)) and d.cast_refusal(key, at) == "":
+				var who: Array[Person] = []
+				for q in ks:
+					if q.ground_pos.distance_to(here) <= r:
+						who.append(q)
+				best = {"at": at, "n": n, "who": who}
+	return best
+
+
 # --- the report line --------------------------------------------------------------------------------------------------------
 
 ## The numbers the report lines print.
@@ -283,9 +344,11 @@ static func state(_bc, ctx: Dictionary) -> String:
 	if d == null or d.field == null:
 		return "phase=none"
 	var ram_words := "ram=%d gate=%d" % [d.ram.blows_left(), d.ram.gate_left()] if is_instance_valid(d.ram) else "ram=gone gate=-"
-	return "%s ours=%d theirs=%d figs=%d/%d priests=%d bearers=%d gap=%d champ=%s" % [ram_words, int(d.morale.ours),
+	var lc := d.last_charge
+	var climax := " call=%.1f out=%.1f open=%.1f how=%s wait=%.1f fell=%.1f" % [lc.called_at, lc.out_at, lc.open_at, lc.how if lc.how != "" else "-", d.morale.held, d.champion_fell_at] if lc != null else ""
+	return "%s ours=%d theirs=%d figs=%d/%d priests=%d bearers=%d gap=%d champ=%s%s" % [ram_words, int(d.morale.ours),
 		int(d.morale.theirs), d.living(d.ours), d.living(d.halcyon), living(d.priests).size(), living(d.bearers).size(),
-		roundi(d.engage_gap()), "up" if champion(d) != null else ("none" if d.champion == null else "dead")]
+		roundi(d.engage_gap()), "up" if champion(d) != null else ("none" if d.champion == null else "dead"), climax]
 
 
 # --- ruin -------------------------------------------------------------------------------------------------------------------
@@ -351,7 +414,12 @@ static func densest(d: CrusadeDirector, key: String, r: float, skip := Callable(
 
 ## Wave 3 has come and the Champion is dead: the killing power is free again for the footmen who are left (the fight is not over till their spirit is empty).
 static func champion_down(d: CrusadeDirector) -> bool:
-	return d.elapsed >= CrusadeDirector.CHAMPION_AT + 2.0 and champion(d) == null
+	return d.elapsed >= wave3_at(d) + 2.0 and champion(d) == null
+
+
+## When wave 3 set out, or will at the latest (Halcyon's spirit can call it sooner: WarLastCharge).
+static func wave3_at(d: CrusadeDirector) -> float:
+	return d.last_charge.out_at if d.third_wave_out() else CrusadeDirector.KNIGHTS_AT
 
 
 ## The Champion is on the field (he arrives with wave 3, CW-P17): he is a target of the route.
@@ -452,7 +520,7 @@ static func front_work(bc, ctx: Dictionary, key: String, lead_secs: float, bank 
 	if bank and gauge != null and gauge.value < gauge.capacity - MightPool.EPSILON:
 		return ""
 	var memo_key := "front_" + key
-	if (d.elapsed >= CrusadeDirector.KNIGHTS_AT - 14.0 and not champion_down(d)) or d.elapsed - float(ctx.memo.get(memo_key, -99.0)) < FRONT_EVERY or not ready(bc, ctx, key):
+	if (d.elapsed >= wave3_at(d) - 14.0 and not champion_down(d)) or d.elapsed - float(ctx.memo.get(memo_key, -99.0)) < FRONT_EVERY or not ready(bc, ctx, key):
 		return ""
 	var front: Person = null
 	var mk := marks(d)
@@ -688,6 +756,28 @@ static func catapult_on_wall(bc, ctx: Dictionary) -> String:
 	return ""
 
 
+## The bodies (two or more in the ring) with the most knights within GRAVE_CROWD; Vector2.INF when none lies by three of them.
+static func knight_grave(ctx: Dictionary) -> Vector2:
+	var rem: Remains = ctx.crowd.remains
+	var best := Vector2.INF
+	var most := 0
+	var ks := knight_list(ctx.d)
+	if rem == null or ks.size() < 3:
+		return best
+	for r in rem.all():
+		var crowd := 0
+		for q in ks:
+			if q.ground_pos.distance_to(r.pos) <= GRAVE_CROWD:
+				crowd += 1
+		if crowd < 3:
+			continue
+		var n := rem.ring(r.pos, RaiseTheDeadFx.RING_R, false, RaiseTheDeadFx.MOST).size()
+		if n >= 2 and n * crowd > most:
+			best = r.pos
+			most = n * crowd
+	return best
+
+
 ## Where a Raise does the most: of the bodies with at least `want` in the ring round them and one of Halcyon's in it, the one with the most bodies times the most of his men within
 ## GRAVE_CROWD (the risen bite the nearest, and all about them flee); Vector2.INF when there is none.
 static func grave(ctx: Dictionary, want := 1) -> Vector2:
@@ -724,10 +814,30 @@ static func act_death(bc, ctx: Dictionary) -> String:
 		if c != null and champion_rides(d) and d.cast_refusal("deathmark", c.ground_pos) == "" and not DeathMarkFx.is_marked(c):
 			if _cast(ctx, "deathmark", c.ground_pos):
 				return "death mark the champion at %s" % _words(c)
+	if WarMorale.lab[5] > 0.5 and champion_down(d) and d.third_wave_out():
+		if d.last_charge.state != WarLastCharge.State.RIDING and ready(bc, ctx, "deathmark"):  # they are at our line: the knights fall one after the other, the nearest first
+			var knight: Person = null
+			for q in knight_list(d):
+				if not DeathMarkFx.is_marked(q) and d.cast_refusal("deathmark", q.ground_pos) == "" and (knight == null or q.ground_pos.distance_squared_to(d.line_at()) < knight.ground_pos.distance_squared_to(d.line_at())):
+					knight = q
+			if knight != null and _cast(ctx, "deathmark", knight.ground_pos):
+				return "death mark a knight at %s" % _words(knight)
+		elif d.morale.locked() and d.morale.owed >= d.morale.theirs_floor and knight_list(d).size() >= 3:  # nothing more can be won before they strike: the marks are kept for them
+			ctx = ctx.duplicate()
+			ctx.slots = (ctx.slots as Dictionary).duplicate()
+			ctx.slots.erase("deathmark")
 	if champion_down(d) and d.morale.theirs <= FINISH_BELOW and ready(bc, ctx, "raise"):
 		var last := grave(ctx)
 		if last != Vector2.INF and _cast(ctx, "raise", last):
 			return "raise the fallen among Halcyon's host at (%.1f, %.1f)" % [last.x, last.y]
+	if d.third_wave_out() and d.last_charge.state != WarLastCharge.State.RIDING and ready(bc, ctx, "raise"):  # the knights are at our line: the risen stand up under their hooves
+		var hoof := knight_grave(ctx)
+		if hoof != Vector2.INF and _cast(ctx, "raise", hoof):
+			return "raise the fallen under the knights at (%.1f, %.1f)" % [hoof.x, hoof.y]
+	if waits_for_knights(ctx, "raise"):
+		ctx = ctx.duplicate()
+		ctx.slots = (ctx.slots as Dictionary).duplicate()
+		ctx.slots.erase("raise")
 	if d.elapsed >= LATE_RAISE_FROM and d.morale.ours < LATE_RAISE_BELOW and ready(bc, ctx, "raise"):  # the line is giving way: the risen fight on our side before the engines' crews are marked
 		var body_late := grave(ctx)
 		if body_late != Vector2.INF and _cast(ctx, "raise", body_late):
@@ -769,7 +879,7 @@ static func act_death(bc, ctx: Dictionary) -> String:
 	var quiet := d.elapsed - float(ctx.memo.get("cast_at", 0.0))
 	if gauge != null and gauge.value < gauge.capacity - MightPool.EPSILON and quiet < DEATH_QUIET and not champion_down(d):  # (as Ruin, front_work: a lone footman, or a raise nobody needs yet, only from a full gauge. Death spent seven to nine Might on single men before the lines met, and had none when our line gave way)
 		return ""
-	if ready(bc, ctx, "deathmark") and d.elapsed - float(ctx.memo.get("foot_mark", -99.0)) >= 8.0 and d.elapsed < CrusadeDirector.CHAMPION_AT - 10.0:
+	if ready(bc, ctx, "deathmark") and d.elapsed - float(ctx.memo.get("foot_mark", -99.0)) >= 8.0 and d.elapsed < wave3_at(d) - 10.0:
 		var front: Person = null  # the foremost footman: a mark that kills where he stands keeps the fighting going between the waves
 		for q in crusaders(d):
 			if not marks(d).has(q) and q != champion(d) and not DeathMarkFx.is_marked(q) and d.cast_refusal("deathmark", q.ground_pos) == "":
@@ -896,19 +1006,21 @@ static func act_passage(bc, ctx: Dictionary) -> String:
 	if d == null:
 		return ""
 	if d.morale.theirs <= LAST_FALL and ctx.slots.has("windfall"):
-		if d.morale.theirs_floor <= 0.0:  # the last of his spirit: on the thickest of his host, before any engine
-			var end := densest(d, "windfall", 2.4, Callable(), 2.2) if ready(bc, ctx, "windfall") else {}
-			if float(end.get("n", 0.0)) >= 1.0 and _cast(ctx, "windfall", end.at, {"dir": Vector2(0, 1), "mode": "oil"}):
-				return "windfall on %d, the last of Halcyon's spirit" % int(end.n)
-		elif d.elapsed + (ctx.rules as Rules).cooldown_of(int(ctx.slots["windfall"])) > CrusadeDirector.KNIGHTS_AT:  # cast now it would not be back for wave 3
-			ctx = ctx.duplicate()
-			ctx.slots = (ctx.slots as Dictionary).duplicate()
-			ctx.slots.erase("windfall")
-	if d.elapsed >= CrusadeDirector.CHAMPION_AT + CHAMPION_STONE_AFTER and ready(bc, ctx, "windfall"):  # the Champion first: one stone is 40 of Halcyon's spirit, his priest or not (seed 3 hill vs the Siege-master lost at dawn with him alive)
+		var end := densest(d, "windfall", 2.4, Callable(), 2.2) if ready(bc, ctx, "windfall") else {}  # the last of his spirit: on the thickest of his host, before any engine (what the lock holds back is owed)
+		if float(end.get("n", 0.0)) >= 1.0 and _cast(ctx, "windfall", end.at, {"dir": Vector2(0, 1), "mode": "oil"}):
+			return "windfall on %d, the last of Halcyon's spirit" % int(end.n)
+	if d.elapsed >= wave3_at(d) + CHAMPION_STONE_AFTER and ready(bc, ctx, "windfall") and not gallops(ctx, champion(d)):  # the Champion first: one stone is 40 of Halcyon's spirit, his priest or not (seed 3 hill vs the Siege-master lost at dawn with him alive)
 		var cp0 := champion(d)
 		if cp0 != null and champion_rides(d) and d.morale.theirs > CHAMPION_STONE_ABOVE and d.cast_refusal("windfall", cp0.ground_pos) == "" \
 				and _cast(ctx, "windfall", lead(ctx, cp0, WindfallFx.T_DROP), {"dir": Vector2(0, 1), "mode": "stone"}):
 			return "windfall on the champion"
+	var kn := "" if d.morale.locked() and d.morale.owed >= d.morale.theirs_floor else knight_work(bc, ctx, "skylift", SkyliftFx.RADIUS, SkyliftFx.RADIUS + 0.2, 4.0, SkyliftFx.T_TAKE, {"to": Vector2(-34.0, 0.0)})
+	if kn != "":
+		return kn
+	if waits_for_knights(ctx, "skylift"):
+		ctx = ctx.duplicate()
+		ctx.slots = (ctx.slots as Dictionary).duplicate()
+		ctx.slots.erase("skylift")
 	if String(ctx.memo.get("lifted", "")) == "tool":  # (a crew walks back for as long as a beam takes to come again: after a beam on an engine's crew the next is our line's)
 		var pressed := press_lift(bc, ctx)
 		if pressed != "":
@@ -927,12 +1039,10 @@ static func act_passage(bc, ctx: Dictionary) -> String:
 			if _cast(ctx, "windfall", at, {"dir": Vector2(0, 1), "mode": "stone"}):
 				return "windfall across the ram's road"
 		var c := champion(d)
-		if c != null and champion_rides(d) and champion_priest(d) == null and d.cast_refusal("windfall", c.ground_pos) == "" \
+		if c != null and champion_rides(d) and not gallops(ctx, c) and champion_priest(d) == null and d.cast_refusal("windfall", c.ground_pos) == "" \
 				and _cast(ctx, "windfall", lead(ctx, c, WindfallFx.T_DROP), {"dir": Vector2(0, 1), "mode": "stone"}):
 			return "windfall on the champion"
 		var best := densest(d, "windfall", 2.4, Callable(), 2.2)
-		if d.elapsed >= CrusadeDirector.KNIGHTS_AT - 20.0 and d.elapsed < CrusadeDirector.KNIGHTS_AT + 12.0:
-			best = {"n": 0.0, "at": Vector2.INF}  # the stone waits for wave 3: it is ready as the knights ride in
 		if float(best.n) >= 2.0 and _cast(ctx, "windfall", best.at, {"dir": Vector2(0, 1), "mode": "oil"}):
 			return "windfall on %d of Halcyon's host" % int(best.n)
 	if ready(bc, ctx, "skylift"):
@@ -952,6 +1062,20 @@ static func act_passage(bc, ctx: Dictionary) -> String:
 
 
 # --- decree -----------------------------------------------------------------------------------------------------------------
+
+## A crowd of Halcyon's this large (figures and ranks) in the breath's reach is worth the cell before any engine's crew: 40 to 110 of them held cost him 15 to 25 of his spirit.
+const CROWD_WANT := 40
+
+
+## The thickest of Halcyon's host anywhere on the field where the cell can be laid: {at, n}.
+static func crowd_spot(d: CrusadeDirector, key: String, r: float) -> Dictionary:
+	var best := {"at": Vector2.INF, "n": 0}
+	for c in crusaders(d):
+		var n := d.halcyon_near(c.ground_pos, r)
+		if n > int(best.n) and d.cast_refusal(key, c.ground_pos) == "":
+			best = {"at": c.ground_pos, "n": n}
+	return best
+
 
 ## Lay the cell on the densest knot of the men who press our line. "" while nobody presses it.
 static func press_amber(bc, ctx: Dictionary) -> String:
@@ -981,6 +1105,22 @@ static func act_decree(bc, ctx: Dictionary) -> String:
 		return ""
 	if not ready(bc, ctx, "noleave"):
 		return ""
+	if d.third_wave_out() and not (d.last_charge.state == WarLastCharge.State.RIDING and d.strike_in() > 0.5):
+		var ks := knight_spot(ctx, "noleave", BreathFx.RADIUS, 0.0, 0.0)
+		if int(ks.n) >= KNIGHTS_WANT and GOD.cast_amber(bc, ctx, ks.at, ks.who):
+			ctx.memo["ambered"] = "knights"
+			return "leaving is prohibited on %d of the knights" % int(ks.n)
+	var thick := crowd_spot(d, "noleave", BreathFx.RADIUS)
+	if waits_for_knights(ctx, "noleave", 8.0 if int(thick.n) >= CROWD_WANT and WarMorale.lab[5] > 0.5 else 0.0):  # (a crowd in the quiet before the strike is worth more than the next cell a few seconds sooner)
+		return ""
+	if int(thick.n) >= CROWD_WANT:
+		var held: Array[Person] = []
+		for p in crusaders(d):
+			if p.ground_pos.distance_to(thick.at) <= BreathFx.RADIUS:
+				held.append(p)
+		if not held.is_empty() and GOD.cast_amber(bc, ctx, thick.at, held):
+			ctx.memo["ambered"] = "crowd"
+			return "leaving is prohibited on a crowd of %d" % int(thick.n)
 	if String(ctx.memo.get("ambered", "")) == "tool":  # (laid on three engines' crews and the riders one after another, our line fell behind them: after a cell on one of those the next is our line's)
 		var pressed := press_amber(bc, ctx)
 		if pressed != "":
@@ -1042,7 +1182,10 @@ static func act_dominion(bc, ctx: Dictionary) -> String:
 			var hand := _whisper_hand(d, m)
 			if hand != null and d.cast_refusal("whisper", hand.ground_pos) == "" and _cast(ctx, "whisper", hand.ground_pos, {"target": hand, "order": "attack", "foe": m}):
 				return "whisper a footman onto the priest at %s" % _words(m)
-	if ready(bc, ctx, "discord"):
+	var kd := knight_work(bc, ctx, "discord", DiscordFx.DISCORD_R, 0.0, 0.5, 0.0)
+	if kd != "":
+		return kd
+	if ready(bc, ctx, "discord") and not waits_for_knights(ctx, "discord"):
 		var spot := press_spot(d, "discord", DiscordFx.DISCORD_R, DiscordFx.DISCORD_R + 0.2, true)  # (who forgets the fight before our line strikes nobody: before a column on the road)
 		if int(spot.n) >= PRESS_WANT and _cast(ctx, "discord", spot.at):
 			return "discord %d of the men before our line" % int(spot.n)

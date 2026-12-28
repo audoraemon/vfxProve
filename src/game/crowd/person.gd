@@ -545,6 +545,8 @@ var speed_cap := INF
 ## Crusade War 3 (CW3-4): a fighter tethered to his slot, `{"at": Vector2, "r": float}` (empty: none, every figure outside the War Field). A leashed fighter never sets a goal farther than `r` from `at`,
 ## and a target beyond `r + fight_reach + LEASH_SLACK` of `at` ends the fight (he goes back to his post). A figure the god holds, a whisper's order, a panic or a flight ignores it. Only WarSquad sets it.
 var leash := {}
+## He rides along a road with his squad (WarSquad.ride_on) and turns on nobody who strikes him: he strikes back as he passes (strike_by). Only WarSquad sets it.
+var rides_on := false
 ## How far past `r + fight_reach` a foe may drift from the leash's point before the fighter lets him go (no flapping at the edge).
 const LEASH_SLACK := 0.4
 ## Decree's law on it (LawMark), while one holds it; null for none. Only LawMark sets it: ask LawMark, never this.
@@ -1250,6 +1252,13 @@ func shoot_at_point(to: Vector2) -> void:
 	_struck_out_at = _life_t
 	if shot_layer != null and fight_reach > 1.0:
 		shot_layer.add(ground_pos, to, shot_kind, 0.0, deck_h, 0.0)
+
+
+## Crusade War, the climax: a rider's blow at `foe` as he goes by; he rides on. The caller asks swing_rest() first.
+func strike_by(foe: Person, blow: float) -> void:
+	_swing_left = SWING_SHOW
+	_struck_out_at = _life_t
+	foe.hurt(blow * blow_scale, self)
 
 
 ## The seconds until his arm is ready again after his last blow or shot (0: ready).
@@ -3254,7 +3263,7 @@ func hurt(amount: float, by: Person) -> void:
 	if by == null or not is_instance_valid(by) or mind == Mind.FIGHT or lying:
 		return
 	if soldier:
-		if leash.is_empty():  # (CW3-4: a leashed War Field figure fights only where his squad sends him, so a rear rank struck from afar never turns on its own)
+		if leash.is_empty() and not rides_on:  # (CW3-4: a leashed War Field figure fights only where his squad sends him, so a rear rank struck from afar never turns on its own)
 			fight(by, 20.0, SOLDIER_BLOW, FightRule.HOSTILES)
 	else:
 		# A bystander is frightened as before, and knocked flat: it lies there, and runs when it is up.

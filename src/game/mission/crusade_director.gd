@@ -24,10 +24,10 @@ const RANK_RUN := 3.7
 const HOST_MOVES_AT := 0.0
 ## (CW3-10: the brawlers no longer run out at 20 s; they are the reserve: they hold their posts until the line needs them.)
 ## Halcyon comes in three waves (CW-P16): the foot and the ram at 0:00, the pikes, crossbows and flagellants at WAVE2_AT, the knights and the Champion with his
-## priest and guard at WAVE3_AT. Every wave advances until it is engaged.
+## priest and guard when Halcyon's spirit is low (WarLastCharge), at KNIGHTS_AT at the latest. Every wave advances until it is engaged.
 const SECOND_WAVE_AT := 84.0
-const KNIGHTS_AT := 168.0
-const CHAMPION_AT := 168.0
+const KNIGHTS_AT := WarLastCharge.OUT_BY
+const CHAMPION_AT := KNIGHTS_AT
 ## Halcyon's marching figures go this much faster than their unit table's pace (a wave crosses the field in about a minute).
 const WAVE_PACE := 2.0
 ## The squads of a wave leave the camp this far apart, so the fights begin one after another (CW-P16: no long quiet while Halcyon stands).
@@ -87,7 +87,6 @@ const STEP_GATE := "Hold the gate"
 const BANNER_MARCH := "HALCYON'S CRUSADE MARCHES ON %s"
 const BANNER_KNIGHTS := "THE KNIGHTS CHARGE THE %s FLANK"
 const BANNER_SECOND := "THE SECOND WAVE CROSSES"
-const BANNER_CHAMPION := "THE CHAMPION RIDES"
 ## Said with the wave's horn and dust, TELEGRAPH seconds before it leaves camp.
 const BANNER_DUST_SECOND := "DUST ON THE ROAD - THE SECOND WAVE COMES"
 const BANNER_DUST_ZEALOT := "THE ZEALOT SOUNDS HIS HORNS EARLY - THE SECOND WAVE COMES"
@@ -104,6 +103,9 @@ const BANNER_CREW_TURNED := "THE RAM'S CREW LAY DOWN THE RAM"
 const BANNER_TURNED := "THE %s FOLLOW THEIR BANNER TO YOU"
 ## What a turned squad is called in the banner, by its unit.
 const TURN_NAMES := {"H1": "CRUSADERS", "H2": "PIKEMEN", "H3": "CROSSBOWMEN", "H5": "ZEALOTS", "H4": "KNIGHTS", "H10": "RIDERS"}
+## The strip's rows of the last wave: till it is called (to the hour the clock calls it at), then till the knights strike.
+const ROW_KNIGHTS_COME := "The knights and the Champion come (sooner at 60% spirit)"
+const ROW_STRIKE := "The knights strike"
 const TAG_RAM_BLOWS := "RAM - GATE %d"
 const TAG_CHAMPION := "CHAMPION"
 const TAG_PRIEST := "WAR PRIEST"
@@ -191,6 +193,8 @@ var _wounds := 0
 ## The squads that arrive with wave 3 (the Champion's guard, his priest and himself), not spawned until then (CW-P17), and whether he has been felled.
 var _late: Array[Dictionary] = []
 var _champ_down := false
+## When the Champion fell (-1.0: he has not), for the gate's line.
+var champion_fell_at := -1.0
 ## squad or battalion -> the battle second it leaves camp (its wave's start plus its place in the wave).
 var _go_at := {}
 ## Squads of Halcyon's that a Mind Whisper turned to our side for good (CW-W9): their dead are no loss of ours.
@@ -320,8 +324,9 @@ func _begin() -> void:
 		rules.mission.goal = rules.mission.goal.replace(GOAL_UNNAMED, "from %s" % Conquest.town_name(town_id))  # a --play night has no GodNight def: name the muster's town
 	_plan = WarCommander.plan(muster.commander)  # CW3-31: every knob of the temperament is read here, once
 	_second_at = float(_plan.second_wave_at)
+	last_charge = WarLastCharge.new().setup(_second_at)
 	morale.setup(muster.total(CrusadeMuster.OURS_SIDE), muster.total(CrusadeMuster.CRUSADE_SIDE))  # (CW4 A2: a death is a share of the whole host, fighters and ranks)
-	morale.theirs_floor = 1.0  # CW-P21: no break before wave 3 is on the field
+	morale.lock()  # (no break before the knights have struck)
 	_seeds.seed = SEED
 	WarPalette.set_god_colour(_god_colour())
 	if crowd != null:
@@ -372,6 +377,7 @@ func _begin() -> void:
 	_escort_ram()
 	for p: Person in _fig.keys():
 		_max_hp[p] = p.health
+	_knights_all = _count_knights().all
 	_refresh_views()
 	_banner(BANNER_MARCH % Conquest.town_name(town_id).to_upper())
 	if commander() != WarCommander.MARSHAL:
@@ -390,6 +396,8 @@ func teardown() -> void:
 		if _killed_hooked and is_instance_valid(crowd._field) and crowd._field.enemy_killed.is_connected(_on_killed):
 			crowd._field.enemy_killed.disconnect(_on_killed)
 	_killed_hooked = false
+	if rout != null:
+		rout.teardown()
 	_bridges_clear()
 	if is_instance_valid(ram):
 		if is_instance_valid(crowd) and is_instance_valid(crowd._field):
@@ -469,6 +477,14 @@ func teardown() -> void:
 	_gliding.clear()
 	_deck_next.clear()
 	_mounted.clear()
+	last_charge = null
+	_knights_all = 0
+	_broad.clear()
+	_knights_deep.clear()
+	_walks_far = false
+	_line_men.clear()
+	_after_champion.clear()
+	_champion_at = Vector2.INF
 	if is_instance_valid(_moments):
 		_moments.teardown()
 	for n: Node in [marks, shots, dust, banners, _moments]:
@@ -628,7 +644,7 @@ func _spawn_halcyon() -> void:
 				route.pts = _route_pts(route)
 				_routes[sq] = route
 			"flank":
-				sq = _squad(WarSquad.SIDE_HALCYON, unit, n, "", field.knight_line()[0], kind, int(e.get("ranks", 0)))
+				sq = _squad(WarSquad.SIDE_HALCYON, unit, n, "", _knight_place(), kind, int(e.get("ranks", 0)))
 				_wave[sq] = -1
 			"guard":
 				_late.append(e)  # arrives with wave 3 (CW-P17)
@@ -831,6 +847,7 @@ func _home_companies() -> void:
 	_made_way = false
 	_prophet_by = _anchors.prophet
 	_prophet_off = INF
+	_prophet_stays = false
 	_battle.ground = _line_ground
 	_battle.burning = _line_burns
 	_battle.barred = _way_bars
@@ -1335,7 +1352,7 @@ func _on_the_field(sq: WarSquad) -> bool:
 		return false
 	match String(_role[sq]):
 		"flank":
-			return _stage.has("knights")
+			return third_wave_out()
 		"vanguard":
 			var mover: Variant = _mover(sq)
 			return not _routes.has(mover) or bool(_routes[mover].get("live", false))
@@ -1349,6 +1366,7 @@ func _hunt_guard() -> void:
 	for sq in halcyon:
 		if String(_role[sq]) == "guard" and sq.alive_count() > 0:
 			_hunted[sq] = true
+			_follow_no_more(sq)
 			sq.order(WarSquad.Order.CHARGE, _hunt_goal(_front_goal(sq)))
 	if _quarry() != null:
 		_banner(BANNER_HUNT % _quarry_words())
@@ -1417,8 +1435,7 @@ func _escort_point(engine: DummyEnemy, k: int) -> Callable:
 		return engine.ground_pos + Vector2(-back, side)
 
 
-## The escorts of an engine that is gone charge our line (looked at on the look tick). So do those who have come to our line: their engine goes on alone, they fight there as any body of foot. The Champion, once the ram
-## is wrecked, charges our centre.
+## The escorts of an engine that is gone charge our line (looked at on the look tick). So do those who have come to our line: their engine goes on alone, they fight there as any body of foot.
 func _escort_look() -> void:
 	for sq: WarSquad in _escorts.keys():
 		var engine: Variant = _escorts[sq]
@@ -1428,11 +1445,6 @@ func _escort_look() -> void:
 		if sq.any_alive() and not _turned.has(sq):
 			sq.order(WarSquad.Order.CHARGE, _front_point(CONTACT_GAP, sq.centre()))
 			_press_after(sq, String(_role[sq]), _front_point(CONTACT_GAP, sq.centre()))
-	var champ := _champion_squad()
-	if champ != null and champ.any_alive() and champ.current_order == WarSquad.Order.MARCH and (not is_instance_valid(ram) or ram.wrecked()):
-		var r: Dictionary = _routes.get(champ, {})
-		if not r.is_empty() and int(r.i) >= (r.pts as Array).size():
-			champ.order(WarSquad.Order.CHARGE, _champion_goal)
 
 
 ## Whether our line stops whoever walks with an engine at `at`: he is a contact's gap before our front, or in our rows, where one of our companies stands (or anywhere between the line's ends while the centre does). It
@@ -1859,6 +1871,7 @@ func _turn(sq: WarSquad) -> void:
 	_pressing.erase(sq)
 	_fled.erase(sq)
 	sq.front_to = Vector2.ZERO
+	sq.stop_riding()  # (the knights on their road)
 	var block := block_of(sq)
 	if block != null:
 		block.release(sq)  # a turned squad leaves its block (CW2-2); the rest close up
@@ -1903,14 +1916,8 @@ func _line_end(c: Vector2) -> Vector2:
 	return a.line - a.facing * 1.5 + side * (out if out != 0.0 else 1.0) * span
 
 
-## Where the Champion goes: beside the ram, as its guard, but no farther than our front (the ram goes through our line alone); with the ram wrecked he goes for our centre, without one for the company nearest him, and
-## only when none stands for the gate.
+## Where the Champion goes: for our centre, without one for the company nearest him, and only when none stands for the gate (the ram has its own crew and escort).
 func _champion_goal() -> Vector2:
-	if ram != null and is_instance_valid(ram) and not ram.wrecked():
-		var at := ram.ground_pos + Vector2(-2.5, 0.0)
-		var f: Vector2 = _anchors.facing
-		var level := at + f * (CONTACT_GAP - (at - line_front()).dot(f))  # (the same place along our front, a contact's gap before it)
-		return level if (at - line_front()).dot(f) < CONTACT_GAP and _line_stops(level) else at
 	var sq := _champion_squad()
 	var best: WarBattleLine.Company = null
 	for c in _battle_companies:
@@ -1987,6 +1994,7 @@ func step(delta: float) -> void:
 	if _tags_due:
 		_make_tags()
 	elapsed += delta
+	morale.step(delta)
 	_hold_stone_shadow()
 	_stages()
 	_follow_routes()
@@ -2089,6 +2097,7 @@ func _look(dt: float, tags_wait := false) -> void:
 	_whisper_resolve()
 	_tools_look()
 	_escort_look()
+	_ride_look()
 	_siege_step()
 	_wall_look()
 	_battle_look(dt)
@@ -2101,6 +2110,7 @@ func _look(dt: float, tags_wait := false) -> void:
 	_push()
 	if champion != null and not _champ_down and (not is_instance_valid(champion) or not champion.is_alive()):
 		_champ_down = true
+		champion_fell_at = elapsed
 		_steps.champion = true
 		morale.champion_felled()
 		_banner(BANNER_CHAMPION_DOWN)
@@ -2227,6 +2237,8 @@ func _company_at(i: int) -> Vector2:
 
 
 func _prophet_at(i: int) -> Vector2:
+	if _prophet_stays:
+		return _prophet_by
 	return _prophet_by + _battle_companies[i].at - _battle_companies[i].home if i < _battle_companies.size() and not _anchors.is_empty() else Vector2.INF
 
 
@@ -3518,8 +3530,8 @@ func _line_look() -> void:
 				sq.order(WarSquad.Order.HOLD, _line_end(sq.centre()))
 
 
-## CW-P20, the late push: when nothing has been engaged for PUSH_AFTER seconds (a standoff, a ram that stands, a wave halted short) Halcyon's holding and riding
-## squads and the Champion close on our line, so the battle never sits still while Halcyon has unbroken squads. Wave pressure, no number changed.
+## CW-P20, the late push: when nothing has been engaged for PUSH_AFTER seconds (a standoff, a ram that stands, a wave halted short) Halcyon's foot closes on our line, so the battle never sits still while Halcyon has
+## unbroken squads. Wave pressure, no number changed. (The knights and the Champion need no push: they have their own road and charge, _ride_look.)
 func _push() -> void:
 	var after := float(_plan.push_after)
 	if elapsed < _second_at or elapsed - _last_engage < after or elapsed - _last_push < after:
@@ -3532,9 +3544,7 @@ func _push() -> void:
 		if sq.alive_count() == 0:
 			continue
 		match String(_role[sq]):
-			"hold", "line", "vanguard", "flank", "champion":
-				if String(_role[sq]) == "flank" and elapsed < KNIGHTS_AT:
-					continue  # the knights ride with wave 3, never from camp before it
+			"hold", "line", "vanguard":
 				var mover: Variant = _mover(sq)
 				if (_routes.has(mover) and not bool(_routes[mover].get("live", false))) or _offstage.has(mover):
 					continue  # still in its camp (or beyond the edge) waiting for its wave
@@ -3636,7 +3646,8 @@ func _stages() -> void:
 		_told[1] = true
 		cue.emit(WarSound.COMMANDER_HORN if commander() == WarCommander.ZEALOT else WarSound.HORN, field.camp().get_center())
 		_banner(BANNER_DUST_ZEALOT if commander() == WarCommander.ZEALOT else BANNER_DUST_SECOND)
-	if elapsed >= KNIGHTS_AT - TELEGRAPH and not _told.has(2):
+	var word := last_charge.step(elapsed, morale.theirs) if last_charge != null else &""
+	if word == &"called":
 		_told[2] = true
 		cue.emit(WarSound.HORN, field.champion_start())
 		_banner(BANNER_DUST_THIRD)
@@ -3649,19 +3660,18 @@ func _stages() -> void:
 		_banner(BANNER_SECOND)
 		_arrive_tools()
 		_escort_engine()
-	if elapsed >= KNIGHTS_AT and not _stage.has("knights"):
+	if word == &"out":
 		_stage["knights"] = true
-		for sq in halcyon:
+		for sq in halcyon.duplicate():
 			if String(_role[sq]) == "flank":
 				_ride_knights(sq)
-		_banner(BANNER_KNIGHTS % field.flank_name())
-		cue.emit(WarSound.KNIGHTS, field.knight_line()[0])
-	if elapsed >= CHAMPION_AT and not _stage.has("champion"):
+		if int(_count_knights().able) > 0:
+			_banner(BANNER_KNIGHTS % field.flank_name())
+		cue.emit(WarSound.KNIGHTS, _knight_place())
 		_stage["champion"] = true
 		_arrive_champion()
 		_ride_champion()
-		_banner(BANNER_CHAMPION)
-		_banner(WarScenes.champion_line_at(muster.champion, field) if muster != null and muster.champion >= 0 else WarScenes.champion_line(field))
+		_banner(WarScenes.rides_line_at(muster.champion if muster != null else -1, field))
 		cue.emit(WarSound.CHAMPION, field.champion_start())
 	if ram != null and ram.at_gate() and not _stage.has("ram_at"):
 		_stage["ram_at"] = true
@@ -3673,9 +3683,8 @@ func _stages() -> void:
 		_riders_stage()
 
 
-## Wave 3 brings the Champion, his guard and his priest onto the field (CW-P17): until now none of them exists, so no power can strike them.
+## Wave 3 brings the Champion, his guard and his priest onto the field (CW-P17): until now none of them exists, so no power can strike them. The two follow him on foot (_follow_champion).
 func _arrive_champion() -> void:
-	morale.theirs_floor = 0.0  # wave 3 is on the field: the spirit can break now (CW-P21)
 	var guard_sq: WarSquad
 	var priest_sq: WarSquad
 	for e in _late:
@@ -3701,11 +3710,11 @@ func _arrive_champion() -> void:
 	if champion == null:
 		return
 	if guard_sq != null:
-		guard_sq.order(WarSquad.Order.GUARD, champion)
+		_follow_champion(guard_sq)
 		_hunt_guard()  # the Hunter's guard leaves the Champion to join the hunt
 	if priest_sq != null:
 		_hosts[priest_sq] = null
-		priest_sq.order(WarSquad.Order.GUARD, champion)
+		_follow_champion(priest_sq)
 		sanctum.add_priest(priest_sq.priest, _champion_squad(), FIRST_CHANT)
 
 
@@ -3741,28 +3750,345 @@ func _archer_centre() -> Vector2:
 	return prophet.ground_pos if prophet != null and is_instance_valid(prophet) else _anchors.prophet
 
 
-## The knights ride the drawn flank at pace 1.6 (waypoints of WarField.knight_line()), then charge our line (the archers are on the wall, out of their reach).
-func _ride_knights(sq: WarSquad) -> void:
+# --- The last charge: the knights and the Champion ride in ------------------------------------------------------------------------------
+
+## When Halcyon's third wave is called, when it sets out and when its strike opens the lock on his spirit.
+var last_charge: WarLastCharge = null
+## The knights of the muster, fighters and ranks.
+var _knights_all := 0
+## The Champion's guard and his priest while they still walk after him (squad -> true), and where he was last seen alive. They ring him from GUARD_NEAR on.
+var _after_champion := {}
+var _champion_at := Vector2.INF
+const GUARD_NEAR := 3.0
+## The knights stand in the camp on the ford's side, at KNIGHT_X, clear of the places and roads of every other body and of the tents, and leave it by KNIGHT_BEND (its y to the ford's side), inside the hedge there.
+const KNIGHT_X := -31.0
+const KNIGHT_NORTH := -13.3
+const KNIGHT_SOUTH := 12.3
+const KNIGHT_BEND := Vector2(-28.3, 10.9)
+## They cross the ford so far to the outer side of its middle, where the foot goes, and the Champion as far to the inner. They draw together this far before its water and keep so this far after it.
+const FORD_LANE := 1.12
+const FORD_BANKS := 4.0
+## A column of ranks whose head is between these x gives them the ford, so long at most (_knights_pass).
+const FORD_WAIT := Vector2(-18.5, -15.5)
+const YIELD_KNIGHTS := 26.0
+## So near our line the riders leave their road and charge; from WIDEN_FROM on the knights' ranks ride up into the broad body they strike in.
+const CHARGE_FROM := 10.0
+const WIDEN_FROM := 22.0
+## How the ranks stand behind the wedge: so many files on the road and before our line, with these gaps.
+const KNIGHT_FILES := 4
+const KNIGHT_GAPS := Vector2(0.85, 0.95)
+const STRIKE_FILES := 8
+const STRIKE_GAPS := Vector2(1.1, 1.1)
+## The knights' squads that ride in the broad body now (by instance id), and how far behind its lead the last fighter of one that fights stands: there its ranks begin.
+var _broad := {}
+var _knights_deep := {}
+const DEEP_STEP := 0.6
+
+
+## Whether the knights and the Champion have set out.
+func third_wave_out() -> bool:
+	return last_charge != null and last_charge.out_at >= 0.0
+
+
+## Where the knights stand till they are called.
+func _knight_place() -> Vector2:
+	return Vector2(KNIGHT_X, KNIGHT_SOUTH if field.ford_y() > 0.0 else KNIGHT_NORTH)
+
+
+## The ranks behind the knights' wedge: a narrow body on the road, a broad one in the charge ({}: in the column they come on in).
+func _knight_layout(sq: WarSquad, n: int) -> Dictionary:
+	if n <= 0 or sq.shape() != WarFormation.Shape.WEDGE:
+		return {}
+	var broad := _broad.has(sq.get_instance_id())
+	var files := mini(STRIKE_FILES if broad else KNIGHT_FILES, n)
+	var gaps := STRIKE_GAPS if broad else KNIGHT_GAPS
+	var front := WarFormation.extent(sq.unit(), WarFormation.Shape.WEDGE, sq.started()).y
+	if _knights_deep.has(sq.get_instance_id()):
+		front = float(_knights_deep[sq.get_instance_id()])  # (behind the last of those who fight)
+	var out := 0.0  # (the broad body opens to the outer side alone: the foot of the host walks on the inner)
+	if broad:
+		out = (float(files - 1) * gaps.x - float(KNIGHT_FILES - 1) * KNIGHT_GAPS.x) * 0.5 * (-1.0 if field.flank_north() else 1.0)
+	var offs: Array[Vector2] = []
+	for j in n:
+		offs.append(Vector2(out + (float(j % files) - float(files - 1) * 0.5) * gaps.x, front + float(j / files + 1) * gaps.y))
+	return {"files": files, "offs": offs}
+
+
+## The road of the knights: over the ford on its outer side, then along the drawn flank (WarField.knight_line()).
+func _knight_road() -> Array[Vector2]:
 	var line := field.knight_line()
-	var pts: Array[Vector2] = []
-	for i in range(1, line.size() - 1):
-		pts.append(line[i])
-	var charge_to: Variant = Vector2(minf(line[line.size() - 1].x, WarDeploy.GATE_LINE_X - minf(float(_plan.halt_short), HOST_STANDS_SHORT)), line[line.size() - 1].y)
-	if _plan.hunt.has("flank"):  # the Hunter's knights ride at our leaders first, then where they would have gone (CW3-34)
-		var fixed: Variant = charge_to
-		charge_to = _hunt_goal(fixed if fixed is Callable else func() -> Vector2: return fixed)
-	_routes[sq] = {"pts": pts, "i": 0, "then": WarSquad.Order.MARCH, "to": charge_to, "live": false}
-	sq.order(WarSquad.Order.MARCH, pts[0])
+	var s := signf(field.ford_y())
+	var aside := Vector2(0.0, s * FORD_LANE)
+	var out: Array[Vector2] = [Vector2(KNIGHT_BEND.x, KNIGHT_BEND.y * s), line[1] + aside, line[2] + aside, line[3]]
+	return out
 
 
+## The knights gallop along their road in their wedge and then at the end of our line (_ride_look). Those still on their way into the camp ride from where they are.
+func _ride_knights(sq: WarSquad) -> void:
+	var b := block_of(sq)
+	if b != null:
+		if _offstage.has(b):
+			_offstage.erase(b)
+			_entry_wait.erase(b)
+			b.wait = false
+			sq.come_on()
+		_routes.erase(b)
+		_go_at.erase(b)
+		_let_go(b)
+	_ride(sq, _knight_road(), _hunt_goal(_knights_goal) if _plan.hunt.has("flank") else _knights_goal)  # (the Hunter's ride at our leaders first: CW3-34)
+
+
+## The Champion rides at the knights' speed on the road of the host, on the ford's inner side, and is drawn as one of them (CX-2-11: he has no art of his own on a horse). With no knight left he goes on foot.
 func _ride_champion() -> void:
 	var sq := _champion_squad()
 	if sq == null:
 		return
+	var lane := field.ford_y() - signf(field.ford_y()) * FORD_LANE
+	var pts: Array[Vector2] = [Vector2(WarField.STREAM_X - 3.0, lane), Vector2(WarField.STREAM_X + WarField.STREAM_W + 3.0, lane)]
+	_ride(sq, pts, _champion_goal)
+	if _knights_left() > 0:
+		champion.design_wanted = WarUnits.design(WarUnits.H4)
+	else:
+		sq.stop_riding()
+		_champion_walks(sq)
+
+
+## Where he himself is: ice, a fall or a whisper may have left him behind while his squad's lead rode on.
+func _champion_stands(sq: WarSquad) -> Vector2:
+	return champion.ground_pos if champion != null and is_instance_valid(champion) and champion.is_alive() else sq.lead()
+
+
+## How many of the knights live, the frightened ones too.
+func _knights_left() -> int:
+	var n := 0
+	for sq in halcyon:
+		n += sq.alive_count() if String(_role.get(sq, "")) == "flank" else 0
+	return n
+
+
+## So near our front he leaves his horse. If his ride ends far from it he walks the rest of the road as every wave's foot does, at WAVE_PACE; at our front he has his own pace (CX-2-13).
+const DISMOUNT_AT := 4.0
+var _walks_far := false
+
+
+func _champion_walks(sq: WarSquad) -> void:
+	var far := sq.current_order == WarSquad.Order.MARCH and _nearest_of_ours(_champion_stands(sq), CHARGE_FROM) > CHARGE_FROM
+	if far != _walks_far:
+		_walks_far = far
+		champion.pace *= WAVE_PACE if far else 1.0 / WAVE_PACE
+
+
+## Whether his ride is over, at this look: he is at our front (`near`: how far from it) or at the place he rides to (the gate, when no company of ours stands), a blow fell there, or his knights are gone.
+func _his_ride_is_over(sq: WarSquad, near: float) -> bool:
+	if not sq.riding() or near <= DISMOUNT_AT or _champion_stands(sq).distance_to(_champion_goal()) <= DISMOUNT_AT or _knights_left() <= 0:
+		return true
+	if near > CHARGE_FROM:
+		return false
+	var by: Object = champion.struck_by.get_ref() if champion.struck_by != null and crowd.clock() - champion.struck_at <= 0.5 else null
+	return champion.swing_rest() > 0.0 or (by is Person and (by as Person).ground_pos.distance_to(champion.ground_pos) <= WarSquad.BLOCKS)
+
+
+## He gets off: his own looks, a puff of dust, and from now on he goes on foot and for everybody he sees.
+func _champion_dismounts(sq: WarSquad) -> void:
+	if champion.design_wanted == WarUnits.design(WarUnits.H9):
+		return
+	champion.design_wanted = WarUnits.design(WarUnits.H9)
+	sq.stop_riding()
+	if dust != null:
+		for i in 3:
+			dust.add(champion.ground_pos)
+
+
+func _ride(sq: WarSquad, pts: Array[Vector2], goal: Callable) -> void:
+	sq.ride_on(WarPace.ride_speed(float(WarUnits.stats(WarUnits.H4).pace)), Vector2(WarField.STREAM_X - FORD_BANKS, WarField.STREAM_X + WarField.STREAM_W + FORD_BANKS))
+	_know_our_line()
+	sq.goes_for = _is_our_line
+	_routes[sq] = {"pts": pts, "i": 0, "then": WarSquad.Order.MARCH, "to": goal, "live": true}
+	sq.order(WarSquad.Order.MARCH, pts[0])
+
+
+## Where the knights strike: the living, unbroken company of ours nearest their flank, else any that lives, at its outer end; else the gate's front.
+func _knights_goal() -> Vector2:
+	var out := Vector2(0.0, -1.0 if field.flank_north() else 1.0)
+	var best: WarBattleLine.Company = null
+	for c in _battle_companies:
+		if c.alive <= 0:
+			continue
+		if best == null or (best.broken and not c.broken) or (best.broken == c.broken and c.at.dot(out) > best.at.dot(out)):
+			best = c
+	if best == null:
+		return field.gate_front()
+	var side := WarDeploy.side_of(best.face)
+	return best.at + best.face * CONTACT_GAP + side * signf(side.dot(out)) * best.half * 0.5
+
+
+## Each look: a rider near our line leaves his road and charges; one who has charged keeps his goal, which is asked for anew all the time; and the knights that strike open the lock on Halcyon's spirit.
+func _ride_look() -> void:
+	if not third_wave_out():
+		return
+	_know_our_line()
+	_guards_look()
+	for sq in halcyon:
+		var role := String(_role[sq])
+		if (role != "flank" and role != "champion") or sq.broken() or not sq.any_alive() or not sq.current_order in [WarSquad.Order.MARCH, WarSquad.Order.CHARGE]:
+			continue
+		var walks := sq.current_order == WarSquad.Order.MARCH and (sq.target is Callable or _routes.has(sq))
+		var near := _nearest_of_ours(_champion_stands(sq) if role == "champion" else sq.lead(), WIDEN_FROM) if walks else 0.0
+		if role == "champion" and _his_ride_is_over(sq, near):
+			_champion_dismounts(sq)
+			_champion_walks(sq)
+		if role == "flank" and near <= WIDEN_FROM and (near <= CHARGE_FROM or sq.lead().x - _length_of(sq) > WarField.STREAM_X + WarField.STREAM_W) and not _broad.has(sq.get_instance_id()):  # (not while the last of them ride through the ford)
+			_broad[sq.get_instance_id()] = true
+			sq.lay_ranks_anew()
+		if role == "flank":
+			_knights_close(sq)
+		if near > CHARGE_FROM or (role == "champion" and sq.riding()):
+			continue
+		if walks or (not sq.target is Callable and not _routes.has(sq)):
+			_routes.erase(sq)
+			if role == "flank":
+				sq.elbows = WarElbows.new()
+			sq.order(WarSquad.Order.CHARGE, _champion_goal if role == "champion" else (_hunt_goal(_knights_goal) if _plan.hunt.has("flank") else _knights_goal))
+	if last_charge.state == WarLastCharge.State.RIDING:
+		var n := _count_knights()
+		if last_charge.look(elapsed, int(n.touching), int(n.able), maxi(_knights_all, int(n.able))):
+			morale.open_lock()
+
+
+## The fighters of our own line, by instance id: nobody of a squad that came over to us, no archer on the wall, nobody who stands more than LINE_DEEP before our front. They alone are struck by the last charge: the riders
+## leave their road for them, go for them, and open the lock at them. Known anew at every look once the wave is out.
+var _line_men := {}
+const LINE_DEEP := 12.0
+
+
+func _know_our_line() -> void:
+	_line_men.clear()
+	var front := line_front()
+	for sq in ours:
+		if _turned.has(sq) or wall_archers.has(sq):
+			continue
+		for q in sq.members():
+			if (q.ground_pos - front).dot(_anchors.facing) <= LINE_DEEP:
+				_line_men[q.get_instance_id()] = q.ground_pos
+
+
+func _is_our_line(q: Person) -> bool:
+	return _line_men.has(q.get_instance_id())
+
+
+## The ranks of the knights who fight stand behind the last of their fighters, as near as he lets them.
+func _knights_close(sq: WarSquad) -> void:
+	var id := sq.get_instance_id()
+	if sq.elbows == null or not sq.elbows.on:
+		if _knights_deep.erase(id):
+			sq.lay_ranks_anew()
+		return
+	var deep := sq.elbows.depth(sq.lead())
+	for p in sq.members():
+		if sq.out_place(p) < 0:
+			deep = maxf(deep, (p.ground_pos - sq.lead()).dot(sq.elbows.out))
+	deep = maxf(deep, 0.0)
+	if not _knights_deep.has(id) or deep > float(_knights_deep[id]) + 0.1 or deep < float(_knights_deep[id]) - DEEP_STEP:
+		_knights_deep[id] = deep
+		sq.lay_ranks_anew()
+
+
+## Halcyon's knights now: how many he has (`all`), how many of them neither fled nor fell (`able`), and how many are at one of our men (`touching`).
+func _count_knights() -> Dictionary:
+	var out := {"all": 0, "able": 0, "touching": 0}
+	for sq in halcyon:
+		if String(_role.get(sq, "")) != "flank":
+			continue
+		out.all += sq.alive_count()
+		out.able += maxi(sq.alive_count() - sq.fled(), 0)
+		if not third_wave_out():
+			continue
+		for p in sq.members():
+			if p.is_alive() and not p.parked and _nearest_of_ours(p.ground_pos, WarLastCharge.STRIKE_NEAR) <= WarLastCharge.STRIKE_NEAR:
+				out.touching += 1
+	return out
+
+
+## The squads of the last charge's knights.
+func knight_squads() -> Array[WarSquad]:
+	return halcyon.filter(func(sq: WarSquad) -> bool: return String(_role.get(sq, "")) == "flank")
+
+
+## How far `at` is from the nearest fighter of our own line (_line_men; INF: none within `reach`).
+func _nearest_of_ours(at: Vector2, reach: float) -> float:
+	var best := INF
+	for id: int in _line_men:
+		best = minf(best, (_line_men[id] as Vector2).distance_squared_to(at))
+	return sqrt(best) if best <= reach * reach else INF
+
+
+## Seconds until the knights strike, by their road and their speed; -1.0 while they are not called, when none of them rides, and once they have struck.
+func strike_in() -> float:
+	if last_charge == null or not last_charge.state in [WarLastCharge.State.CALLED, WarLastCharge.State.RIDING]:
+		return -1.0
+	for sq in halcyon:
+		if String(_role[sq]) != "flank" or not sq.any_alive():
+			continue
+		var at := sq.lead()
+		var left := 0.0
+		var road: Array = _knight_road()
+		if third_wave_out():
+			var r: Dictionary = _routes.get(sq, {})
+			road = (r.pts as Array).slice(int(r.i)) if not r.is_empty() else []
+		for g: Vector2 in road:
+			left += at.distance_to(g)
+			at = g
+		left += at.distance_to(_knights_goal())
+		return last_charge.out_in(elapsed) + maxf(left - WarLastCharge.STRIKE_NEAR, 0.0) / WarPace.ride_speed(float(WarUnits.stats(WarUnits.H4).pace))
+	return -1.0
+
+
+## The Champion's guard and his priest go after him on his road at the pace of a wave's foot, and ring him when they have come up with him (_guards_look).
+func _follow_champion(sq: WarSquad) -> void:
 	var fy := field.ford_y()
 	var pts: Array[Vector2] = [Vector2(WarField.STREAM_X - 3.0, fy), Vector2(WarField.STREAM_X + WarField.STREAM_W + 3.0, fy)]
-	_routes[sq] = {"pts": pts, "i": 0, "then": WarSquad.Order.MARCH, "to": _champion_goal, "live": true}
+	_after_champion[sq] = true
+	for p in sq.members():
+		p.pace *= WAVE_PACE
+	_routes[sq] = {"pts": pts, "i": 0, "then": WarSquad.Order.MARCH, "to": _champion_place, "live": true}
 	sq.order(WarSquad.Order.MARCH, pts[0])
+
+
+## `sq` follows him no longer: its own pace again.
+func _follow_no_more(sq: WarSquad) -> void:
+	if not _after_champion.erase(sq):
+		return
+	_routes.erase(sq)
+	for p in sq.members():
+		p.pace /= WAVE_PACE
+
+
+## Where the Champion is, or where he fell.
+func _champion_place() -> Vector2:
+	if champion != null and is_instance_valid(champion) and champion.is_alive():
+		_champion_at = champion.ground_pos
+	return _champion_at
+
+
+## Each look: his guard and his priest ring the Champion once they have come up with him; where he fell the priest stays, and the guard charges our centre.
+func _guards_look() -> void:
+	if _after_champion.is_empty():
+		return
+	var at := _champion_place()
+	for sq: WarSquad in _after_champion.keys():
+		if not sq.any_alive() or not halcyon.has(sq):
+			_after_champion.erase(sq)
+			continue
+		var r: Dictionary = _routes.get(sq, {})
+		if sq.broken() or sq.current_order != WarSquad.Order.MARCH or (not r.is_empty() and int(r.i) < (r.pts as Array).size()) or sq.lead().distance_to(at) > GUARD_NEAR:
+			continue
+		_follow_no_more(sq)
+		if champion != null and is_instance_valid(champion) and champion.is_alive():
+			sq.order(WarSquad.Order.GUARD, champion)
+		elif String(_role[sq]) == "guard":
+			sq.order(WarSquad.Order.CHARGE, _champion_goal)
+		else:
+			sq.order(WarSquad.Order.HOLD, at)
 
 
 ## Our morale warnings (no hidden losses): at 40 and 20, repeated every WARN_REPEAT seconds while it stays below.
@@ -3797,6 +4123,7 @@ func _judge() -> void:
 
 
 func _end(to: Phase, why: String) -> void:
+	_final_report = {}
 	if _tags_due:
 		_make_tags()  # (no other step follows that would)
 	phase = to
@@ -3811,6 +4138,10 @@ func _end(to: Phase, why: String) -> void:
 	else:
 		cue.emit(WarSound.LOSE, field.gate_front())
 	_bar_cache = _build_bar()  # (no look follows that would: a rout between two looks must not leave 1 % standing)
+	if to == Phase.WON:
+		_final_report = report()  # (the report is fixed at the win: a power still playing under the ending changes nothing)
+		if rules != null:
+			rules.hushed.emit()  # (the win is said at once and alone, and no tag or arrow stands over the ending)
 	match why:
 		"broken", "cleared":
 			_banner(BANNER_WON)
@@ -3924,6 +4255,8 @@ func survivors() -> int:
 
 
 func report() -> Dictionary:
+	if not _final_report.is_empty():
+		return _final_report.duplicate(true)
 	var out := {"crusade": {"won": phase == Phase.WON, "survivors": survivors(), "reason": _reason, "town": muster.town if muster != null else "",
 		"host": muster.host if muster != null else 0, "crusaders": muster.crusade if muster != null else 0, "our_morale": int(morale.ours),
 		"their_morale": int(morale.theirs), "fallen": _fallen_ours, "banners": _banners_taken if phase == Phase.WON else 0,
@@ -4107,10 +4440,12 @@ func war_bar() -> Dictionary:
 
 
 ## The war bar's numbers (the HUD draws them at the top centre): each side's spirit as a share of its half (ours nothing once our host has broken: the HUD rounds up, and a rout never reads 1 %), the god's colour and Halcyon's gold, the lock while
-## CW-P21's floor holds (a wave still to come), the gate's blows left of GATE_BLOWS, the two hosts' figures and the four steps' ticks.
+## his spirit cannot reach nothing (WarMorale.lock), the notch at the share of it that calls his last wave (-1.0 once it is called), the gate's blows left of GATE_BLOWS, the two hosts' figures and the four steps' ticks.
 func _build_bar() -> Dictionary:
 	return {"ours": 0.0 if morale.routed_ours() else clampf(morale.ours / 100.0, 0.0, 1.0), "theirs": clampf(morale.theirs / 100.0, 0.0, 1.0),
-		"ours_col": WarPalette.side_colour(WarSquad.SIDE_OURS), "theirs_col": WarPalette.HALCYON_GOLD, "locked": morale.theirs_floor > 0.0,
+		"ours_col": WarPalette.side_colour(WarSquad.SIDE_OURS), "theirs_col": WarPalette.HALCYON_GOLD, "locked": morale.locked(),
+		"owed": clampf(morale.owed / maxf(morale.theirs_floor, 1.0), 0.0, 1.0) if morale.locked() else 0.0,
+		"notch": WarLastCharge.CALL_SPIRIT / WarMorale.START if last_charge != null and last_charge.called_at < 0.0 else -1.0,
 		"gate": _gate, "gate_max": WarRam.GATE_BLOWS, "ours_n": living(ours) + living(host_reserve), "theirs_n": living(halcyon),
 		"steps": [_steps.ram, _steps.spirit, _steps.champion, _steps.gate]}
 
@@ -4137,14 +4472,18 @@ func living(list: Array[WarSquad]) -> int:
 	return n
 
 
-## The strip's rows: the stages still to come and the ram's arrival and the gate's fall, as `{"in": seconds, "label": words}`.
+## The strip's rows: the stages still to come (the last wave: the hour the clock calls it at, then its strike) and the ram's arrival and the gate's fall, as `{"in": seconds, "label": words}`.
 func strip_rows() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	if phase != Phase.BATTLE:
 		return out
-	for row in [[_second_at, "The second wave crosses"], [KNIGHTS_AT, "The knights and the Champion arrive"]]:
-		if elapsed < float(row[0]):
-			out.append({"in": float(row[0]) - elapsed, "label": String(row[1])})
+	if elapsed < _second_at:
+		out.append({"in": _second_at - elapsed, "label": "The second wave crosses"})
+	if last_charge != null and last_charge.called_at < 0.0:
+		out.append({"in": maxf(KNIGHTS_AT - elapsed, 0.0), "label": ROW_KNIGHTS_COME})
+	var strike := strike_in()
+	if strike >= 0.0:
+		out.append({"in": strike, "label": ROW_STRIKE})
 	if ram != null and not ram.wrecked():
 		var fall := gate_eta()
 		if fall > 0.0:
@@ -4331,7 +4670,7 @@ func _work_effects(dt: float) -> void:
 					p.free_pace(_hold_key)
 				else:
 					p.hold_pace(_hold_key, share)
-			if stakes:
+			if stakes and p != champion:  # (the horse he comes on is a picture: it costs him nothing he did not lose on foot)
 				var hurt := works.touch(p)
 				if hurt > 0.0:
 					p.hurt(hurt, null)  # the row's point, a crusader blow: it never kills as a power does
@@ -4870,9 +5209,33 @@ func _stone_hurts(at: Vector2, r: float, hurt: float) -> void:
 		works.strike_barricade()
 
 
-## The ending plays a little longer than the usual slow motion: the banner needs its raise (real seconds).
+## The ending (design 2026-12-28): a win plays 8 s, 1.2 of them slow, with Halcyon's host running (WarRout); a loss 5.5 s in slow motion, as it did.
 func ending_seconds() -> float:
-	return 5.5
+	return 8.0 if phase == Phase.WON else 5.5
+
+
+func ending_slow_seconds() -> float:
+	return 1.2 if phase == Phase.WON else -1.0
+
+
+func ending_skip_after() -> float:
+	return 1.5 if phase == Phase.WON else -1.0
+
+
+## The won battle's rout, made at the ending's first frame (null until then, and in every run that skips the ending).
+var rout: WarRout = null
+var _final_report := {}
+
+
+func ending_step(delta: float) -> void:
+	if phase != Phase.WON or field == null:
+		return
+	var run_ctx: FxContext = _moments._ctx if is_instance_valid(_moments) else null
+	if run_ctx != null and not run_ctx.impact.hitstop_enabled and not "--war-ending" in OS.get_cmdline_user_args():
+		return  # a gate or reference run (hit-stop off) ends as it did: nothing moves and nobody is woken
+	if rout == null:
+		rout = WarRout.new().setup(self)
+	rout.step(delta)
 
 
 ## The music's heat for the situation (Mission takes the greater of it and the city's own): the tiers of the battle.
@@ -5201,8 +5564,9 @@ func _stage_later_waves() -> void:
 				_routes[b] = _routes[sq]
 				_routes.erase(sq)
 		_cw3_at[b] = b.lead()
-		b.order(WarSquad.Order.HOLD, edge)
-		b.column_at(edge, Vector2.RIGHT)
+		var from := Vector2(edge.x, b.lead().y) if kind == "flank" else edge
+		b.order(WarSquad.Order.HOLD, from)
+		b.column_at(from, Vector2.RIGHT)
 		for m in b.members():
 			m.stay_off()
 		_offstage.append(b)
@@ -5274,7 +5638,7 @@ static func _column_layout(files: int, n: int) -> Dictionary:
 	return {"files": f, "offs": offs}
 
 
-## The roads of the later waves, once the host stands where the deploy put it. Each mover keeps CW3's hour and road (_start_wave, as if it stood in the camp: KNIGHTS_AT for the knights); before
+## The roads of the later waves, once the host stands where the deploy put it. Each mover keeps CW3's hour and road (_start_wave, as if it stood in the camp; the knights: _plan_knights); before
 ## that it walks in from the edge through the camp's gateway to the place it stood at in CW3, to be there FORM_TIME before its hour. Two that would meet at the entry: the earlier one sets out sooner,
 ## so the later one keeps its time (the road takes one body at a time, COLUMN_GAP apart); of two with one hour the shorter goes first (it stands the shorter wait). At its place each stands as CW3's
 ## did (_arrive_step) till its hour.
@@ -5290,11 +5654,14 @@ func _plan_roads() -> void:
 			continue
 		k += 1
 		var start: Vector2 = _cw3_at[b]
-		var into: Array[Vector2] = [GATEWAY_AT, start]
-		var hour := KNIGHTS_AT
 		if String(_role[sq]) == "flank":
-			_routes[b] = {"pts": into.duplicate(), "i": 0, "then": WarSquad.Order.HOLD, "to": start, "live": false}
-		elif _routes.has(b) and _go_at.has(b):
+			_plan_knights(b, start)
+			start = field.knight_line()[0]
+			plan.append([KNIGHTS_AT, _length_of(b), k, null, _way_time(b, [edge, GATEWAY_AT, start]), _march_of(b)])  # (their old turn at the entry stays free: nobody's hour moves)
+			continue
+		var into: Array[Vector2] = [GATEWAY_AT, start]
+		var hour := 0.0
+		if _routes.has(b) and _go_at.has(b):
 			hour = float(_go_at[b])
 		else:
 			continue
@@ -5303,7 +5670,7 @@ func _plan_roads() -> void:
 		r["hour"] = hour
 		r["start"] = start
 		r.pts = _route_pts(r) if r.has("ts") else into.duplicate()
-		plan.append([hour, _length_of(b), k, b, _way_time(b, [edge, GATEWAY_AT, start])])
+		plan.append([hour, _length_of(b), k, b, _way_time(b, [edge, GATEWAY_AT, start]), _march_of(b)])
 	plan.sort_custom(func(x: Array, y: Array) -> bool:  # (the last to set out first)
 		if float(x[0]) != float(y[0]):
 			return float(x[0]) > float(y[0])
@@ -5312,14 +5679,21 @@ func _plan_roads() -> void:
 		return int(x[2]) > int(y[2]))
 	var next_in := INF
 	for row: Array in plan:
-		var b: WarBattalion = row[3]
-		var at := minf(float(row[0]) - float(row[4]) - FORM_TIME, next_in - (float(row[1]) + COLUMN_GAP) / _march_of(b))
-		_go_at[b] = at
+		var at := minf(float(row[0]) - float(row[4]) - FORM_TIME, next_in - (float(row[1]) + COLUMN_GAP) / float(row[5]))
+		if row[3] != null:
+			_go_at[row[3]] = at
 		next_in = at
 
 
+## The knights come on at the map's edge beside their own place `start`, not through the camp's gateway, to stand there FORM_TIME before the first moment they can be called.
+func _plan_knights(b: WarBattalion, start: Vector2) -> void:
+	var into: Array[Vector2] = [start]
+	_routes[b] = {"pts": into.duplicate(), "i": 0, "then": WarSquad.Order.HOLD, "to": start, "live": false, "in": into, "hour": last_charge.earliest(), "start": start}
+	_go_at[b] = maxf(last_charge.earliest() - _way_time(b, [Vector2(WarField.EDGE_X, start.y), start]) - FORM_TIME, 0.0)
+
+
 ## Each frame: a mover of the later waves that has reached its CW3 place stands there as CW3's stood in the camp (a lone squad is a plain squad again, a block holds) and sets out on CW3's road at
-## CW3's hour (_follow_routes); the knights stand till the knights' stage sends them (_ride_knights).
+## CW3's hour (_follow_routes); the knights stand till they are called (_ride_knights).
 func _arrive_step() -> void:
 	for b: WarBattalion in _cw3_at.keys():
 		if not _routes.has(b):
@@ -5381,7 +5755,7 @@ func _enter_step(delta: float) -> void:
 			b.wait = true  # (a column of ranks gives the road to a wave that must come on before the column would be clear of the entry, COLUMN_YIELD after its time at most: the waves keep their hours)
 			continue
 		var wait := float(_entry_wait.get(b, 0.0))
-		if wait < ROAD_PATIENCE and not _entry_clear(b):
+		if wait < ROAD_PATIENCE and not _own_entry(b) and not _entry_clear(b):
 			_entry_wait[b] = wait + delta
 			b.wait = true
 			continue
@@ -5390,6 +5764,11 @@ func _enter_step(delta: float) -> void:
 		_offstage.erase(b)
 		for m in b.members():
 			m.come_on()
+
+
+## Whether `b` comes on at a place of its own and not at the road's end (the knights).
+func _own_entry(b: WarBattalion) -> bool:
+	return not b.members().is_empty() and String(_role.get(b.members()[0], "")) == "flank"
 
 
 ## How long `b` holds the entry from where it waits: till its tail is COLUMN_GAP past the map's edge, at its march.
@@ -5402,7 +5781,7 @@ func _wave_due(col_b: WarBattalion) -> bool:
 	var need := _entry_time(col_b)
 	for other: Variant in _offstage:
 		var o := other as WarBattalion
-		if o == col_b or o.members().is_empty() or _columns.has(o.members()[0]) or not _routes.has(o):
+		if o == col_b or o.members().is_empty() or _columns.has(o.members()[0]) or not _routes.has(o) or _own_entry(o):
 			continue
 		if bool(_routes[o].get("live", false)):
 			return true
@@ -5492,7 +5871,7 @@ func _road_look() -> void:
 		var r: Dictionary = _routes.get(b, {})
 		var kind := String(_role.get(sq, ""))
 		var done := r.is_empty() or int(r.get("i", 0)) >= (r.pts as Array).size()
-		if kind == "flank" and (done or elapsed >= KNIGHTS_AT - 0.5):
+		if kind == "flank" and (done or third_wave_out()):
 			_let_go(b)
 		elif kind == "vanguard" and not sq.coming() and (done or sq.formed() or sq.lead().x > WarField.STREAM_X + WarField.STREAM_W + 3.0):
 			_let_go(b)
@@ -5566,6 +5945,9 @@ func _column_look(col: WarSquad) -> void:
 		_column_for[col] = to
 	if _offstage.has(b) or col.ranks.detached():
 		return
+	if _knights_pass(col):
+		b.wait = true
+		return
 	var r: Dictionary = _routes.get(b, {})
 	var stood := float(_road_hold.get(col, 0.0))
 	b.wait = stood < ROAD_PATIENCE and _column_holds(col, b)
@@ -5593,6 +5975,17 @@ func _column_look(col: WarSquad) -> void:
 		_join(col, to)
 	elif elapsed - float(_road_done[col]) >= JOIN_PATIENCE:
 		_join(col, to)  # (it falls in on the move: its men walk to their places behind the block from where they stand)
+
+
+## Whether the column of ranks `col` stands before the ford (its head at FORD_WAIT, x from and to) to let the knights through: from the call till their last man is past its head, YIELD_KNIGHTS at most. Two hundred
+## men fill the ford from bank to bank. (Only the columns wait, for they have no hour: every body of a wave keeps its own.)
+func _knights_pass(col: WarSquad) -> bool:
+	if last_charge == null or last_charge.called_at < 0.0 or elapsed - last_charge.called_at > YIELD_KNIGHTS or col.lead().x < FORD_WAIT.x or col.lead().x > FORD_WAIT.y:
+		return false
+	for sq in halcyon:
+		if String(_role[sq]) == "flank" and sq.any_alive() and not sq.broken() and (sq.riding() or not third_wave_out()) and sq.lead().x - _length_of(sq) < col.lead().x:
+			return true
+	return false
 
 
 ## Whether `mover` walks beside an engine (the Siege-master's escort): at the engine's pace, so its column falls in behind it on the move (waiting for it to stand, the column crawled at
@@ -6038,7 +6431,7 @@ func _host_ranks(sq: WarSquad, unit: String, side: int, n: int) -> void:
 		parent = crowd
 	parent.add_child(layer)
 	if side == WarSquad.SIDE_HALCYON and not sq.rank_layout.is_valid():
-		sq.rank_layout = _deep_layout
+		sq.rank_layout = _knight_layout if unit == WarUnits.H4 else _deep_layout
 	r.field_rect = WarField.MAP
 	r.run_max = RANK_RUN
 	sq.attach_ranks(r, layer)
@@ -7011,6 +7404,9 @@ const PROPHET_FOES := 3.0
 ## Where the Prophet stands while the line is at home: his post, or beside the road (then how far to the right of his post that is, INF at his post).
 var _prophet_by := Vector2.ZERO
 var _prophet_off := INF
+var _prophet_rear := 0.0
+## He goes from the knights: his place is where it was judged and does not go out with the centre.
+var _prophet_stays := false
 
 
 func _make_way(dt: float, foes: Array[Dictionary]) -> void:
@@ -7251,6 +7647,50 @@ func _way_cuts(eng_at: Vector2, on: PackedVector2Array, at: Vector2, face: Vecto
 	return {"x": cut[0], "lean": (cut[1] - cut[0]) / WAY_DEEP if cut[1] != INF else 0.0, "ahead": (eng_at - at).dot(face)}
 
 
+## The Prophet goes from the knights when they are this many seconds from our line.
+const PROPHET_SEES := 12.0
+
+
+## The places he can choose from the knights: these shares of the way to the far end of our line, and he leaves one for another only when it is this much farther out of reach.
+const PROPHET_STEPS: Array[float] = [1.0, 0.75, 0.5, 0.25, 0.0]
+const PROPHET_BETTER := 1.0
+## And so far behind his post, toward the gate.
+const PROPHET_REAR: Array[float] = [0.0, 1.5, 3.0]
+## A knight's or a scout's horse brings him this much nearer before the Prophet can step aside.
+const HORSE_REACH := 3.0
+
+
+## How far `at` is out of the reach of the nearest of Halcyon's fighters on the field: his weapon's reach (a bolt's too), and HORSE_REACH more on a horse.
+func _out_of_reach(at: Vector2) -> float:
+	var best := INF
+	for sq in halcyon:
+		if sq.offstage or sq.broken() or _turned.has(sq) or not sq.any_alive():
+			continue
+		var reach := float(WarUnits.stats(sq.unit()).reach) + (HORSE_REACH if sq.unit() in [WarUnits.H4, WarUnits.H10] else 0.0)
+		for p in sq.members():
+			if p.is_alive() and not p.parked and not WarSquad.flees(p):
+				best = minf(best, p.ground_pos.distance_to(at) - reach)
+	return best
+
+
+## How far to the right of his post (along `across`) the Prophet stands from the knights: behind the far end of our line, on the side they do not strike, from PROPHET_SEES seconds before the strike
+## for as long as any of them can fight. INF: no charge drives him.
+func _prophet_from_knights(post: Vector2, across: Vector2) -> float:
+	if not third_wave_out() or (last_charge.state == WarLastCharge.State.RIDING and strike_in() > PROPHET_SEES):
+		return INF
+	var able := false
+	for sq in halcyon:
+		able = able or (String(_role.get(sq, "")) == "flank" and sq.any_alive() and not sq.broken())
+	if not able:
+		return INF
+	var away := -signf(across.y * (-1.0 if field.flank_north() else 1.0))
+	var far := PROPHET_ASIDE
+	for c in _battle_companies:
+		if c.alive > 0 and not c.broken:
+			far = maxf(far, ((c.at - post).dot(across) * away) + c.half * 0.5)
+	return away * far
+
+
 ## Where the Prophet stands while the line is at home. An engine whose road goes by him, or by the men who step out of its lane before him, sends him beside it until it has passed: to the nearer side, but not to one where
 ## a foe of `foes` (_bodies_near) stands when the other is free, and clear of the other engine's road too. There he stays.
 func _prophet_place(foes: Array[Dictionary]) -> Vector2:
@@ -7266,6 +7706,7 @@ func _prophet_place(foes: Array[Dictionary]) -> Vector2:
 			continue
 		ways.append(float(way.x) - float(way.lean) * fore)
 		sent = sent or absf(float(way.x)) <= PROPHET_ASIDE - 0.2
+	var roads := ways.duplicate()  # (all of them, also when none sends him aside: he who goes from the knights keeps off them too)
 	if not sent:
 		ways.clear()
 	var best := INF
@@ -7288,7 +7729,30 @@ func _prophet_place(foes: Array[Dictionary]) -> Vector2:
 			if c < cost:
 				cost = c
 				best = off
+	var from_knights := _prophet_from_knights(post, across)
+	_prophet_stays = false
+	if from_knights != INF:
+		var places: Array[Vector3] = [Vector3(INF, 0.0, -INF), Vector3(INF, 0.0, -INF)]  # (how far aside, how far back, how far out of reach: the best clear of the engines' roads, the best of all)
+		for part: float in PROPHET_STEPS:
+			var off := from_knights * part
+			var clear := true
+			for x in roads:
+				clear = clear and absf(off - x) >= PROPHET_ASIDE
+			for back: float in PROPHET_REAR:
+				var r := _out_of_reach(post + across * off - f * back)
+				if _prophet_off != INF and absf(off - _prophet_off) < 0.5 and back == _prophet_rear:
+					r += PROPHET_BETTER
+				for k in [0, 1] if clear else [1]:
+					if r > places[k].z:
+						places[k] = Vector3(off, back, r)
+		var to := places[0] if places[0].z > PROPHET_BETTER else places[1]  # (on a road rather than under a sword)
+		if to.x != INF:
+			_prophet_off = to.x
+			_prophet_rear = to.y
+			_prophet_stays = true
+			return post + across * to.x - f * to.y
 	_prophet_off = best
+	_prophet_rear = 0.0
 	return post if best == INF else post + f * fore + across * best
 
 

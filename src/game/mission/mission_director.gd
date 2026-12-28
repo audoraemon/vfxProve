@@ -360,6 +360,21 @@ func ending_seconds() -> float:
 	return 0.0
 
 
+## Virtual (Crusade War climax): real seconds of slow motion before the ending runs at full speed; -1: the whole ending.
+func ending_slow_seconds() -> float:
+	return -1.0
+
+
+## Virtual (Crusade War climax): real seconds after which any key or click ends the ending; -1: never.
+func ending_skip_after() -> float:
+	return -1.0
+
+
+## Virtual (Crusade War climax): each frame of the ending, game seconds. Never called by a scripted run.
+func ending_step(_delta: float) -> void:
+	pass
+
+
 ## Virtual (the Cube, first review): the scene a won rite ends in, already playing, or null for the plain ending. Mission waits until its done() and
 ## hands it every press (its press()). `god_type` is the night's god, `lines` the win plate's.
 func ending_scene(_bf: Battlefield, _god_type: String, _lines: PackedStringArray) -> Node:

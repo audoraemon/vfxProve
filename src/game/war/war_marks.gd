@@ -235,34 +235,50 @@ func _collect() -> void:
 		var outs := s._out  # (s.out_place(p) and s.role_of(p), without a call for every man)
 		var roles := s._role
 		var parts := s.has_parts()
+		var turns := s._turn_go
 		var sum := Vector2.ZERO
 		var n := 0
 		# One walk of the roster (Crusade War 4 A5: the marks are collected every frame, over every figure): the squad's middle, and the figures that carry a ring of their own, kept
 		# aside until the squad's own ring is laid (it comes first, as it always did). Most men have none, so a man is asked first whether he stands near his squad (the Battle Line, Task 14).
 		_fig_who.clear()
 		_fig_out.resize(0)
-		for p in men:
-			if not is_instance_valid(p) or p.state == DummyEnemy.State.DEAD:
-				continue
-			var at := p.ground_pos
-			if p.parked:
-				if s.resting(p):  # (Crusade War 4 A6: a front man at rest stands at his slot, drawn by the squad's rest layer: he counts in its middle as he did awake, and has no ring of his own)
+		if none_out and not parts:  # (most squads: whoever stands near his squad only counts in its middle, and no man is asked what is so for all of them)
+			for p in men:
+				if not is_instance_valid(p) or p.state == DummyEnemy.State.DEAD:
+					continue
+				var at := p.ground_pos
+				if not p.parked or s.resting(p):  # (at rest: as below)
 					sum += at
 					n += 1
-				continue
-			var out := -1
-			if not none_out:
-				var row: Variant = outs.get(p.get_instance_id())
-				if row != null:
-					out = int(row.i)
-			if out < 0:  # (a man out of the ranks for a moment does not pull the squad's mark back to him)
-				sum += at
-				n += 1
-			var plain: bool = not parts or roles.get(p, "") == ""
-			if plain and out < 0 and at.distance_to(lead) <= WarSquad.STRAGGLE:
-				continue  # (in his place: s.straggler(p), with his place read once)
-			_fig_who.append(p)
-			_fig_out.append(out if plain else -2)
+				if p.parked or at.distance_to(lead) <= WarSquad.STRAGGLE or turns.has(p.get_instance_id()):
+					continue
+				_fig_who.append(p)
+				_fig_out.append(-1)
+		else:
+			for p in men:
+				if not is_instance_valid(p) or p.state == DummyEnemy.State.DEAD:
+					continue
+				var at := p.ground_pos
+				if p.parked:
+					if s.resting(p):  # (Crusade War 4 A6: a front man at rest stands at his slot, drawn by the squad's rest layer: he counts in its middle as he did awake, and has no ring of his own)
+						sum += at
+						n += 1
+					continue
+				var out := -1
+				if not none_out:
+					var row: Variant = outs.get(p.get_instance_id())
+					if row != null:
+						out = int(row.i)
+				if out < 0:  # (a man out of the ranks for a moment does not pull the squad's mark back to him)
+					sum += at
+					n += 1
+				var plain: bool = not parts or roles.get(p, "") == ""
+				if plain and out < 0 and at.distance_to(lead) <= WarSquad.STRAGGLE:
+					continue  # (in his place: s.straggler(p), with his place read once)
+				if plain and not turns.is_empty() and turns.has(p.get_instance_id()):
+					continue  # (on his way to his place in a new front: he has not strayed)
+				_fig_who.append(p)
+				_fig_out.append(out if plain else -2)
 		var c := sum / float(n) if n > 0 else (s.shown_centre() if men.is_empty() else Vector2.INF)  # (a column of ranks alone is marked at the middle of those on the map)
 		if c == Vector2.INF:
 			continue  # (before any straggler is weighed: his place is not read for a squad with no mark, A5 review)

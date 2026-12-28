@@ -238,6 +238,10 @@ class Twin extends Person:
 		if pack != null and not broken:
 			pack.shatter(self)
 
+	## Glass does not fall over: it stands until it shatters. Nothing is noted either, for a war squad looking for foes reads Person's own marks of a fall and never asks is_down() (WarSquad._foes_within, WarHost._standing).
+	func knock_down(_lie := DOWN_SECONDS, _force := false) -> void:
+		pass
+
 	func is_down() -> bool:
 		return false
 

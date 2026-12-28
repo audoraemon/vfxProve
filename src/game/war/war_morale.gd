@@ -51,13 +51,13 @@ const LOCK_OPENS_IN := 15.0
 ## Ours is empty below one whole point (Ruling BL-45): the war bar rounds up, so its last word is 1 %, and a host with less than that has nothing left the player can read.
 const OURS_EMPTY := 1.0
 
-## Lab only (never merged): --climax=<lock floor>,<opens in>,<call spirit>,<after second>.
+## Lab only (never merged): --climax=<lock floor>,<opens in>,<call spirit>,<after second>,<owed share>.
 static var lab := _lab()
 static func _lab() -> Array:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--climax="):
 			return Array(a.trim_prefix("--climax=").split(",")).map(func(x: String) -> float: return float(x))
-	return [LOCK_FLOOR, LOCK_OPENS_IN, 50.0, 16.0]
+	return [LOCK_FLOOR, LOCK_OPENS_IN, 50.0, 16.0, 0.0]
 
 var ours := START
 var theirs := START
@@ -164,10 +164,7 @@ func defection() -> void:
 
 
 func champion_felled() -> void:
-	var was := theirs
-	_theirs(CHAMPION_FELLED)
-	if locked():
-		owed += CHAMPION_FELLED - (was - theirs)
+	_theirs(CHAMPION_FELLED, 1.0)
 
 
 func gate_struck() -> void:
@@ -242,5 +239,8 @@ func _ours(by: float) -> void:
 	ours = maxf(ours - by, 0.0)
 
 
-func _theirs(by: float) -> void:
+func _theirs(by: float, share := float(lab[4])) -> void:
+	var was := theirs
 	theirs = maxf(theirs - by, minf(theirs, theirs_floor))  # (the floor stops a fall; it never lifts the bar)
+	if locked():
+		owed += (by - (was - theirs)) * share

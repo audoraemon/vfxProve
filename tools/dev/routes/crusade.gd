@@ -751,6 +751,28 @@ static func catapult_on_wall(bc, ctx: Dictionary) -> String:
 	return ""
 
 
+## The bodies (two or more in the ring) with the most knights within GRAVE_CROWD; Vector2.INF when none lies by three of them.
+static func knight_grave(ctx: Dictionary) -> Vector2:
+	var rem: Remains = ctx.crowd.remains
+	var best := Vector2.INF
+	var most := 0
+	var ks := knight_list(ctx.d)
+	if rem == null or ks.size() < 3:
+		return best
+	for r in rem.all():
+		var crowd := 0
+		for q in ks:
+			if q.ground_pos.distance_to(r.pos) <= GRAVE_CROWD:
+				crowd += 1
+		if crowd < 3:
+			continue
+		var n := rem.ring(r.pos, RaiseTheDeadFx.RING_R, false, RaiseTheDeadFx.MOST).size()
+		if n >= 2 and n * crowd > most:
+			best = r.pos
+			most = n * crowd
+	return best
+
+
 ## Where a Raise does the most: of the bodies with at least `want` in the ring round them and one of Halcyon's in it, the one with the most bodies times the most of his men within
 ## GRAVE_CROWD (the risen bite the nearest, and all about them flee); Vector2.INF when there is none.
 static func grave(ctx: Dictionary, want := 1) -> Vector2:
@@ -791,6 +813,14 @@ static func act_death(bc, ctx: Dictionary) -> String:
 		var last := grave(ctx)
 		if last != Vector2.INF and _cast(ctx, "raise", last):
 			return "raise the fallen among Halcyon's host at (%.1f, %.1f)" % [last.x, last.y]
+	if d.third_wave_out() and d.last_charge.state != WarLastCharge.State.RIDING and ready(bc, ctx, "raise"):  # the knights are at our line: the risen stand up under their hooves
+		var hoof := knight_grave(ctx)
+		if hoof != Vector2.INF and _cast(ctx, "raise", hoof):
+			return "raise the fallen under the knights at (%.1f, %.1f)" % [hoof.x, hoof.y]
+	if waits_for_knights(ctx, "raise"):
+		ctx = ctx.duplicate()
+		ctx.slots = (ctx.slots as Dictionary).duplicate()
+		ctx.slots.erase("raise")
 	if d.elapsed >= LATE_RAISE_FROM and d.morale.ours < LATE_RAISE_BELOW and ready(bc, ctx, "raise"):  # the line is giving way: the risen fight on our side before the engines' crews are marked
 		var body_late := grave(ctx)
 		if body_late != Vector2.INF and _cast(ctx, "raise", body_late):

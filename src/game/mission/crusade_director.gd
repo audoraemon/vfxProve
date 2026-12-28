@@ -478,6 +478,8 @@ func teardown() -> void:
 	last_charge = null
 	_knights_all = 0
 	_broad.clear()
+	_knights_deep.clear()
+	_line_men.clear()
 	_after_champion.clear()
 	_champion_at = Vector2.INF
 	if is_instance_valid(_moments):
@@ -1865,6 +1867,7 @@ func _turn(sq: WarSquad) -> void:
 	_pressing.erase(sq)
 	_fled.erase(sq)
 	sq.front_to = Vector2.ZERO
+	sq.stop_riding()  # (the knights on their road)
 	var block := block_of(sq)
 	if block != null:
 		block.release(sq)  # a turned squad leaves its block (CW2-2); the rest close up
@@ -3769,9 +3772,11 @@ const WIDEN_FROM := 22.0
 const KNIGHT_FILES := 4
 const KNIGHT_GAPS := Vector2(0.85, 0.95)
 const STRIKE_FILES := 8
-const STRIKE_GAPS := Vector2(0.8, 0.9)
-## The knights' squads that ride in the broad body now (by instance id).
+const STRIKE_GAPS := Vector2(1.1, 1.1)
+## The knights' squads that ride in the broad body now (by instance id), and how far behind its lead the last fighter of one that fights stands: there its ranks begin.
 var _broad := {}
+var _knights_deep := {}
+const DEEP_STEP := 0.6
 
 
 ## Whether the knights and the Champion have set out.
@@ -3792,6 +3797,8 @@ func _knight_layout(sq: WarSquad, n: int) -> Dictionary:
 	var files := mini(STRIKE_FILES if broad else KNIGHT_FILES, n)
 	var gaps := STRIKE_GAPS if broad else KNIGHT_GAPS
 	var front := WarFormation.extent(sq.unit(), WarFormation.Shape.WEDGE, sq.started()).y
+	if _knights_deep.has(sq.get_instance_id()):
+		front = float(_knights_deep[sq.get_instance_id()])  # (behind the last of those who fight)
 	var out := 0.0  # (the broad body opens to the outer side alone: the foot of the host walks on the inner)
 	if broad:
 		out = (float(files - 1) * gaps.x - float(KNIGHT_FILES - 1) * KNIGHT_GAPS.x) * 0.5 * (-1.0 if field.flank_north() else 1.0)
@@ -3837,6 +3844,8 @@ func _ride_champion() -> void:
 
 func _ride(sq: WarSquad, pts: Array[Vector2], goal: Callable) -> void:
 	sq.ride_on(WarPace.ride_speed(float(WarUnits.stats(WarUnits.H4).pace)), Vector2(WarField.STREAM_X - FORD_BANKS, WarField.STREAM_X + WarField.STREAM_W + FORD_BANKS))
+	_know_our_line()
+	sq.goes_for = _is_our_line
 	_routes[sq] = {"pts": pts, "i": 0, "then": WarSquad.Order.MARCH, "to": goal, "live": true}
 	sq.order(WarSquad.Order.MARCH, pts[0])
 
@@ -3860,6 +3869,7 @@ func _knights_goal() -> Vector2:
 func _ride_look() -> void:
 	if not third_wave_out():
 		return
+	_know_our_line()
 	_guards_look()
 	for sq in halcyon:
 		var role := String(_role[sq])
@@ -3869,15 +3879,57 @@ func _ride_look() -> void:
 		if role == "flank" and near <= WIDEN_FROM and (near <= CHARGE_FROM or sq.lead().x - _length_of(sq) > WarField.STREAM_X + WarField.STREAM_W) and not _broad.has(sq.get_instance_id()):  # (not while the last of them ride through the ford)
 			_broad[sq.get_instance_id()] = true
 			sq.lay_ranks_anew()
+		if role == "flank":
+			_knights_close(sq)
 		if near > CHARGE_FROM:
 			continue
 		if sq.riding() or (not sq.target is Callable and not _routes.has(sq)):
 			_routes.erase(sq)
+			if role == "flank":
+				sq.elbows = WarElbows.new()
 			sq.order(WarSquad.Order.CHARGE, _champion_goal if role == "champion" else (_hunt_goal(_knights_goal) if _plan.hunt.has("flank") else _knights_goal))
 	if last_charge.state == WarLastCharge.State.RIDING:
 		var n := _count_knights()
 		if last_charge.look(elapsed, int(n.touching), int(n.able), maxi(_knights_all, int(n.able))):
 			morale.open_lock()
+
+
+## The fighters of our own line, by instance id: nobody of a squad that came over to us, no archer on the wall, nobody who stands more than LINE_DEEP before our front. They alone are struck by the last charge: the riders
+## leave their road for them, go for them, and open the lock at them. Known anew at every look once the wave is out.
+var _line_men := {}
+const LINE_DEEP := 12.0
+
+
+func _know_our_line() -> void:
+	_line_men.clear()
+	var front := line_front()
+	for sq in ours:
+		if _turned.has(sq) or wall_archers.has(sq):
+			continue
+		for q in sq.members():
+			if (q.ground_pos - front).dot(_anchors.facing) <= LINE_DEEP:
+				_line_men[q.get_instance_id()] = q.ground_pos
+
+
+func _is_our_line(q: Person) -> bool:
+	return _line_men.has(q.get_instance_id())
+
+
+## The ranks of the knights who fight stand behind the last of their fighters, as near as he lets them.
+func _knights_close(sq: WarSquad) -> void:
+	var id := sq.get_instance_id()
+	if sq.elbows == null or not sq.elbows.on:
+		if _knights_deep.erase(id):
+			sq.lay_ranks_anew()
+		return
+	var deep := sq.elbows.depth(sq.lead())
+	for p in sq.members():
+		if sq.out_place(p) < 0:
+			deep = maxf(deep, (p.ground_pos - sq.lead()).dot(sq.elbows.out))
+	deep = maxf(deep, 0.0)
+	if not _knights_deep.has(id) or deep > float(_knights_deep[id]) + 0.1 or deep < float(_knights_deep[id]) - DEEP_STEP:
+		_knights_deep[id] = deep
+		sq.lay_ranks_anew()
 
 
 ## Halcyon's knights now: how many he has (`all`), how many of them neither fled nor fell (`able`), and how many are at one of our men (`touching`).
@@ -3896,16 +3948,11 @@ func _count_knights() -> Dictionary:
 	return out
 
 
-## How far `at` is from the nearest of our fighters on the ground (INF: none within `reach`).
+## How far `at` is from the nearest fighter of our own line (_line_men; INF: none within `reach`).
 func _nearest_of_ours(at: Vector2, reach: float) -> float:
 	var best := INF
-	for sq in ours:
-		if wall_archers.has(sq):
-			continue
-		for q in sq.members():
-			var d := q.ground_pos.distance_squared_to(at)
-			if d < best:
-				best = d
+	for id: int in _line_men:
+		best = minf(best, (_line_men[id] as Vector2).distance_squared_to(at))
 	return sqrt(best) if best <= reach * reach else INF
 
 

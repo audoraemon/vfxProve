@@ -669,7 +669,9 @@ func step(delta: float) -> void:
 		_come_on(delta)
 	if ride > 0.0:
 		_ride_wide = move_toward(_ride_wide, RIDE_CLOSE if max_files > 0 else 1.0, delta / RIDE_EASE_TIME)
-	if anchor.is_valid() or hold_line or riding():  # (CW3-3: a shield line keeps its figures on their slots as a block does, so a blow's shove is made good at once)
+	if _elbows_on():
+		_elbows_step(delta)
+	if anchor.is_valid() or hold_line or riding() or (_elbows_on() and not elbows.on):  # (CW3-3: a shield line keeps its figures on their slots as a block does, so a blow's shove is made good at once)
 		_lock(delta)
 	_look_clock += delta
 	if not _rank_aim.is_empty():
@@ -706,6 +708,9 @@ func _advance(delta: float) -> void:
 				want = v.normalized()
 				var speed := ride if riding() else WarPace.lead_speed(_slowest(), _pace_scale, current_order, _rides(), v.length())
 				moved = minf(speed * _step_share() * delta, v.length())
+				if _elbows_on(true):
+					moved = minf(moved, _elbow_left)
+					_elbow_left -= moved
 				_lead += want * moved
 			_lead_speed = moved / delta if delta > 0.0 else 0.0
 		Order.GUARD, Order.CREW:
@@ -735,6 +740,8 @@ func _advance(delta: float) -> void:
 		want = face_to
 	elif _shape != WarFormation.Shape.COLUMN and (_foe_dir != Vector2.ZERO or front_to != Vector2.ZERO) and (current_order == Order.MARCH or current_order == Order.CHARGE or current_order == Order.PRESS):
 		want = _foe_dir if front_to == Vector2.ZERO else front_to
+	if _elbows_on(true):
+		want = -elbows.out
 	want_front = want
 	last_front.goes(moved, want != Vector2.ZERO and want == way)
 	if _shape == WarFormation.Shape.COLUMN:
@@ -818,11 +825,185 @@ const RIDE_EASE_TIME := 1.0
 var _ride_wide := 1.0
 
 
+## Room for horses (WarElbows; null: every squad but the knights of the last charge): on its charge the body keeps its wedge until it is at the foes; then each fighter has a place of his own before them or behind those who fight.
+var elbows: WarElbows = null
+var _elbow_left := INF  # how far its lead still goes, the foes being so near
+const ELBOW_PULL := 2.4
+const ELBOW_STAND := 0.3
+
+
+## Whether it charges with room for its horses, and whether it fights so now.
+func _elbows_on(fights := false) -> bool:
+	return elbows != null and current_order == Order.CHARGE and not _broken and (elbows.on or not fights)
+
+
+## One look of theirs: whether they are at the foes, and who stands where. `men` are its fighters who are not out of the ranks.
+func _elbows_look(men: Array[Person], foes: Array[Person]) -> void:
+	_elbow_left = INF
+	var near := INF
+	var lead_near := INF
+	for q in foes:
+		lead_near = minf(lead_near, q.ground_pos.distance_squared_to(_lead))
+		for p in men:
+			near = minf(near, q.ground_pos.distance_squared_to(p.ground_pos))
+	var to := _point()
+	var there := to != Vector2.INF and _lead.distance_to(to) <= 1.0  # (at the place they were sent to they seek who is left)
+	if foes.is_empty() or men.is_empty() or (near > pow(WarElbows.LEAVE if elbows.on else WarElbows.ENGAGE, 2.0) and not there):
+		if elbows.on:
+			elbows.clear()
+		return
+	_elbow_left = maxf(sqrt(lead_near) - 1.0, 0.0)
+	var ids := PackedInt64Array()
+	var at := PackedVector2Array()
+	for p in men:
+		ids.append(p.get_instance_id())
+		at.append(p.ground_pos)
+	var foe_ids := PackedInt64Array()
+	var foes_at := PackedVector2Array()
+	var weights := PackedInt32Array()
+	for q in foes:
+		var weight := int(prefer.call(q)) if prefer.is_valid() else 0
+		if weight >= SKIP_RANK:
+			continue
+		foe_ids.append(q.get_instance_id())
+		foes_at.append(q.ground_pos)
+		weights.append(weight)
+	if foe_ids.is_empty():
+		elbows.clear()
+		return
+	elbows.look(ids, at, foe_ids, foes_at, weights, elbows.out if elbows.on else -facing)  # (they strike the way they came, and their ranks stand as they came up)
+
+
+## `p` goes to his place among them, or fights on it. False: he has none (they are not at the foes yet).
+func _elbow_send(p: Person, blow: float, foes: Array[Person], others: Array[Person], gallop: float) -> bool:
+	var id := p.get_instance_id()
+	if not elbows.at.has(id):
+		return false
+	var spot: Vector2 = elbows.at[id]
+	var foe := instance_from_id(int(elbows.foe[id])) as Person if elbows.foe.has(id) else null
+	if foe == null or p.ground_pos.distance_to(foe.ground_pos) > BLOCKS:
+		var barring := _in_the_way(p, others)
+		if barring == null and foe == null:
+			barring = _in_the_way(p, foes)
+			if barring != null and p.ground_pos.distance_to(barring.ground_pos) > p.fight_reach + 0.1:
+				barring = null  # (he waits for room)
+		foe = barring if barring != null else foe
+	_cap(p, WarPace.dress_cap(gallop))
+	if foe != null and blow > 0.0 and (p.ground_pos.distance_to(spot) <= ELBOW_STAND or p.ground_pos.distance_to(foe.ground_pos) <= p.fight_reach):
+		_note_on(p, foe)
+		p.leash = {"at": spot, "r": ELBOW_STAND}
+		if p.mind != Person.Mind.FIGHT or p.fight_target != foe:
+			p.fight(foe, FIGHT_SECONDS, blow, Person.FightRule.TARGET_ONLY, SIGHT_MARCH)
+		return true
+	_unleash(p)
+	if p.mind == Person.Mind.FIGHT:
+		p.stop_fighting()
+	var face := (foe.ground_pos - spot).normalized() if foe != null else -elbows.out
+	if _straight_there(p, spot):
+		p.post_straight(spot, face, p.ground_pos.distance_to(spot) > ELBOW_STAND)
+	else:
+		_queue_send(p, spot, true)
+	return true
+
+
+## Each step: who fights is drawn onto his place, and two who have come nearer than WarElbows.KEEP are drawn apart: one who is on his way goes round one who fights.
+func _elbows_step(delta: float) -> void:
+	var men: Array[Person] = []
+	var at := PackedVector2Array()
+	var stands := PackedByteArray()
+	for p in _members:
+		if not is_instance_valid(p) or p.state == DummyEnemy.State.DEAD or p.parked or p.held_by_god():
+			continue
+		men.append(p)
+		var goal: Vector2 = elbows.at.get(p.get_instance_id(), p.ground_pos) if elbows.on else p.ground_pos
+		var there := p.mind == Person.Mind.FIGHT or p.ground_pos.distance_to(goal) <= ELBOW_STAND
+		stands.append(int(there or p.is_down()))
+		at.append(p.ground_pos.move_toward(goal, ELBOW_PULL * delta) if there else p.ground_pos)
+	for pass_ in 2:
+		for i in men.size():
+			for j in range(i + 1, men.size()):
+				var off := at[j] - at[i]
+				var d2 := off.length_squared()
+				if d2 >= WarElbows.KEEP * WarElbows.KEEP:
+					continue
+				var d := sqrt(d2)
+				var way := off / d if d > 0.01 else Vector2.from_angle(float(i) * 2.399963)
+				var push := way * (WarElbows.KEEP - d)
+				if stands[i] == stands[j]:
+					at[i] -= push * 0.5
+					at[j] += push * 0.5
+				elif stands[i] == 1:
+					at[j] += push + _round(way, men[j]) * push.length()
+				else:
+					at[i] += _round(way, men[i]) * push.length() - push
+	for i in men.size():
+		var p := men[i]
+		var to := at[i] - p.ground_pos
+		if to.length_squared() < 0.0004 or p._down_pending or p._down_left > 0.0 or p._getup_left > 0.0:
+			continue
+		var np := p.ground_pos + to.limit_length((ELBOW_PULL if stands[i] == 1 else ELBOW_PULL * 2.0) * delta)
+		if not _straight_there(p, np):
+			continue
+		p.be_carried(np)
+		p._sync_position()
+
+
+## To which side of `way` (from one who stands to `p`, or back) `p` goes round him: the side his place is on.
+func _round(way: Vector2, p: Person) -> Vector2:
+	var side := Vector2(-way.y, way.x)
+	return side * signf(side.dot(p.anchor - p.ground_pos))
+
+
+## Whom the squad goes for (Callable(Person) -> bool; not set: every foe it sees). Any other foe it leaves alone, but for one who stands within BLOCKS of a man of it: that man strikes him. A squad that rides
+## (riding()) goes for nobody: who stands so near before a rider, or has just struck him, is struck as he passes, and he rides on.
+var goes_for := Callable()
+const BLOCKS := 1.5
+
+
+## The foes among `foes` whom the squad does not go for; `foes` keeps the others.
+func _leave_alone(foes: Array[Person]) -> Array[Person]:
+	var out: Array[Person] = []
+	if not goes_for.is_valid():
+		return out
+	var kept := 0
+	for q in foes:
+		if goes_for.call(q):
+			foes[kept] = q
+			kept += 1
+		else:
+			out.append(q)
+	foes.resize(kept)
+	return out
+
+
+## The nearest of `foes` who stands within BLOCKS of `p` (null: nobody); of a rider's (`rides`) only one before him, no more than half as far to the side, or the one who struck him last.
+func _in_the_way(p: Person, foes: Array[Person], rides := false) -> Person:
+	var best: Person = null
+	var best_d := BLOCKS * BLOCKS
+	var hitter: Object = p.struck_by.get_ref() if rides and p.struck_by != null and _d.crowd.clock() - p.struck_at <= THREAT_MEMORY else null
+	for q in foes:
+		var off := q.ground_pos - p.ground_pos
+		var d := off.length_squared()
+		if d > best_d or not q.is_alive() or (rides and q != hitter and (off.dot(facing) < 0.0 or absf(off.cross(facing)) > BLOCKS * 0.5)):
+			continue
+		best = q
+		best_d = d
+	return best
+
+
 ## The squad rides from now on at `speed` whenever it marches; `ford`: where its road is narrow (ride_ford).
 func ride_on(speed: float, ford := Vector2.ZERO) -> void:
 	ride = speed
 	ride_ford = ford
 	_ride_wide = 1.0
+
+
+## Its ride is over for good, and it goes for every foe again (it came over to the other side).
+func stop_riding() -> void:
+	goes_for = Callable()
+	elbows = null
+	if ride > 0.0:
+		_ride_ends()
 
 
 ## Whether it rides along its road now.
@@ -1419,6 +1600,7 @@ func _look() -> void:
 	var at := centre()
 	if current_order != Order.ROUT and _d != null and _d.crowd != null and _d.crowd._field != null:
 		foes = _foes_within(at, scan)
+	var others := _leave_alone(foes)
 	var active: Array[Person] = []
 	var lying: Array[Person] = []  # (A6: the front at rest: they keep their slots, and the look sends them nowhere)
 	var away := {}  # (the rank places whose men run or are held: the files close up past them)
@@ -1434,6 +1616,7 @@ func _look() -> void:
 			_unleash(p)
 			continue
 		if held(p):
+			p.rides_on = false
 			_note_away(p, away)
 			_cap(p, INF)
 			_unleash(p)
@@ -1467,6 +1650,13 @@ func _look() -> void:
 		slots.append(_slot_pos(active[k], k, n_ring))
 	if hold_line or loose:
 		_see_near(slots, active)
+	var roomy := _elbows_on()
+	if roomy:
+		var riders: Array[Person] = []
+		for p in active:
+			if out_place(p) < 0:
+				riders.append(p)
+		_elbows_look(riders, foes)
 	var me := get_instance_id()
 	var k_ring := 0
 	var march := march_speed()  # (CW3-2: the caps below are made from the squad's march speed, its lead's speed now and, for riders, its gallop)
@@ -1476,6 +1666,7 @@ func _look() -> void:
 		gallop = maxf(gallop, ride)
 	for p in active:
 		p.blow_scale = aura(p)
+		p.rides_on = rides
 		if current_order == Order.MARCH:
 			if not is_equal_approx(float(p.pace_holds.get(me, 1.0)), FIGURE_STEP):
 				p.hold_pace(me, FIGURE_STEP)  # the whole column steps at one pace, the lead's
@@ -1500,7 +1691,17 @@ func _look() -> void:
 			p.leash = {"at": slot, "r": lash}
 		elif not p.leash.is_empty():
 			p.leash = {}
-		if blow > 0.0 and not passive and not rides:
+		if roomy:
+			if out_place(p) < 0 and _elbow_send(p, blow, foes, others, gallop):
+				continue
+			if blow > 0.0:  # (in the wedge, or a man of the ranks: he keeps his place, and strikes who is at his blade)
+				foe = _in_the_way(p, others)
+				foe = foe if foe != null else _in_the_way(p, foes)
+				if foe != null and p.ground_pos.distance_to(foe.ground_pos) <= p.fight_reach + 0.1:
+					p.leash = {"at": p.ground_pos, "r": 0.0}
+				else:
+					foe = null
+		elif blow > 0.0 and not passive and not rides:
 			var astray := face_to != Vector2.ZERO and lash >= 0.0 and p.ground_pos.distance_to(slot) > lash + ASTRAY  # (a man of a company who was carried off goes to his place in the line first)
 			var may := not astray and _may_engage(p, foes)
 			if turner != null and lash >= 0.0:
@@ -1515,6 +1716,14 @@ func _look() -> void:
 				var met := _threats(p, foes)  # (M8: a foe at his blade comes before his place, whichever side he stands on)
 				if not met.is_empty():
 					foe = _nearest(p, met)
+			if not others.is_empty() and (foe == null or p.ground_pos.distance_to(foe.ground_pos) > BLOCKS):
+				var barring := _in_the_way(p, others)
+				foe = barring if barring != null else foe
+		elif rides and blow > 0.0 and p.swing_rest() <= 0.0:
+			var by := _in_the_way(p, foes, true)
+			by = by if by != null else _in_the_way(p, others, true)
+			if by != null:
+				p.strike_by(by, blow)
 		if foe != null:
 			if not _rank_aim.is_empty():
 				_rank_aim.erase(p.get_instance_id())

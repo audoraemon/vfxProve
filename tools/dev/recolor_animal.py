@@ -111,8 +111,9 @@ EYES_AT = {
 ## Sheet rows (make_animal_sheet.ROWS) drawn from the north-east view: the back walk.
 NE_ROWS = (2,)
 ## By source sheet: from which frame of a clip (sheet row) the eyes are shut, so it gets none: the dog asleep in its lie
-## clip (row 9), the cat yawning and stretching in its bark row (row 6).
-SHUT_FROM = {"hound": {9: 3}, "terrier": {9: 3}, "wolfhound": {9: 3}, "spaniel": {9: 3}, "tabby": {6: 2}}
+## clip (row 9), the cat yawning and stretching in its bark row (row 6), the sharper cat washing (row 11) and asleep (rows 13 and 14).
+SHUT_FROM = {"hound": {9: 3}, "terrier": {9: 3}, "wolfhound": {9: 3}, "spaniel": {9: 3}, "tabby": {6: 2},
+             "tabby_hd": {11: 1, 13: 1, 14: 0}}
 ## Frames where the track is a pixel off what PixelLab drew, set by hand: (sheet row, frame) -> cell-local eye pixels.
 ## The terrier's walk away: its own (blue) eye sits at 16,7.
 OVERRIDES = {"terrier": {(2, 0): [(16, 7)], (2, 1): [(16, 7)], (2, 2): [(16, 7)], (2, 3): [(16, 7)]}}

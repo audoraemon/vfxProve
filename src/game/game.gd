@@ -1566,7 +1566,8 @@ func _build_mission() -> Mission:
 		mission.levels = god.learned.duplicate()
 		mission.wish_seed = GodNight.wish_seed(god, mission_id)
 		mission.look_override = GodNight.look_for(god, mission_id)  # the night's roll: DAY or NIGHT (NightRules)
-		mission.hour_override = GodNight.hour_for(god, mission_id)  # and a day's hour: a look only (TownHour)
+		mission.hour_override = GodNight.hour_for(god, mission_id)  # and a day's hour (TownHour)
+		mission.mist_seed = GodNight.mist_seed(god, mission_id)
 		mission.god_night = true
 		mission.traits_mode = "none"  # no Civilization Traits on a God Night
 		mission.conquest = not GodNight.is_rite(mission_id) and not GodNight.is_hunt(mission_id) and not CrusadeBook.is_crusade(mission_id)

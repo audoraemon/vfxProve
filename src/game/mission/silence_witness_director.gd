@@ -184,7 +184,7 @@ func _on_cast(_slot: int, key: String, at: Vector2) -> void:
 	if PowerBook.is_quiet(key):
 		return
 	for i in ringers.size():
-		if ringers[i].waiting and at.distance_to(doors[i]) <= SW_POST_SIGHT:
+		if ringers[i].waiting and at.distance_to(doors[i]) <= SW_POST_SIGHT * crowd.mist_share(doors[i], at):
 			rules.banner.emit("THE %s HOUSE SEES YOU" % post_names[i].to_upper())
 			_send(i)
 

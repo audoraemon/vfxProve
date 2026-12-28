@@ -35,12 +35,14 @@ const SOLDIER_KILL := 1.2
 const BITE_THREAT := [0.7, 0.4, 5.0, 3.5, 5.0]
 const BITE_ALARM := 0.6
 ## The wait poses and their chances (Animal.IDLES).
-const IDLE_WEIGHTS := [[&"sit", 0.3], [&"idle", 0.25], [&"sniff", 0.2], [&"scratch", 0.1], [&"bark", 0.1],
-	[&"lie", 0.05]]
+const IDLE_WEIGHTS := [[&"sit", 0.28], [&"idle", 0.2], [&"sniff", 0.17], [&"scratch", 0.12], [&"bark", 0.08],
+	[&"stretch", 0.03], [&"lie", 0.12]]
 ## At night (the NIGHT lighting look, TownLook.active): dogs sleep most of it and keep near home, cats prowl -- they
 ## roam farther and rest less. The wait poses' chances by kind, the waits' length and the roam's reach, against the day.
 const NIGHT_DOG_IDLES := [[&"lie", 0.55], [&"sit", 0.2], [&"idle", 0.15], [&"sniff", 0.05], [&"bark", 0.05]]
-const NIGHT_CAT_IDLES := [[&"sit", 0.35], [&"idle", 0.25], [&"sniff", 0.25], [&"lie", 0.15]]
+const NIGHT_CAT_IDLES := [[&"sit", 0.35], [&"idle", 0.22], [&"sniff", 0.2], [&"stretch", 0.08], [&"lie", 0.15]]
+## A nap lasts at least this long (to lie down, sleep and wake again), at any hour.
+const NAP := 9.0
 const NIGHT_DOG_WAIT := 2.5
 const NIGHT_CAT_WAIT := 0.6
 const NIGHT_DOG_ROAM := 0.5
@@ -97,6 +99,9 @@ func spawn(count := -1) -> void:
 		a.goal = at
 		a.facing = 1 if rng.randf() < 0.5 else -1
 		a.wait = rng.randf_range(0.0, SIT.y)
+		if is_night() and dog:  # the night finds most dogs asleep already
+			a.idle = _pick_idle(a)
+			a.wait *= NIGHT_DOG_WAIT
 		a.name = "Animal%d" % i
 		a.sync_position()
 		_parent.add_child(a)
@@ -250,6 +255,10 @@ func _wander(a: Animal, delta: float) -> void:
 		a.wait = rng.randf_range(SIT.x, SIT.y) * (1.6 if not a.is_dog() else 1.0) * (2.0 if a.idle == &"lie" else 1.0)
 		if is_night():
 			a.wait *= NIGHT_DOG_WAIT if a.is_dog() else NIGHT_CAT_WAIT
+		if a.idle == &"lie":
+			a.wait = maxf(a.wait, NAP)
+		elif a.idle == &"stretch":
+			a.wait = minf(a.wait, 2.5)
 		a.queue_redraw()
 
 

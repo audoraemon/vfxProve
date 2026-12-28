@@ -307,6 +307,9 @@ func _rebuild(seed_value: int) -> void:
 	_crowd.name = "Crowd"
 	add_child(_crowd)
 	_crowd.setup(_bf.ctx.field, _bf.ctx.env, _town, _grid, _bf.ctx.world, seed_value)
+	if TownHour.of(_town.look) == TownHour.DAWN:  # (as Mission lays it)
+		_crowd.mist = DawnMist.over(City.current().mist_quarters(), seed_value)
+		_town.lay_mist(_crowd.mist)
 	var wanted := Battlefield.arg_value(OS.get_cmdline_user_args(), "--people")
 	# The city's own numbers (CityDef.citizens(), soldiers(); Aldermere's PEOPLE), --people=N scaling both.
 	var town_people := City.current().citizens() + City.current().soldiers()

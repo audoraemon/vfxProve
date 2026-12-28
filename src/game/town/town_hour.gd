@@ -1,8 +1,8 @@
 class_name TownHour
 extends RefCounted
 ## The hour of a DAY town (docs/superpowers/specs/2026-12-28-evening-and-dawn.md): NOON is the day as it was; EVENING a low golden sun with long
-## blue shadows; DAWN gray, soft and misty. A look only: every rule asks Town.Look, and an evening and a dawn are DAY to it. NIGHT, CURRENT and
-## the pockets have no hour.
+## blue shadows; DAWN gray, soft and misty. A look: every rule asks Town.Look, and an evening and a dawn are DAY to it. NIGHT, CURRENT and
+## the pockets have no hour. One thing of a dawn is more than a look: the thick mist on two of the town's quarters (DawnMist).
 
 enum { NOON, EVENING, DAWN }
 

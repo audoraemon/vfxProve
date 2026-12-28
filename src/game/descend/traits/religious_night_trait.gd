@@ -330,10 +330,10 @@ func on_cast(key: String, at: Vector2) -> void:
 
 ## The preacher or one of his listeners stands within `sight` of `at`.
 func _sees(pr: Preacher, at: Vector2, sight: float) -> bool:
-	if (pr.man as Person).ground_pos.distance_to(at) <= sight:
+	if (pr.man as Person).ground_pos.distance_to(at) <= sight * _crowd.mist_share((pr.man as Person).ground_pos, at, true):
 		return true
 	for l in pr.listeners:
-		if _listens(l) and (l.man as Person).ground_pos.distance_to(at) <= sight:
+		if _listens(l) and (l.man as Person).ground_pos.distance_to(at) <= sight * _crowd.mist_share((l.man as Person).ground_pos, at, true):
 			return true
 	return false
 

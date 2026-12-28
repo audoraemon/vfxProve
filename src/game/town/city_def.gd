@@ -27,6 +27,8 @@ func roads() -> Array: return []                           # polylines as in Tow
 func exits() -> Array[Vector2]: return []
 func gate_exits() -> Array[Vector2]: return []             # the gates out of the walls (MercyWish's ways out)
 func districts() -> Array: return []                       # as TownLayout.DISTRICTS
+## The quarters a dawn's thick mist may lie on (DawnMist): the districts; the Capital's own are its blocks, so it names its quarters instead.
+func mist_quarters() -> Array: return districts()
 func structures() -> Array[Dictionary]: return []          # as TownLayout.structures()
 func houses() -> Array[Rect2]: return []
 func blockers() -> Array[Rect2]: return []

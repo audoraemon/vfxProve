@@ -50,7 +50,7 @@ static func _edges(t) -> void:
 	var seen := _settle(mt)
 	# Every name came once; with the night as it is, nothing that needs a trigger of its own has fired.
 	for n in [&"first_cast", &"first_why_not", &"first_gaze", &"first_suspicion", &"keeper_sent", &"first_traits", &"threat_cleared", &"ascend_shown",
-			&"cube_plan", &"first_day", &"first_tier2_night", &"first_hunt", &"wish_failed"]:
+			&"cube_plan", &"first_day", &"first_dawn", &"first_tier2_night", &"first_hunt", &"wish_failed"]:
 		t.check(not seen.has(String(n)), "edges: %s does not fire before its edge (%s)" % [n, seen])
 	t.check(seen.has("first_tag"), "edges: first_tag fires with a tag on screen (%s)" % [seen])
 	var all := seen.duplicate()
@@ -136,6 +136,10 @@ static func _first_step(t) -> void:
 	var mt := MissionTips.new().setup(m)
 	var got := _names(mt)
 	t.check(got.has("first_day") and got.has("first_tier2_night") and got.has("first_hunt"), "first step: DAY, tier 2 and a Hunt are named (%s)" % [got])
+	t.check(not got.has("first_dawn"), "first step: a day without a dawn's mist does not tell of one")
+	(s.crowd as Crowd).mist = DawnMist.over(City.current().mist_quarters(), 7)
+	t.check(_names(MissionTips.new().setup(m)).has("first_dawn"), "first step: a dawn's mist is told")
+	(s.crowd as Crowd).mist = null
 	t.check(not _settle(mt).has("first_day") and not _names(mt).has("first_hunt"), "first step: they are named at the first step only")
 	m._rules.cast_made.disconnect(mt._on_cast)
 	var s2 := Host.world(t, Vector2(640.0, 360.0))

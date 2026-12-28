@@ -26,7 +26,7 @@ const RELEASE_ON := &"m_cast"
 ## Every trigger name but &"enter" (the screen opens) and &"guided" (the guided night asks for it).
 const EVENTS := [&"first_point", &"first_faith", &"awaken_ready", &"notice_half", &"fan_open", &"card_flipped", &"first_tier2_card", &"gauge_night",
 	&"first_sealed", &"intro_done", &"first_tag", &"first_cast", &"first_why_not", &"first_gaze", &"keeper_sent", &"first_suspicion",
-	&"first_wish", &"first_traits", &"threat_cleared", &"ascend_shown", &"cube_plan", &"first_day", &"first_tier2_night",
+	&"first_wish", &"first_traits", &"threat_cleared", &"ascend_shown", &"cube_plan", &"first_day", &"first_dawn", &"first_tier2_night",
 	&"first_hunt", &"wish_failed"]
 ## Cards whose `keys` must name the keys they let through to the screen.
 const NEEDS_KEYS := [&"m_bar", &"m_arm"]
@@ -85,6 +85,7 @@ const CARDS: Array = [
 	{"id": &"lf_tier2", "screen": &"mission", "trigger": &"first_tier2_night", "target": &"rule_plate", "title": "A new rule", "text": "Harder nights add a rule of their own. I explains it.", "kind": &"explain", "order": 20, "after": &"", "until": &"", "allow": &"", "keys": [], "types": {}},
 	{"id": &"lf_hunt", "screen": &"mission", "trigger": &"first_hunt", "target": &"objectives", "title": "The Lantern hunts", "text": "Tonight the Lantern comes for your believers.", "kind": &"explain", "order": 21, "after": &"", "until": &"", "allow": &"", "keys": [], "types": {}},
 	{"id": &"lf_wish_fail", "screen": &"mission", "trigger": &"wish_failed", "target": &"struck_wish", "title": "A broken prayer", "text": "Some prayers can be lost. A lost wish costs nothing more, but its believers are gone.", "kind": &"explain", "order": 22, "after": &"", "until": &"", "allow": &"", "keys": [], "types": {}},
+	{"id": &"lf_dawn", "screen": &"mission", "trigger": &"first_dawn", "target": &"", "title": "Misty dawn", "text": "Thick mist lies on two quarters all morning. People see less far in it. Act there.", "kind": &"explain", "order": 23, "after": &"", "until": &"", "allow": &"", "keys": [], "types": {}},
 	{"id": &"rs_gain", "screen": &"results", "trigger": &"enter", "target": &"gain", "title": "What you gained", "text": "Divine Power raises your level. Believers stay yours.", "kind": &"explain", "order": 1, "after": &"", "until": &"", "allow": &"", "keys": [], "types": {}},
 	{"id": &"rs_wishes", "screen": &"results", "trigger": &"enter", "target": &"wish_rows", "title": "Wishes", "text": "Granted wishes are counted here.", "kind": &"explain", "order": 2, "after": &"rs_gain", "until": &"", "allow": &"", "keys": [], "types": {}},
 	{"id": &"tr_points", "screen": &"tree", "trigger": &"enter", "target": &"points", "title": "Ability points", "text": "Each level gives a point. Spend it to learn a power or level one up.", "kind": &"explain", "order": 1, "after": &"", "until": &"", "allow": &"", "keys": [], "types": {}},

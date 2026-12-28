@@ -569,7 +569,7 @@ func _guard_takes_over(q: Quarry) -> bool:
 	var at: Vector2 = _where.get(q.index, safe_at)
 	var guard: Person = null
 	for g: Variant in q.guards:
-		if _alive(g) and not (g as Person).inside and (g as Person).ground_pos.distance_to(at) <= crowd.witness_reach(g as Person, true):
+		if _alive(g) and not (g as Person).inside and (g as Person).ground_pos.distance_to(at) <= crowd.witness_reach(g as Person, true) * crowd.mist_share((g as Person).ground_pos, at):
 			guard = g
 			break
 	if guard == null:

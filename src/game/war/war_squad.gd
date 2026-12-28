@@ -609,6 +609,8 @@ func order(o: Order, at: Variant = Vector2.INF) -> void:
 		_saved_order = o
 		_saved_target = at
 		return
+	if ride > 0.0 and o != Order.MARCH:
+		_ride_ends()
 	var was := current_order
 	current_order = o
 	target = at
@@ -665,7 +667,9 @@ func step(delta: float) -> void:
 			_hazard_look()
 	if _parked > 0 or not _fading.is_empty():
 		_come_on(delta)
-	if anchor.is_valid() or hold_line:  # (CW3-3: a shield line keeps its figures on their slots as a block does, so a blow's shove is made good at once)
+	if ride > 0.0:
+		_ride_wide = move_toward(_ride_wide, RIDE_CLOSE if max_files > 0 else 1.0, delta / RIDE_EASE_TIME)
+	if anchor.is_valid() or hold_line or riding():  # (CW3-3: a shield line keeps its figures on their slots as a block does, so a blow's shove is made good at once)
 		_lock(delta)
 	_look_clock += delta
 	if not _rank_aim.is_empty():
@@ -687,7 +691,7 @@ func _advance(delta: float) -> void:
 		_road_close = false
 		follow_block()
 		return
-	if _shape == WarFormation.Shape.COLUMN or _road != null or _road_close:
+	if _shape == WarFormation.Shape.COLUMN or _road != null or _road_close or ride > 0.0:
 		_keep_road()
 	var from := _lead
 	var to := _point()
@@ -700,7 +704,7 @@ func _advance(delta: float) -> void:
 			if to != Vector2.INF and _lead.distance_to(to) > 0.05:
 				var v := (to - _lead)
 				want = v.normalized()
-				var speed := WarPace.lead_speed(_slowest(), _pace_scale, current_order, _rides(), v.length())
+				var speed := ride if riding() else WarPace.lead_speed(_slowest(), _pace_scale, current_order, _rides(), v.length())
 				moved = minf(speed * _step_share() * delta, v.length())
 				_lead += want * moved
 			_lead_speed = moved / delta if delta > 0.0 else 0.0
@@ -743,9 +747,9 @@ func _advance(delta: float) -> void:
 # --- A road of its own (M5) ----------------------------------------------------
 
 ## A plain squad with ranks that marches in column goes along a road of its own, as a block in column does: laid straight behind it when it falls into column or is set down somewhere, or taken over from the block that let it
-## go (take_road). Its ranks were a stiff grid behind the lead, which swung round with it at every bend.
+## go (take_road). Its ranks were a stiff grid behind the lead, which swung round with it at every bend. So does a mounted body on its ride, in its wedge.
 func _keep_road() -> void:
-	if _shape != WarFormation.Shape.COLUMN or ranks == null:
+	if (_shape != WarFormation.Shape.COLUMN and not riding()) or ranks == null:
 		_road_close = false
 		if _road != null:
 			_road = null
@@ -798,6 +802,53 @@ func _follow_road(delta: float) -> void:
 	want_front = d.normalized() if d.length_squared() > 0.0001 else facing
 	var most := WarBattalion.SWING_RUN / maxf(front_reach(), 0.01) * delta
 	facing = facing.rotated(clampf(facing.angle_to(want_front), -most, most))
+
+
+# --- The ride of the last charge ------------------------------------------------
+
+## Over 0 the squad rides (ride_on): on the march its lead goes at this speed, its fighters keep their places in the wedge as a block's do (_lock) and leave them for no foe, and the men drawn as ranks follow the
+## road behind them. Any other order ends the ride.
+var ride := 0.0
+## Where the ride's road is narrow, from this x to that (the ford; ZERO: nowhere): there its places stand at RIDE_CLOSE of their width, drawn together and let out again over RIDE_EASE units. So they do on a bridge
+## (max_files).
+var ride_ford := Vector2.ZERO
+const RIDE_CLOSE := 0.4
+const RIDE_EASE := 3.0
+const RIDE_EASE_TIME := 1.0
+var _ride_wide := 1.0
+
+
+## The squad rides from now on at `speed` whenever it marches; `ford`: where its road is narrow (ride_ford).
+func ride_on(speed: float, ford := Vector2.ZERO) -> void:
+	ride = speed
+	ride_ford = ford
+	_ride_wide = 1.0
+
+
+## Whether it rides along its road now.
+func riding() -> bool:
+	return ride > 0.0 and current_order == Order.MARCH
+
+
+## How wide its places stand at ground x `x` on the ride, as a share of their width.
+func ride_width(x: float) -> float:
+	if ride_ford == Vector2.ZERO:
+		return _ride_wide
+	return minf(_ride_wide, lerpf(RIDE_CLOSE, 1.0, clampf(maxf(ride_ford.x - x, x - ride_ford.y) / RIDE_EASE, 0.0, 1.0)))
+
+
+## The ride is over: the ranks go from where they are on the road to their places behind the front.
+func _ride_ends() -> void:
+	var was := rank_points_now()
+	ride = 0.0
+	if ranks == null:
+		return
+	_keep_road()
+	ranks_resync()
+	if _shape == WarFormation.Shape.COLUMN:
+		walk_from(was)
+	else:
+		_ranks_turn(was, _lead, 0.0, true)
 
 
 ## The squad's place has moved by `step_` in this frame and has `left` to go (a block's member is told by the block): one that goes another way than the squad faces, and not for a few steps only, has its men turn about and walk
@@ -961,6 +1012,7 @@ func _lock(delta: float) -> void:
 	var across := Vector2(-facing.y, facing.x)
 	var bent := not _bend.is_empty()
 	var filed := false
+	var rides := riding()
 	var n_tmpl := _tmpl.size()
 	for p in _members:
 		if not is_instance_valid(p) or p.mind != Person.Mind.POST or p.state == DummyEnemy.State.DEAD or p.parked or p._down_pending or p._down_left > 0.0 or p._getup_left > 0.0:  # (a man at his post is never one the god holds: held_by_god() is other minds; one parked at the edge or at rest is not on the field)
@@ -982,6 +1034,8 @@ func _lock(delta: float) -> void:
 					filed = true
 				back += float(_bend.get(_files[s], 0.0))
 			slot = _lead + (across * _tmpl[s].x - facing * back)
+			if rides:
+				slot -= across * _tmpl[s].x * (1.0 - ride_width(slot.x))
 		var d := p.ground_pos.distance_to(slot)
 		if d >= LOCK_REACH:
 			continue
@@ -1064,7 +1118,7 @@ func turn_ready() -> bool:
 
 ## Why the squad's men may not walk to a new front now (turn_ready), &"" when they may. A block asks `in_block`: whether it is in contact is its own to say (WarBattalion._turn_stops).
 func turn_stops(in_block := false) -> StringName:
-	if _shape == WarFormation.Shape.COLUMN:
+	if _shape == WarFormation.Shape.COLUMN or riding():
 		return &"column"
 	if figures_coming():  # (ranks who are still beyond the map's edge walk to their new places there, unseen)
 		return &"coming"
@@ -1417,6 +1471,9 @@ func _look() -> void:
 	var k_ring := 0
 	var march := march_speed()  # (CW3-2: the caps below are made from the squad's march speed, its lead's speed now and, for riders, its gallop)
 	var gallop := WarPace.gallop_speed(_slowest(), _pace_scale) if _rides() else 0.0
+	var rides := riding()
+	if rides:
+		gallop = maxf(gallop, ride)
 	for p in active:
 		p.blow_scale = aura(p)
 		if current_order == Order.MARCH:
@@ -1443,7 +1500,7 @@ func _look() -> void:
 			p.leash = {"at": slot, "r": lash}
 		elif not p.leash.is_empty():
 			p.leash = {}
-		if blow > 0.0 and not passive:
+		if blow > 0.0 and not passive and not rides:
 			var astray := face_to != Vector2.ZERO and lash >= 0.0 and p.ground_pos.distance_to(slot) > lash + ASTRAY  # (a man of a company who was carried off goes to his place in the line first)
 			var may := not astray and _may_engage(p, foes)
 			if turner != null and lash >= 0.0:
@@ -1494,16 +1551,16 @@ func _look() -> void:
 			continue
 		var off := p.anchor.distance_to(aim)
 		if p.mind != Person.Mind.POST or off > (0.15 if current_order == Order.MARCH else 0.6):
-			var hurried: bool = current_order == Order.CHARGE or p.ground_pos.distance_to(slot) > CATCH_UP
+			var hurried: bool = current_order == Order.CHARGE or rides or p.ground_pos.distance_to(slot) > CATCH_UP
 			if p.mind == Person.Mind.POST and p.nudge_post(aim):  # (CW3-2: a slot that moved a little moves the route's last point; a new route starts at the cell behind him, and a figure no longer sprints to make that up)
 				p.hurrying = hurried
 			else:
 				_queue_send(p, aim, hurried)
-		if p.mind == Person.Mind.POST and (anchor.is_valid() or tight or (not _out.is_empty() and out_place(p) >= 0)):
+		if p.mind == Person.Mind.POST and (anchor.is_valid() or tight or rides or (not _out.is_empty() and out_place(p) >= 0)):
 			p.stand_face = facing  # a block's figure stands on its spot facing the block's way, never shifting about (and so does a man out of the ranks, among ranks who stand still)
 	_look_done()
 	_pace_scale = 1.0
-	if not active.is_empty() and current_order == Order.MARCH and not _turning:  # (a turning squad goes at the half step already)
+	if not active.is_empty() and current_order == Order.MARCH and not _turning and not rides:  # (a turning squad goes at the half step already)
 		var mean := behind / float(active.size())  # (A6: the awake only: a man at rest stands on his slot, and the lead waits for the front as it did with every man awake)
 		if mean > HOLD_BACK_AT:  # the lead waits for the ranks to dress: down to HOLD_BACK of its pace at 0.8 units of mean slot error
 			_pace_scale = lerpf(1.0, HOLD_BACK, clampf((mean - HOLD_BACK_AT) / 0.5, 0.0, 1.0))
@@ -1785,7 +1842,7 @@ func _pick_shape(foes: Array[Person], at: Vector2) -> void:
 		_bend.clear()
 		_slot_of.clear()
 		ranks_resync()
-		if _shape == WarFormation.Shape.COLUMN:
+		if _shape == WarFormation.Shape.COLUMN or riding():
 			walk_from(was)
 		else:
 			_ranks_turn(was, _lead, 0.0, true)  # (out of the column each man goes his own way to his place in the line)
@@ -1994,6 +2051,8 @@ func _offset(s: int) -> Vector2:
 	if not _bend.is_empty():
 		_index()
 		back += float(_bend.get(_files[s], 0.0))  # (CW3-6: a pressed file steps back, all its ranks together)
+	if riding():
+		return across * _tmpl[s].x * ride_width((_lead + across * _tmpl[s].x - facing * back).x) - facing * back
 	return across * _tmpl[s].x - facing * back
 
 
@@ -2563,7 +2622,7 @@ func _rides() -> bool:
 func march_speed() -> float:
 	if anchor.is_valid() and _block_march >= 0.0:
 		return _block_march
-	return WarPace.march_speed(_slowest(), _pace_scale)
+	return ride if riding() else WarPace.march_speed(_slowest(), _pace_scale)
 
 
 ## How fast the lead moved last frame.
@@ -3606,6 +3665,15 @@ func depth_now() -> float:
 			if ranks.is_living(i) or ranks.state[i] == WarRanks.State.OUT:
 				depth = maxf(depth, ranks.local[i].y)
 	return depth
+
+
+## The director lays the ranks other places than before (rank_layout): each goes there from where he is, carried along with the squad.
+func lay_ranks_anew() -> void:
+	if ranks == null:
+		return
+	var was := rank_points_now()
+	ranks_resync()
+	walk_from(was)
 
 
 ## Those of its figures who fell and are not yet told (the director's look takes them): neither living nor in the war's count of the fallen until then.

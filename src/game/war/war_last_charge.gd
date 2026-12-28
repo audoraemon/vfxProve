@@ -59,6 +59,11 @@ func step(elapsed: float, spirit: float) -> StringName:
 	return &""
 
 
+## The seconds until the called wave sets out (0 once it has, and before the call).
+func out_in(elapsed: float) -> float:
+	return maxf(_out_due - elapsed, 0.0) if state == State.CALLED else 0.0
+
+
 ## Whether the lock may open now, true once and only after they set out: `touching` knights fight or stand by our men, `able` of all `all` neither fell, fled nor turned. (A host with no knights has no
 ## charge to wait for.)
 func look(elapsed: float, touching: int, able: int, all: int) -> bool:

@@ -1,0 +1,407 @@
+extends RefCounted
+## Halcyon's last wave rides in and strikes (Crusade War, the climax): the knights gallop from the camp to our line in their wedge, the Champion rides to our centre, and the strike opens the lock on Halcyon's
+## spirit. The rules of the call and the lock alone are test_war_last_charge.gd and test_war_morale.gd. The world is the director's own test's (a pocket world stepped here).
+
+const Dir := preload("res://tests/test_crusade_director.gd")
+const GH := preload("res://tests/test_crusade_great_host.gd")
+## The knights' flank and the ford on one side, and on two.
+const SAME := [0, 0, 0, 0, 0]
+const APART := [0, 1, 0, 0, 0]
+## The other flank.
+const SOUTH := [0, 1, 1, 0, 0]
+## What the fixed hour of 168 s planned (measured before the climax): when each kind of the later waves sets out from the map's edge (-1: it stands on the field), its hour, and the place it stands at till then.
+## They are the same in all 72 layouts. The columns of ranks and the first wave have no hour of their own (-1).
+const PLANNED := {
+	"dev": {"hold": [[61.4021, 84.0, Vector2(-31.0, 0.0)]], "shoot": [[94.5271, 112.0, Vector2(-31.0, 8.0)]], "vanguard": [[83.2771, 112.0, Vector2(-35.0, -10.0)]],
+		"column": [[20.0, -1.0, Vector2.ZERO], [30.0, -1.0, Vector2.ZERO], [40.0, -1.0, Vector2.ZERO]], "line": [[-1.0, -1.0, Vector2.ZERO], [28.1, -1.0, Vector2.ZERO], [56.1, -1.0, Vector2.ZERO]]},
+	"cap7": {"hold": [[47.8958, 84.0, Vector2(-31.0, -8.0)]], "shoot": [[99.1458, 112.0, Vector2(-31.0, 0.0)]], "vanguard": [[82.2708, 112.0, Vector2(-31.0, 6.0)]],
+		"column": [[20.0, -1.0, Vector2.ZERO], [30.0, -1.0, Vector2.ZERO]], "line": [[-1.0, -1.0, Vector2.ZERO], [28.1, -1.0, Vector2.ZERO]]},
+}
+
+
+static func run(t) -> void:
+	_they_strike(t, "cap7", SAME, 50.0)
+	_they_strike(t, "cap7", APART, 60.0)
+	_nobody_else_moves(t)
+	_in_the_camp(t)
+	_called_as_they_come(t)
+	_the_road_is_shared(t)
+	_where_they_go(t)
+	_never_still(t)
+	_the_champion_rides(t)
+	_killed_in_the_camp(t)
+	_all_killed_in_the_camp(t)
+	_owed_at_the_lock(t)
+
+
+## Both spirits are held where the battle goes on whatever happens in it.
+static func _hold(d: CrusadeDirector) -> void:
+	d.morale.theirs = 100.0
+	d.morale.ours = 100.0
+
+
+## The battle goes on, both spirits held, till the third wave has set out: called by the spirit at `at` seconds, or as soon after it as it can be.
+static func _till_out(s: Dictionary, at: float) -> void:
+	var d: CrusadeDirector = s.d
+	Dir._run(s, at - d.elapsed, func() -> void: _hold(d))
+	while not d.third_wave_out() and d.phase == CrusadeDirector.Phase.BATTLE and d.elapsed < CrusadeDirector.KNIGHTS_AT + 1.0:
+		d.morale.theirs = 50.0
+		Dir._run(s, Dir.DT, func() -> void: d.morale.ours = 100.0)
+
+
+static func _knights(d: CrusadeDirector) -> WarSquad:
+	for sq in d.halcyon:
+		if String(d._role[sq]) == "flank":
+			return sq
+	return null
+
+
+## How far `at` is from the nearest of our fighters.
+static func _to_ours(d: CrusadeDirector, at: Vector2) -> float:
+	var best := INF
+	for sq in d.ours:
+		for q in sq.members():
+			best = minf(best, q.ground_pos.distance_to(at))
+	return best
+
+
+static func _in_stream(d: CrusadeDirector, at: Vector2) -> int:
+	for r in d.field.stream():
+		if r.has_point(at):
+			return 1
+	return 0
+
+
+## The root cause: they ride the whole of their road and touch our line, not only its first leg. On the road they keep their wedge, and they strike with the whole body.
+static func _they_strike(t, key: String, picks: Array, by: float) -> void:
+	var s := Dir._world(1, picks, GH.muster_of(key), Town.Look.DAY)
+	var d: CrusadeDirector = s.d
+	var kn := _knights(d)
+	_till_out(s, 100.0)
+	var out := d.elapsed
+	var bank := WarField.STREAM_X + WarField.STREAM_W
+	var w := {"bank": -1.0, "touch": -1.0, "charge": -1.0, "far": {}, "worst": 0.0, "wet": 0, "near": 0, "ranks": 0, "said": d.strike_in()}
+	Dir._run(s, by + 1.0, func() -> void:
+		_hold(d)
+		if float(w.touch) >= 0.0:
+			return
+		if float(w.bank) < 0.0 and kn.lead().x >= bank:
+			w.bank = d.elapsed - out
+		if kn.riding():
+			for p in kn.members():
+				var id := p.get_instance_id()
+				w.far[id] = float(w.far.get(id, 0.0)) + Dir.DT if p.ground_pos.distance_to(kn.slot_of(p)) > 3.0 else 0.0
+				w.worst = maxf(float(w.worst), float(w.far[id]))
+				w.wet = int(w.wet) + _in_stream(d, p.ground_pos)
+			for i in kn.ranks.size():
+				w.wet = int(w.wet) + (_in_stream(d, kn.rank_world(i)) if kn.ranks.is_living(i) else 0)
+		elif float(w.charge) < 0.0:
+			w.charge = _to_ours(d, kn.lead())
+		var n := 0
+		for p in kn.members():
+			n += 1 if _to_ours(d, p.ground_pos) <= WarLastCharge.STRIKE_NEAR else 0
+		if n >= WarLastCharge.STRIKE_MEN:
+			w.touch = d.elapsed - out
+			for i in kn.ranks.size():
+				if kn.ranks.is_living(i):
+					w.ranks = int(w.ranks) + 1
+					w.near = int(w.near) + (1 if _to_ours(d, kn.rank_world(i)) <= 12.0 else 0))
+	print("  last charge %s %s: out at %.1f, over the ford after %.1f s, charge from %.1f, strike after %.1f s (foretold %.1f), %d of %d ranks near" % [key, picks, out, w.bank, w.charge, w.touch, w.said, w.near, w.ranks])
+	t.check(out <= 100.0 + WarLastCharge.SET_OUT_IN + 0.3, "%s %s: called at 100 s they set out 3 s later (%.1f s)" % [key, picks, out])
+	t.check(float(w.bank) >= 0.0 and float(w.bank) <= 25.0, "%s %s: the knights are over the ford 25 s after they set out (%.1f s, lead %s)" % [key, picks, w.bank, kn.lead()])
+	t.check(float(w.touch) >= 0.0 and float(w.touch) <= by, "%s %s: three knights touch our line within %.0f s (%.1f s)" % [key, picks, by, w.touch])
+	t.check(float(w.worst) <= 2.0, "%s %s: on the road nobody is more than 3 from his place for longer than 2 s (%.1f s)" % [key, picks, w.worst])
+	t.check(int(w.wet) == 0, "%s %s: they ride over the ford, not through the stream (%d steps in the water)" % [key, picks, w.wet])
+	t.check(float(w.charge) > 8.0 and float(w.charge) <= CrusadeDirector.CHARGE_FROM + 0.1, "%s %s: they charge from 10 before our line (%.1f)" % [key, picks, w.charge])
+	t.check(int(w.near) * 2 >= int(w.ranks) and int(w.ranks) > 0, "%s %s: at least half of the ranks are within 12 of our men at the strike (%d of %d)" % [key, picks, w.near, w.ranks])
+	t.check(absf(float(w.said) - float(w.touch)) <= 5.0, "%s %s: the strip foretells the strike (%.1f s, it was %.1f s)" % [key, picks, w.said, w.touch])
+	t.check(d.last_charge.how == "strike" and absf(d.last_charge.open_at - out - float(w.touch)) <= 1.0, "%s %s: the strike opens the lock (%s after %.1f s)" % [key, picks, d.last_charge.how, d.last_charge.open_at - out])
+	Dir._done(s)
+
+
+## No other body's hour, place or time of setting out has moved, in any layout.
+static func _nobody_else_moves(t) -> void:
+	for key: String in PLANNED:
+		var moved: Array[String] = []
+		var rows := 0
+		for picks in WarField.combinations():
+			var s := Dir._world(1, picks, GH.muster_of(key), Town.Look.DAY)
+			var d: CrusadeDirector = s.d
+			Dir._run(s, 0.2)
+			for mover: Variant in d._routes:
+				var sq: WarSquad = mover.members()[0] if mover is WarBattalion else mover
+				var role := String(d._role[sq])
+				if role == "flank":
+					continue
+				rows += 1
+				var r: Dictionary = d._routes[mover]
+				var got := [float(d._go_at.get(mover, -1.0)), float(r.get("hour", -1.0)), r.get("start", Vector2.ZERO)]
+				if not (PLANNED[key].get(role, []) as Array).any(func(w: Array) -> bool: return absf(w[0] - got[0]) < 0.01 and w[1] == got[1] and (w[2] as Vector2).is_equal_approx(got[2])):
+					moved.append("%s %s %s" % [picks, role, got])
+			Dir._done(s)
+		t.check(moved.is_empty() and rows >= 72 * 5, "%s: nobody else's hour, place or time of setting out moved in 72 layouts (%d bodies, %d moved: %s)" % [key, rows, moved.size(), moved.slice(0, 3)])
+
+
+## By the first moment they can be called the knights stand in the camp at their own place on the ford's side (the back rows of their ranks beyond the map's edge, as every deep body there), and they stay there till they are called.
+static func _in_the_camp(t) -> void:
+	for key: String in ["dev", "cap7"]:
+		var s := Dir._world(1, APART, GH.muster_of(key), Town.Look.DAY)
+		var d: CrusadeDirector = s.d
+		var kn := _knights(d)
+		Dir._run(s, d.last_charge.earliest() - d.elapsed, func() -> void: _hold(d))
+		var far := 0.0
+		for p in kn.members():
+			far = maxf(far, p.ground_pos.distance_to(kn.slot_of(p)))
+		t.check(not kn.figures_coming() and d.block_of(kn) == null and kn.lead().distance_to(d._knight_place()) < 0.6 and far < 1.0,
+			"%s: at %.0f s the knights stand at their place in the camp (%s, the farthest %.1f from his place)" % [key, d.elapsed, kn.lead(), far])
+		t.check(signf(kn.lead().y) == signf(d.field.ford_y()) and d.field.camp().has_point(kn.lead()), "%s: on the ford's side" % key)
+		Dir._run(s, 6.0, func() -> void: _hold(d))
+		t.check(kn.lead().distance_to(d._knight_place()) < 0.6 and not d.third_wave_out() and d.strike_in() < 0.0 and d.champion == null, "%s: they stay while the spirit is high, and nothing foretells them" % key)
+		Dir._done(s)
+
+
+## Called while they still walk into the camp, or before they have come on at all, they ride from where they are.
+static func _called_as_they_come(t) -> void:
+	for at: float in [70.0, 88.0]:
+		var s := Dir._world(1, SAME, GH.muster_of("dev"), Town.Look.DAY)
+		var d: CrusadeDirector = s.d
+		var kn := _knights(d)
+		Dir._run(s, 1.0)
+		var men := kn.alive_count()
+		d.last_charge.setup(at - WarLastCharge.CALL_AFTER_SECOND)  # (sooner than their plan)
+		_till_out(s, at)
+		var from := kn.lead()
+		var w := {"back": 0}
+		Dir._run(s, 48.0, func() -> void:
+			_hold(d)
+			w.back = int(w.back) + (1 if kn.riding() and kn.facing.x < -0.5 else 0))
+		t.check(from.x < CrusadeDirector.KNIGHT_X - 0.5 and d.last_charge.how == "strike" and int(w.back) == 0, "called at %.0f s, on their way in at %s, they ride from there and strike (%s after %.1f s)" % [at, from, d.last_charge.how, d.last_charge.open_at - d.last_charge.out_at])
+		t.check(not kn.offstage and d.block_of(kn) == null and kn.alive_count() > 0 and kn.alive_count() <= men, "with everybody on the field (%d of %d)" % [kn.alive_count(), men])
+		Dir._done(s)
+
+
+## Review focus 3: called while the second wave, or a column of two hundred ranks, is on the road. No hour moves, the knights ride and strike, and on the ford's and the flank's one side they ride past the foot,
+## not through it: the column gives them the ford.
+static func _the_road_is_shared(t) -> void:
+	for at: float in [100.0, 114.0]:
+		var s := Dir._world(1, SAME, GH.muster_of("cap7"), Town.Look.DAY)
+		var d: CrusadeDirector = s.d
+		var kn := _knights(d)
+		_till_out(s, at)
+		var hours := {}
+		for mover: Variant in d._go_at:
+			hours[mover] = d._go_at[mover]
+		var w := {"worst": 0, "roles": {}, "t": 0.0}
+		Dir._run(s, 40.0, func() -> void:
+			_hold(d)
+			for mover: Variant in hours.keys():
+				if not is_instance_valid(mover) or not d._go_at.has(mover):
+					hours.erase(mover)
+				elif absf(float(d._go_at[mover]) - float(hours[mover])) > 0.01:
+					w.moved = String(d._role[mover.members()[0] if mover is WarBattalion else mover])
+			if not kn.riding() or d.elapsed < float(w.t):
+				return
+			w.t = d.elapsed + 0.5
+			var mine := _bodies(kn)
+			for sq in d.halcyon:
+				var role := String(d._role[sq])
+				if not role in ["hold", "shoot", "vanguard", "column"] or sq.offstage:
+					continue
+				var n := 0
+				for m in mine:
+					for o in _bodies(sq):
+						if m.distance_squared_to(o) < 0.0625:
+							n += 1
+							break
+				w.worst = maxi(int(w.worst), n)
+				w.roles[role] = maxi(int(w.roles.get(role, 0)), n))
+		t.check(d.last_charge.how == "strike" and d.last_charge.open_at - d.last_charge.out_at <= 50.0, "called at %.0f s with the foot on the road the knights ride and strike (%s after %.1f s)" % [at, d.last_charge.how, d.last_charge.open_at - d.last_charge.out_at])
+		t.check(not w.has("moved"), "and no body's hour moves (%s)" % w.get("moved", ""))
+		t.check(int(w.worst) <= 5, "they ride past the foot: no more than 5 of 70 brush a man of it (%s)" % [w.roles])
+		Dir._run(s, 30.0, func() -> void: _hold(d))
+		t.check(d.columns_left() == 0, "and the columns of ranks reach their blocks after them (%d still on the road at %.0f s)" % [d.columns_left(), d.elapsed])
+		Dir._done(s)
+
+
+static func _bodies(sq: WarSquad) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for p in sq.members():
+		if not p.parked:
+			out.append(p.ground_pos)
+	if sq.ranks != null:
+		for i in sq.ranks.size():
+			if sq.ranks.is_living(i):
+				out.append(sq.rank_world(i))
+	return out
+
+
+## Review focus 4: the unbroken company nearest their flank, else one that lives, else the gate.
+static func _where_they_go(t) -> void:
+	for picks: Array in [SAME, SOUTH]:
+		var s := Dir._world(1, picks, GH.muster_of("dev"), Town.Look.DAY)
+		var d: CrusadeDirector = s.d
+		Dir._run(s, 1.0)
+		var out := -1.0 if d.field.flank_north() else 1.0
+		var all := d._battle_companies.duplicate()
+		all.sort_custom(func(a: WarBattleLine.Company, b: WarBattleLine.Company) -> bool: return a.at.y * out > b.at.y * out)
+		var near := func(c: WarBattleLine.Company) -> bool: return d._knights_goal().distance_to(c.at) <= c.half + CrusadeDirector.CONTACT_GAP + 0.01
+		t.check(all.size() >= 3 and near.call(all[0]) and d._knights_goal().y * out > all[0].at.y * out, "%s: they go for the outer end of the company on their flank (%s)" % [picks, d._knights_goal()])
+		all[0].broken = true
+		t.check(near.call(all[1]), "%s: it is broken: the next one (%s)" % [picks, d._knights_goal()])
+		all[1].alive = 0
+		t.check(near.call(all[2]), "%s: that one is dead: the one after it (%s)" % [picks, d._knights_goal()])
+		for i in range(2, all.size()):
+			all[i].broken = true
+		t.check(near.call(all[0]), "%s: none unbroken: one that lives (%s)" % [picks, d._knights_goal()])
+		for c: WarBattleLine.Company in all:
+			c.alive = 0
+		t.check(d._knights_goal() == d.field.gate_front(), "%s: none alive: the gate's front (%s)" % [picks, d._knights_goal()])
+		Dir._done(s)
+
+
+## And they never stand still on the way when the whole of our line falls before them.
+static func _never_still(t) -> void:
+	var s := Dir._world(1, SAME, GH.muster_of("dev"), Town.Look.DAY)
+	var d: CrusadeDirector = s.d
+	var kn := _knights(d)
+	_till_out(s, 101.0)
+	Dir._run(s, 14.0, func() -> void: _hold(d))
+	var all_fall := func() -> void:
+		for sq in d.ours:
+			if d.wall_archers.has(sq):
+				continue
+			if sq.ranks != null:
+				for i in sq.ranks.size():
+					if sq.ranks.is_living(i):
+						sq.ranks.kill(i)
+			for p in sq.members().duplicate():
+				p.deathless = Callable()  # (a god's power spares our men)
+				p.deathless_all = false
+				Dir._kill(s, p)
+	var w := {"was": kn.lead(), "t": d.elapsed + 2.0, "still": 0}
+	var gate := d.field.gate_front()
+	Dir._run(s, 30.0, func() -> void:
+		_hold(d)
+		all_fall.call()  # (whoever steps up from the ranks too)
+		if d.elapsed < float(w.t):
+			return
+		w.t = float(w.t) + 2.0
+		w.still = int(w.still) + (1 if kn.lead().distance_to(w.was) < 1.5 and kn.lead().distance_to(gate) > 4.0 else 0)
+		w.was = kn.lead())
+	t.check(int(w.still) == 0 and kn.lead().distance_to(gate) < 10.0, "our line falls while they ride: they come on to the gate and never stand (%s, still %d times)" % [kn.lead(), w.still])
+	Dir._done(s)
+
+
+## The Champion rides as fast as the knights to the front of our centre, the ram or no ram; his guard and his priest walk after him at the foot's pace and then ring him; the ram keeps its crew.
+static func _the_champion_rides(t) -> void:
+	var s := Dir._world(1, SAME, GH.muster_of("dev"), Town.Look.DAY)
+	var d: CrusadeDirector = s.d
+	_till_out(s, 100.0)
+	var after: Array[WarSquad] = []
+	for sq: WarSquad in d._after_champion:
+		after.append(sq)
+	var champ := d._champion_squad()
+	var out := d.elapsed
+	var w := {"fast": 0.0, "was": champ.lead(), "near": -1.0, "ring": -1.0, "foot": 0.0, "at": after.map(func(sq: WarSquad) -> Vector2: return sq.lead()), "ram": 0}
+	var ride := WarPace.ride_speed(float(WarUnits.stats(WarUnits.H4).pace))
+	Dir._run(s, 160.0, func() -> void:
+		_hold(d)
+		if d.champion != null and is_instance_valid(d.champion):
+			d.champion.health = maxf(d.champion.health, 1.0)
+		if champ.riding():
+			w.fast = maxf(float(w.fast), champ.lead().distance_to(w.was) / Dir.DT)
+		w.was = champ.lead()
+		if float(w.near) < 0.0 and champ.any_alive():
+			for c in d._battle_companies:
+				if c.name == "centre" and champ.lead().distance_to(c.at) < 6.0:
+					w.near = d.elapsed - out
+		for i in after.size():
+			if not is_instance_valid(after[i]) or not after[i].any_alive():
+				continue
+			if after[i].current_order == WarSquad.Order.MARCH:
+				w.foot = maxf(float(w.foot), after[i].lead().distance_to(w.at[i]) / Dir.DT)
+			elif after[i].current_order == WarSquad.Order.GUARD and float(w.ring) < 0.0:
+				w.ring = d.elapsed - out
+			w.at[i] = after[i].lead())
+	print("  last charge: the Champion %.2f a second, at our centre after %.1f s; his guard %.2f a second, with him after %.1f s; the ram's crew %s" % [w.fast, w.near, w.foot, w.ring, d.ram.crews_left() if is_instance_valid(d.ram) else "-"])
+	t.check(after.size() == 2, "his guard and his priest set out after him (%d)" % after.size())
+	t.check(absf(float(w.fast) - ride) < 0.12, "the Champion rides at the knights' speed (%.2f of %.2f)" % [w.fast, ride])
+	t.check(float(w.near) > 0.0 and float(w.near) <= 60.0, "he is at our centre within a minute (%.1f s)" % w.near)
+	t.check(float(w.foot) <= 1.0, "nobody runs to catch him up (%.2f a second)" % w.foot)
+	t.check(float(w.ring) >= 60.0 and float(w.ring) <= 120.0, "they ring him when they have come up with him (%.1f s)" % w.ring)
+	Dir._done(s)
+
+
+## Kills `share` of the knights where they stand, the men drawn as ranks first.
+static func _fell_knights(s: Dictionary, share: float) -> void:
+	var d: CrusadeDirector = s.d
+	var kn := _knights(d)
+	var left := ceili(float(kn.alive_count()) * share)
+	for i in kn.ranks.size():
+		if left > 0 and kn.ranks.is_living(i):
+			kn.ranks.kill(i)
+			left -= 1
+	for p in kn.members().duplicate():
+		if left > 0:
+			Dir._kill(s, p)
+			left -= 1
+
+
+## Review focus 1: a power that kills two thirds of the knights in their camp opens nothing before the rest set out, and then at once.
+static func _killed_in_the_camp(t) -> void:
+	var s := Dir._world(1, SAME, GH.muster_of("dev"), Town.Look.DAY)
+	var d: CrusadeDirector = s.d
+	Dir._run(s, d.last_charge.earliest() - 1.0, func() -> void: _hold(d))
+	_fell_knights(s, 2.0 / 3.0)
+	Dir._run(s, 12.0, func() -> void: _hold(d))
+	t.check(d.morale.locked() and d.morale.theirs_floor == WarMorale.LOCK_FLOOR and d.last_charge.state == WarLastCharge.State.WAITING, "two thirds of the knights are dead in the camp: the lock stays shut")
+	_till_out(s, d.elapsed)
+	t.check(d.morale.theirs_floor == WarMorale.LOCK_FLOOR or d.last_charge.how == "spent", "till the rest set out")
+	Dir._run(s, 1.0, func() -> void: _hold(d))
+	t.check(d.last_charge.how == "spent" and d.morale.theirs_floor < WarMorale.LOCK_FLOOR and _knights(d).riding(), "then it opens at once, and the rest ride (%s, floor %.1f)" % [d.last_charge.how, d.morale.theirs_floor])
+	Dir._run(s, WarMorale.LOCK_OPENS_IN, func() -> void: _hold(d))
+	t.check(not d.morale.locked(), "15 s later it is gone")
+	Dir._done(s)
+
+
+## With every knight dead the Champion still comes, and the battle can still be won.
+static func _all_killed_in_the_camp(t) -> void:
+	var s := Dir._world(1, SAME, GH.muster_of("dev"), Town.Look.DAY)
+	var d: CrusadeDirector = s.d
+	Dir._run(s, d.last_charge.earliest() - 1.0, func() -> void: _hold(d))
+	_fell_knights(s, 1.0)
+	Dir._run(s, 0.5)
+	t.check(d._count_knights().able == 0, "every knight is dead in the camp")
+	_till_out(s, d.elapsed + 1.0)
+	Dir._run(s, WarMorale.LOCK_OPENS_IN + 1.0, func() -> void: _hold(d))
+	t.check(d.champion != null and d.champion.is_alive() and d.last_charge.how == "spent" and not d.morale.locked() and d.strike_in() < 0.0, "the Champion comes, the lock is gone, no strike is foretold (%s)" % d.last_charge.how)
+	d.morale.theirs = 5.0
+	for i in 2:
+		d.morale.bearer_fell()
+	Dir._run(s, 0.5)
+	t.check(d.phase == CrusadeDirector.Phase.WON and d.reason() == "broken", "and the battle is won (%s)" % d.reason())
+	Dir._done(s)
+
+
+## Review focus 2: the Champion is felled while the spirit stands at the lock: his 40 is owed, paid once as the lock opens, and the bar never goes up by it.
+static func _owed_at_the_lock(t) -> void:
+	var s := Dir._world(1, SAME, GH.muster_of("dev"), Town.Look.DAY)
+	var d: CrusadeDirector = s.d
+	_till_out(s, 100.0)
+	d.morale.theirs = WarMorale.LOCK_FLOOR
+	for i in 3:
+		Dir._kill(s, d.champion)
+	Dir._run(s, 1.0, func() -> void: d.morale.ours = 100.0)
+	t.check(d.last_charge.state == WarLastCharge.State.RIDING and d.morale.theirs >= WarMorale.LOCK_FLOOR and d.morale.theirs < WarMorale.LOCK_FLOOR + 1.0 and is_equal_approx(d.morale.owed, WarMorale.CHAMPION_FELLED),
+		"at the lock his fall is owed (%.1f, owed %.1f)" % [d.morale.theirs, d.morale.owed])
+	var w := {"was": d.morale.theirs, "up": 0.0, "won": -1.0, "opened": -1.0}
+	Dir._run(s, 70.0, func() -> void:
+		d.morale.ours = 100.0
+		if float(w.opened) < 0.0 and d.last_charge.open_at >= 0.0:
+			w.opened = d.elapsed
+		w.up = maxf(float(w.up), d.morale.theirs - float(w.was))
+		w.was = d.morale.theirs)
+	t.check(float(w.opened) > 0.0 and d.phase == CrusadeDirector.Phase.WON and d.reason() == "broken", "it is paid as the lock opens, and Halcyon breaks (%s)" % d.reason())
+	t.check(d.elapsed - float(w.opened) >= WarMorale.LOCK_OPENS_IN * 0.9 and d.elapsed - float(w.opened) <= WarMorale.LOCK_OPENS_IN + 1.0, "evenly over 15 s, not in one blow (%.1f s)" % (d.elapsed - float(w.opened)))
+	t.check(float(w.up) <= 1.0, "the bar never jumps up (%.2f at most, men who rally)" % w.up)
+	Dir._done(s)

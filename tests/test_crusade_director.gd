@@ -96,6 +96,27 @@ static func _run(s: Dictionary, seconds: float, each := Callable()) -> void:
 			each.call()
 
 
+## The battle goes on, neither side near its end, till the lock on Halcyon's spirit is gone (the knights have struck: WarLastCharge).
+static func _till_unlocked(s: Dictionary) -> void:
+	var d: CrusadeDirector = s.d
+	while d.phase == CrusadeDirector.Phase.BATTLE and d.morale.locked() and d.elapsed < 260.0:
+		d.morale.theirs = maxf(d.morale.theirs, 60.0)
+		d.morale.ours = 100.0
+		_run(s, 0.5)
+
+
+## Wave 3 sets out now with the Champion and his party alone, past the ford already (the knights stay where they are).
+static func _champion_out(d: CrusadeDirector) -> void:
+	d.last_charge.state = WarLastCharge.State.RIDING
+	d.last_charge.out_at = d.elapsed
+	d._stage["champion"] = true
+	d._arrive_champion()
+	d._ride_champion()
+	for sq in d.halcyon:
+		if String(d._role[sq]) in ["champion", "guard"] or d._after_champion.has(sq):
+			d._routes[sq].i = (d._routes[sq].pts as Array).size()
+
+
 static func run(t) -> void:
 	_nothing(t)
 	_nothing_sizes(t)
@@ -244,6 +265,7 @@ static func _spirit_broken(t) -> void:
 	var s := _world(2)
 	var d: CrusadeDirector = s.d
 	_run(s, CrusadeDirector.CHAMPION_AT + 1.0)
+	_till_unlocked(s)
 	for b in d.bearers.duplicate():
 		_kill(s, b)
 	for p in d.priests.duplicate():
@@ -277,7 +299,7 @@ static func _win_before_loss(t) -> void:
 static func _champion_rides(t) -> void:
 	var s := _world(1)
 	var d: CrusadeDirector = s.d
-	_run(s, CrusadeDirector.CHAMPION_AT - 1.0)
+	_run(s, CrusadeDirector.CHAMPION_AT - 1.0, func() -> void: d.morale.theirs = 100.0)  # (his spirit high: the clock calls them)
 	t.check(not d._stage.has("champion") and d.champion == null, "the Champion waits before wave 3")
 	_run(s, 2.0)
 	t.check(d._stage.has("champion") and d.champion != null and (s.banners as Array).has(CrusadeDirector.BANNER_CHAMPION), "the Champion rides at wave 3 and the banner says so")
@@ -364,20 +386,22 @@ static func _floor_until_wave_three(t) -> void:
 	for i in 30:
 		d.morale.bearer_fell()
 	_run(s, 1.0)
-	t.check(d.morale.theirs >= 1.0 and not d.morale.routed_theirs() and d.phase == CrusadeDirector.Phase.BATTLE, "spirit driven to 0 before wave 3 floors at 1 and breaks nothing (%.2f)" % d.morale.theirs)
+	t.check(d.morale.theirs >= WarMorale.LOCK_FLOOR and not d.morale.routed_theirs() and d.phase == CrusadeDirector.Phase.BATTLE, "spirit driven down before wave 3 holds at 20 and breaks nothing (%.2f)" % d.morale.theirs)
 	t.check(bool(d.war_bar().locked), "the war bar's lock shows while a wave is still coming")
-	_run(s, CrusadeDirector.CHAMPION_AT - 10.0 + 1.0)
-	t.check(d.champion != null and d.morale.theirs_floor == 0.0, "wave 3 on the field lifts the floor")
+	_run(s, d.last_charge.earliest() + WarLastCharge.SET_OUT_IN + 1.0 - d.elapsed, func() -> void: d.morale.ours = 100.0)
+	t.check(d.champion != null and d.elapsed < CrusadeDirector.CHAMPION_AT - 50.0 and d.morale.theirs_floor == WarMorale.LOCK_FLOOR, "so low a spirit calls wave 3 as soon as it can be, and wave 3 on the field opens nothing yet (%.0f s)" % d.elapsed)
+	_till_unlocked(s)
+	t.check(d.last_charge.how != "" and d.morale.theirs_floor == 0.0, "its strike does (%s at %.0f s)" % [d.last_charge.how, d.last_charge.open_at])
 	t.check(not bool(d.war_bar().locked), "and the lock goes")
-	for i in 30:  # the waves rallied his spirit over the 160 s: drive it down again
+	for i in 30:
 		d.morale.bearer_fell()
 	d.morale.crusader_died()
 	_run(s, 1.0)
-	t.check(d.phase == CrusadeDirector.Phase.WON and d.reason() == "broken", "the spirit breaks once wave 3 is on the field (%s)" % d.reason())
+	t.check(d.phase == CrusadeDirector.Phase.WON and d.reason() == "broken", "the spirit breaks once wave 3 has struck (%s)" % d.reason())
 	_done(s)
 
 
-## CW-P16: the waves leave at 0, 84 and 168 s: the foot at once, the pikes, crossbows and flagellants at 84 s, the knights and the Champion at 168 s.
+## CW-P16: the waves leave at 0, 84 and, while Halcyon's spirit is high, 168 s: the foot at once, the pikes, crossbows and flagellants at 84 s, the knights and the Champion at 168 s.
 static func _waves_depart(t) -> void:
 	var s := _world(1)
 	var d: CrusadeDirector = s.d
@@ -406,7 +430,7 @@ static func _waves_depart(t) -> void:
 	_run(s, 2.0 + 10.0)
 	t.check(set_out.call(["hold", "shoot", "vanguard"]), "wave 2 is marching just after %.0f s" % CrusadeDirector.SECOND_WAVE_AT)
 	t.check(not set_out.call(["flank"]) and d.champion == null, "the knights and the Champion are still not on the field")
-	_run(s, CrusadeDirector.KNIGHTS_AT - d.elapsed - 1.0)
+	_run(s, CrusadeDirector.KNIGHTS_AT - d.elapsed - 1.0, func() -> void: d.morale.theirs = 100.0)
 	t.check(d.champion == null and not set_out.call(["flank"]), "wave 3 waits at %.0f s" % (CrusadeDirector.KNIGHTS_AT - 1.0))
 	_run(s, 6.0)
 	t.check(d.champion != null and set_out.call(["flank"]), "wave 3 (knights, Champion) is on the field just after %.0f s" % CrusadeDirector.KNIGHTS_AT)

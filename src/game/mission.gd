@@ -200,6 +200,8 @@ var night_def: Callable
 var look_override := -1
 ## The hour of a DAY this run is given (GodNight.hour_for()): a TownHour, or -1 for none -- then --hour= or a noon.
 var hour_override := -1
+## What a dawn's mist is drawn from (GodNight.mist_seed()); 0: the mission's own seed.
+var mist_seed := 0
 ## True in Endless Night (god P1, Ruling P9): the R key does nothing, so a night cannot be restarted.
 var restart_locked := false
 ## The believer view (B), kept across acts; off at every start().
@@ -730,6 +732,9 @@ func set_memory_level(level: int) -> void:
 ## Then the night's traits settle the town (Civilization Traits §5.2: a Curfew takes its people from those NightRules left out).
 func _apply_night_rules(seed_value: int) -> void:
 	NightRules.apply(_crowd, _town.look, _reserved(), seed_value, _director)
+	if TownHour.of(_town.look) == TownHour.DAWN:
+		_crowd.mist = DawnMist.over(City.current().mist_quarters(), mist_seed if mist_seed != 0 else seed_value)
+		_town.lay_mist(_crowd.mist)
 	if _descent != null:
 		_descent.settle(_reserved(), _director)
 

@@ -1074,7 +1074,7 @@ func _blocked_ahead(from: Vector2, to: Vector2, ahead := HALT_AHEAD) -> bool:
 		if not _looking(v):
 			continue
 		for pt in pts:
-			if (v as Person).ground_pos.distance_to(pt) <= SIGHT + 1.0:
+			if (v as Person).ground_pos.distance_to(pt) <= _sight_to(v as Person, pt) + 1.0:
 				return true
 	return false
 
@@ -1082,7 +1082,7 @@ func _blocked_ahead(from: Vector2, to: Vector2, ahead := HALT_AHEAD) -> bool:
 ## A soldier on watch is about to see him where he stands (within SIGHT + 1.5).
 func _threat_close(at: Vector2) -> bool:
 	for v: Variant in _watchers():
-		if _looking(v) and (v as Person).ground_pos.distance_to(at) <= SIGHT + 1.5:
+		if _looking(v) and (v as Person).ground_pos.distance_to(at) <= _sight_to(v as Person, at) + 1.5:
 			return true
 	return false
 
@@ -1184,10 +1184,10 @@ func _step_to_door(c: Charge) -> void:
 ## Who finds him behind the door at `door`: the investigator standing at it, else a searcher not marching another (Tier 2's organized searches,
 ## Mission Cards §6.4); null for none.
 func _finder_at(door: Vector2) -> Person:
-	if _looking(investigator) and investigator.ground_pos.distance_to(door) <= SIGHT:
+	if _looking(investigator) and investigator.ground_pos.distance_to(door) <= _sight_to(investigator, door):
 		return investigator
 	for v: Variant in hunters:
-		if _looking(v) and not _is_seizer(v) and (v as Person).ground_pos.distance_to(door) <= SIGHT:
+		if _looking(v) and not _is_seizer(v) and (v as Person).ground_pos.distance_to(door) <= _sight_to(v as Person, door):
 			return v as Person
 	return null
 

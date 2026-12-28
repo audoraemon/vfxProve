@@ -44,6 +44,7 @@ MIRROR = {"south-east": "south-west", "south-west": "south-east", "north-east": 
 PACKED = ANIMS[:17]
 CREW = ANIMS[17:]  # (but a design with a siege crew's moves has their rows too: the slot under its own is kept free for them)
 ACROSS = 6  # designs side by side in the atlas
+SEATED = ("look", "scratch", "wash", "sleep")  # an animal's clips that were begun from the last frame of its `sit`: laid exactly over it
 LOOSE = ("douse", "dig")  # moves with drops of water or earth in the air: their loose pixels stay
 # design -> state -> [(clip name in the download, frames kept)], the first one that is there. None keeps all but the reference frame.
 # A third item is the frames kept of the back views, where they differ.
@@ -229,6 +230,17 @@ def on_cell(im, rot, label, size=CELL, foot=FOOT):
     return cell
 
 
+def over(im, first, seated, label):
+    """`im` on a cell where `first`, its clip's first frame, lies exactly over `seated`."""
+    a, b = bbox(first), bbox(seated)
+    cell = Image.new("RGBA", seated.size, (0, 0, 0, 0))
+    cell.paste(im, (b[0] - a[0], b[3] - a[3]))
+    lost = sum(im.getchannel("A").histogram()[1:]) - sum(cell.getchannel("A").histogram()[1:])
+    if lost > 0:
+        print("  WARNING: %s loses %d px at the cell's edge" % (label, lost))
+    return cell
+
+
 def is_reference(frame, rot):
     """Whether a clip's first frame is only the standing pose (v3 clips start with it, template clips do not)."""
     at = ((frame.width - rot.width) // 2, (frame.height - rot.height) // 2)
@@ -272,8 +284,11 @@ def import_design(design, src, root=None):
                 first = 1 if is_reference(frames[0], rots[d]) else 0
                 picked = [i for i in (keep if keep is not None else range(first, len(frames))) if i < len(frames)]
                 (out / state).mkdir(exist_ok=True)
+                sat = sorted((out / "sit").glob(d + "_*.png")) if root == ANIMAL_FRAMES and state in SEATED else []
                 for n, i in enumerate(picked[:COLS]):
-                    on_cell(frames[i], rots[d], "%s/%s/%s_%d" % (design, state, d, i), size, foot).save(out / state / ("%s_%02d.png" % (d, n)))
+                    label = "%s/%s/%s_%d" % (design, state, d, i)
+                    cell = over(frames[i], frames[0], Image.open(sat[-1]), label) if sat else on_cell(frames[i], rots[d], label, size, foot)
+                    cell.save(out / state / ("%s_%02d.png" % (d, n)))
                 break
     got = {s: sorted({p.name[:-7] for p in (out / s).glob("*.png")}) for s in clips if (out / s).is_dir()}
     print("imported", design, {s: len(v) for s, v in got.items()}, "missing:", [s for s in clips if s not in got])
@@ -282,12 +297,31 @@ def import_design(design, src, root=None):
 def import_animal(breed, src):
     """A breed's clips, then its sheet: a move it has no clip for borrows the nearest one."""
     import_design(breed, src, ANIMAL_FRAMES)
-    borrowed = [("bite", "bark"), ("bark", "bite"), ("scratch", "sit"), ("sniff", "idle")]
+    curled = sorted((ANIMAL_FRAMES / breed / "sleep").glob("south-east_*.png"))
+    if curled:
+        (ANIMAL_FRAMES / breed / "breath").mkdir(exist_ok=True)
+        for n, im in enumerate(asleep(Image.open(curled[-1]).convert("RGBA"))):
+            im.save(ANIMAL_FRAMES / breed / "breath" / ("south-east_%02d.png" % n))
+    borrowed = [("bite", "bark"), ("bark", "bite"), ("scratch", "look"), ("sniff", "idle")]
     args = [sys.executable, "-I", str(ROOT / "tools/dev/make_animal_sheet.py"), "--src", str(ANIMAL_FRAMES / breed), "--out", str(HD / (breed + ".png"))]
     for row, other in borrowed:
         if not (ANIMAL_FRAMES / breed / row).is_dir():
             args += ["--alias", "%s=%s" % (row, other)]
     subprocess.run(args, check=True)
+
+
+def asleep(curled):
+    """The breath of a sleeper, from its curled-up frame: its back (left of the head, which lies on the paws) rises one pixel and sinks again."""
+    x0, y0, x1, _ = bbox(curled)
+    px = curled.load()
+    top = {x: next(y for y in range(curled.height) if px[x, y][3]) for x in range(x0, x1)}
+    high = [x for x in top if top[x] == y0]
+    risen = curled.copy()
+    out = risen.load()
+    for x in range(max(x0 + 2, high[0] - 2), high[-1] + 1):
+        for y in range(top[x] - 1, top[x] + 3):  # (the outline and the coat under it go up; the row below them is drawn twice)
+            out[x, y] = px[x, y + 1]
+    return [curled, risen]
 
 
 def breathing(rot):

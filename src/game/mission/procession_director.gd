@@ -369,7 +369,7 @@ func witnesses() -> Array[Person]:
 	for group: Array[Person] in [crowd.citizens, crowd.soldiers]:
 		for p in group:
 			if is_instance_valid(p) and p != prince and p.is_alive() and not p.inside and not LawMark.unseen_by_all(p) \
-					and p.ground_pos.distance_to(prince.ground_pos) <= crowd.witness_reach(p, true):
+					and p.ground_pos.distance_to(prince.ground_pos) <= crowd.witness_reach(p, true) * crowd.mist_share(p.ground_pos, prince.ground_pos):
 				out.append(p)
 	return out
 

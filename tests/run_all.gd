@@ -54,6 +54,7 @@ const SUITES := [
 	"res://tests/test_town_mist.gd",
 	"res://tests/test_real_light.gd",
 	"res://tests/test_ground_skin.gd",
+	"res://tests/test_dawn_mist.gd",
 	"res://tests/test_small_props.gd",
 	"res://tests/test_building_coat.gd",
 	"res://tests/test_fall_fields.gd",

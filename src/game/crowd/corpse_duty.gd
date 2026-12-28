@@ -237,7 +237,7 @@ func _seen_by(men: Array) -> Remains.Remain:
 	var reach := CORPSE_NOTICE * crowd.sight_scale
 	for m: Person in men:
 		for r in crowd.remains.near(m.ground_pos, reach):
-			if not assigned(r) and m.ground_pos.distance_to(r.pos) <= crowd.sight(m, r.pos, reach) and not crowd.is_veiled(r.pos):
+			if not assigned(r) and m.ground_pos.distance_to(r.pos) <= crowd.sight(m, r.pos, reach * crowd.mist_share(m.ground_pos, r.pos, true)) and not crowd.is_veiled(r.pos):
 				return r
 	return null
 

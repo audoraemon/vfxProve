@@ -1209,13 +1209,17 @@ func watchers(at: Vector2, reach: float, exclude: Variant = null, seen: Variant 
 	return out
 
 
+## Set round a faithful_seeing() that asks who hears: no mist dulls an ear (_sees()).
+var _by_ear := false
+
+
 ## `f` would see `at`: alive, out in the open, not held by the god, not `exclude`, within `reach` (v0.10 M6), and someone by law (a
 ## NOBODY's witness is heeded by no one, LawMark). `f` and `exclude` are Variants because either may be a body already freed after its
 ## death fade, and a freed person passed on as a Person aborts the call. Under Decree's NO SIGHT (LawZone) no farther than its cap,
-## where he or `at` stands (Crowd.sight()).
+## where he or `at` stands (Crowd.sight()), and in a dawn's mist less far (Crowd.mist_share()).
 func _sees(f: Variant, at: Vector2, reach: float, exclude: Variant) -> bool:
 	return _alive(f) and not f.inside and not (f.mind in BLIND) and f != exclude and not _blind_veil(f) \
-		and f.ground_pos.distance_to(at) <= (reach if crowd == null else crowd.sight(f, at, reach)) and not LawMark.unseen_by_all(f)
+		and f.ground_pos.distance_to(at) <= (reach if crowd == null else crowd.sight(f, at, reach * (1.0 if _by_ear else crowd.mist_share(f.ground_pos, at)))) and not LawMark.unseen_by_all(f)
 
 
 ## The seen side of _sees() (BLIND is the watcher's): `seen` is a living person hidden from the watch (Person.hidden_from_watch(): passing

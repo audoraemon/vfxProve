@@ -10,6 +10,7 @@ const MAX_CARDS := 6
 const TITLE_MAX := 24
 const TEXT_MAX := 120
 const PURPOSE_MAX := 200
+const MIST_TEXT := "It lies on two quarters until the mission ends. Whoever is in it, or looks into it, sees less far. Ears hear as well."
 
 ## The ids the book is meant to cover (Tasks 3-4 fill them).
 const IDS := ["warning", "tax_collector", "spoiled_harvest", "lost_lamb", "first_prayers", "three_omens", "feud", "mask", "usurper", "trial", "crusade", "tutorial_warning",
@@ -260,7 +261,7 @@ static func panel_for(rules: Rules) -> Dictionary:
 			cards = _with_crusade_cards(cards, def)
 			if rules.director != null and rules.director.has_method(&"bridge_live") and bool(rules.director.call(&"bridge_live")) and not cards.is_empty():
 				cards.insert(1, _card_of(CRUSADE_TOOLS["bridge"]))  # (CW4 B3: while a bridge is called or stands, the card after the ram's tells of it)
-		out["cards"] = cards
+		out["cards"] = _with_mist_card(cards, rules)
 		return out
 	out["fallback"] = true
 	out["purpose"] = " ".join(def.brief)
@@ -269,8 +270,17 @@ static func panel_for(rules: Rules) -> Dictionary:
 		for stop: Array in rules.director.tour():
 			var at: Vector2 = stop[0]
 			cards.append({"title": "", "text": String(stop[1]), "spot": "@%s,%s" % [at.x, at.y]})
-	out["cards"] = cards
+	out["cards"] = _with_mist_card(cards, rules)
 	return out
+
+
+## A dawn's thick mist (DawnMist) has a card of its own, the last, with a picture of the quarter it lies on.
+static func _with_mist_card(cards: Array, rules: Rules) -> Array:
+	var crowd: Crowd = rules.director.crowd if rules.director != null else null
+	if is_instance_valid(crowd) and crowd.mist != null:
+		var at := crowd.mist.rects[0].get_center()
+		cards.append({"title": "The mist", "text": MIST_TEXT, "spot": "@%s,%s" % [at.x, at.y]})
+	return cards
 
 
 ## The crusade's cards with the tools its muster brings set in after the ram's; our line's card, the captains' and the commander's come last.

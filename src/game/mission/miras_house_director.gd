@@ -569,7 +569,9 @@ func _shout_step(delta: float) -> void:
 	_shout_left -= delta
 	if _shout_left > 0.0:
 		return
+	_by_ear = true
 	var heard := faithful_seeing(shouter.ground_pos, HEAR)
+	_by_ear = false
 	if shouter.mind == Person.Mind.DUTY:
 		shouter.leave_shelter(false)
 	shouter = null

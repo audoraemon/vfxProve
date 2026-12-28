@@ -82,12 +82,17 @@ static func look_for(slot: GodSlot, id: String) -> Town.Look:
 	return Town.Look.DAY if rng.randf() < DAY_CHANCE else Town.Look.NIGHT
 
 
-## The hour of a day of this god's (TownHour, a look only): a noon, an evening or a dawn, from a stream of its own. NIGHT has none, and a
+## The hour of a day of this god's (TownHour): a noon, an evening or a dawn, from a stream of its own. NIGHT has none, and a
 ## crusade's day is a noon.
 static func hour_for(slot: GodSlot, id: String) -> int:
 	if CrusadeBook.is_crusade(id) or look_for(slot, id) != Town.Look.DAY:
 		return TownHour.NOON
 	return TownHour.roll(slot, id)
+
+
+## Where a dawn's thick mist lies in mission `id` (DawnMist): the same after a quit and a return.
+static func mist_seed(slot: GodSlot, id: String) -> int:
+	return hash([slot.seed, slot.night, id, "mist"])
 
 
 ## The seed of the night's wishes for mission `id` (Ruling P17): stable for the same slot, night and mission.

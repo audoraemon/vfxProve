@@ -20,6 +20,14 @@ const BEAM_MAX_ALPHA := 0.09
 const BEAM_Z := 0
 ## DAY mist starts lower (town_mist.gdshader floor_level; NIGHT keeps the shader's 0.28), so it is thicker.
 const DAY_FLOOR := 0.16
+## A dawn's thick mist (lay_banks()): how far in from its edge it thickens, how far apart its banks stand (ground units, along gx + gy), how high they
+## reach (px) and how much of what stands behind one it hides.
+const BANK_FADE := 1.5
+const BANK_EVERY := 1.7
+const BANK_TALL := 86.0
+const BANK_ALPHA := 0.46
+## The thick mist's layer on the ground is the thinner part (over 0.7 the ground looked snowed under): the banks over the houses' feet make it mist.
+const THICK_GROUND := 0.62
 
 var look := 0
 var _beams: Array[Polygon2D] = []
@@ -184,6 +192,42 @@ func _add_dawn_mist() -> void:
 	street_mist = _patch("StreetMist", City.current().town().grow(RING_FADE), col, RING_FADE, 0.20)
 	for r in water_rects():
 		_patch("RiverMist", r, Color(col, col.a * 1.35), 1.0, 0.12)
+
+
+## The thick mist of a dawn over `rects` (DawnMist): laid on the ground here, and returned as low banks, one for every BANK_EVERY of the way down the
+## screen, for the caller to set among the houses (y-sorted). People stand out against it: a bank is thin, and the ground behind them pale.
+func lay_banks(rects: Array[Rect2]) -> Array[Node2D]:
+	var out: Array[Node2D] = []
+	var col: Color = TownHour.pick(look, &"thick_mist", Color(0.85, 0.88, 0.92))
+	for r in rects:
+		_patch("ThickMist", r, Color(col, THICK_GROUND), BANK_FADE, 0.0)
+		var first := r.position.x + r.position.y + BANK_FADE
+		var last := r.end.x + r.end.y - BANK_FADE * 0.5
+		var sum := first
+		while sum <= last:
+			# The ground line gx + gy = sum, from one side of the rect to the other.
+			var left := Vector2(maxf(r.position.x, sum - r.end.y), 0.0)
+			left.y = sum - left.x
+			var right := Vector2(minf(r.end.x, sum - r.position.y), 0.0)
+			right.y = sum - right.x
+			var a := Iso.ground_to_screen(left)
+			var b := Iso.ground_to_screen(right)
+			var bank := Polygon2D.new()
+			bank.name = "MistBank"
+			bank.position = Vector2(roundf((a.x + b.x) * 0.5), a.y)
+			var half := (b.x - a.x) * 0.5
+			bank.polygon = PackedVector2Array([Vector2(-half, -BANK_TALL * 1.2), Vector2(half, -BANK_TALL * 1.2), Vector2(half, 12.0), Vector2(-half, 12.0)])
+			var mat := ShaderMaterial.new()
+			mat.shader = preload("res://src/game/town/mist_bank.gdshader")
+			mat.set_shader_parameter("mist_col", Color(col, BANK_ALPHA))
+			mat.set_shader_parameter("zone", Vector4(r.position.x, r.position.y, r.size.x, r.size.y))
+			mat.set_shader_parameter("edge_fade", BANK_FADE)
+			mat.set_shader_parameter("row", a.y)
+			mat.set_shader_parameter("tall", BANK_TALL)
+			bank.material = mat
+			out.append(bank)
+			sum += BANK_EVERY
+	return out
 
 
 ## Soft drifting mist over a ground rect, thinning toward its edges.

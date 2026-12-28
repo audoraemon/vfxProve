@@ -136,20 +136,28 @@ func _initialize() -> void:
 			print("SHOTS jump %d first %.4f second %.4f" % [i, off[0] / 19000.0, off[1] / 19000.0])
 		quit()
 		return
+	var views := SHOTS.duplicate()
+	for v in _arg("at").split(";", false):  # --at=name:x,y,zoom;...: places of its own
+		var spot := v.get_slice(":", 1).split_floats(",")
+		views[v.get_slice(":", 0)] = [Vector2(spot[0], spot[1]), spot[2]]
+	if dbg._crowd.get("mist") != null:  # a dawn's thick mist: the views "mist1" and "mist2"
+		for i in dbg._crowd.mist.rects.size():
+			views["mist%d" % (i + 1)] = [dbg._crowd.mist.rects[i].get_center(), 1.0]
+		print("SHOTS mist over ", dbg._crowd.mist.rects)
 	# --film=SECONDS: a clip of the first --only view (or of the --cast), 30 pictures a second (start with --fixed-fps 30).
 	if _arg("film") != "":
-		dbg._bf.camera.zoom_to(float(SHOTS[only[0]][1]))
-		dbg._bf.camera.position = (Iso.ground_to_screen(SHOTS[only[0]][0]) + Vector2(0, -30)).round()
+		dbg._bf.camera.zoom_to(float(views[only[0]][1]))
+		dbg._bf.camera.position = (Iso.ground_to_screen(views[only[0]][0]) + Vector2(0, -30)).round()
 		await create_timer(0.7).timeout
 		await _film(float(_arg("film")))
 		print("SHOTS filmed")
 		quit()
 		return
-	for k: String in SHOTS:
+	for k: String in views:
 		if not only.is_empty() and not k in only:
 			continue
-		dbg._bf.camera.zoom_to(float(SHOTS[k][1]))
-		dbg._bf.camera.position = (Iso.ground_to_screen(SHOTS[k][0]) + Vector2(0, -30)).round()
+		dbg._bf.camera.zoom_to(float(views[k][1]))
+		dbg._bf.camera.position = (Iso.ground_to_screen(views[k][0]) + Vector2(0, -30)).round()
 		await create_timer(0.35).timeout
 		await RenderingServer.frame_post_draw
 		var img := root.get_texture().get_image()

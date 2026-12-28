@@ -303,6 +303,8 @@ var withering: Withering
 ## The dusk ledger (the law of the Veil): made beside the remains, off until Rules.setup() finds a Veil power in the loadout
 ## (VeilRules.wants()); stepped after the withering, cleared with the town. Empty, it changes nothing.
 var dusk: Dusk
+## The thick mist of a dawn (DawnMist): Mission lays it once, over two quarters; null, no mist, at every other hour and wherever nobody laid it.
+var mist: DawnMist
 ## A NIGHT mission (NightRules.apply() sets it): everywhere outdoors is dark for the Veil's powers (in_dark()). Sight at night is
 ## sight_scale's, not this flag's.
 var night_mission := false
@@ -1888,11 +1890,15 @@ func sign_witness(points: Array[Vector2], sight: float, clear := 0.0, scaled := 
 			if not is_instance_valid(p) or not p.is_alive() or p.inside or p.is_asleep():
 				continue
 			var near := INF
+			var lost := 1.0  # (a dawn's mist on the line to the nearest point)
 			for point in points:
-				near = minf(near, p.ground_pos.distance_to(point))
+				var d := p.ground_pos.distance_to(point)
+				if d < near:
+					near = d
+					lost = mist_share(p.ground_pos, point, true) if scaled else 1.0
 			# A trait's far watcher (Person.watch_sight) sees a cast, never a mere noise, from his own reach when that is farther.
 			var reach := maxf(base, p.watch_sight * sight_scale) if scaled and p.watch_far and p.watch_sight > 0.0 else base
-			if near >= clear and near <= reach and near <= best_d:
+			if near >= clear and near <= reach * lost and near <= best_d:
 				best = p
 				best_d = near
 	return best
@@ -2295,14 +2301,25 @@ func lay_dusk(at: Vector2, r: float, seconds: float) -> int:
 
 
 ## The sight scale of a line from `viewer` to `seen`: sight_scale, shortened to NightRules.NIGHT_SCALE when either end lies in a dusk
-## patch -- once, never twice (a NIGHT mission's NIGHT_SCALE stays NIGHT_SCALE). Vector2.INF for an end means no such point. An empty ledger returns
-## sight_scale exactly.
+## patch or in a dawn's mist -- once, never twice (a NIGHT mission's NIGHT_SCALE stays NIGHT_SCALE). Vector2.INF for an end means no such point. An
+## empty ledger and no mist return sight_scale exactly.
 func sight_scale_at(viewer: Vector2, seen: Vector2) -> float:
+	if mist != null and (mist.covers(viewer) or mist.covers(seen)):
+		return minf(sight_scale, NightRules.DAY_SIGHT * DawnMist.SIGHT)
 	if dusk == null or dusk.count() == 0:
 		return sight_scale
 	if (viewer != Vector2.INF and dusk.covers(viewer)) or (seen != Vector2.INF and dusk.covers(seen)):
 		return minf(sight_scale, NightRules.NIGHT_SCALE)
 	return sight_scale
+
+
+## What a dawn's mist leaves of a line from `viewer` to `seen` (DawnMist): SIGHT when either end lies in it, else 1.0. For the reaches that know no
+## sight_scale -- the missions' guards, and the directors who judge a death by the day's distance; the rest ask sight_scale_at(). `scaled`: for a reach
+## that sight_scale has shortened already, so that the mist takes no more of an Evernight's than it leaves of a day's.
+func mist_share(viewer: Vector2, seen: Vector2, scaled := false) -> float:
+	if mist == null or not (mist.covers(viewer) or mist.covers(seen)):
+		return 1.0
+	return minf(sight_scale, NightRules.DAY_SIGHT * DawnMist.SIGHT) / sight_scale if scaled else DawnMist.SIGHT
 
 
 ## Lays the withering on `p` for `seconds`, panicking him from `from` (Withering.lay()): false when nothing was laid
@@ -2965,6 +2982,7 @@ func clear() -> void:
 		else:
 			dusk.free()
 	dusk = null
+	mist = null
 	night_mission = false
 	if burning != null:
 		burning.clear()
@@ -3165,7 +3183,7 @@ func nearest_witness(at: Vector2, exclude: Person = null, skip: Dictionary = {})
 	var best_d := INF
 	# The law of the Veil: dusk at the witness or at the death shortens each line on its own (witness_reach() at `at`,
 	# sight_scale_at()); an empty ledger keeps the one reach for everyone.
-	var each := dusk != null and dusk.count() > 0
+	var each := mist != null or (dusk != null and dusk.count() > 0)
 	for group: Array[Person] in [citizens, soldiers]:
 		for p in group:
 			if not is_instance_valid(p) or p == exclude or not p.is_alive() or p.inside or LawMark.unseen_by_all(p):

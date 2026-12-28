@@ -32,7 +32,7 @@ const DOCK_HP := 80.0
 enum Look { CURRENT, DAY, NIGHT }
 ## Chosen before build(); a rebuild in another look is teardown() then build() again.
 var look: Look = Look.CURRENT
-## The hour of a DAY town (TownHour), a look only. Chosen before build(), as `look` is.
+## The hour of a DAY town (TownHour): a look, and at DAWN the thick mist Mission lays (DawnMist). Chosen before build(), as `look` is.
 var hour := TownHour.NOON
 
 var citadel: Citadel
@@ -55,6 +55,16 @@ var forest: ForestLayer
 var plant_layer: PlantLayer
 ## The rivers' living water (DAY and NIGHT), or null.
 var water: TownWater
+## Draws a dawn's thick mist (DawnMist) where it lies: on the ground, and in low banks among the houses. Nothing for null, or in a town with no mist.
+func lay_mist(mist: DawnMist) -> void:
+	if mist == null or not is_instance_valid(_env):
+		return
+	for n in _look_nodes.duplicate():
+		if n is TownMist:
+			for bank in (n as TownMist).lay_banks(mist.rects):
+				_add_look_node(bank, _env.world_parent)
+
+
 ## The living air (TownAir): clouds, leaves, rain; null where there is none.
 var air: TownAir
 ## Everything this town put into the field, so teardown() can take exactly that back out.

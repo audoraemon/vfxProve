@@ -623,6 +623,15 @@ func districts() -> Array:
 	return out
 
 
+## The walled quarters of the plan, whole.
+func mist_quarters() -> Array:
+	var out: Array = []
+	for row: Array in DISTRICT_TABLE:
+		if row[2] != &"outside":
+			out.append(row[1])
+	return out
+
+
 ## Every area of the district plan: {name, rect, kind}.
 func district_table() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []

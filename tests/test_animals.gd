@@ -18,6 +18,7 @@ static func run(t) -> void:
 	_no_treading(t)
 	_goes_evenly(t)
 	_night(t)
+	_lives(t)
 	AnimalPack.enabled = false
 
 
@@ -297,3 +298,72 @@ static func _night(t) -> void:
 	t.check(reach[1] > reach[0], "a cat roams farther at night (%.1f against %.1f)" % [reach[1], reach[0]])
 	TownLook.active = was
 	CM._done(made)
+
+
+## The longest one picture stands while `a` waits `seconds` in the pose `idle`, and the poses it goes through.
+static func _watch(a: Animal, idle: StringName, seconds: float) -> Array:
+	a.state = Animal.State.WANDER
+	a.idle = idle
+	a.wait = seconds
+	a._since_move = 99.0
+	a._pose = &""
+	a._beat = &""
+	var poses := {}
+	var shown := -1
+	var stood := 0.0
+	var longest := 0.0
+	while a.wait > 0.0:
+		a.wait -= 0.05
+		a.tick_visual(0.05)
+		poses[a._pose] = int(poses.get(a._pose, 0)) + 1
+		stood = stood + 0.05 if a._shown == shown else 0.0
+		shown = a._shown
+		longest = maxf(longest, stood)
+	return [longest, poses]
+
+
+## A waiting animal is no picture (the user, 2026-12-29: "it looks like they're freezing"): it looks round, scratches or washes, breathes in its
+## sleep with a Zzz, and stretches as it wakes. Every breed has the clips, and none of it draws a number from the pack.
+static func _lives(t) -> void:
+	for b: Animal.Breed in Animal.DOGS + Animal.CATS:
+		var sh := Animal.sheet(b)
+		var clips := [Animal.Row.LOOK, Animal.Row.STRETCH, Animal.Row.SLEEP, Animal.Row.BREATH, Animal.Row.SCRATCH if b in Animal.DOGS else Animal.Row.WASH]
+		t.check(clips.all(func(r: int) -> bool: return Animal.has_row(sh, r)), "%s has its idle clips" % Animal.Breed.keys()[b])
+	for b: Animal.Breed in [Animal.Breed.HOUND, Animal.Breed.TABBY]:
+		var a := Animal.new()
+		a.breed = b
+		a.ground_pos = Vector2(1.5, 2.5)
+		var who: String = Animal.Breed.keys()[b]
+		var sat := _watch(a, &"sit", 40.0)
+		var groom := &"scratch" if a.is_dog() else &"wash"
+		t.check(float(sat[0]) < 2.5, "%s never sits like a picture for long (%.1f s)" % [who, sat[0]])
+		t.check((sat[1] as Dictionary).has(&"look") and (sat[1] as Dictionary).has(groom), "%s looks round and grooms itself (%s)" % [who, sat[1].keys()])
+		var slept := _watch(a, &"lie", 12.0)
+		t.check((slept[1] as Dictionary).has(&"breath") and float(slept[0]) < 2.0, "%s breathes in its sleep (%.1f s)" % [who, slept[0]])
+		t.check(a._pose == &"stretch", "%s stretches as it wakes (%s)" % [who, a._pose])
+		a.idle = &"lie"
+		a.wait = 30.0
+		a._beat = &""
+		for i in 60:
+			a.tick_visual(0.05)
+		t.check(a.asleep(), "%s is fast asleep after three seconds" % who)
+		a._since_move = 0.0
+		a.tick_visual(0.05)
+		t.check(not a.asleep(), "%s is awake as soon as it steps" % who)
+		a.state = Animal.State.TRANCE
+		a._since_move = 99.0
+		var held := {}
+		for i in 100:
+			a.tick_visual(0.05)
+			if i > 40:
+				held[a._shown] = true
+		t.check(held.size() == 1, "%s in a trance sits like a stone (%d pictures)" % [who, held.size()])
+		a.free()
+	var other := Animal.new()  # the other side's have none of these clips: they stand as they always did
+	other.breed = Animal.Breed.HELLHOUND
+	t.check(not Animal.has_row(Animal.sheet(other.breed), Animal.Row.LOOK), "a hellhound has no town dog's clips")
+	other.idle = &"sit"
+	other.wait = 5.0
+	other.tick_visual(0.05)
+	t.check(other._pose == &"sit" and other._beat == &"", "and sits as it always did")
+	other.free()

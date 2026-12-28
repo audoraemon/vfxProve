@@ -160,7 +160,7 @@ func _relay_witness(at: Vector2) -> Person:
 			if not is_instance_valid(p) or not p.is_alive() or p.inside or others.has(p) or _passed_over(p) or p.is_child():
 				continue
 			var d := p.ground_pos.distance_to(at)
-			if d <= best_d and d <= crowd.witness_reach(p, true):
+			if d <= best_d and d <= crowd.witness_reach(p, true) * crowd.mist_share(p.ground_pos, at):
 				best = p
 				best_d = d
 	return best

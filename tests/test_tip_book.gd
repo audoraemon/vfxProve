@@ -5,7 +5,7 @@ extends RefCounted
 static func run(t) -> void:
 	var bad := TipBook.violations(TipBook.CARDS)
 	t.check(bad.is_empty(), "the table keeps every rule: %s" % [bad])
-	t.check(TipBook.CARDS.size() == 47 and TipBook.ids().size() == TipBook.CARDS.size(), "the table holds the spec's cards")
+	t.check(TipBook.CARDS.size() == 48 and TipBook.ids().size() == TipBook.CARDS.size(), "the table holds the spec's cards")
 
 	var seeded := TipBook.violations([{"id": &"bad", "screen": &"mission", "trigger": &"enter", "target": &"", "title": "x".repeat(25),
 		"text": "Cast Smite now", "kind": &"explain", "order": 1, "after": &"nope", "until": &"", "allow": &"", "keys": [], "types": {}}])

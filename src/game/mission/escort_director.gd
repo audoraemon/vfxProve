@@ -571,7 +571,7 @@ func _seen_by(c: Charge) -> Person:
 	var at := (c.man as Person).ground_pos
 	var lawful := crowd != null and not crowd.laws.is_empty()
 	for v: Variant in _watchers():
-		if _watching(v) and not _marching_other(v, c) and not _blind_veil(v) and (v as Person).ground_pos.distance_to(at) <= SIGHT \
+		if _watching(v) and not _marching_other(v, c) and not _blind_veil(v) and (v as Person).ground_pos.distance_to(at) <= _sight_to(v as Person, at) \
 				and not _farther_in_sight(v as Person, c) \
 				and not (lawful and ((v as Person).ground_pos.distance_to(at) > crowd.sight(v, at, SIGHT) or crowd.disarmed(v, c.man))):
 			return v as Person
@@ -589,9 +589,14 @@ func _farther_in_sight(v: Person, c: Charge) -> bool:
 				or (o.man as Person).hidden_from_watch():
 			continue
 		var od := v.ground_pos.distance_to((o.man as Person).ground_pos)
-		if od > d and od <= crowd.sight(v, (o.man as Person).ground_pos, SIGHT):
+		if od > d and od <= crowd.sight(v, (o.man as Person).ground_pos, _sight_to(v, (o.man as Person).ground_pos)):
 			return true
 	return false
+
+
+## How far `v` sees toward `at`: SIGHT, less far in a dawn's mist (Crowd.mist_share()).
+func _sight_to(v: Person, at: Vector2) -> float:
+	return SIGHT if crowd == null else SIGHT * crowd.mist_share(v.ground_pos, at)
 
 
 ## `v` is marching a charge other than `c` (v0.11 M6).

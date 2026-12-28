@@ -378,7 +378,7 @@ func _active(c: Person, gate: Structure) -> bool:
 func _watcher(list: Array[Person], gate: Structure, p: Person) -> Person:
 	for c in list:
 		if _active(c, gate) and not crowd.is_veiled(c.ground_pos) \
-				and c.ground_pos.distance_to(p.ground_pos) <= crowd.sight(c, p.ground_pos, Crowd.WATCH_SIGHT * crowd.sight_scale):
+				and c.ground_pos.distance_to(p.ground_pos) <= crowd.sight(c, p.ground_pos, Crowd.WATCH_SIGHT * crowd.sight_scale * crowd.mist_share(c.ground_pos, p.ground_pos, true)):
 			return c
 	return null
 

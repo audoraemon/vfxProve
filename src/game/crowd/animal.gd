@@ -217,6 +217,14 @@ var _bite_t := 99.0
 var _shown := -1
 ## What it does while it waits (AnimalPack picks one): sit, idle, sniff, scratch, bark or lie.
 var idle := &"sit"
+## The wait being lived (_live()): the pose it was asked for, the one shown now, how long that still lasts, its own dice (read by nothing else),
+## and how long it has slept.
+var _beat_of := &""
+var _beat := &""
+var _beat_left := 0.0
+var _dice := 0
+var _slept := 0.0
+var _z_shown := -1
 ## Seconds since it last took a step: the walk shows only while it really moves.
 var _since_move := 99.0
 ## A ghost's hover: seconds it has bobbed (a spirit's wisp and fading face, a zombie's sway, a giant's fire run on it too).
@@ -276,13 +284,41 @@ const SHEETS := {Breed.HOUND: "res://assets/pixellab/animals/hound.png",
 	Breed.PALE_GHOST: "res://assets/pixellab/animals/pale_ghost.png",
 	Breed.SKELETON: "res://assets/pixellab/animals/skeleton.png",
 	Breed.GHOUL: "res://assets/pixellab/animals/ghoul.png"}
-enum Row { STILL, WALK_SE, WALK_NE, SIT, BITE, IDLE, BARK, SNIFF, SCRATCH, LIE }
+## (LOOK and after: the town's own animals' sharper sheets only; the others stand in for them, STANDS_IN.)
+enum Row { STILL, WALK_SE, WALK_NE, SIT, BITE, IDLE, BARK, SNIFF, SCRATCH, LIE, LOOK, WASH, STRETCH, SLEEP, BREATH }
 const WALK_FPS := 8.0
 const BITE_FPS := 14.0
-## Each wait pose: its row, frames a second, and whether it plays once and holds (sit, lie) or once and then idles
-## (bark); the rest loop.
+## Each wait pose: its row, frames a second, whether it plays once and holds (sit, lie) or once and then idles (bark, stretch), the rest
+## loop -- and from which frame a loop goes round (the paw is up by then) or a hold begins (`seated`: it sits already).
 const IDLES := {&"sit": [Row.SIT, 8.0, &"hold"], &"lie": [Row.LIE, 6.0, &"hold"], &"bark": [Row.BARK, 10.0, &"once"],
-	&"idle": [Row.IDLE, 6.0, &"loop"], &"sniff": [Row.SNIFF, 6.0, &"loop"], &"scratch": [Row.SCRATCH, 8.0, &"hold"]}
+	&"idle": [Row.IDLE, 6.0, &"loop"], &"sniff": [Row.SNIFF, 6.0, &"loop"], &"scratch": [Row.SCRATCH, 11.0, &"loop", 2],
+	&"seated": [Row.SIT, 8.0, &"hold", 7], &"look": [Row.LOOK, 5.5, &"hold"], &"wash": [Row.WASH, 6.0, &"loop", 2],
+	&"stretch": [Row.STRETCH, 7.0, &"once"], &"sleep": [Row.SLEEP, 5.0, &"hold"], &"breath": [Row.BREATH, 0.8, &"loop"]}
+## A sheet without a pose's row shows this one instead.
+const STANDS_IN := {&"scratch": &"sit", &"look": &"sit", &"wash": &"sit", &"stretch": &"idle", &"sleep": &"lie", &"breath": &"lie"}
+## A wait is no picture: one that sits looks round, scratches or washes, and sits still only for a moment between (seconds, least and most); one that
+## lies down falls asleep, breathes, and stretches in the last WAKE seconds. The rest of the poses move by themselves.
+const LIVES: Array[StringName] = [&"sit", &"scratch", &"wash", &"lie"]
+const STILL_FOR := Vector2(0.5, 1.7)
+const SCRATCH_FOR := Vector2(1.2, 2.4)
+const WASH_FOR := Vector2(2.0, 3.6)
+const LOOK_FOR := 1.45
+const DOWN_FOR := 1.3
+const WAKE := 1.0
+## Of a sitter's next moves: to scratch or wash, else to look round.
+const GROOMS := 0.28
+## Zzz: letters rise from a sleeper's head, one after the other, growing and drifting aside as they fade; pixels. Never two on one spot
+## (the rise and the drift between two letters clear a letter and its edge), and none under 4 px: a 3 px Z reads as an I.
+const Z_PERIOD := 3.2
+const Z_RISE := 18.0
+const Z_DRIFT := 10.0
+const Z_LETTERS := 2
+const Z_SIZES: Array[int] = [4, 5]
+const Z_INK := Color("f4f0ff")
+const Z_EDGE := Color("2a2140")
+const Z_FPS := 10.0
+## By night the letters are drawn this much brighter: the dark takes it off them again.
+const Z_NIGHT := 1.9
 ## No nearer to its goal for this long: it gives up on it.
 const STUCK_AFTER := 1.2
 ## How far outside a place it is held off it waits (hold_off()).
@@ -758,6 +794,11 @@ func tick_visual(delta: float) -> void:
 	_pose_t += delta
 	_bite_t += delta
 	var pose := _pose_now()
+	if pose in LIVES and state != State.TRANCE and has_row(sh, Row.LOOK):  # (a held mind sits like a stone)
+		pose = _live(pose, delta)
+	else:
+		_beat = &""
+		_slept = 0.0
 	if pose != _pose:
 		_pose = pose
 		_pose_t = 0.0
@@ -765,6 +806,64 @@ func tick_visual(delta: float) -> void:
 	if f != _shown:
 		_shown = f
 		queue_redraw()
+
+
+## The pose of this moment of a wait whose pose is `of` (LIVES). A look only: how long it waits and where it goes next are the pack's.
+func _live(of: StringName, delta: float) -> StringName:
+	if _beat == &"" or _beat_of != of:
+		_beat_of = of
+		_slept = 0.0
+		_beat = &"sleep" if of == &"lie" else &"sit"
+		_beat_left = DOWN_FOR if of == &"lie" else 1.0  # (the clip that sits it down)
+		return _beat
+	_beat_left -= delta
+	if of == &"lie":
+		if _beat == &"breath":
+			_slept += delta
+			var z := int(_slept * Z_FPS)
+			if z != _z_shown:
+				_z_shown = z
+				queue_redraw()
+		if wait > 0.0 and wait <= WAKE and _beat != &"stretch":
+			_beat = &"stretch"
+		elif _beat == &"sleep" and _beat_left <= 0.0:
+			_beat = &"breath"
+		return _beat
+	if _beat_left > 0.0:
+		return _beat
+	if _beat != &"sit" and _beat != &"seated":
+		_beat = &"seated"
+		_beat_left = _between(STILL_FOR)
+	elif of != &"sit" and _roll() < 0.75 or _roll() < GROOMS:
+		_beat = &"scratch" if is_dog() else &"wash"
+		_beat_left = _between(SCRATCH_FOR if is_dog() else WASH_FOR)
+	else:
+		_beat = &"look"
+		_beat_left = LOOK_FOR
+	return _beat
+
+
+## Whether it is fast asleep (the letters rise).
+func asleep() -> bool:
+	return _beat == &"breath" and _pose == &"breath"
+
+
+func _between(span: Vector2) -> float:
+	return lerpf(span.x, span.y, _roll())
+
+
+## Its own dice, begun from where it stands: no number of the pack's or anybody's is used for a look.
+func _roll() -> float:
+	if _dice == 0:
+		_dice = hash(ground_pos) & 0x7fffffff | 1
+	_dice = (_dice * 1103515245 + 12345) & 0x7fffffff
+	return float(_dice >> 8) / float(0x7fffff)
+
+
+## Whether the sheet `sh` has frames of `row`.
+static func has_row(sh: Dictionary, row: int) -> bool:
+	var frames: Array = sh.get("frames", [])
+	return row < frames.size() and int(frames[row]) > 0
 
 
 ## Whether it is drawn off the hover clock and so redrawn every frame: the ghost, spirit, wraith and bone giant (they bob,
@@ -848,14 +947,19 @@ func _sprite_frame(sh: Dictionary) -> int:
 			pass
 		_:
 			var spec: Array = IDLES.get(_pose, IDLES[&"sit"])
+			if not has_row(sh, spec[0]) and STANDS_IN.has(_pose):
+				spec = IDLES[STANDS_IN[_pose]]
 			row = spec[0]
 			var n := int(frames[row]) if row < frames.size() else 0
+			var from: int = spec[3] if spec.size() > 3 else 0
 			col = int(_pose_t * float(spec[1]))
 			if n > 0 and spec[2] == &"hold":
-				col = mini(col, n - 1)
+				col = mini(col + from, n - 1)
 			elif n > 0 and spec[2] == &"once" and col >= n:
 				row = Row.IDLE
 				col -= n
+			elif n > from and col >= n:
+				col = from + (col - from) % (n - from)
 	if row >= frames.size() or int(frames[row]) == 0:
 		return Row.STILL * 100 + (1 if back else 0)
 	return row * 100 + col % int(frames[row])
@@ -938,9 +1042,39 @@ func _draw() -> void:
 		_draw_sheet(sh, tint, lift)
 		if breed == Breed.BONE_GIANT:
 			_draw_giant_fire()
+		if asleep():
+			_draw_zzz(_sheet_scale(sh))
 	else:
 		_draw_rows(_shape(), pal, false, tint)
 	_draw_mark()
+
+
+## Zzz over the sleeper's head, whole pixels: each letter is born small at the nose, drifts away to the side and fades. Never mirrored.
+func _draw_zzz(k: float) -> void:
+	for i in Z_LETTERS:
+		var t := _slept - float(i) * Z_PERIOD / float(Z_LETTERS)
+		if t < 0.0:
+			continue
+		t = fposmod(t, Z_PERIOD) / Z_PERIOD
+		var fade := minf(clampf(t * 6.0, 0.0, 1.0), clampf((1.0 - t) * 3.0, 0.0, 1.0))
+		if fade < 0.2:
+			continue
+		var size := Z_SIZES[mini(int(t * 2.5), 1)]
+		var at := Vector2(float(facing) * (8.0 * k + Z_DRIFT * t + sin(t * 6.0)) - size * 0.5, -11.0 * k - Z_RISE * t - size).round()
+		_draw_z(at, size, fade)
+
+
+func _draw_z(at: Vector2, size: int, fade: float) -> void:
+	var n := float(size)
+	for edge in [true, false]:
+		var col := Color(Z_EDGE if edge else Z_INK, fade * (0.7 if edge else 1.0))
+		if not edge and TownLook.active == Town.Look.NIGHT:
+			col = Color(col.r * Z_NIGHT, col.g * Z_NIGHT, col.b * Z_NIGHT, col.a)
+		var g := 1.0 if edge else 0.0
+		draw_rect(Rect2(at + Vector2(-g, -g), Vector2(n + 2.0 * g, 1.0 + 2.0 * g)), col)
+		draw_rect(Rect2(at + Vector2(-g, n - 1.0 - g), Vector2(n + 2.0 * g, 1.0 + 2.0 * g)), col)
+		for y in range(1, size - 1):
+			draw_rect(Rect2(at + Vector2(n - 1.0 - y - g, y), Vector2(1.0 + 2.0 * g, 1.0)), col)
 
 
 ## The PixelLab frame, feet on the ground point, mirrored for the west-facing views.

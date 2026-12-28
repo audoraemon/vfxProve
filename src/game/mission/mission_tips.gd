@@ -37,6 +37,8 @@ func step() -> PackedStringArray:
 		_first = false
 		if _m._town != null and is_instance_valid(_m._town) and _m._town.look == Town.Look.DAY:
 			_raise(&"first_day")
+		if is_instance_valid(_m._crowd) and _m._crowd.mist != null:
+			_raise(&"first_dawn")
 		if _m._def != null and _m._def.tier >= 2:
 			_raise(&"first_tier2_night")
 		if GodNight.is_hunt(_m.mission_id):

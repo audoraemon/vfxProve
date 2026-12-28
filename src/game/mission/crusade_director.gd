@@ -847,6 +847,7 @@ func _home_companies() -> void:
 	_made_way = false
 	_prophet_by = _anchors.prophet
 	_prophet_off = INF
+	_prophet_stays = false
 	_battle.ground = _line_ground
 	_battle.burning = _line_burns
 	_battle.barred = _way_bars
@@ -2236,6 +2237,8 @@ func _company_at(i: int) -> Vector2:
 
 
 func _prophet_at(i: int) -> Vector2:
+	if _prophet_stays:
+		return _prophet_by
 	return _prophet_by + _battle_companies[i].at - _battle_companies[i].home if i < _battle_companies.size() and not _anchors.is_empty() else Vector2.INF
 
 
@@ -7402,6 +7405,8 @@ const PROPHET_FOES := 3.0
 var _prophet_by := Vector2.ZERO
 var _prophet_off := INF
 var _prophet_rear := 0.0
+## He goes from the knights: his place is where it was judged and does not go out with the centre.
+var _prophet_stays := false
 
 
 func _make_way(dt: float, foes: Array[Dictionary]) -> void:
@@ -7725,6 +7730,7 @@ func _prophet_place(foes: Array[Dictionary]) -> Vector2:
 				cost = c
 				best = off
 	var from_knights := _prophet_from_knights(post, across)
+	_prophet_stays = false
 	if from_knights != INF:
 		var places: Array[Vector3] = [Vector3(INF, 0.0, -INF), Vector3(INF, 0.0, -INF)]  # (how far aside, how far back, how far out of reach: the best clear of the engines' roads, the best of all)
 		for part: float in PROPHET_STEPS:
@@ -7743,6 +7749,7 @@ func _prophet_place(foes: Array[Dictionary]) -> Vector2:
 		if to.x != INF:
 			_prophet_off = to.x
 			_prophet_rear = to.y
+			_prophet_stays = true
 			return post + across * to.x - f * to.y
 	_prophet_off = best
 	_prophet_rear = 0.0

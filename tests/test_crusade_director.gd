@@ -242,7 +242,8 @@ static func _champion_felled(t) -> void:
 	var d: CrusadeDirector = s.d
 	_run(s, 10.0)
 	t.check(d.champion == null, "no Champion on the field at 0:10")
-	_run(s, CrusadeDirector.CHAMPION_AT - 10.0 + 1.0)
+	while d.champion == null and d.elapsed < CrusadeDirector.CHAMPION_AT + 1.0:
+		_run(s, 0.5)  # (struck as he comes: later his priest has come up to him on foot, and a priest's ring spares him)
 	t.check(d.champion != null and is_instance_valid(d.champion), "the Champion arrives with wave 3")
 	d.morale.theirs = 100.0  # (blocks march at their full pace now, so wave 3 finds Halcyon lower than it used to: the 40 is read from a full bar)
 	var before := d.morale.theirs
@@ -608,7 +609,7 @@ static func _last_wave_words(t) -> void:
 	_run(s, 101.0, hold)
 	var rows: Array = of.call("knights")
 	t.check(rows.size() == 1 and String(rows[0].label) == CrusadeDirector.ROW_KNIGHTS_COME and absf(float(rows[0]["in"]) - (CrusadeDirector.KNIGHTS_AT - d.elapsed)) < 0.01, "till the call the strip counts to the clock's hour and says what brings them sooner (%s)" % [rows])
-	t.check(is_equal_approx(float(d.war_bar().notch), 0.5) and bool(d.war_bar().locked), "the bar has its notch at half of his spirit, and the lock (%s)" % [d.war_bar()])
+	t.check(is_equal_approx(float(d.war_bar().notch), WarLastCharge.CALL_SPIRIT / WarMorale.START) and bool(d.war_bar().locked), "the bar has its notch where his spirit calls the last wave, and the lock (%s)" % [d.war_bar()])
 	var bar := Rect2(100.0, 10.0, 200.0, 8.0)
 	var tick := Hud.war_notch(bar, 0.5)
 	t.check(is_equal_approx(tick.size.x, 1.0) and absf(tick.get_center().x - (bar.end.x - 50.0)) <= 0.51 and bar.encloses(tick) and not Hud.war_notch(bar, -1.0).has_area(), "the notch is a tick 1 px wide where his gold ends at half, and none once he is called (%s)" % tick)

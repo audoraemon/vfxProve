@@ -859,7 +859,7 @@ Ruling: CX-5-4 - The call can come 8 s after the second wave (the spec said 16),
 Ruling: CX-5-5 - Tried and left out: a lock at 10 % and a lock that opens over 13 s. With half of the losses owed 10 % won 65 of 72 battles, as 20 % did; with all of them owed 13 s won 213 of 219 and 15 s 212. The approved numbers stay.
 Ruling: CX-5-6 - The wait at the lock counts only while the whole of what it holds is owed, because until then each blow still counts.
 Ruling: CX-5-8 - The last wave is called at 60 % spirit, not at the approved 50 (the spec allows this number to be tuned). At 50 Death won 29 of 36 test battles, five of them lost with nothing left to break but the opening lock; at 60 it won 35, the wait at the lock fell from 19 to 13 s in the middle case and from 3 long waits to none. The lock still opens over the approved 15 s.
-Ruling: CX-5-9 - The Prophet may also step back, 1.5 or 3 toward the gate, and stands on an engine's road rather than under a sword. With sideways steps alone he was ridden down 5 to 14 s after the strike in all four battles that were looked at, 25 of our spirit at once.
+Ruling: CX-5-9 - The Prophet may also step back, 1.5 or 3 toward the gate, and stands on an engine's road rather than under a sword. With sideways steps alone he was ridden down 5 to 14 s after the strike in all four battles that were looked at, 25 of our spirit at once. While he goes from them his place does not go out with the centre: it did, and he stood 3 nearer the fight than the place that was judged safe.
 
 ### The ride and the strike
 

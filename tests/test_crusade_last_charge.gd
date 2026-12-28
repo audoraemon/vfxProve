@@ -100,16 +100,20 @@ static func _off_the_towers_road(t) -> void:
 	var s := Dir._world(1, APART, GH.muster_of("cap7"), Town.Look.DAY)
 	var d: CrusadeDirector = s.d
 	_till_out(s, 100.0)
-	while d.last_charge.open_at < 0.0 and d.elapsed < 170.0 and d.phase == CrusadeDirector.Phase.BATTLE:
-		Dir._run(s, 0.5, func() -> void: _hold(d))
 	var f: Vector2 = d._anchors.facing
 	var across := Vector2(-f.y, f.x)
 	var post: Vector2 = d._anchors.prophet
+	while d._prophet_from_knights(post, across) == INF and d.elapsed < 170.0 and d.phase == CrusadeDirector.Phase.BATTLE:
+		Dir._run(s, 0.5, func() -> void: _hold(d))
 	var front: Vector2 = post + f * d._battle.out()
 	var nobody: Array[Dictionary] = []
 	var tower: WarTower = d.tower
 	tower._s = 0.0
 	tower.ground_pos = CrusadeDirector._road_at(d._engine_road(tower), 0.0)
+	var from := d._prophet_from_knights(post, across)
+	for sq in d.halcyon:  # (every one of them on the side the knights strike: he goes as far to the other as he can)
+		for p in sq.members():
+			p.ground_pos = post + f * 2.0 - across * signf(from) * 8.0
 	d._prophet_off = INF
 	var would := (d._prophet_place(nobody) - post).dot(across)
 	var road := func() -> float:
@@ -126,7 +130,7 @@ static func _off_the_towers_road(t) -> void:
 	d._made_way = true
 	d._prophet_off = INF
 	var goes := (d._prophet_place(nobody) - post).dot(across)
-	print("  last charge: he would go %.1f from his post; with the tower's road at %.1f he goes %.1f" % [would, road.call(), goes])
+	print("  last charge: (%.1f s, driven to %.1f) he would go %.1f from his post; with the tower's road at %.1f he goes %.1f" % [d.elapsed, from, would, road.call(), goes])
 	t.check(absf(would) > CrusadeDirector.PROPHET_ASIDE and absf(float(road.call()) - would) < 0.5, "the tower's road comes where he would stand, not by his post (%.1f, %.1f)" % [road.call(), would])
 	t.check(absf(goes - float(road.call())) >= CrusadeDirector.PROPHET_ASIDE - 0.01, "so he keeps off it (%.1f from it)" % absf(goes - float(road.call())))
 	Dir._done(s)
@@ -150,6 +154,15 @@ static func _the_prophet_steps_away(t, key: String, picks: Array) -> void:
 	while d.last_charge.open_at < 0.0 and d.elapsed < 170.0 and d.phase == CrusadeDirector.Phase.BATTLE:
 		Dir._run(s, 0.5, look)
 	var gone := d.prophet.ground_pos - post
+	var centre := 0
+	for i in d._battle_companies.size():
+		if d._battle_companies[i].name == "centre":
+			centre = i
+	var c := d._battle_companies[centre]
+	var was := c.at
+	c.at = c.home + d._anchors.facing * 3.0
+	t.check(d._prophet_at(centre) == d._prophet_by, "%s %s: his place does not go out with the centre while they come (%s, %s)" % [key, picks, d._prophet_at(centre), d._prophet_by])
+	c.at = was
 	var side := -1.0 if d.field.flank_north() else 1.0
 	Dir._run(s, 6.0, look)
 	print("  last charge %s %s: the Prophet %s from his post at the strike, the nearest knight %.1f in the 6 s after it" % [key, picks, gone, w.near])
@@ -165,6 +178,8 @@ static func _the_prophet_steps_away(t, key: String, picks: Array) -> void:
 					sq.ranks.kill(i)
 	Dir._run(s, 1.0, look)
 	t.check(d._prophet_from_knights(post, Vector2(0.0, 1.0)) == INF, "%s %s: with no knight left nothing drives him" % [key, picks])
+	c.at = c.home + d._anchors.facing * 3.0
+	t.check(d._prophet_at(centre).distance_to(d._prophet_by + d._anchors.facing * 3.0) < 0.01, "%s %s: and he goes out with the centre again" % [key, picks])
 	Dir._done(s)
 
 

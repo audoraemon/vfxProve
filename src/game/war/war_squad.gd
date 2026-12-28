@@ -2817,14 +2817,14 @@ func broken() -> bool:
 	return _broken
 
 
-## Whether its unit rides (the knights' squad: a charge of hooves raises more dust).
+## Whether its unit rides (the knights' squad: a charge of hooves raises more dust). The Champion sits on a horse only on his road to our front (CX-2-11).
 func mounted() -> bool:
-	return _unit0 == WarUnits.H4 or _unit0 == WarUnits.H10
+	return _unit0 == WarUnits.H4 or _unit0 == WarUnits.H10 or (_unit0 == WarUnits.H9 and riding())
 
 
-## Whether its lead gallops on a charge (CW3-1): the riders and the Champion.
+## Whether its lead gallops on a charge (CW3-1).
 func _rides() -> bool:
-	return mounted() or _unit0 == WarUnits.H9
+	return mounted()
 
 
 ## The squad's lead's speed on a march now (CW3-2): a block's member reads the block's.

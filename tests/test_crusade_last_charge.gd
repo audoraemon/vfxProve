@@ -34,6 +34,9 @@ static func run(t) -> void:
 	_where_they_go(t)
 	_never_still(t)
 	_the_champion_rides(t)
+	_the_champion_dismounts(t)
+	_his_ride_ends_early(t)
+	_struck_from_his_horse(t)
 	_killed_in_the_camp(t)
 	_all_killed_in_the_camp(t)
 	_owed_at_the_lock(t)
@@ -476,6 +479,126 @@ static func _the_champion_rides(t) -> void:
 	t.check(float(w.near) > 0.0 and float(w.near) <= 60.0, "he is at our centre within a minute (%.1f s)" % w.near)
 	t.check(float(w.foot) <= 1.0, "nobody runs to catch him up (%.2f a second)" % w.foot)
 	t.check(float(w.ring) >= 60.0 and float(w.ring) <= 120.0, "they ring him when they have come up with him (%.1f s)" % w.ring)
+	Dir._done(s)
+
+
+## CX-2-11: he rides as the knights do, in their art, to our front; there he leaves his horse in a puff of dust, and from then on he is himself and goes on foot. His health, his blow and his reach stay as they are, and
+## the stakes that stop a horse are not for him.
+static func _the_champion_dismounts(t) -> void:
+	var s := Dir._world(1, SAME, GH.muster_of("dev"), Town.Look.DAY)
+	var d: CrusadeDirector = s.d
+	_till_out(s, 100.0)
+	var champ := d._champion_squad()
+	var c := d.champion
+	var had := [c.health, champ._blow[c], c.fight_reach, c.fight_swing, c.pace]
+	# The stakes: a knight who rides onto them is hurt and halted, the Champion on his horse is not.
+	var knight := _knights(d).members()[0]
+	var row: PackedVector2Array = WarDeploy.work_spots(d.field).stakes
+	var stood := [c.ground_pos, knight.ground_pos, knight.health]
+	var works := d.works
+	d.works = WarWorks.new().setup(d.field, {"works": {"stakes": 1}})
+	c.ground_pos = (row[0] + row[1]) * 0.5
+	knight.ground_pos = c.ground_pos
+	d._work_effects(0.25)
+	t.check(knight.health < float(stood[2]) and c.health == float(had[0]) and c.wait == 0.0, "the stakes stop a knight, and cost the Champion nothing (%.1f, %.1f)" % [knight.health, c.health])
+	c.ground_pos = stood[0]
+	knight.ground_pos = stood[1]
+	d.works.free()
+	d.works = works
+	for p: Person in [c, knight]:
+		p.free_pace(d._hold_key)
+	d.dust = WarDust.new()
+	var w := {"rode": 0.0, "wrong": 0, "left": -1.0, "from": -1.0, "dust": 0, "foot": 0.0, "soon": 0.0, "off": c.ground_pos, "was": c.ground_pos, "back": 0, "blow": false}
+	var foot := WarPace.lead_speed(c.pace, 1.0, WarSquad.Order.CHARGE, false, 0.0)
+	Dir._run(s, 70.0, func() -> void:
+		_hold(d)
+		if not is_instance_valid(c) or not c.is_alive():
+			return
+		var step := c.ground_pos.distance_to(w.was) / Dir.DT
+		w.was = c.ground_pos
+		if float(w.left) < 0.0 and c.design_wanted == "champion":
+			w.left = d.elapsed
+			w.from = _to_line(d, c.ground_pos)
+			w.dust = d.dust.live()
+			w.blow = c.struck_at >= 0.0 or c.swing_rest() > 0.0
+			w.off = c.ground_pos
+			return
+		if float(w.left) < 0.0:
+			w.rode = d.elapsed
+			w.wrong += int(c.design_wanted != "holy_knight" or not champ.riding() or not champ.mounted())
+		else:
+			w.back += int(c.design_wanted != "champion" or champ.mounted())
+			if d.elapsed - float(w.left) <= 5.05:
+				w.soon = c.ground_pos.distance_to(w.off) / 5.0
+			if c.mind != Person.Mind.FIGHT and not c.is_down() and d.elapsed - float(w.left) > 1.0:
+				w.foot = maxf(float(w.foot), step))
+	d.dust.free()
+	d.dust = null
+	var most := foot * (WarPace.DRESS_CAP + WarPace.CLOSE_GAIN * WarPace.CLOSE_MAX)  # (as any man on foot who closes up to his place)
+	print("  last charge: the Champion leaves his horse %.1f before our line (%s); on foot %.2f a second, %.2f at most (%.2f, %.2f)" % [w.from, "a blow" if w.blow else "no blow", w.soon, w.foot, foot, most])
+	t.check(float(w.rode) > 0.0 and int(w.wrong) == 0, "he rides in the knights' art from the camp on (%d wrong)" % w.wrong)
+	t.check(float(w.left) > 0.0 and float(w.from) <= 4.5 and (float(w.from) >= 3.0 or bool(w.blow)), "about 4 before our line, or at the first blow there, he leaves his horse (%.1f)" % w.from)
+	t.check(int(w.back) == 0, "and does not mount again")
+	t.check(int(w.dust) >= 2, "in a puff of dust (%d)" % w.dust)
+	t.check(float(w.soon) > 0.1 and float(w.soon) <= foot and float(w.foot) <= most + 0.02, "from then on he goes at his own pace on foot (%.2f of %.2f, %.2f of %.2f)" % [w.soon, foot, w.foot, most])
+	t.check([had[1], had[2], had[3], had[4]] == [champ._blow[c], c.fight_reach, c.fight_swing, c.pace], "his blow, reach, swing and pace are as they were")
+	Dir._done(s)
+
+
+## He leaves his horse where he is, too, when his knights are gone; and he comes on, on foot. A power that kills every knight in the camp: he sets out on foot. When no company of ours stands he rides on with his knights, and
+## leaves his horse before the gate.
+static func _his_ride_ends_early(t) -> void:
+	var g := Dir._world(1, SAME, GH.muster_of("dev"), Town.Look.DAY)
+	var gd: CrusadeDirector = g.d
+	_till_out(g, 100.0)
+	Dir._run(g, 8.0, func() -> void: _hold(gd))
+	Dir._run(g, 1.0, func() -> void:
+		_hold(gd)
+		for c in gd._battle_companies:
+			c.broken = true)
+	var rider := gd._champion_squad()
+	gd._battle_companies.clear()
+	t.check(gd.champion.design_wanted == "holy_knight" and rider.riding() and not gd._his_ride_is_over(rider, INF), "no company of ours stands: he rides on")
+	rider._lead = gd.field.gate_front() + Vector2(-3.5, 0.0)
+	t.check(gd._his_ride_is_over(rider, INF), "and leaves his horse before the gate")
+	Dir._done(g)
+	for why: String in ["knights", "camp"]:
+		var s := Dir._world(1, SAME, GH.muster_of("dev"), Town.Look.DAY)
+		var d: CrusadeDirector = s.d
+		if why == "camp":
+			Dir._run(s, d.last_charge.earliest() - 1.0, func() -> void: _hold(d))
+			_fell_knights(s, 1.0)
+			_till_out(s, d.elapsed + 1.0)
+		else:
+			_till_out(s, 100.0)
+			Dir._run(s, 8.0, func() -> void: _hold(d))
+			t.check(d.champion.design_wanted == "holy_knight" and d._champion_squad().riding(), "%s: he rides" % why)
+			_fell_knights(s, 1.0)
+		Dir._run(s, 1.0, func() -> void: _hold(d))
+		var at := d.champion.ground_pos
+		t.check(d.champion.design_wanted == "champion" and not d._champion_squad().riding() and not d._champion_squad().mounted(), "%s: he is on foot (%s)" % [why, d.champion.design_wanted])
+		Dir._run(s, 6.0, func() -> void: _hold(d))
+		var went := (d.champion.ground_pos.x - at.x) / 6.0
+		t.check(went > 0.2 and went < WarPace.ride_speed(float(WarUnits.stats(WarUnits.H4).pace)) * 0.85, "%s: and comes on at a foot's pace (%.2f a second)" % [why, went])
+		Dir._done(s)
+
+
+## Before he is at our front a man of ours who gets a blow in brings him off his horse; an arrow from far away does not.
+static func _struck_from_his_horse(t) -> void:
+	var s := Dir._world(1, SAME, GH.muster_of("dev"), Town.Look.DAY)
+	var d: CrusadeDirector = s.d
+	_till_out(s, 100.0)
+	var c := d.champion
+	while d.elapsed < 160.0 and _to_line(d, c.ground_pos) > 8.5:
+		Dir._run(s, Dir.DT, func() -> void: _hold(d))
+	var man: Person = d.ours[0].members()[0]
+	c.hurt(0.5, man)
+	Dir._run(s, 0.6, func() -> void: _hold(d))
+	t.check(man.ground_pos.distance_to(c.ground_pos) > WarSquad.BLOCKS and c.design_wanted == "holy_knight" and d._champion_squad().riding(), "a blow from far away leaves him on his horse (%.1f before our line)" % _to_line(d, c.ground_pos))
+	man.ground_pos = c.ground_pos + Vector2(0.6, 0.0)
+	c.hurt(0.5, man)
+	Dir._run(s, 0.3, func() -> void: _hold(d))
+	t.check(c.design_wanted == "champion" and not d._champion_squad().riding() and _to_line(d, c.ground_pos) > 0.0, "a man at his side brings him off it (%s)" % c.design_wanted)
 	Dir._done(s)
 
 

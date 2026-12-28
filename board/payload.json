@@ -7,12 +7,12 @@
    "embeds": [
     {
      "title": "KAK project board",
-     "description": "**v0.12** is the latest release (`kak-sight-calm`)\n**13** in progress · **45** to do · **244** done\n**317** active branches besides Develop-Main\n\n**Since the last update** (<t:1798459777:f>)\n• New: Crusade War: a real last charge, and a beaten host that runs (in progress)\n• New: Evening and dawn: two new times of day\n• New: Landmarks redrawn: castle, town towers, gate and walls (in progress)\n• New: Sun and shade by day, clearer people at night",
+     "description": "**v0.12** is the latest release (`kak-sight-calm`)\n**13** in progress · **45** to do · **244** done\n**317** active branches besides Develop-Main",
      "color": 15249483,
      "footer": {
       "text": "Updated"
      },
-     "timestamp": "2026-12-28T19:09:37+07:00"
+     "timestamp": "2026-12-28T19:48:52+07:00"
     },
     {
      "title": "feat/crusade-march",
@@ -26,32 +26,32 @@
     },
     {
      "title": "feat/crusade-climax",
-     "description": "71 commits not in Develop-Main · last commit today · local only\n> feat: Crusade War, the climax: the knights and the Champion ride in and strike\n\n_No Ledger task points at this branch._",
+     "description": "6 commits not in Develop-Main · last commit today · local only\n> feat: Crusade War, the climax: the strip, the bar and the banners tell of the last wave\n\n_No Ledger task points at this branch._",
      "color": 5016537
     },
     {
      "title": "feat/crusade-ending",
-     "description": "70 commits not in Develop-Main · last commit today · local only\n> feat: Crusade War, a won battle ends in a rout\n\n_No Ledger task points at this branch._",
+     "description": "4 commits not in Develop-Main · last commit today · local only\n> feat: Crusade War, a won battle ends in a rout\n\n_No Ledger task points at this branch._",
      "color": 5016537
     },
     {
      "title": "ci/feat-sun-and-shade",
-     "description": "68 commits not in Develop-Main · last commit today\n> feat: sun and shade by day, people lifted out of the dark at night, the cathedral lit from the sun's side\n\n_No Ledger task points at this branch._",
+     "description": "2 commits not in Develop-Main · last commit today\n> feat: sun and shade by day, people lifted out of the dark at night, the cathedral lit from the sun's side\n\n_No Ledger task points at this branch._",
      "color": 5016537
     },
     {
      "title": "feat/staging",
-     "description": "68 commits not in Develop-Main · last commit today\n> feat: sun and shade by day, people lifted out of the dark at night, the cathedral lit from the sun's side\n\n**To do** (5)\n• Play test the three higher Awaken rites — **needs you**\n• Play test: sharper people in the town — **needs you**\n• Play test: the new UI font — **needs you**\n• Play test: Tarot Mission Cards (oil paintings) — **needs you**\n• Staging: wishes_t1.tsv rows stale (14 bad, 4 flips)",
+     "description": "2 commits not in Develop-Main · last commit today\n> feat: sun and shade by day, people lifted out of the dark at night, the cathedral lit from the sun's side\n\n**To do** (5)\n• Play test the three higher Awaken rites — **needs you**\n• Play test: sharper people in the town — **needs you**\n• Play test: the new UI font — **needs you**\n• Play test: Tarot Mission Cards (oil paintings) — **needs you**\n• Staging: wishes_t1.tsv rows stale (14 bad, 4 flips)",
      "color": 5016537
     },
     {
      "title": "feat/landmarks",
-     "description": "68 commits not in Develop-Main · last commit today · local only\n> feat: sun and shade by day, people lifted out of the dark at night, the cathedral lit from the sun's side\n\n_No Ledger task points at this branch._",
+     "description": "2 commits not in Develop-Main · last commit today · local only\n> feat: sun and shade by day, people lifted out of the dark at night, the cathedral lit from the sun's side\n\n_No Ledger task points at this branch._",
      "color": 5016537
     },
     {
      "title": "feat/sun-and-shade",
-     "description": "68 commits not in Develop-Main · last commit today · local only\n> feat: sun and shade by day, people lifted out of the dark at night, the cathedral lit from the sun's side\n\n**In progress** (1)\n• Landmarks redrawn: castle, town towers, gate and walls",
+     "description": "2 commits not in Develop-Main · last commit today · local only\n> feat: sun and shade by day, people lifted out of the dark at night, the cathedral lit from the sun's side\n\n**In progress** (1)\n• Landmarks redrawn: castle, town towers, gate and walls",
      "color": 5016537
     },
     {

@@ -21,7 +21,7 @@ static func spot(d: CrusadeDirector, key: String) -> Dictionary:
 		"champion":
 			if d.champion != null and is_instance_valid(d.champion):
 				return _one(d.champion)
-			if d.champion == null and d.field != null:  # he is not on the field until wave 3: the picture shows where he will come from
+			if d.champion == null and d.field != null:  # he is not on the field until the last wave sets out: the picture shows where he will come from
 				return {"at": d.field.champion_start(), "people": [], "color": LegendPanel.DANGER}
 		"line":
 			if d.field != null:

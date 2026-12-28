@@ -202,12 +202,16 @@ static func _a_battle(t) -> void:
 	var s := Tools._world(1, 1, _muster(6, 3))
 	var d: CrusadeDirector = s.d
 	var start := 0
+	var there := {}
 	for sq in d.halcyon:
 		start += sq.started() + sq.started_ranks()  # (CW4: the ranks that stood behind them are crusaders who can die too)
+		there[sq.get_instance_id()] = true
 	Tools._go(s, 150.0)
 	var alive := 0
 	for sq in d.halcyon:
 		alive += sq.alive_count()
+		if not there.has(sq.get_instance_id()):
+			start += sq.started() + sq.started_ranks()  # (the Champion, his guard and his priest: Halcyon's spirit can bring them before 150 s)
 	var dead := start - alive
 	var rep: Dictionary = d.report().crusade
 	var total := 0

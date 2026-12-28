@@ -113,8 +113,8 @@ static func _champion_entrance(t) -> void:
 	d.cue.connect(func(kind: StringName, _at: Vector2) -> void: heard.append(kind))
 	CrusadeDirectorTest._run(s, CrusadeDirector.CHAMPION_AT + 1.0)
 	t.check(heard.has(WarSound.CHAMPION), "the Champion's entrance is a cue")
-	var i := banners.find(CrusadeDirector.BANNER_CHAMPION)
-	t.check(i >= 0 and i + 1 < banners.size() and banners[i + 1] == WarScenes.champion_line(d.field), "his banner names him right after 'the Champion rides' (%s)" % [banners.slice(maxi(i, 0), i + 2)])
+	var i := banners.find(CrusadeDirector.BANNER_KNIGHTS % d.field.flank_name())
+	t.check(i >= 0 and i + 1 < banners.size() and banners[i + 1] == WarScenes.champion_line(d.field) + ", RIDES", "his banner names him right after the knights' (%s)" % [banners.slice(maxi(i, 0), i + 2)])
 	CrusadeDirectorTest._done(s)
 
 

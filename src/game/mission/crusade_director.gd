@@ -87,7 +87,6 @@ const STEP_GATE := "Hold the gate"
 const BANNER_MARCH := "HALCYON'S CRUSADE MARCHES ON %s"
 const BANNER_KNIGHTS := "THE KNIGHTS CHARGE THE %s FLANK"
 const BANNER_SECOND := "THE SECOND WAVE CROSSES"
-const BANNER_CHAMPION := "THE CHAMPION RIDES"
 ## Said with the wave's horn and dust, TELEGRAPH seconds before it leaves camp.
 const BANNER_DUST_SECOND := "DUST ON THE ROAD - THE SECOND WAVE COMES"
 const BANNER_DUST_ZEALOT := "THE ZEALOT SOUNDS HIS HORNS EARLY - THE SECOND WAVE COMES"
@@ -104,6 +103,9 @@ const BANNER_CREW_TURNED := "THE RAM'S CREW LAY DOWN THE RAM"
 const BANNER_TURNED := "THE %s FOLLOW THEIR BANNER TO YOU"
 ## What a turned squad is called in the banner, by its unit.
 const TURN_NAMES := {"H1": "CRUSADERS", "H2": "PIKEMEN", "H3": "CROSSBOWMEN", "H5": "ZEALOTS", "H4": "KNIGHTS", "H10": "RIDERS"}
+## The strip's rows of the last wave: till it is called (to the hour the clock calls it at), then till the knights strike.
+const ROW_KNIGHTS_COME := "The knights and the Champion come (sooner at 50% spirit)"
+const ROW_STRIKE := "The knights strike"
 const TAG_RAM_BLOWS := "RAM - GATE %d"
 const TAG_CHAMPION := "CHAMPION"
 const TAG_PRIEST := "WAR PRIEST"
@@ -3651,13 +3653,13 @@ func _stages() -> void:
 		for sq in halcyon.duplicate():
 			if String(_role[sq]) == "flank":
 				_ride_knights(sq)
-		_banner(BANNER_KNIGHTS % field.flank_name())
+		if int(_count_knights().able) > 0:
+			_banner(BANNER_KNIGHTS % field.flank_name())
 		cue.emit(WarSound.KNIGHTS, _knight_place())
 		_stage["champion"] = true
 		_arrive_champion()
 		_ride_champion()
-		_banner(BANNER_CHAMPION)
-		_banner(WarScenes.champion_line_at(muster.champion, field) if muster != null and muster.champion >= 0 else WarScenes.champion_line(field))
+		_banner(WarScenes.rides_line_at(muster.champion if muster != null else -1, field))
 		cue.emit(WarSound.CHAMPION, field.champion_start())
 	if ram != null and ram.at_gate() and not _stage.has("ram_at"):
 		_stage["ram_at"] = true
@@ -4315,10 +4317,11 @@ func war_bar() -> Dictionary:
 
 
 ## The war bar's numbers (the HUD draws them at the top centre): each side's spirit as a share of its half (ours nothing once our host has broken: the HUD rounds up, and a rout never reads 1 %), the god's colour and Halcyon's gold, the lock while
-## CW-P21's floor holds (a wave still to come), the gate's blows left of GATE_BLOWS, the two hosts' figures and the four steps' ticks.
+## his spirit cannot reach nothing (WarMorale.lock), the notch at the share of it that calls his last wave (-1.0 once it is called), the gate's blows left of GATE_BLOWS, the two hosts' figures and the four steps' ticks.
 func _build_bar() -> Dictionary:
 	return {"ours": 0.0 if morale.routed_ours() else clampf(morale.ours / 100.0, 0.0, 1.0), "theirs": clampf(morale.theirs / 100.0, 0.0, 1.0),
-		"ours_col": WarPalette.side_colour(WarSquad.SIDE_OURS), "theirs_col": WarPalette.HALCYON_GOLD, "locked": morale.theirs_floor > 0.0,
+		"ours_col": WarPalette.side_colour(WarSquad.SIDE_OURS), "theirs_col": WarPalette.HALCYON_GOLD, "locked": morale.locked(),
+		"notch": WarLastCharge.CALL_SPIRIT / WarMorale.START if last_charge != null and last_charge.called_at < 0.0 else -1.0,
 		"gate": _gate, "gate_max": WarRam.GATE_BLOWS, "ours_n": living(ours) + living(host_reserve), "theirs_n": living(halcyon),
 		"steps": [_steps.ram, _steps.spirit, _steps.champion, _steps.gate]}
 
@@ -4345,14 +4348,18 @@ func living(list: Array[WarSquad]) -> int:
 	return n
 
 
-## The strip's rows: the stages still to come and the ram's arrival and the gate's fall, as `{"in": seconds, "label": words}`.
+## The strip's rows: the stages still to come (the last wave: the hour the clock calls it at, then its strike) and the ram's arrival and the gate's fall, as `{"in": seconds, "label": words}`.
 func strip_rows() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	if phase != Phase.BATTLE:
 		return out
-	for row in [[_second_at, "The second wave crosses"], [KNIGHTS_AT, "The knights and the Champion arrive"]]:
-		if elapsed < float(row[0]):
-			out.append({"in": float(row[0]) - elapsed, "label": String(row[1])})
+	if elapsed < _second_at:
+		out.append({"in": _second_at - elapsed, "label": "The second wave crosses"})
+	if last_charge != null and last_charge.called_at < 0.0:
+		out.append({"in": maxf(KNIGHTS_AT - elapsed, 0.0), "label": ROW_KNIGHTS_COME})
+	var strike := strike_in()
+	if strike >= 0.0:
+		out.append({"in": strike, "label": ROW_STRIKE})
 	if ram != null and not ram.wrecked():
 		var fall := gate_eta()
 		if fall > 0.0:

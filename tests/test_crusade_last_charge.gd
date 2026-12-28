@@ -375,6 +375,7 @@ static func _all_killed_in_the_camp(t) -> void:
 	_till_out(s, d.elapsed + 1.0)
 	Dir._run(s, WarMorale.LOCK_OPENS_IN + 1.0, func() -> void: _hold(d))
 	t.check(d.champion != null and d.champion.is_alive() and d.last_charge.how == "spent" and not d.morale.locked() and d.strike_in() < 0.0, "the Champion comes, the lock is gone, no strike is foretold (%s)" % d.last_charge.how)
+	t.check((s.banners as Array).has(WarScenes.rides_line_at(-1, d.field)) and not (s.banners as Array).has(CrusadeDirector.BANNER_KNIGHTS % d.field.flank_name()), "the banner names the Champion and says nothing of the knights")
 	d.morale.theirs = 5.0
 	for i in 2:
 		d.morale.bearer_fell()

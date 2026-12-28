@@ -136,6 +136,7 @@ static func run(t) -> void:
 	_guard_and_priest_never_turn(t)
 	_words(t)
 	_hud_clear(t)
+	_last_wave_words(t)
 	_waits(t)
 	_tags(t)
 	_stands(t)
@@ -302,7 +303,7 @@ static func _champion_rides(t) -> void:
 	_run(s, CrusadeDirector.CHAMPION_AT - 1.0, func() -> void: d.morale.theirs = 100.0)  # (his spirit high: the clock calls them)
 	t.check(not d._stage.has("champion") and d.champion == null, "the Champion waits before wave 3")
 	_run(s, 2.0)
-	t.check(d._stage.has("champion") and d.champion != null and (s.banners as Array).has(CrusadeDirector.BANNER_CHAMPION), "the Champion rides at wave 3 and the banner says so")
+	t.check(d._stage.has("champion") and d.champion != null and (s.banners as Array).has(WarScenes.rides_line_at(-1, d.field)), "the Champion rides at wave 3 and the banner says so")
 	_done(s)
 
 
@@ -591,6 +592,58 @@ static func _hud_clear(t) -> void:
 	UiScale.clear_test_area()
 	Hud.details = false  # a static: put it back for the suites after
 	hud.free()
+	_done(s)
+
+
+## What the strip, the bar and the banners say of the last wave: the clock's hour and what brings it sooner, then the strike by the knights' road, then nothing; a notch at half of his spirit till he is called;
+## two banners as they set out.
+static func _last_wave_words(t) -> void:
+	var s := _world(3)
+	var d: CrusadeDirector = s.d
+	var hold := func() -> void:
+		d.morale.ours = 100.0
+		d.morale.theirs = 100.0
+	var of := func(words: String) -> Array:
+		return d.strip_rows().filter(func(r: Dictionary) -> bool: return String(r.label).contains(words))
+	_run(s, 101.0, hold)
+	var rows: Array = of.call("knights")
+	t.check(rows.size() == 1 and String(rows[0].label) == CrusadeDirector.ROW_KNIGHTS_COME and absf(float(rows[0]["in"]) - (CrusadeDirector.KNIGHTS_AT - d.elapsed)) < 0.01, "till the call the strip counts to the clock's hour and says what brings them sooner (%s)" % [rows])
+	t.check(is_equal_approx(float(d.war_bar().notch), 0.5) and bool(d.war_bar().locked), "the bar has its notch at half of his spirit, and the lock (%s)" % [d.war_bar()])
+	var bar := Rect2(100.0, 10.0, 200.0, 8.0)
+	var tick := Hud.war_notch(bar, 0.5)
+	t.check(is_equal_approx(tick.size.x, 1.0) and absf(tick.get_center().x - (bar.end.x - 50.0)) <= 0.51 and bar.encloses(tick) and not Hud.war_notch(bar, -1.0).has_area(), "the notch is a tick 1 px wide where his gold ends at half, and none once he is called (%s)" % tick)
+	for details in [false, true]:
+		for area: Vector2i in [Vector2i(640, 360), Vector2i(853, 360), Vector2i(1920, 1080)]:
+			UiScale.set_test_area(area)
+			var hud := Hud.new().setup(s.rules, s.crowd, s.town, null)
+			hud.details = details
+			var w := float(area.x)
+			var row := UiTheme.width("%s  %s" % [UiTheme.clock(168.0), CrusadeDirector.ROW_KNIGHTS_COME], UiTheme.TEXT_S)
+			var widest := 0.0
+			for r: Array in hud.event_rows():
+				widest = maxf(widest, UiTheme.width("%s  %s" % [r[0], r[1]], UiTheme.TEXT_S))
+			var strip := hud.events_rect(w)
+			strip.size.x += maxf(row - widest, 0.0)  # (the row comes up beside a shorter one: as wide as it makes the plate)
+			t.check(row + 8.0 <= w - Hud.EVENTS_LEFT_MIN and Rect2(Vector2.ZERO, Vector2(area)).encloses(strip), "%s TAB %s: the longest row fits the strip, the strip the screen (%.0f wide, %s)" % [area, details, row, strip])
+			for r: Rect2 in [hud.objective_rect(), hud.info_button_rect(), hud.hint_rect(), hud.task_rect(), hud.wishes_rect(), hud.clock_rect(w), hud.war_block(w)]:
+				t.check(not r.has_area() or not r.intersects(strip), "%s TAB %s: and clears %s" % [area, details, r])
+			hud.free()
+			UiScale.clear_test_area()
+	Hud.details = false
+	d.morale.theirs = 50.0
+	_run(s, 0.5, func() -> void: d.morale.ours = 100.0)
+	rows = of.call("knights")
+	t.check(rows.size() == 1 and String(rows[0].label) == CrusadeDirector.ROW_STRIKE and float(rows[0]["in"]) > 25.0 and float(rows[0]["in"]) < 55.0, "from the call on it counts to their strike (%s)" % [rows])
+	t.check(float(d.war_bar().notch) < 0.0, "the notch is gone")
+	var before := (s.banners as Array).size()
+	var said := float(rows[0]["in"]) + d.elapsed
+	_run(s, 4.0, hold)
+	var out: Array = (s.banners as Array).slice(before)
+	t.check(out.size() >= 2 and out[0] == CrusadeDirector.BANNER_KNIGHTS % d.field.flank_name() and out[1] == WarScenes.rides_line_at(-1, d.field) and String(out[1]).ends_with(", RIDES"), "two banners as they set out: the flank, and the Champion by name (%s)" % [out])
+	t.check(not (s.banners as Array).has("THE CHAMPION RIDES"), "and no third")
+	while d.last_charge.open_at < 0.0 and d.phase == CrusadeDirector.Phase.BATTLE and d.elapsed < 200.0:
+		_run(s, 0.5, hold)
+	t.check(of.call("knights").is_empty() and absf(d.last_charge.open_at - said) <= 6.0, "after the strike there is no row; it came when the strip said (%.1f s, said %.1f s)" % [d.last_charge.open_at, said])
 	_done(s)
 
 

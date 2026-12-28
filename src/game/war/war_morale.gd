@@ -11,7 +11,7 @@ const START := 100.0
 ## The Great Host (Crusade War 4): the share of a host that breaks it. A death is an even share of that, over the whole host (fighters and ranks).
 const THEIRS_BREAK := 0.35
 ## Z1 (after the wrap): 0.8, was 0.6. Halcyon's overhang now goes round our line's ends, and at the ford our host broke at 110-170 s while the god held Halcyon's spirit
-## at its floor (it cannot break before wave 3 is on the field, 168 s); with 0.8 it stands to the Champion.
+## at its floor (it could not break then before 168 s, when wave 3 was on the field); with 0.8 it stands to the Champion.
 ## Battle Line (Task 10): 1.0. Our whole host stands before the gate from the start and its men fall from 90 s on: at 0.8 it broke too soon in 27 of the 219 battles a god played. So a death is a
 ## man's share and no more. With the foot and the Prophet gone the archers on the wall hold out as long as they live while points are left (what the god's kills gave back): up to 17 s in the gate's
 ## battles without a god, up to 41 s with one, who can still win from there. With less than a point left our host is routed (OURS_EMPTY).

@@ -581,7 +581,7 @@ static func _window_lit(s: Structure, n: int, slot: int, sill: float) -> bool:
 
 ## A lit window's glow strength: HouseLife.DAY_WINDOW in the DAY look (house_day), else full.
 static func _day_k(s: Structure) -> float:
-	return HouseLife.DAY_WINDOW if s.house_day else 1.0
+	return HouseLife.day_window() if s.house_day else 1.0
 
 
 ## Window n's light as today: the house's own window flags when it has them (damage puts them out), else a hashed guess.

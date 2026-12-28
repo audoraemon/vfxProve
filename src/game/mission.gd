@@ -198,6 +198,8 @@ var night_def: Callable
 ## The town's look this run is given (Endless Night's roll, GodNight.look_for()): a Town.Look, or -1 for none -- then --look= or CURRENT, as
 ## ever. Only Game's Endless Night sets it; the board, the campaign, the sandbox, the tests and the tools never do.
 var look_override := -1
+## The hour of a DAY this run is given (GodNight.hour_for()): a TownHour, or -1 for none -- then --hour= or a noon.
+var hour_override := -1
 ## True in Endless Night (god P1, Ruling P9): the R key does nothing, so a night cannot be restarted.
 var restart_locked := false
 ## The believer view (B), kept across acts; off at every start().
@@ -586,6 +588,7 @@ func start(powers: PackedStringArray, seed_value: int) -> void:
 	_town.look = pick_look(City.current(), look_override, OS.get_cmdline_user_args())
 	if remembrance != "" and City.current().fixed_look() < 0:  # a pocket's fixed look wins
 		_town.look = Town.Look.NIGHT if memory_night else Town.Look.DAY
+	_town.hour = hour_override if hour_override >= 0 else TownHour.from_args(OS.get_cmdline_user_args())
 	add_child(_town)
 	_town.build(_bf.ctx.env, _bf.ground_plane, _bf.camera)
 	TownDecor.trophies = 0

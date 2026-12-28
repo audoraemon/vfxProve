@@ -25,6 +25,8 @@ VIEW = np.array([0.612, 0.612, 0.5])
 RELIEF = 2.2
 # set: (wall height in px at the front corner, roof: "flat", "L" leans over the left wall, "R" over the right wall)
 TOPS = {"bridge_stone": (17, "flat"), "cottage_red": (24, "R"), "cottage_blue": (26, "R")}
+# Pieces that lie on the ground behind a low front this many px high: no walls, so the sun does not split them down the middle.
+GROUND = {"field_": 3, "dock": 3, "gpt_graveyard": 14, "gpt_pens": 9}
 MODELLED = ("citadel_", "town_tower", "town_gate", "town_wall", "town_postern")   # tools/dev/landmarks makes theirs from the model
 SIDES = {"cathedral": right_faces}            # no one front corner: which pixels face right
 ROUND = ("tree_", "oak_", "gpt_oak", "gpt_tree", "stall_", "fountain", "well", "torch_post", "lamp_post", "gpt_orchard", "gpt_vineyard",
@@ -105,6 +107,11 @@ def face_map(name, m):
                 sizes = nd.sum(top, lab, range(1, k + 1))
                 top = np.isin(lab, 1 + np.nonzero(sizes >= max(sizes.max() * 0.12, 30))[0])
             lean = (0, 0.66, 0.75) if roof == "L" else (0.66, 0, 0.75)
+        low = next((v for k, v in GROUND.items() if name.startswith(k)), 0)
+        if low:
+            lies = a & (rise > low) & ~top
+            n[lies] = (0, 0, 1)
+            kind[lies] = 205
         n[top] = lean
         kind[top] = 205
     fill = np.where(a, lum, nd.gaussian_filter(np.where(a, lum, 0), 2) / np.maximum(nd.gaussian_filter(a.astype(float), 2), 1e-3))

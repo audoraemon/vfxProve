@@ -97,6 +97,8 @@ uniform float cloud = 0.0;
 uniform vec2 cloud_drift = vec2(0.0);
 uniform float overcast = 0.0;
 uniform float rain = 0.0;
+// 1 at NIGHT: the rain and the closed sky are the night's (an evening's and a dawn's lamps are lit under a day's sky).
+uniform float night_sky = 0.0;
 
 float bayer4(vec2 p) {
 	ivec2 i = ivec2(mod(p, 4.0));
@@ -292,7 +294,7 @@ void fragment() {
 		g *= vec3(1.0 - s, 1.0 - 0.90 * s, 1.0 - 0.62 * s);
 		if (overcast > 0.0) {
 			float y = dot(g, vec3(0.299, 0.587, 0.114));
-			g = mix(g, mix(vec3(y), g, 0.80) * mix(vec3(0.87, 0.91, 0.97), vec3(0.84, 0.88, 0.93), step(0.001, light_gain)), overcast);
+			g = mix(g, mix(vec3(y), g, 0.80) * mix(vec3(0.87, 0.91, 0.97), vec3(0.84, 0.88, 0.93), night_sky), overcast);
 		}
 	}
 	// The light map (round 4, NIGHT): each pixel crossfades from its moonlit grade to its lamplit colour by how much light
@@ -318,7 +320,7 @@ void fragment() {
 	vec3 o = clamp(mix(g, c, ember), 0.0, 1.0);
 	o = atmosphere(o, SCREEN_UV);
 	if (rain > 0.0) {
-		o = rain_on(o, SCREEN_UV, step(0.001, light_gain));
+		o = rain_on(o, SCREEN_UV, night_sky);
 	}
 	COLOR = vec4(clamp(o, 0.0, 1.0), 1.0);
 }

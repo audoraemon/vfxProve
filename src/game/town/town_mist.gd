@@ -24,6 +24,8 @@ const DAY_FLOOR := 0.16
 var look := 0
 var _beams: Array[Polygon2D] = []
 var _polys: Array[Polygon2D] = []
+## A dawn's mist in the streets, or null.
+var street_mist: Polygon2D
 
 
 ## The ground rects the ring mist keeps off, in ground units: the town and any paved ground the city treats as inside
@@ -121,7 +123,7 @@ static func _minus(r: Rect2, cut: Rect2) -> Array[Rect2]:
 static func mist_colour(look_value) -> Color:
 	if look_value == Town.Look.NIGHT:
 		return Color(0.62, 0.72, 0.90, 0.20)
-	return Color(0.96, 0.95, 0.90, 0.42)
+	return TownHour.pick(look_value, &"mist", Color(0.96, 0.95, 0.90, 0.42))
 
 
 func setup(look_value) -> TownMist:
@@ -167,9 +169,42 @@ func setup(look_value) -> TownMist:
 		poly.material = mat
 		add_child(poly)
 		_polys.append(poly)
+	_add_dawn_mist()
 	if look_value == Town.Look.DAY:
 		_add_beams(City.current().town())
 	return self
+
+
+## A dawn's mist in the streets, thin, and on the rivers, thicker (TownHour): on the ground like the rest, under everything that stands, so it
+## hides nobody.
+func _add_dawn_mist() -> void:
+	var col: Color = TownHour.pick(look, &"town_mist", Color.TRANSPARENT)
+	if col.a <= 0.0:
+		return
+	street_mist = _patch("StreetMist", City.current().town().grow(RING_FADE), col, RING_FADE, 0.20)
+	for r in water_rects():
+		_patch("RiverMist", r, Color(col, col.a * 1.35), 1.0, 0.12)
+
+
+## Soft drifting mist over a ground rect, thinning toward its edges.
+func _patch(title: String, r: Rect2, col: Color, edge: float, low: float) -> Polygon2D:
+	var poly := Polygon2D.new()
+	poly.name = title
+	poly.polygon = PackedVector2Array([Iso.ground_to_screen(r.position), Iso.ground_to_screen(Vector2(r.end.x, r.position.y)),
+		Iso.ground_to_screen(r.end), Iso.ground_to_screen(Vector2(r.position.x, r.end.y))])
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://src/game/town/town_mist.gdshader")
+	mat.set_shader_parameter("mist_col", col)
+	mat.set_shader_parameter("dither", 1.0)
+	mat.set_shader_parameter("floor_level", low)
+	mat.set_shader_parameter("scale", 130.0)
+	mat.set_shader_parameter("drift", Vector2(4.0, 1.5))
+	mat.set_shader_parameter("zone", Vector4(r.position.x, r.position.y, r.size.x, r.size.y))
+	mat.set_shader_parameter("edge_fade", edge)
+	mat.set_shader_parameter("real", TownRelief.on())
+	poly.material = mat
+	add_child(poly)
+	return poly
 
 
 ## Slanted stripes of sun from the upper left across the town (screen px, world-space), on the same stripes the grade
@@ -210,7 +245,7 @@ func _add_beams(town_rect: Rect2) -> void:
 				var poly := Polygon2D.new()
 				poly.name = "Beam%d_%d" % [n - n0, k]
 				poly.polygon = piece
-				poly.color = Color(1.0, 0.94, 0.74, BEAM_MAX_ALPHA)
+				poly.color = TownHour.pick(look, &"beams", Color(1.0, 0.94, 0.74, BEAM_MAX_ALPHA))
 				holder.add_child(poly)
 				_beams.append(poly)
 

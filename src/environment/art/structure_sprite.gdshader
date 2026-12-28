@@ -107,9 +107,10 @@ uniform bool power_night = false;
 
 // DAY's sun, up and to the left (TownLook.sprite_params()): the faces turned to it warm, the others in the blue of the sky. 0: as painted.
 uniform float sun_amt = 0.0;
-const vec3 SUN_DIR = vec3(-0.45, 0.45, 0.77);
-const vec3 SUN_WARM = vec3(1.09, 1.02, 0.90);
-const vec3 SUN_COOL = vec3(0.73, 0.86, 1.03);
+// Noon's here; an evening and a dawn give their own (TownHour).
+uniform vec3 sun_dir = vec3(-0.45, 0.45, 0.77);
+uniform vec3 sun_warm = vec3(1.09, 1.02, 0.90);
+uniform vec3 sun_cool = vec3(0.73, 0.86, 1.03);
 const float SUN_PALE = 0.4;  // pale stone takes a tint far more than wood or tile does: this much of the sun's and the sky's colour
 
 #include "res://src/game/town/face_light.gdshaderinc"
@@ -139,8 +140,8 @@ vec3 sun_light(vec3 c, vec2 local) {
 	}
 	vec3 n = normalize(vec3(f.xy * 2.0 - 1.0, f.z));
 	n = face_mirror ? n.yxz : n;
-	float k = clamp((dot(n, SUN_DIR) - 0.12) / 0.5, -1.0, 1.0) * sun_amt;
-	vec3 light = k > 0.0 ? mix(vec3(1.0), SUN_WARM, k) : mix(vec3(1.0), SUN_COOL, -k);
+	float k = clamp((dot(n, sun_dir) - 0.12) / 0.5, -1.0, 1.0) * sun_amt;
+	vec3 light = k > 0.0 ? mix(vec3(1.0), sun_warm, k) : mix(vec3(1.0), sun_cool, -k);
 	float top = max(max(c.r, c.g), c.b);
 	float hue = (top - min(min(c.r, c.g), c.b)) / max(top, 0.01);
 	return c * mix(vec3(dot(light, vec3(0.299, 0.587, 0.114))), light, mix(SUN_PALE, 1.0, smoothstep(0.18, 0.42, hue)));

@@ -440,9 +440,10 @@ func lights() -> Array[Dictionary]:
 	return out
 
 
-## Whether prop `p` burns: nothing burns by DAY (round 4: its lamps and lanterns stand unlit, their glass dark).
+## Whether prop `p` burns: nothing burns by DAY (round 4: its lamps and lanterns stand unlit, their glass dark) but in the evening and at
+## dawn (TownHour).
 func lit(_p: Dictionary) -> bool:
-	return look != Town.Look.DAY
+	return look != Town.Look.DAY or TownHour.of(look) != TownHour.NOON
 
 
 ## How many props of kind `prop`.

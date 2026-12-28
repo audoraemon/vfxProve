@@ -189,7 +189,7 @@ func _sync_house() -> void:
 	if now[4] != was[4]:
 		_mat.set_shader_parameter("fast_flicker", now[4])
 	if now[5] != was[5]:
-		_mat.set_shader_parameter("day_strength", HouseLife.DAY_WINDOW if now[5] else 0.0)
+		_mat.set_shader_parameter("day_strength", HouseLife.day_window() if now[5] else 0.0)
 
 
 ## `field` gives up the clock (it left the tree): the next field to tick takes it.

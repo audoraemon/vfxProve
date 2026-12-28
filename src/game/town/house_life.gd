@@ -108,6 +108,10 @@ class Rec:
 	var mark: Mark
 	var drawn_door := -1
 
+## DAY's window strength at the active hour: an evening's and a dawn's lamps show more (TownHour).
+static func day_window() -> float:
+	return TownHour.pick(TownLook.active, &"window", DAY_WINDOW)
+
 
 ## The node a house's door and dust are drawn in, sorted just after it.
 class Mark extends Node2D:

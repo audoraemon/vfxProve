@@ -39,7 +39,7 @@ const PAINTED := {"town_gate": [[Vector2(19, 79), "wall", 0.85], [Vector2(54, 96
 	"gpt_bakery": [[Vector2(76, 60), "right", 0.6]], "gpt_potter": [[Vector2(69, 68), "right", 0.5]], "gpt_alleysteps": [[Vector2(20, 37), "wall", 0.5]]}
 ## Flat tops: set (its name's start, the longest first) -> how high its deck lies over its foot (px): a fire on it lights the stones round it.
 const DECKS := {"town_tower_corner": 76.0, "bridge_stone": 17.0, "town_postern": 30.0, "town_tower": 103.0, "town_gate": 56.0, "town_wall": 30.0, "citadel_keep": 99.0,
-	"citadel_tower": 73.0}
+	"citadel_tower": 73.0, "field_": 3.0, "dock": 3.0}
 
 ## Off for the tests that want the old light (and `--real-light=off`).
 static var enabled := true

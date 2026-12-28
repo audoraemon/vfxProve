@@ -286,11 +286,10 @@ static func knight_list(d: CrusadeDirector) -> Array[Person]:
 	var out: Array[Person] = []
 	if not d.third_wave_out():
 		return out
-	for sq in d.halcyon:
-		if String(d._role.get(sq, "")) == "flank":
-			for q in sq.members():
-				if q.is_alive() and not q.parked and not q.inside:
-					out.append(q)
+	for sq in d.knight_squads():
+		for q in sq.members():
+			if q.is_alive() and not q.parked and not q.inside:
+				out.append(q)
 	return out
 
 

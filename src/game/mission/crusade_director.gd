@@ -4006,6 +4006,11 @@ func _count_knights() -> Dictionary:
 	return out
 
 
+## The squads of the last charge's knights.
+func knight_squads() -> Array[WarSquad]:
+	return halcyon.filter(func(sq: WarSquad) -> bool: return String(_role.get(sq, "")) == "flank")
+
+
 ## How far `at` is from the nearest fighter of our own line (_line_men; INF: none within `reach`).
 func _nearest_of_ours(at: Vector2, reach: float) -> float:
 	var best := INF

@@ -885,7 +885,7 @@ Ruling: CX-5-2 - Our Prophet goes from the knights: 12 s before their strike he 
 
 ### What the player reads
 
-Ruling: CX-3-1 - The card on the spirit bars ends: "Theirs holds at 20% until the knights strike; what you do meanwhile falls then."
+Ruling: CX-3-1 - The card on the spirit bars ends: "Theirs stops at 20% until the knights strike, then all you did counts." (a card holds 120 letters)
 Ruling: CX-3-2 - The notch has a dark pixel on each side, because the bar under it is gold as well.
 Ruling: CX-3-3 - The banner of the knights is left out when no knight is able to ride any more. The Champion's line always comes.
 Ruling: CX-3-4 - The row of the strike is left out when no knight rides. The lock then opens as "spent" with nothing to count to.

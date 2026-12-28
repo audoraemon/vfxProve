@@ -40,10 +40,16 @@ static func _doors(t, id: StringName) -> void:
 	out.assign(ways.filter(func(w: Array) -> bool: return is_equal_approx(w[2], GroundSkin.PATH_WIDTH) and w[3] == GroundSkin.Way.FOOT))
 	took = Time.get_ticks_msec() - took
 	var without := []
+	var painted := 0  # houses whose way begins at the door in their side wall, where it is painted
+	var side := City.current().side_doors()
 	for h in houses:
-		var door := GroundSkin._door(h)
-		if not out.any(func(w: Array) -> bool: return (w[0] as Vector2).distance_to(door) < 0.02):
+		var starts := func(door: Vector2) -> bool: return out.any(func(w: Array) -> bool: return (w[0] as Vector2).distance_to(door) < 0.02)
+		if side.has(h) and starts.call(GroundSkin._before(h, true)):
+			painted += 1
+		elif not starts.call(GroundSkin._before(h, false)):
 			without.append(h)
+	print("  %s: %d of %d houses with a side door have the way at it" % [id, painted, side.size()])
+	t.check(side.size() > 10 and painted > side.size() / 2, "%s: most houses with a side door have the way at it (%d of %d)" % [id, painted, side.size()])
 	print("  %s: %d pieces of path, %d of road, worked out in %d ms" % [id, out.size(), GroundSkin.way_list().size(), took])
 	t.check(GroundSkin.way_list().size() < 700, "%s: few enough pieces for the shader to look through (%d)" % [id, GroundSkin.way_list().size()])
 	t.check(without.size() <= houses.size() / 20, "%s: %d of %d doors have no way to the street: %s" % [id, without.size(), houses.size(), without])

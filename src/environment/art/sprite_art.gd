@@ -165,9 +165,9 @@ static func name_for(s: Structure) -> String:
 		if proof != "" and manifest().has(proof):
 			return proof
 	# A ChatGPT building on one of a city's plots (the capital's, CapitalPlots: role "gpt") draws the set it is tagged
-	# with. Aldermere has none.
+	# with, or another front of the same house (HouseFronts). Aldermere has none.
 	if s.role == CapitalPlots.ROLE:
-		return _have(String(s.art_tag)) if String(s.art_tag).begins_with("gpt_") else ""
+		return _have(HouseFronts.of(String(s.art_tag), s.footprint)) if String(s.art_tag).begins_with("gpt_") else ""
 	# The Trial's judgment platform (a market stall in the game's eyes) draws the painted set it is tagged with.
 	if s.role == TrialDirector.PLATFORM_ROLE:
 		return _have(String(s.art_tag)) if String(s.art_tag).begins_with("gpt_") else ""

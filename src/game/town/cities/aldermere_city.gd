@@ -86,6 +86,10 @@ func street_props() -> Array[Dictionary]:
 	return TownLayout.street_props().duplicate(true)
 
 
+func side_doors() -> Array[Rect2]:
+	return TownLayout.houses().filter(func(r: Rect2) -> bool: return door_in_side(r, TownLayout.is_townhouse(r)))
+
+
 func gardens() -> Array[Rect2]:
 	return TownLayout.gardens().duplicate()
 

@@ -684,6 +684,10 @@ func more_doors() -> Array[Rect2]:
 	return out
 
 
+func side_doors() -> Array[Rect2]:
+	return houses().filter(func(r: Rect2) -> bool: return door_in_side(r, _townhouse.get(r, false)))
+
+
 func houses() -> Array[Rect2]:
 	if _houses.is_empty():
 		var keep_off: Array[Rect2] = []

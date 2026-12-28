@@ -43,6 +43,9 @@ const PATH_CELL := 0.14
 const PATH_CLEAR := 0.05
 static var _paths_city: CityDef = null
 static var _plots_city: CityDef = null
+## The houses with their door in the side wall (CityDef.side_doors()).
+static var _side_city: CityDef = null
+static var _side := {}
 static var _plots: Array[Rect2] = []
 static var _paths: Array = []
 
@@ -413,13 +416,25 @@ static func _tread(city: CityDef, open: Array) -> Array:
 
 ## Where a house's way begins: before the middle of its front, or before its garden's when that lies across the door.
 static func _door(h: Rect2) -> Vector2:
-	var door := Vector2(h.get_center().x, h.end.y + 0.04)
+	if _side_city != City.current():
+		_side_city = City.current()
+		_side = {}
+		for r in _side_city.side_doors():
+			_side[r] = true
+	return _before(h, _side.has(h))
+
+
+## Before the middle of the front, or before the door in the side wall (`side`: the wall down the x axis, the door a little past its middle).
+static func _before(h: Rect2, side: bool) -> Vector2:
+	var door := Vector2(h.end.x + 0.04, lerpf(h.end.y, h.position.y, 0.56)) if side else Vector2(h.get_center().x, h.end.y + 0.04)
+	var out := Vector2(0.14, 0.0) if side else Vector2(0.0, 0.14)
 	if _plots_city != City.current():  # (a town works its gardens out anew for everyone who asks)
 		_plots_city = City.current()
 		_plots = _plots_city.gardens()
 	for g in _plots:
-		if g.grow(0.08).has_point(door + Vector2(0.0, 0.14)):
-			return Vector2(clampf(door.x, g.position.x, g.end.x), g.end.y + 0.08)
+		if g.grow(0.08).has_point(door + out):
+			return Vector2(g.end.x + 0.08, clampf(door.y, g.position.y, g.end.y)) if side \
+				else Vector2(clampf(door.x, g.position.x, g.end.x), g.end.y + 0.08)
 	return door
 
 
@@ -457,11 +472,17 @@ static func _on_street(p: Vector2, roads: Array[Rect2]) -> bool:
 	return false
 
 
-## The way from house `h`'s door: its bends, door first; [] when it is shut in.
+## The way from house `h`'s door, or from its front when a neighbour stands too near the wall its door is in; [] when it is shut in.
 static func _way_from(h: Rect2, roads: Array[Rect2], open: Array, solid: Array[Rect2], grid: AStarGrid2D, trodden: Dictionary, laid: Array) -> Array:
-	var door := _door(h)
-	var start := _free_cell(grid, door + Vector2(0.0, 0.1), 3)
-	if start == Vector2i.MAX or Vector2(start).y * PATH_CELL < h.end.y:
+	var pts := _way_of(h, _door(h), _side.has(h), roads, open, solid, grid, trodden, laid)
+	return pts if not pts.is_empty() or not _side.has(h) else _way_of(h, _before(h, false), false, roads, open, solid, grid, trodden, laid)
+
+
+## A way from `door`: its bends, door first.
+static func _way_of(h: Rect2, door: Vector2, side: bool, roads: Array[Rect2], open: Array, solid: Array[Rect2], grid: AStarGrid2D, trodden: Dictionary,
+		laid: Array) -> Array:
+	var start := _free_cell(grid, door + (Vector2(0.1, 0.0) if side else Vector2(0.0, 0.1)), 3)
+	if start == Vector2i.MAX or (Vector2(start).x * PATH_CELL < h.end.x if side else Vector2(start).y * PATH_CELL < h.end.y):
 		return []
 	var cells: Array[Vector2i] = []
 	for p: Vector2 in _streets_near(door, roads, open):

@@ -200,7 +200,7 @@ static func name_for(kind: int, seed_value: int, size: Vector2, at := Vector2.IN
 		var n := base + ("_x" if absf(size.x) >= absf(size.y) else "_y")
 		return n if manifest().has(n) else ""
 	if kind == Decor.Kind.GARDEN:
-		return _nearest_plot(base, size)
+		return HouseYards.of(_nearest_plot(base, size), at)
 	if kind == Decor.Kind.LAMP and GroundSkin.lamp_set() != "":
 		return GroundSkin.lamp_set()
 	if manifest().has(base):

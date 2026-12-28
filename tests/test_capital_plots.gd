@@ -71,7 +71,7 @@ static func _sets_table(t) -> void:
 	var man := SpriteArt.manifest()
 	var gpt: Array = []
 	for k: String in man:
-		if k.begins_with("gpt_"):
+		if k.begins_with("gpt_") and HouseFronts.house_of(k) == k:
 			gpt.append(k)
 	t.check(gpt.size() == 75 and CapitalPlots.SETS.size() == 75,
 		"75 ChatGPT sets (manifest %d, table %d)" % [gpt.size(), CapitalPlots.SETS.size()])

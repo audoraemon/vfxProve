@@ -321,6 +321,13 @@ static func _only_the_last(t) -> void:
 		m._talk.step(0.05)
 	await _frames(t, 30)
 	var there := _drawn_of(m)
+	for i in 40:  # who talks first depends on how fast the frames ran, and that talk may be off the screen: wait for one that is on it
+		if there[0] > 0:
+			break
+		for k in 20:
+			m._talk.step(0.05)
+		await _frames(t, 12)
+		there = _drawn_of(m)
 	t.check(there[0] > 0, "a town's talk is drawn (%s)" % str(there))
 	t.check(there[1] > 0, "a quiet scene is drawn (%s)" % str(there))
 	t.check(there[2] > 0, "an edge mark is drawn (%s)" % str(there))

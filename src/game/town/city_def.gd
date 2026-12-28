@@ -33,8 +33,18 @@ func structures() -> Array[Dictionary]: return []          # as TownLayout.struc
 func houses() -> Array[Rect2]: return []
 func blockers() -> Array[Rect2]: return []
 ## The fronts of the homes and shops that are not in houses(), a piece of the building for each of its doors: a trodden way leads to
-## each (GroundSkin). Their doors look the way a house's does, down the y axis.
+## each (GroundSkin). Their doors look down the y axis.
 func more_doors() -> Array[Rect2]: return []
+## The houses() whose door is painted in the wall down the x axis (door_in_side()).
+func side_doors() -> Array[Rect2]: return []
+
+
+## A cottage's picture has its door in the wall down the x axis, a townhouse's in the one down the y axis; on a plot deeper than wide the picture
+## is mirrored (SpriteArt) and the door changes walls.
+static func door_in_side(r: Rect2, townhouse: bool) -> bool:
+	return townhouse != (r.size.x >= r.size.y)
+
+
 func anchors() -> Dictionary: return {}                    # as TownLayout.anchors()
 ## Who lives here: district name (a landmark() rect) -> {job (CitizenProfile.JOBS) -> count}. Empty: the crowd deals
 ## citizens() by CitizenProfile.SHARES into every house, as at Aldermere.

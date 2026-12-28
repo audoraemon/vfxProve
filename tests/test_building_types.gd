@@ -27,7 +27,7 @@ static func _table(t) -> void:
 	var smoke_bad: Array = []
 	var shape_bad: Array = []
 	for k: String in man:
-		if not k.begins_with("gpt_"):
+		if not k.begins_with("gpt_") or HouseFronts.house_of(k) != k:
 			continue
 		var info := BuildingTypes.info(StringName(k))
 		if info.is_empty():

@@ -568,6 +568,8 @@ static func _box(d: Dictionary) -> Rect2:
 	var p := Iso.ground_to_screen(d.at)
 	if LOW_BOX.has(d.kind):
 		var b: Rect2 = LOW_BOX[d.kind]
+		if d.kind == Decor.Kind.GARDEN and HouseYards.on():
+			b = HouseYards.BOX
 		var box := Rect2(p + b.position, b.size)
 		if d.kind == Decor.Kind.GARDEN:
 			var sc := ArtTuning.scale("garden")

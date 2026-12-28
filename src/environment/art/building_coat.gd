@@ -46,7 +46,7 @@ static func of(n: String, at: Vector2) -> Dictionary:
 		var pick_of := func(salt: int) -> float: return ArtKit.hash01(spot.x * 7919 + spot.y * 104729, SALT + salt)
 		return {"coat": STALL, "coat_at": px, "linen": LINENS[int(pick_of.call(7) * 3.99)], "cloth_fade": 0.03 + 0.17 * pick_of.call(8),
 			"cloth_seed": pick_of.call(9) * 40.0}
-	if not n in HOUSES:
+	if not HouseFronts.house_of(n) in HOUSES:
 		return {}
 	var cell := Vector2i((at + Vector2(200.0, 200.0)).floor())
 	var k := cell.x * 2 + cell.y * 3

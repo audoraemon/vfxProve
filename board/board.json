@@ -1,11 +1,10 @@
 {
- "hash": "c0446b2b2bde1668",
- "updated": "2026-12-28T08:46:56+07:00",
+ "hash": "177f7698ddcc5977",
+ "updated": "2026-12-28T09:51:34+07:00",
  "changes": {
-  "date": "<t:1798422416:f>",
+  "date": "<t:1798426294:f>",
   "items": [
-   "New: Marching: small leftovers",
-   "review: Crusade War: blocks march and turn like men"
+   "review: A more natural look in four batches"
   ]
  },
  "snapshot": {
@@ -1101,10 +1100,10 @@
    },
    "natural-look": {
     "title": "A more natural look in four batches",
-    "status": "doing",
+    "status": "review",
     "area": "Town",
     "needs_you": false,
-    "branch": "feat/town-houses, feat/natural-trees",
+    "branch": "feat/staging",
     "updated": "2026-12-28",
     "order": 957
    },
@@ -2814,32 +2813,16 @@
     "pushed": false
    },
    {
-    "name": "ci/feat-living-air",
-    "ahead": 34,
-    "behind": 0,
-    "date": "2026-12-28",
-    "subject": "feat: the light rain has a soft sound of its own, made drop by drop (amb_rain); birds keep quiet while it falls",
-    "pushed": true
-   },
-   {
-    "name": "feat/living-air",
-    "ahead": 34,
-    "behind": 0,
-    "date": "2026-12-28",
-    "subject": "feat: the light rain has a soft sound of its own, made drop by drop (amb_rain); birds keep quiet while it falls",
-    "pushed": false
-   },
-   {
     "name": "feat/staging",
-    "ahead": 31,
+    "ahead": 36,
     "behind": 0,
     "date": "2026-12-28",
     "subject": "feat: Crusade War, marching and turning like men",
     "pushed": true
    },
    {
-    "name": "feat/march-squash",
-    "ahead": 31,
+    "name": "feat/town-objects",
+    "ahead": 36,
     "behind": 0,
     "date": "2026-12-28",
     "subject": "feat: Crusade War, marching and turning like men",

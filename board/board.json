@@ -1,9 +1,12 @@
 {
- "hash": "2d55850061f7f674",
- "updated": "2026-12-28T19:48:52+07:00",
+ "hash": "7da422db70111d66",
+ "updated": "2026-12-28T21:26:33+07:00",
  "changes": {
-  "date": "<t:1798462132:f>",
-  "items": []
+  "date": "<t:1798467993:f>",
+  "items": [
+   "Started: Evening and dawn: two new times of day",
+   "review: Landmarks redrawn: castle, town towers, gate and walls"
+  ]
  },
  "snapshot": {
   "project": {
@@ -571,9 +574,10 @@
    },
    "evening-and-dawn": {
     "title": "Evening and dawn: two new times of day",
-    "status": "todo",
+    "status": "doing",
     "area": "Town",
     "needs_you": false,
+    "branch": "feat/evening-dawn",
     "updated": "2026-12-28",
     "order": 960
    },
@@ -997,10 +1001,10 @@
    },
    "landmarks-redrawn": {
     "title": "Landmarks redrawn: castle, town towers, gate and walls",
-    "status": "doing",
+    "status": "review",
     "area": "Town",
-    "needs_you": false,
-    "branch": "feat/sun-and-shade",
+    "needs_you": true,
+    "branch": "feat/landmarks",
     "updated": "2026-12-28",
     "order": 959
    },
@@ -2838,52 +2842,60 @@
     "pushed": false
    },
    {
-    "name": "feat/crusade-climax",
-    "ahead": 6,
+    "name": "feat/climax-tune",
+    "ahead": 12,
     "behind": 0,
     "date": "2026-12-28",
-    "subject": "feat: Crusade War, the climax: the strip, the bar and the banners tell of the last wave",
+    "subject": "lab: what the lock holds back can be owed; the risen stand up under the knights (not to be merged as it is)",
+    "pushed": false
+   },
+   {
+    "name": "feat/crusade-climax",
+    "ahead": 10,
+    "behind": 0,
+    "date": "2026-12-28",
+    "subject": "fix: Crusade War, the climax: the Champion rides in as a horseman and leaves his horse at our front",
     "pushed": false
    },
    {
     "name": "feat/crusade-ending",
-    "ahead": 4,
+    "ahead": 6,
     "behind": 0,
     "date": "2026-12-28",
-    "subject": "feat: Crusade War, a won battle ends in a rout",
+    "subject": "perf: Crusade War ending, the rout costs no more than the battle",
     "pushed": false
    },
    {
-    "name": "ci/feat-sun-and-shade",
-    "ahead": 2,
+    "name": "ci/feat-evening-dawn",
+    "ahead": 4,
     "behind": 0,
     "date": "2026-12-28",
-    "subject": "feat: sun and shade by day, people lifted out of the dark at night, the cathedral lit from the sun's side",
+    "subject": "feat: evening and dawn: a day is now a noon, a golden evening or a misty dawn",
     "pushed": true
    },
    {
-    "name": "feat/staging",
-    "ahead": 2,
+    "name": "feat/evening-dawn",
+    "ahead": 4,
     "behind": 0,
     "date": "2026-12-28",
-    "subject": "feat: sun and shade by day, people lifted out of the dark at night, the cathedral lit from the sun's side",
+    "subject": "feat: evening and dawn: a day is now a noon, a golden evening or a misty dawn",
     "pushed": true
    },
    {
     "name": "feat/landmarks",
-    "ahead": 2,
+    "ahead": 3,
     "behind": 0,
     "date": "2026-12-28",
-    "subject": "feat: sun and shade by day, people lifted out of the dark at night, the cathedral lit from the sun's side",
-    "pushed": false
+    "subject": "feat: the castle, wall towers, gate and town walls redrawn in stone, with torches that burn like torches",
+    "pushed": true
    },
    {
-    "name": "feat/sun-and-shade",
-    "ahead": 2,
+    "name": "feat/staging",
+    "ahead": 3,
     "behind": 0,
     "date": "2026-12-28",
-    "subject": "feat: sun and shade by day, people lifted out of the dark at night, the cathedral lit from the sun's side",
-    "pushed": false
+    "subject": "feat: the castle, wall towers, gate and town walls redrawn in stone, with torches that burn like torches",
+    "pushed": true
    },
    {
     "name": "ci/cube-tiers-lab-land",
@@ -2923,6 +2935,30 @@
     "behind": 109,
     "date": "2026-12-28",
     "subject": "ci: battle lab t17old",
+    "pushed": true
+   },
+   {
+    "name": "ci/war-climax-lab-cx-1",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-28",
+    "subject": "ci: battle lab cx-1",
+    "pushed": true
+   },
+   {
+    "name": "ci/war-climax-lab-tune1",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-28",
+    "subject": "ci: battle lab tune1",
+    "pushed": true
+   },
+   {
+    "name": "ci/war-climax-lab-tune2",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-28",
+    "subject": "ci: battle lab tune2",
     "pushed": true
    },
    {

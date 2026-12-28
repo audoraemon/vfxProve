@@ -131,6 +131,8 @@ const BED_EASE := 1.5
 var citizens: Array[Person] = []
 var soldiers: Array[Person] = []
 ## How many were spawned, so milestone 3's stability can measure losses against the starting town (children too).
+## Crusade War: the ending of a won battle moves the armies itself (WarRout). The hidden are not stepped, and nobody is moved aside (ElbowRoom).
+var ending_hold := false
 ## Cube Awaken: a mission may set a rule (Callable(person, want) -> Vector2) that turns "run away to `want`" into a point that can be reached
 ## (a maze's walls). Unset: flee_point() hands `want` back.
 var flee_rule := Callable()
@@ -1311,7 +1313,7 @@ func step_people(delta: float) -> void:
 		if is_instance_valid(p) and not p.inside and not (still and p.is_alive()):
 			p.frame(delta)
 	for p in soldiers:
-		if is_instance_valid(p) and not (still and p.is_alive()):
+		if is_instance_valid(p) and not (still and p.is_alive()) and not (ending_hold and not p.visible):
 			p.frame(delta)
 	BenchProf.add(&"people", t0)
 	if not laws.is_empty():

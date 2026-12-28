@@ -729,18 +729,11 @@ static func column_work(bc, ctx: Dictionary, key: String) -> String:
 
 # --- death ------------------------------------------------------------------------------------------------------------------
 
-## So many marks Death spends on the engines' crews and no more: new men step up to an engine, and at level 6 six marks went to the catapult's before the last wave came, with none left for our line.
-const CREW_MARKS := 4
-
-
 ## Death's answers (spec 6.5): Mark the tower's and the catapult's crew until the engine stands, Mark the riders' captain and then the riders, light the oil pot under a crowd with a mark.
 static func tools_death(bc, ctx: Dictionary) -> String:
 	var unmarked := func(q: Person) -> bool: return DeathMarkFx.is_marked(q)
-	var crews := int(ctx.memo.get("crew_marks", 0))
-	var w := crew_work(bc, ctx, "deathmark", unmarked) if crews < CREW_MARKS else ""
-	if w != "":
-		ctx.memo["crew_marks"] = crews + 1
-	else:
+	var w := crew_work(bc, ctx, "deathmark", unmarked)
+	if w == "":
 		w = captain_work(bc, ctx, "deathmark", 0.0, unmarked)
 	if w == "":
 		w = rider_single(bc, ctx, "deathmark", 0.0, unmarked)
@@ -1099,12 +1092,13 @@ static func act_decree(bc, ctx: Dictionary) -> String:
 		return ""
 	if not ready(bc, ctx, "noleave"):
 		return ""
-	if d.third_wave_out() and not (d.last_charge.state == WarLastCharge.State.RIDING and d.strike_in() > 0.5):
+	var thick := crowd_spot(d, "noleave", BreathFx.RADIUS)
+	var ends := d.last_charge.open_at >= 0.0 and int(thick.n) >= CROWD_WANT  # (once his spirit can fall to nothing a great crowd ends him sooner than a few knights)
+	if not ends and d.third_wave_out() and not (d.last_charge.state == WarLastCharge.State.RIDING and d.strike_in() > 0.5):
 		var ks := knight_spot(ctx, "noleave", BreathFx.RADIUS, 0.0, 0.0)
 		if int(ks.n) >= KNIGHTS_WANT and GOD.cast_amber(bc, ctx, ks.at, ks.who):
 			ctx.memo["ambered"] = "knights"
 			return "leaving is prohibited on %d of the knights" % int(ks.n)
-	var thick := crowd_spot(d, "noleave", BreathFx.RADIUS)
 	if waits_for_knights(ctx, "noleave"):
 		return ""
 	if int(thick.n) >= CROWD_WANT:
@@ -1163,7 +1157,8 @@ static func act_dominion(bc, ctx: Dictionary) -> String:
 			if d.cast_refusal("whisper", b.ground_pos) == "" and not b.shaken() and _cast(ctx, "whisper", b.ground_pos, {"target": b, "to": b.ground_pos}):
 				return "whisper the bearer at %s: his squad turns" % _words(b)
 		var cap := d.captain
-		if _alive(cap) and d.cast_refusal("whisper", cap.ground_pos) == "" and not cap.shaken() and _cast(ctx, "whisper", lead(ctx, cap, 0.2), {"target": cap, "to": cap.ground_pos}):
+		if _alive(cap) and not ctx.memo.has("captain_turned") and d.cast_refusal("whisper", cap.ground_pos) == "" and not cap.shaken() and _cast(ctx, "whisper", lead(ctx, cap, 0.2), {"target": cap, "to": cap.ground_pos}):
+			ctx.memo["captain_turned"] = true  # (once: he and his riders are ours then)
 			return "whisper the riders' captain at %s: the riders turn" % _words(cap)
 		var spare: bool = d.elapsed < 60.0 or ctx.rules.might == null or ctx.rules.might.value >= 3.0  # (from the first blows on two Might are kept for the next Discord: whispers to crews left it none, and our line fell with Halcyon's spirit at 1)
 		for e: Variant in ([d.tower, d.catapult, d.ram] if spare else []):  # CW-W9b: one crewman turns the whole crew; the engine stands until a fresh crew walks up (the catapult then throws at Halcyon)

@@ -7401,6 +7401,7 @@ const PROPHET_FOES := 3.0
 ## Where the Prophet stands while the line is at home: his post, or beside the road (then how far to the right of his post that is, INF at his post).
 var _prophet_by := Vector2.ZERO
 var _prophet_off := INF
+var _prophet_rear := 0.0
 
 
 func _make_way(dt: float, foes: Array[Dictionary]) -> void:
@@ -7648,6 +7649,8 @@ const PROPHET_SEES := 12.0
 ## The places he can choose from the knights: these shares of the way to the far end of our line, and he leaves one for another only when it is this much farther out of reach.
 const PROPHET_STEPS: Array[float] = [1.0, 0.75, 0.5, 0.25, 0.0]
 const PROPHET_BETTER := 1.0
+## And so far behind his post, toward the gate.
+const PROPHET_REAR: Array[float] = [0.0, 1.5, 3.0]
 ## A knight's or a scout's horse brings him this much nearer before the Prophet can step aside.
 const HORSE_REACH := 3.0
 
@@ -7723,23 +7726,26 @@ func _prophet_place(foes: Array[Dictionary]) -> Vector2:
 				best = off
 	var from_knights := _prophet_from_knights(post, across)
 	if from_knights != INF:
-		var choice := INF
-		var room := -INF
+		var places: Array[Vector3] = [Vector3(INF, 0.0, -INF), Vector3(INF, 0.0, -INF)]  # (how far aside, how far back, how far out of reach: the best clear of the engines' roads, the best of all)
 		for part: float in PROPHET_STEPS:
 			var off := from_knights * part
-			var clear := true  # (not on an engine's road)
+			var clear := true
 			for x in roads:
 				clear = clear and absf(off - x) >= PROPHET_ASIDE
-			if not clear:
-				continue
-			var r := _out_of_reach(post + across * off) + (PROPHET_BETTER if _prophet_off != INF and absf(off - _prophet_off) < 0.5 else 0.0)
-			if r > room:
-				room = r
-				choice = off
-		if choice != INF:
-			_prophet_off = choice
-			return post + across * choice
+			for back: float in PROPHET_REAR:
+				var r := _out_of_reach(post + across * off - f * back)
+				if _prophet_off != INF and absf(off - _prophet_off) < 0.5 and back == _prophet_rear:
+					r += PROPHET_BETTER
+				for k in [0, 1] if clear else [1]:
+					if r > places[k].z:
+						places[k] = Vector3(off, back, r)
+		var to := places[0] if places[0].z > PROPHET_BETTER else places[1]  # (on a road rather than under a sword)
+		if to.x != INF:
+			_prophet_off = to.x
+			_prophet_rear = to.y
+			return post + across * to.x - f * to.y
 	_prophet_off = best
+	_prophet_rear = 0.0
 	return post if best == INF else post + f * fore + across * best
 
 

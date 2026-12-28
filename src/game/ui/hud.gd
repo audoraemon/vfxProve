@@ -295,6 +295,7 @@ func setup(rules: Rules, crowd: Crowd, town: Town, aim: Targeting) -> Hud:
 	if _rules.might != null:
 		bar = AbilityBar.new().setup(_rules, bar_type)
 	_rules.banner.connect(push_banner)
+	_rules.banners_dropped.connect(drop_banners)
 	_rules.quiet_banner.connect(func(text: String) -> void: push_banner(text, true))
 	_rules.subtitle.connect(push_subtitle)
 	# After the director's own handler (it connected in its own set-up), so a cast that turned a target is judged on what it did.

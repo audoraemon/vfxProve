@@ -25,6 +25,8 @@ const STOP_CHAMPION := Vector2(1.0, 0.22)
 ## A blow's sparks come from one blow in this many (a melee of two hundred is a hail of them), and no clash is spawned off the screen.
 const CLASH_EVERY := 3
 const GLIDE_SECONDS := 1.6
+## A won battle's view goes on after the fleeing host this fast (screen px a real second), once it has reached our line.
+const FOLLOW_PX := 45.0
 
 var fx: WarFx
 var flags: WarFlags
@@ -39,6 +41,8 @@ var _pulse := {}
 var _glide: Array[Dictionary] = []
 var _glide_from := Vector2.INF
 var _glide_t := 0.0
+var _follow := false
+var _follow_at := Vector2.INF
 var _stop_in := -1.0
 var _field_ref: WeakRef
 
@@ -75,7 +79,7 @@ func _director() -> CrusadeDirector:
 func _real() -> bool:
 	if _ctx == null or _ctx.impact == null:
 		return false
-	return _ctx.impact.hitstop_enabled or "--war-scenes" in OS.get_cmdline_user_args()
+	return _ctx.impact.hitstop_enabled or "--war-scenes" in OS.get_cmdline_user_args() or "--war-ending" in OS.get_cmdline_user_args()
 
 
 func _arrow_landed(_from: Vector2, to: Vector2, kind: int) -> void:
@@ -128,6 +132,8 @@ func _on_cue(kind: StringName, at: Vector2) -> void:
 			var spot := home if home != Vector2.INF else at
 			flags.raise_god(spot, WarPalette.god_colour())
 			_shot(spot, [GLIDE_SECONDS], false)
+			_follow = true
+			_follow_at = Vector2.INF
 		&"lose":
 			flags.raise_sun(at)
 			_shot(at, [GLIDE_SECONDS], false)
@@ -217,6 +223,8 @@ func _process(delta: float) -> void:
 				_glide_from = leg.to
 				_glide_t = 0.0
 				_glide.remove_at(0)
+	if _follow and _glide.is_empty():
+		_follow_host(real)
 	if _stop_in >= 0.0:
 		_stop_in -= real
 		if _stop_in < 0.0 and _real():
@@ -225,6 +233,22 @@ func _process(delta: float) -> void:
 	if d == null or d.phase != CrusadeDirector.Phase.BATTLE:
 		return
 	_pulses(d, delta)
+
+
+## The view goes slowly after the fleeing host (Crusade War climax); a pan key ends it for good, as it ends a glide.
+func _follow_host(real: float) -> void:
+	var d := _director()
+	if Battlefield.key_pan_dir() != Vector2.ZERO:
+		_follow = false
+		return
+	if d == null or d.rout == null or d.rout.middle() == Vector2.INF or not _real() or _ctx.shake == null:
+		return
+	var cam := _ctx.shake
+	var size := cam.get_viewport_rect().size if cam.is_inside_tree() else Vector2(1280.0, 720.0)
+	if _follow_at == Vector2.INF or _follow_at.round() != cam.position.round():
+		_follow_at = cam.position  # (someone else moved the view: go on from there)
+	_follow_at = _follow_at.move_toward(Mission.clamp_view(Iso.ground_to_screen(d.rout.middle()), cam.zoom.x, size), FOLLOW_PX * real)
+	cam.position = _follow_at.round()
 
 
 ## A priest's ring pulses with his chant: a ring of gold widening from its middle, a soft chant with it.

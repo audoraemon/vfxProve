@@ -3797,6 +3797,7 @@ func _judge() -> void:
 
 
 func _end(to: Phase, why: String) -> void:
+	_final_report = {}
 	if _tags_due:
 		_make_tags()  # (no other step follows that would)
 	phase = to
@@ -3811,6 +3812,10 @@ func _end(to: Phase, why: String) -> void:
 	else:
 		cue.emit(WarSound.LOSE, field.gate_front())
 	_bar_cache = _build_bar()  # (no look follows that would: a rout between two looks must not leave 1 % standing)
+	if to == Phase.WON:
+		_final_report = report()  # (the report is fixed at the win: a power still playing under the ending changes nothing)
+		if rules != null:
+			rules.banners_dropped.emit()  # (the win is said at once, not behind the banners still waiting)
 	match why:
 		"broken", "cleared":
 			_banner(BANNER_WON)
@@ -3924,6 +3929,8 @@ func survivors() -> int:
 
 
 func report() -> Dictionary:
+	if not _final_report.is_empty():
+		return _final_report.duplicate(true)
 	var out := {"crusade": {"won": phase == Phase.WON, "survivors": survivors(), "reason": _reason, "town": muster.town if muster != null else "",
 		"host": muster.host if muster != null else 0, "crusaders": muster.crusade if muster != null else 0, "our_morale": int(morale.ours),
 		"their_morale": int(morale.theirs), "fallen": _fallen_ours, "banners": _banners_taken if phase == Phase.WON else 0,
@@ -4870,9 +4877,33 @@ func _stone_hurts(at: Vector2, r: float, hurt: float) -> void:
 		works.strike_barricade()
 
 
-## The ending plays a little longer than the usual slow motion: the banner needs its raise (real seconds).
+## The ending (design 2026-12-28): a win plays 8 s, 1.2 of them slow, with Halcyon's host running (WarRout); a loss 5.5 s in slow motion, as it did.
 func ending_seconds() -> float:
-	return 5.5
+	return 8.0 if phase == Phase.WON else 5.5
+
+
+func ending_slow_seconds() -> float:
+	return 1.2 if phase == Phase.WON else -1.0
+
+
+func ending_skip_after() -> float:
+	return 1.5 if phase == Phase.WON else -1.0
+
+
+## The won battle's rout, made at the ending's first frame (null until then, and in every run that skips the ending).
+var rout: WarRout = null
+var _final_report := {}
+
+
+func ending_step(delta: float) -> void:
+	if phase != Phase.WON or field == null:
+		return
+	var run_ctx: FxContext = _moments._ctx if is_instance_valid(_moments) else null
+	if run_ctx != null and not run_ctx.impact.hitstop_enabled and not "--war-ending" in OS.get_cmdline_user_args():
+		return  # a gate or reference run (hit-stop off) ends as it did: nothing moves and nobody is woken
+	if rout == null:
+		rout = WarRout.new().setup(self)
+	rout.step(delta)
 
 
 ## The music's heat for the situation (Mission takes the greater of it and the city's own): the tiers of the battle.

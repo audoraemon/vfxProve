@@ -227,7 +227,7 @@ static func _in_the_camp(t) -> void:
 
 ## Called while they still walk into the camp, or before they have come on at all, they ride from where they are.
 static func _called_as_they_come(t) -> void:
-	for at: float in [70.0, 88.0]:
+	for at: float in [62.0, 80.0]:
 		var s := Dir._world(1, SAME, GH.muster_of("dev"), Town.Look.DAY)
 		var d: CrusadeDirector = s.d
 		var kn := _knights(d)

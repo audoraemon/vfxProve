@@ -63,7 +63,7 @@ charge that feels like a punishment for playing well.
 
 **The call.** The first moment one of these holds:
 
-- Halcyon's spirit is at or below **50 %**, and wave 2 set out at least **16 s** ago (so at 100 s at the earliest, 86 s against the Zealot);
+- Halcyon's spirit is at or below **50 %**, and wave 2 set out at least **8 s** ago (so at 92 s at the earliest, 78 s against the Zealot; first 16 s, shortened so that nobody waits long at the lock);
 - the clock reaches the hour of today's horn (160 s), so that they set out at **168 s** at the latest.
 
 At the call the camp's horn sounds with its dust and today's banner "HORNS IN THE CAMP - THE KNIGHTS AND THE CHAMPION COME". They set out 3 s
@@ -90,13 +90,13 @@ time through the gateway. If the call finds them still on that road, they ride f
 - From the start of the battle Halcyon's spirit cannot fall below **20 %**.
 - **The strike** opens the lock: the first moment 3 or more knights fight, or stand within 2.5 units of one of ours. A knight there counts
   whatever holds him: frightened, held or fighting. It also opens when
-  the charge is over before it lands (two thirds of the knights are dead, fled or turned), and 60 s after they set out at the latest.
+  the charge is over before it lands (two thirds of the knights are dead, fled or turned), and 55 s after they set out at the latest.
 - The lock never opens before they set out. Knights killed in their camp count as soon as the rest set out.
 - The lock opens over **15 s**: the lowest the spirit can go falls evenly from 20 % to 0. So no single power ends the battle the moment
   the knights arrive, and the bar never stands still once they strike.
 
 A god who destroys the knights in the camp or on their way is rewarded: the lock opens without a blow on our line. The earliest win that
-allows is about 118 s (104 s against the Zealot).
+allows is about 110 s (96 s against the Zealot).
 
 **What the lock holds back is owed** (changed while building): every loss of Halcyon's spirit under the lock, the Champion's 40 and each
 man's share alike, is not lost but owed, and is taken as the lock opens. So a Champion felled early decides the battle within 15 s of the

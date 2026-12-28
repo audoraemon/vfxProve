@@ -22,11 +22,11 @@ static func _walk(c: WarLastCharge, from: float, to: float, spirit: Callable) ->
 static func _the_call(t) -> void:
 	var c := WarLastCharge.new().setup(84.0)
 	t.check(c.state == WarLastCharge.State.WAITING and c.called_at == -1.0 and c.out_at == -1.0 and c.open_at == -1.0 and c.how == "", "nothing has happened at the start")
-	t.near(c.earliest(), 100.0, 0.0001, "the earliest call is 16 s after the second wave")
+	t.near(c.earliest(), 92.0, 0.0001, "the earliest call is 8 s after the second wave")
 	var said := _walk(c, 60.0, 180.0, func(_at: float) -> float: return 50.0)
 	t.check(said.size() == 2 and said[0][0] == &"called" and said[1][0] == &"out", "the call and the setting out are told once each (%s)" % [said])
-	t.near(c.called_at, 100.0, 0.051, "a spirit at 50 from 60 s on calls them at 100 s")
-	t.near(c.out_at, 103.0, 0.051, "and they set out 3 s later")
+	t.near(c.called_at, 92.0, 0.051, "a spirit at 50 from 60 s on calls them at 92 s")
+	t.near(c.out_at, 95.0, 0.051, "and they set out 3 s later")
 	t.check(c.state == WarLastCharge.State.RIDING, "they ride")
 
 	c = WarLastCharge.new().setup(84.0)
@@ -36,8 +36,8 @@ static func _the_call(t) -> void:
 
 	c = WarLastCharge.new().setup(70.0)
 	_walk(c, 0.0, 120.0, func(_at: float) -> float: return 20.0)
-	t.near(c.called_at, 86.0, 0.051, "the Zealot's second wave is earlier, and so is the earliest call: 86 s")
-	t.near(c.out_at, 89.0, 0.051, "out at 89 s")
+	t.near(c.called_at, 78.0, 0.051, "the Zealot's second wave is earlier, and so is the earliest call: 78 s")
+	t.near(c.out_at, 81.0, 0.051, "out at 81 s")
 
 	c = WarLastCharge.new().setup(84.0)
 	_walk(c, 0.0, 180.0, func(at: float) -> float: return 50.0 if at >= 159.0 else 51.0)
@@ -73,8 +73,8 @@ static func _the_look(t) -> void:
 	t.check(c.look(120.25, 0, 23, 70) and c.how == "spent", "23 of 70: it is (two thirds are gone)")
 
 	c = _riding()
-	t.check(not c.look(c.out_at + 59.9, 0, 70, 70), "59.9 s after they set out with nobody near: still shut")
-	t.check(c.look(c.out_at + 60.0, 0, 70, 70) and c.how == "late", "60 s: the lock opens by itself")
+	t.check(not c.look(c.out_at + 54.9, 0, 70, 70), "54.9 s after they set out with nobody near: still shut")
+	t.check(c.look(c.out_at + 55.0, 0, 70, 70) and c.how == "late", "55 s: the lock opens by itself")
 
 	c = _riding()
 	t.check(c.look(103.5, 0, 0, 0) and c.how == "spent", "a host that never had knights has no charge to wait for")

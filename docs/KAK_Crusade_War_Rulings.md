@@ -841,3 +841,74 @@ Ruling: MA-17 - Old and new are read on screen in the order old new new old new 
 Ruling: MA-18 - The speed work is to change no battle and no picture. Nine battles compared to the digit were not enough to prove it: the full references found one of the hazard battles (`crusade_haz_solaris_once_1`) ending otherwise, because a squad spared its turn was also spared the measuring of its ranks (`rank_reach`), which then came later and gave another pace of wheeling. Mended 2026-12-28, with a test. A speed change to the war is proven by all `crusade_` references, not by a few battles. What was compared: what every layer draws is the same at every frame of eight test battles. Each kept value has a test that is red when it is not made anew.
 Checked on the game code of `fc8fcd305`: the gate of 258 battles (every god 3 of 3, every battle without one lost), the full suite and all references (only `crusade_` rows moved, checksums alone, no outcome).
 Open, on staging as well: a body sent straight to its place, nearly always the vanguard, walks in among the rows of one that already presses (4 of 12 battlefields at the Capital, on staging and here).
+
+## The climax and the ending (2026-12-28)
+
+Spec `docs/superpowers/specs/2026-12-28-kak-crusade-climax-design.md`, plan `docs/superpowers/plans/2026-12-28-kak-crusade-climax.md`. The user chose this part first, chose "when his spirit is
+low" for the last wave, and approved the design. It overrides CW-P21 (the spirit's floor of 1 until wave 3) and the fixed hour of 168 s in CW-P14.
+
+### The call and the lock
+
+Ruling: CX-1-1 - A host with no knights at all counts as spent at the first look after the wave sets out: there is no charge to wait for.
+Ruling: CX-1-2 - Called by the clock at 160 s the wave leaves at 168 s, even if the spirit falls to 50 in between. A spirit of 50 or less exactly at 160 s counts as a call by the spirit (it leaves at 163 s).
+Ruling: CX-1-3 - The debt is paid only while the lock opens. What is held back of the Champion's fall while the lock is already opening is owed too, so the bar never jumps.
+Ruling: CX-1-4 - The floor never lifts a spirit that already stands below it, and `setup()` clears the lock and the debt.
+Ruling: CX-5-1 - Everything the lock holds back is owed and taken as it opens, each man's share like the Champion's 40. The spec owed only his fall. In 60 test battles of the gods who lost: 38 won with nothing owed, 51 with half, 54 with all.
+Ruling: CX-5-3 - A knight within 2.5 of our line has struck, whatever holds him: frightened, held or fighting. The risen dead scared the knights just as they arrived, and the lock stayed shut with them 1 unit from our men.
+Ruling: CX-5-4 - The call can come 8 s after the second wave (the spec said 16), and the lock opens 55 s after they set out at the latest (the spec said 60). Dominion stood at the lock for 31 s in the middle case, now 23. At 50 s the lock opened moments before the strike in 14 of 219 battles.
+Ruling: CX-5-5 - Tried and left out: a lock at 10 % and a lock that opens over 13 s. With half of the losses owed 10 % won 65 of 72 battles, as 20 % did; with all of them owed 13 s won 213 of 219 and 15 s 212. The approved numbers stay.
+Ruling: CX-5-6 - The wait at the lock counts only while the whole of what it holds is owed, because until then each blow still counts.
+
+### The ride and the strike
+
+Ruling: CX-2-1 - The ride is MARCH at gallop speed with the places locked, not CHARGE, as the plan asked. From 10 units off our line it becomes a CHARGE.
+Ruling: CX-2-2 - The knights come into the camp by an entry of their own at the map's edge beside their place. Their old turn at the common entry stays empty, so no other body's hour moves.
+Ruling: CX-2-3 - They stand at x -31, y -13.3 (ford north) or 12.3 (ford south). The back rows of their ranks stand beyond the map's edge, as those of other deep bodies do (about 70 % of their ranks, against about 55 % before).
+Ruling: CX-2-4 - At the ford they ride 1.12 units to the outer side of its middle and the Champion as far to the inner. They widen into the body they strike in only when the last of them is over the ford, and to the outer side alone.
+Ruling: CX-2-5 - The guard and the priest walk after the Champion at the wave foot's pace, ring him from 3 units on, and have their own pace back then.
+Ruling: CX-2-6 - If the Champion is dead when they come up, the guard charges our centre and the priest stays where he fell.
+Ruling: CX-2-7 - The knights strike the outer end of the living, unbroken company nearest their flank. The goal is asked anew all the time: the next living company, then a broken one, then the front of the gate.
+Ruling: CX-2-8 - `KNIGHTS_AT` and `CHAMPION_AT` stay as the latest hour (168 s).
+Ruling: CX-2-9 - A column of ranks with its head just short of the ford (x -18.5 to -15.5) waits there while the knights pass, 26 s at most. Called at the earliest moment in the Capital with the ford on the north, 31 to 37 of 70 knights rode through that column's 210 men for about 10 s; now 1 or 2 do. The columns have no hour of their own, and all of them still reach their blocks (test_crusade_last_charge, test_crusade_great_host).
+Ruling: CX-2-10 - The Hunter's knights still ride at our leaders first (CW3-34).
+Ruling: CX-2-12 - The first blow that brings him off his horse is one he gives, or one from a man within 1.5 of him, and only within 10 of our line. An arrow or a blow from far away leaves him mounted.
+Ruling: CX-2-13 - At our front he has his own pace on foot. If his ride ends far from it he walks the road at WAVE_PACE, as every wave on foot does; at his own pace the 60 units would take two minutes and he would never matter.
+Ruling: CX-2-14 - "no goal" ends no ride. With no company of ours standing his goal is the gate; he rides on with his knights and gets off about 4 before it. Taken off at once he stood alone 27 from the gate while 47 knights rode past.
+Ruling: CX-2-15 - "his knights gone" does end it at once, wherever he is. When all of them died in the camp he sets out on foot and is never mounted.
+Ruling: CX-2-16 - Room for horses is for the knights of the last charge alone, not for the riders (H10): "every other unit's stay as they are".
+Ruling: CX-5-2 - Our Prophet goes from the knights: 12 s before their strike he picks, of five places along the back of our line toward its far end, the one farthest out of every foe's reach (a crossbow's 7 units too), never on an engine's road, and he goes back when none is left. They had ridden him down within 8 s of the strike, 25 of our spirit.
+
+### What the player reads
+
+Ruling: CX-3-1 - The card on the spirit bars ends: "Theirs holds at 20% until the knights strike; what you do meanwhile falls then."
+Ruling: CX-3-2 - The notch has a dark pixel on each side, because the bar under it is gold as well.
+Ruling: CX-3-3 - The banner of the knights is left out when no knight is able to ride any more. The Champion's line always comes.
+Ruling: CX-3-4 - The row of the strike is left out when no knight rides. The lock then opens as "spent" with nothing to count to.
+Ruling: CX-5-7 - The lock sign fills with red from below, one of its five pixel rows for each fifth of what it holds that is owed. The bar's own last fifth lies under the number, so the lock tells it.
+
+### The ending
+
+Ruling: CX-4-1 - Left or right click and any key except WASD and the arrows skip after 1.5 s; pan keys and the wheel move the camera and do not skip.
+Ruling: CX-4-2 - The report is fixed at the moment of the win (a small hunk in `report()`, outside the listed functions), so a power still playing cannot change counts.
+Ruling: CX-4-3 - A run with hit-stop off and without `--war-ending` does not rout, to keep gate and reference output.
+Ruling: CX-4-4 - During the rout WarRout draws the rank men itself, in 8 px y-sorted bands, instead of the squad layers.
+Ruling: CX-4-5 - 40% of cheering men face after the fled, 60% toward the camera so faces show.
+Ruling: CX-4-6 - The rout starts at the win, so the front breaks during the slow motion; `ending_step(0.0)` is called at once so no blade falls after the win.
+Ruling: CX-4-7 - A paused ending waits.
+Ruling: CX-4-8 - No hunk in the director's teardown; the rout's node frees itself with the guard rank layer.
+Ruling: CX-4-10 - The pumping cheer replaces the held first frame and the 2 px hop.
+Ruling: CX-4-11 - The win's banner is shown once (2.5 s). The mission's second, identical title is one of the dropped banners.
+Ruling: CX-4-12 - Spoken lines (subtitles) are dropped too. The ground rings are not tags and stay.
+Ruling: CX-4-13 - Designs without a running clip flee with the walking clip, one loop per 0.5 units of ground (27 frames a second at panic pace for an 8 frame walk); running clips take one loop per 1.07 units.
+Ruling: CX-4-14 - The view keeps our line in the picture only when that moves the middle by at most 30% of the half view. Anything else that moves the camera ends the follow.
+Ruling: CX-4-15 - Turned men and other designs with no pump of their own only hop.
+Ruling: CX-4-16 - Figures that nothing holds are drawn by the rout with the ranks, because stepping and drawing them as people was the largest cost that did not change the picture. Men on the wall or under a status still show themselves, and they do not jump.
+Ruling: CX-4-17 - Runners look every 8th frame and still check the cached ground ahead each frame, so nobody walks into the barricade or a hole. Ranks were not turned into moving bodies; the limit was met without it.
+Ruling: CX-4-18 - No bare head exists in the art, so only a man with a comrade before him (west, toward the foe) throws; he keeps his hat on while a copy flies.
+Ruling: CX-4-19 - The chase ends at 2 units or after 2.0 of the rout's seconds, about 3 real seconds because the ending opens slowly. At the march pace of CW3-1 most chasers therefore cover about 1 unit, not 2. A faster charge would be needed for both.
+Ruling: CX-4-20 - The view rule holds in both towns. The front is the thickest knot of the westernmost third of our men, kept 90 by 80 px inside the view's edge, because the middle of a line with gaps was often bare ground.
+Ruling: CX-4-21 - The game draws people in 4 facings, so the clip has 4: south-east and north-east are cut from the art, the other two are their mirror image. There is no 8-direction standing art in this set.
+Ruling: CX-4-22 - The archer's bow cannot be cut from the south-east frame, so the raised frames there use the north-east bow, mirrored. The same holds for south-west by the mirror.
+Ruling: CX-4-23 - Only the spearman has the free fist; the veteran holds a shield and the archer's other hand looked well as it was. The veteran's sword turns point up and rises 6 then 12 px (14 from behind).
+Ruling: CX-4-24 - With --sprites=today there is no clip, and those men cheer as before.
+Ruling: CX-4-21 - The cheer is a clip of four frames cut by a script from our own men's standing frames (`tools/dev/war_cheer_art.py`): the weapon goes up 8 px and the arm with it, the spearman's free fist too. No new art was bought. The south archer facing right uses the north bow mirrored, because his own cannot be cut out.

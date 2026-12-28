@@ -5,7 +5,7 @@ extends RefCounted
 
 ## The wave is called at this spirit or less, but no sooner than CALL_AFTER_SECOND after the second wave; at HORN_BY the clock calls it.
 const CALL_SPIRIT := 50.0
-const CALL_AFTER_SECOND := 16.0
+const CALL_AFTER_SECOND := 8.0
 const HORN_BY := 160.0
 ## Called by the spirit it sets out SET_OUT_IN later, called by the clock at OUT_BY.
 const SET_OUT_IN := 3.0
@@ -15,7 +15,7 @@ const STRIKE_MEN := 3
 const STRIKE_NEAR := 2.5
 ## The charge is spent when this share of the knights is dead, fled or turned; and the lock opens OPEN_BY after they set out whatever became of them.
 const SPENT_SHARE := 2.0 / 3.0
-const OPEN_BY := 60.0
+const OPEN_BY := 55.0
 
 enum State { WAITING, CALLED, RIDING, OPEN }
 

@@ -385,6 +385,11 @@ static func under(design_info: Array, row: int, r: Rect2) -> Rect2:
 	return Rect2(r.position.x + r.size.x * 0.5 - 0.5 + feet[row] - wide * 0.5, r.end.y - 0.5 - high, wide, high)
 
 
+## The design's cheer clip ({} when it has none): {at, cell, foot, frames} in its own atlas, a row a facing and a column a frame (tools/dev/war_cheer_art.py; the Crusade War's ending draws it).
+static func cheer_of(design: String) -> Dictionary:
+	return _hd_designs[plain(design)].get("cheer", {}) if in_hd(design) else {}
+
+
 ## The dyed clothes over a body just drawn on `dst` from the design's table `design_info`: the same frame (`row` = ANIMS index * 4 + facing), as high as
 ## the body was cut (`high` pixels of the cell; 0: all of it), in the light and the fade the body had (`tint`). The atlas holds them facing right only.
 ## Drawn, like every picture from the people's and the war's sheets, with clip_uv off: Godot holds a rect's edges to half precision there, in a sheet 13 000

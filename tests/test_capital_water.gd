@@ -37,7 +37,7 @@ static func _table(t) -> void:
 	for k: String in man:
 		if not k.begins_with("gpt_"):
 			continue
-		var info := BuildingTypes.info(StringName(k))
+		var info := BuildingTypes.info(StringName(HouseFronts.house_of(k)))  # (another front of a house stands as the house does)
 		if StringName(k) in WET:
 			t.check(info.over_water and is_equal_approx(float(info.water_depth), float(man[k].get("water_depth", -1.0))),
 				"%s stands over water by its art's strip (%s, manifest %s)" % [k, info.get("water_depth"),

@@ -62,10 +62,11 @@ static func _a_front(t) -> void:
 	t.check(e.depth(Vector2.ZERO) > 1.0 and e.depth(Vector2.ZERO) < 9.0, "and the last of them is not far behind (%.1f)" % e.depth(Vector2.ZERO))
 
 
-## One man alone is not ridden down by eleven.
+## One man alone is not ridden down by eleven, and those who have no foe press round the one who fights: not a file one behind the other.
 static func _one_foe(t) -> void:
 	var e := WarElbows.new()
 	_look(e, _wedge(11, 1.0), PackedVector2Array([Vector2.ZERO]))
+	t.check(e.depth(Vector2.ZERO) <= 5.0, "the ten who wait stand within five of him (%.1f; a file would be eleven deep)" % e.depth(Vector2.ZERO))
 	t.check(e.foe.size() == 1 and e.at.size() == 11 and _least(e) >= WarElbows.KEEP, "one goes for one man, and the others wait behind him (%d, %.2f)" % [e.foe.size(), _least(e)])
 	e.clear()
 	t.check(not e.on and e.at.is_empty() and e.foe.is_empty(), "when it is over nobody has a place")

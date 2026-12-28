@@ -21,6 +21,10 @@ const SEEK := 4.5
 const BODY := 0.35
 ## No more foes than this are looked at, the nearest first.
 const MOST := 48
+## Who waits stands no nearer to a foe than this: at a blade's length he would look idle.
+const APART := 1.0
+## Who waits presses to the fight: a step nearer to it is worth going so many steps out of his way (1 / DETOUR).
+const DETOUR := 0.25
 ## Round a foe who stands at the end of a front: this far to either side of straight before him.
 const ROUND := 1.2
 
@@ -94,25 +98,24 @@ func look(ids: PackedInt64Array, men: PackedVector2Array, foe_ids: PackedInt64Ar
 			if not at.has(ids[k]) and _room(spots[c], taken, ROOM) and (reach == INF or _passes(men[k], spots[c], taken)):
 				_give(ids[k], spots[c], foe_ids[spot_foe[c]], ways[c])
 				taken.append(spots[c])
-	# Those who wait: one who has a place keeps it while it is behind somebody; then whoever is nearest the front chooses first, so that nobody has to go through those before him.
+	# Those who wait stand close round the ones who fight, not one behind the other. One who has a place keeps it while it is behind somebody and in that press; then whoever is nearest the front chooses first,
+	# so that nobody has to go through those before him.
 	var waits: Array[Vector2] = []  # (how far from the front, whose)
-	var front_n := taken.size()
+	var fights := taken.duplicate()
+	var press := sqrt(0.55 * float(left.size())) * ROOM + ROOM  # (half a disc of them, each on 0.87 of ROOM squared, and one place more)
 	for k in left:
 		if at.has(ids[k]):
 			continue
 		var old: Vector2 = was_at.get(ids[k], Vector2.INF)
-		if not was_foe.has(ids[k]) and old != Vector2.INF and _room(old, taken, ROOM * 0.98) and not _room(old, taken, ROOM * 1.2) and _clear(old, foes, near):
+		if not was_foe.has(ids[k]) and old != Vector2.INF and _room(old, taken, ROOM * 0.98) and not _room(old, taken, ROOM * 1.2) and (fights.is_empty() or _far(old, fights) <= press) and _clear(old, foes, near):
 			at[ids[k]] = old
 			taken.append(old)
 			continue
-		var far := INF
-		for i in front_n:
-			far = minf(far, men[k].distance_to(taken[i]))
-		waits.append(Vector2(far, float(k)))
+		waits.append(Vector2(_far(men[k], fights), float(k)))
 	waits.sort()
 	for row in waits:
 		var k := int(row.y)
-		at[ids[k]] = _behind(men[k], taken, foes, near)
+		at[ids[k]] = _behind(men[k], taken, fights, foes, near)
 		taken.append(at[ids[k]])
 
 
@@ -130,17 +133,18 @@ func _give(id: int, spot: Vector2, foe_id: int, way: Vector2) -> void:
 	_way[id] = way
 
 
-## The place nearest `from` that is behind one of `taken` and ROOM from all of them, and that he can get to; else he stays where he is, if he has room there; else the nearest of those places, whoever stands between.
-func _behind(from: Vector2, taken: PackedVector2Array, foes: PackedVector2Array, near: PackedInt32Array) -> Vector2:
+## The place behind one of `taken`, ROOM from all of them, that is nearest to `fights` (the places of those who fight; the way there counts DETOUR as much) and that he can get to; else he stays where he is, if he has room
+## there; else the best of those places, whoever stands between.
+func _behind(from: Vector2, taken: PackedVector2Array, fights: PackedVector2Array, foes: PackedVector2Array, near: PackedInt32Array) -> Vector2:
 	var best := from
 	var best_d := INF
 	var any := from
 	var any_d := INF
 	var side := Vector2(-out.y, out.x)
 	for s in taken:
-		for off: Vector2 in [out * ROOM, out * ROOM * 0.87 + side * ROOM * 0.5, out * ROOM * 0.87 - side * ROOM * 0.5]:
+		for off: Vector2 in [out * ROOM, out * ROOM * 0.87 + side * ROOM * 0.5, out * ROOM * 0.87 - side * ROOM * 0.5, out * ROOM * 0.5 + side * ROOM * 0.87, out * ROOM * 0.5 - side * ROOM * 0.87]:
 			var spot := s + off * 1.01
-			var d := from.distance_to(spot)
+			var d := (0.0 if fights.is_empty() else _far(spot, fights)) + from.distance_to(spot) * DETOUR
 			if d >= best_d or not _room(spot, taken, ROOM) or not _clear(spot, foes, near):
 				continue
 			if d < any_d:
@@ -150,6 +154,14 @@ func _behind(from: Vector2, taken: PackedVector2Array, foes: PackedVector2Array,
 				best = spot
 				best_d = d
 	return best if best_d < INF or _room(from, taken, KEEP) else any
+
+
+## From `at` to the nearest of `front`.
+static func _far(at: Vector2, front: PackedVector2Array) -> float:
+	var out := INF
+	for f in front:
+		out = minf(out, at.distance_to(f))
+	return out
 
 
 static func _room(spot: Vector2, taken: PackedVector2Array, room: float) -> bool:
@@ -172,10 +184,10 @@ static func _passes(a: Vector2, b: Vector2, taken: PackedVector2Array) -> bool:
 	return true
 
 
-## Whether no foe stands within a blade's length of `spot`.
+## Whether no foe stands within APART of `spot`.
 static func _clear(spot: Vector2, foes: PackedVector2Array, near: PackedInt32Array) -> bool:
 	for j in near:
-		if foes[j].distance_squared_to(spot) < BLADE * BLADE:
+		if foes[j].distance_squared_to(spot) < APART * APART:
 			return false
 	return true
 

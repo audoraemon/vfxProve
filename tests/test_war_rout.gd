@@ -73,6 +73,7 @@ static func _rout(t) -> void:
 	var ours := _men([d.ours, d.host_reserve])
 	var counts := [d.living(d.halcyon), d.living(d.ours) + d.living(d.host_reserve), d.morale.theirs, d.morale.ours]
 	d.ending_step(0.0)  # (as Mission does, before another frame)
+	t.check((s.crowd as Crowd)._field.rank_hosts.is_empty(), "no power that still burns finds a rank where it stood")
 	_ending(s, 0.1)
 	var early := d.rout._men.filter(func(m: WarRout.Man) -> bool: return m.does == WarRout.Do.FLEE and m.at != m.from).size()
 	t.check(early > 0, "the front turns within 0.3 s as seen (%d)" % early)

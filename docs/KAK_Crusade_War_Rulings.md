@@ -876,6 +876,10 @@ Ruling: CX-2-13 - At our front he has his own pace on foot. If his ride ends far
 Ruling: CX-2-14 - "no goal" ends no ride. With no company of ours standing his goal is the gate; he rides on with his knights and gets off about 4 before it. Taken off at once he stood alone 27 from the gate while 47 knights rode past.
 Ruling: CX-2-15 - "his knights gone" does end it at once, wherever he is. When all of them died in the camp he sets out on foot and is never mounted.
 Ruling: CX-2-16 - Room for horses is for the knights of the last charge alone, not for the riders (H10): "every other unit's stay as they are".
+Ruling: CX-2-17 - Knights who wait for room press round the fight and do not stand in a file behind it: each takes the free place nearest to those who fight, 1 from every foe. In the Capital two knights fought and nine queued behind them, which looked like men who refuse to fight.
+Ruling: CX-2-18 - Where the Champion gets off is judged by where he himself is, not by his squad's lead: ice or a whisper can leave him behind. His ride ends with the last living knight, not when all of them are only afraid.
+Ruling: CX-2-19 - A rider who passes strikes nobody while he is frozen or down, or under Decree's NO ARMS.
+Ruling: CX-2-20 - Knights who break on the road end their ride: their ranks run from where the road has them.
 Ruling: CX-5-2 - Our Prophet goes from the knights: 12 s before their strike he picks, of five places along the back of our line toward its far end, the one farthest out of every foe's reach (a crossbow's 7 units too), never on an engine's road, and he goes back when none is left. They had ridden him down within 8 s of the strike, 25 of our spirit.
 
 ### What the player reads
@@ -895,7 +899,7 @@ Ruling: CX-4-4 - During the rout WarRout draws the rank men itself, in 8 px y-so
 Ruling: CX-4-5 - 40% of cheering men face after the fled, 60% toward the camera so faces show.
 Ruling: CX-4-6 - The rout starts at the win, so the front breaks during the slow motion; `ending_step(0.0)` is called at once so no blade falls after the win.
 Ruling: CX-4-7 - A paused ending waits.
-Ruling: CX-4-8 - No hunk in the director's teardown; the rout's node frees itself with the guard rank layer.
+Ruling: CX-4-8 - The director's teardown ends the rout too (first left out: its node freed itself with the guard rank layer, but the crowd kept its mark that an ending plays).
 Ruling: CX-4-10 - The pumping cheer replaces the held first frame and the 2 px hop.
 Ruling: CX-4-11 - The win's banner is shown once (2.5 s). The mission's second, identical title is one of the dropped banners.
 Ruling: CX-4-12 - Spoken lines (subtitles) are dropped too. The ground rings are not tags and stay.
@@ -911,4 +915,5 @@ Ruling: CX-4-21 - The game draws people in 4 facings, so the clip has 4: south-e
 Ruling: CX-4-22 - The archer's bow cannot be cut from the south-east frame, so the raised frames there use the north-east bow, mirrored. The same holds for south-west by the mirror.
 Ruling: CX-4-23 - Only the spearman has the free fist; the veteran holds a shield and the archer's other hand looked well as it was. The veteran's sword turns point up and rises 6 then 12 px (14 from behind).
 Ruling: CX-4-24 - With --sprites=today there is no clip, and those men cheer as before.
-Ruling: CX-4-21 - The cheer is a clip of four frames cut by a script from our own men's standing frames (`tools/dev/war_cheer_art.py`): the weapon goes up 8 px and the arm with it, the spearman's free fist too. No new art was bought. The south archer facing right uses the north bow mirrored, because his own cannot be cut out.
+Ruling: CX-4-25 - The cheer is a clip of four frames cut by a script from our own men's standing frames (`tools/dev/war_cheer_art.py`): the weapon goes up 8 px and the arm with it, the spearman's free fist too. No new art was bought. The south archer facing right uses the north bow mirrored, because his own cannot be cut out.
+Ruling: CX-4-26 - At the win the blocks of the ranks are taken out of the powers' reach, so that a fire or a storm that still plays wakes nobody where he stood.

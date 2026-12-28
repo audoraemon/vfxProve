@@ -235,4 +235,4 @@ func _theirs(by: float) -> void:
 	var was := theirs
 	theirs = maxf(theirs - by, minf(theirs, theirs_floor))  # (the floor stops a fall; it never lifts the bar)
 	if locked():
-		owed += by - (was - theirs)
+		owed = maxf(owed + by - (was - theirs), 0.0)

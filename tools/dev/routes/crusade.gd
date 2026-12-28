@@ -1002,7 +1002,7 @@ static func act_passage(bc, ctx: Dictionary) -> String:
 		if cp0 != null and champion_rides(d) and d.morale.theirs > CHAMPION_STONE_ABOVE and d.cast_refusal("windfall", cp0.ground_pos) == "" \
 				and _cast(ctx, "windfall", lead(ctx, cp0, WindfallFx.T_DROP), {"dir": Vector2(0, 1), "mode": "stone"}):
 			return "windfall on the champion"
-	var kn := knight_work(bc, ctx, "skylift", SkyliftFx.RADIUS, SkyliftFx.RADIUS + 0.2, 4.0, SkyliftFx.T_TAKE, {"to": Vector2(-34.0, 0.0)})
+	var kn := "" if d.morale.locked() and d.morale.owed >= d.morale.theirs_floor else knight_work(bc, ctx, "skylift", SkyliftFx.RADIUS, SkyliftFx.RADIUS + 0.2, 4.0, SkyliftFx.T_TAKE, {"to": Vector2(-34.0, 0.0)})
 	if kn != "":
 		return kn
 	if waits_for_knights(ctx, "skylift"):
@@ -1051,6 +1051,20 @@ static func act_passage(bc, ctx: Dictionary) -> String:
 
 # --- decree -----------------------------------------------------------------------------------------------------------------
 
+## A crowd of Halcyon's this large (figures and ranks) in the breath's reach is worth the cell before any engine's crew: 40 to 110 of them held cost him 15 to 25 of his spirit.
+const CROWD_WANT := 40
+
+
+## The thickest of Halcyon's host anywhere on the field where the cell can be laid: {at, n}.
+static func crowd_spot(d: CrusadeDirector, key: String, r: float) -> Dictionary:
+	var best := {"at": Vector2.INF, "n": 0}
+	for c in crusaders(d):
+		var n := d.halcyon_near(c.ground_pos, r)
+		if n > int(best.n) and d.cast_refusal(key, c.ground_pos) == "":
+			best = {"at": c.ground_pos, "n": n}
+	return best
+
+
 ## Lay the cell on the densest knot of the men who press our line. "" while nobody presses it.
 static func press_amber(bc, ctx: Dictionary) -> String:
 	var d: CrusadeDirector = ctx.d
@@ -1084,8 +1098,17 @@ static func act_decree(bc, ctx: Dictionary) -> String:
 		if int(ks.n) >= KNIGHTS_WANT and GOD.cast_amber(bc, ctx, ks.at, ks.who):
 			ctx.memo["ambered"] = "knights"
 			return "leaving is prohibited on %d of the knights" % int(ks.n)
+	var thick := crowd_spot(d, "noleave", BreathFx.RADIUS)
 	if waits_for_knights(ctx, "noleave"):
 		return ""
+	if int(thick.n) >= CROWD_WANT:
+		var held: Array[Person] = []
+		for p in crusaders(d):
+			if p.ground_pos.distance_to(thick.at) <= BreathFx.RADIUS:
+				held.append(p)
+		if not held.is_empty() and GOD.cast_amber(bc, ctx, thick.at, held):
+			ctx.memo["ambered"] = "crowd"
+			return "leaving is prohibited on a crowd of %d" % int(thick.n)
 	if String(ctx.memo.get("ambered", "")) == "tool":  # (laid on three engines' crews and the riders one after another, our line fell behind them: after a cell on one of those the next is our line's)
 		var pressed := press_amber(bc, ctx)
 		if pressed != "":

@@ -1993,6 +1993,8 @@ func _judge_break() -> void:
 	if not _broken:
 		var runs := (n >= BREAK_MIN and float(fled_) >= float(n) * BREAK_SHARE) or (all >= BREAK_MIN and float(_fled) >= float(all) * BREAK_SHARE)
 		if runs and current_order != Order.GUARD and current_order != Order.CREW:
+			if riding():
+				_ride_ends()  # (their ranks go to their places from where the road has them)
 			_broken = true
 			_saved_order = current_order
 			_saved_target = target

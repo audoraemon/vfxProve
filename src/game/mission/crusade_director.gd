@@ -396,6 +396,8 @@ func teardown() -> void:
 		if _killed_hooked and is_instance_valid(crowd._field) and crowd._field.enemy_killed.is_connected(_on_killed):
 			crowd._field.enemy_killed.disconnect(_on_killed)
 	_killed_hooked = false
+	if rout != null:
+		rout.teardown()
 	_bridges_clear()
 	if is_instance_valid(ram):
 		if is_instance_valid(crowd) and is_instance_valid(crowd._field):
@@ -3841,11 +3843,24 @@ func _ride_champion() -> void:
 	var lane := field.ford_y() - signf(field.ford_y()) * FORD_LANE
 	var pts: Array[Vector2] = [Vector2(WarField.STREAM_X - 3.0, lane), Vector2(WarField.STREAM_X + WarField.STREAM_W + 3.0, lane)]
 	_ride(sq, pts, _champion_goal)
-	if int(_count_knights().able) > 0:
+	if _knights_left() > 0:
 		champion.design_wanted = WarUnits.design(WarUnits.H4)
 	else:
 		sq.stop_riding()
 		_champion_walks(sq)
+
+
+## Where he himself is: ice, a fall or a whisper may have left him behind while his squad's lead rode on.
+func _champion_stands(sq: WarSquad) -> Vector2:
+	return champion.ground_pos if champion != null and is_instance_valid(champion) and champion.is_alive() else sq.lead()
+
+
+## How many of the knights live, the frightened ones too.
+func _knights_left() -> int:
+	var n := 0
+	for sq in halcyon:
+		n += sq.alive_count() if String(_role.get(sq, "")) == "flank" else 0
+	return n
 
 
 ## So near our front he leaves his horse. If his ride ends far from it he walks the rest of the road as every wave's foot does, at WAVE_PACE; at our front he has his own pace (CX-2-13).
@@ -3854,7 +3869,7 @@ var _walks_far := false
 
 
 func _champion_walks(sq: WarSquad) -> void:
-	var far := sq.current_order == WarSquad.Order.MARCH and _nearest_of_ours(sq.lead(), CHARGE_FROM) > CHARGE_FROM
+	var far := sq.current_order == WarSquad.Order.MARCH and _nearest_of_ours(_champion_stands(sq), CHARGE_FROM) > CHARGE_FROM
 	if far != _walks_far:
 		_walks_far = far
 		champion.pace *= WAVE_PACE if far else 1.0 / WAVE_PACE
@@ -3862,7 +3877,7 @@ func _champion_walks(sq: WarSquad) -> void:
 
 ## Whether his ride is over, at this look: he is at our front (`near`: how far from it) or at the place he rides to (the gate, when no company of ours stands), a blow fell there, or his knights are gone.
 func _his_ride_is_over(sq: WarSquad, near: float) -> bool:
-	if not sq.riding() or near <= DISMOUNT_AT or sq.lead().distance_to(_champion_goal()) <= DISMOUNT_AT or int(_count_knights().able) <= 0:
+	if not sq.riding() or near <= DISMOUNT_AT or _champion_stands(sq).distance_to(_champion_goal()) <= DISMOUNT_AT or _knights_left() <= 0:
 		return true
 	if near > CHARGE_FROM:
 		return false
@@ -3915,7 +3930,7 @@ func _ride_look() -> void:
 		if (role != "flank" and role != "champion") or sq.broken() or not sq.any_alive() or not sq.current_order in [WarSquad.Order.MARCH, WarSquad.Order.CHARGE]:
 			continue
 		var walks := sq.current_order == WarSquad.Order.MARCH and (sq.target is Callable or _routes.has(sq))
-		var near := _nearest_of_ours(sq.lead(), WIDEN_FROM) if walks else 0.0
+		var near := _nearest_of_ours(_champion_stands(sq) if role == "champion" else sq.lead(), WIDEN_FROM) if walks else 0.0
 		if role == "champion" and _his_ride_is_over(sq, near):
 			_champion_dismounts(sq)
 			_champion_walks(sq)
@@ -7678,6 +7693,7 @@ func _prophet_place(foes: Array[Dictionary]) -> Vector2:
 			continue
 		ways.append(float(way.x) - float(way.lean) * fore)
 		sent = sent or absf(float(way.x)) <= PROPHET_ASIDE - 0.2
+	var roads := ways.duplicate()  # (all of them, also when none sends him aside: he who goes from the knights keeps off them too)
 	if not sent:
 		ways.clear()
 	var best := INF
@@ -7707,7 +7723,7 @@ func _prophet_place(foes: Array[Dictionary]) -> Vector2:
 		for part: float in PROPHET_STEPS:
 			var off := from_knights * part
 			var clear := true  # (not on an engine's road)
-			for x in ways:
+			for x in roads:
 				clear = clear and absf(off - x) >= PROPHET_ASIDE
 			if not clear:
 				continue

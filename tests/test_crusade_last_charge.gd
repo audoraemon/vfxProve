@@ -40,13 +40,100 @@ static func run(t) -> void:
 	_killed_in_the_camp(t)
 	_all_killed_in_the_camp(t)
 	_owed_at_the_lock(t)
-	_the_prophet_steps_away(t, "dev", APART, true)
-	_the_prophet_steps_away(t, "cap7", SOUTH, false)  # (his post is out of their reach there)
+	_the_prophet_steps_away(t, "dev", APART)
 	_afraid_at_our_line(t)
+	_left_behind(t)
+	_off_the_towers_road(t)
+	_broken_on_the_ride(t)
+
+
+## A fright on the road breaks the knights: their ride is over, and their ranks run from where the road has them, not from places behind the front.
+static func _broken_on_the_ride(t) -> void:
+	var s := Dir._world(1, SAME, GH.muster_of("cap7"), Town.Look.DAY)
+	var d: CrusadeDirector = s.d
+	_till_out(s, 100.0)
+	Dir._run(s, 12.0, func() -> void: _hold(d))
+	var kn := _knights(d)
+	var rode := kn.riding() and kn.ranks != null and kn.ranks.size() > 0
+	var w := {"was": kn.rank_points_now(), "jump": 0.0}
+	for p in kn.members():
+		p.panic(p.ground_pos + Vector2(3.0, 0.0))
+	Dir._run(s, 1.0, func() -> void:
+		_hold(d)
+		var now := kn.rank_points_now()
+		for i in mini(now.size(), (w.was as PackedVector2Array).size()):
+			w.jump = maxf(float(w.jump), now[i].distance_to(w.was[i]))
+		w.was = now)
+	t.check(rode and kn.broken() and kn.ride == 0.0, "a fright on the road breaks them and ends their ride (%s, %s, %.2f)" % [rode, kn.broken(), kn.ride])
+	t.check(float(w.jump) < 1.0, "and no rank jumps to another place (%.2f in a frame)" % w.jump)
+	Dir._done(s)
+
+
+## Ice holds the Champion while his squad rides on: he stays on his horse and rides after them, and gets off at our front, not where the ice held him; and nobody strikes out of the ice.
+static func _left_behind(t) -> void:
+	var s := Dir._world(1, SAME, GH.muster_of("dev"), Town.Look.DAY)
+	var d: CrusadeDirector = s.d
+	_till_out(s, 100.0)
+	Dir._run(s, 14.0, func() -> void: _hold(d))
+	var c := d.champion
+	c.freeze(8.0)
+	var man: Person = null
+	for sq in d.ours:
+		if man == null and not d.wall_archers.has(sq) and sq.any_alive():
+			man = sq.members()[0]
+	var health := man.health
+	c.strike_by(man, 1.0)
+	t.check(c.is_frozen() and man.health == health, "in the ice he strikes nobody (%.1f of %.1f)" % [man.health, health])
+	var w := {"far": -1.0}
+	Dir._run(s, 60.0, func() -> void:
+		_hold(d)
+		if is_instance_valid(c) and c.is_alive():
+			c.health = maxf(c.health, 1.0)
+			if float(w.far) < 0.0 and c.design_wanted == "champion":
+				w.far = _to_line(d, c.ground_pos))
+	t.check(float(w.far) >= 0.0 and float(w.far) <= CrusadeDirector.CHARGE_FROM, "held in ice on his way he gets off at our front all the same (%.1f before it)" % w.far)
+	Dir._done(s)
+
+
+## CX-5-2: going from the knights the Prophet keeps off the tower's road too when that road does not come by his post. The tower is put on its road, so far aside that it comes just where he would stand.
+static func _off_the_towers_road(t) -> void:
+	var s := Dir._world(1, APART, GH.muster_of("cap7"), Town.Look.DAY)
+	var d: CrusadeDirector = s.d
+	_till_out(s, 100.0)
+	while d.last_charge.open_at < 0.0 and d.elapsed < 170.0 and d.phase == CrusadeDirector.Phase.BATTLE:
+		Dir._run(s, 0.5, func() -> void: _hold(d))
+	var f: Vector2 = d._anchors.facing
+	var across := Vector2(-f.y, f.x)
+	var post: Vector2 = d._anchors.prophet
+	var front: Vector2 = post + f * d._battle.out()
+	var nobody: Array[Dictionary] = []
+	var tower: WarTower = d.tower
+	tower._s = 0.0
+	tower.ground_pos = CrusadeDirector._road_at(d._engine_road(tower), 0.0)
+	d._prophet_off = INF
+	var would := (d._prophet_place(nobody) - post).dot(across)
+	var road := func() -> float:
+		var way: Dictionary = d._eng_crosses(tower, front, f)
+		return INF if way.is_empty() else float(way.x) - float(way.lean) * (WarDeploy.PROPHET_BACK - CrusadeDirector.PROPHET_CLEAR)
+	while tower._s < tower.road_length() and (tower.ground_pos - front).dot(f) > 5.0:
+		tower._s += 0.25
+		tower.ground_pos = CrusadeDirector._road_at(d._engine_road(tower), tower._s)
+	tower.steered = true  # (as on a bridge: its lane may lie that far beside its road)
+	tower.lane = tower.aside
+	for i in 3:
+		tower.aside += (would - float(road.call())) * across.y
+		tower.lane = tower.aside
+	d._made_way = true
+	d._prophet_off = INF
+	var goes := (d._prophet_place(nobody) - post).dot(across)
+	print("  last charge: he would go %.1f from his post; with the tower's road at %.1f he goes %.1f" % [would, road.call(), goes])
+	t.check(absf(would) > CrusadeDirector.PROPHET_ASIDE and absf(float(road.call()) - would) < 0.5, "the tower's road comes where he would stand, not by his post (%.1f, %.1f)" % [road.call(), would])
+	t.check(absf(goes - float(road.call())) >= CrusadeDirector.PROPHET_ASIDE - 0.01, "so he keeps off it (%.1f from it)" % absf(goes - float(road.call())))
+	Dir._done(s)
 
 
 ## CX-5-2: as the knights come our Prophet goes from them, behind our line and before the gate, and they do not ride him down; when none of them is left he stands at his post again.
-static func _the_prophet_steps_away(t, key: String, picks: Array, goes: bool) -> void:
+static func _the_prophet_steps_away(t, key: String, picks: Array) -> void:
 	var s := Dir._world(1, picks, GH.muster_of(key), Town.Look.DAY)
 	var d: CrusadeDirector = s.d
 	_till_out(s, 100.0)
@@ -66,7 +153,7 @@ static func _the_prophet_steps_away(t, key: String, picks: Array, goes: bool) ->
 	var side := -1.0 if d.field.flank_north() else 1.0
 	Dir._run(s, 6.0, look)
 	print("  last charge %s %s: the Prophet %s from his post at the strike, the nearest knight %.1f in the 6 s after it" % [key, picks, gone, w.near])
-	t.check(d.last_charge.how == "strike" and (gone.y * side < -1.5 or not goes and gone.length() < 1.5), "%s %s: at the strike the Prophet has gone from their side, if his post is in their reach (%s)" % [key, picks, gone])
+	t.check(d.last_charge.how == "strike" and gone.y * side < -1.5, "%s %s: at the strike the Prophet has gone from their side (%s)" % [key, picks, gone])
 	t.check(float(w.near) > 2.0, "%s %s: no knight is at him in the 6 s after it (%.1f)" % [key, picks, w.near])
 	t.check(float(w.wall) < d.field.gate_front().x + 2.0, "%s %s: he stays before the gate (%.1f)" % [key, picks, w.wall])
 	for sq in d.halcyon:
@@ -617,7 +704,7 @@ static func _his_ride_ends_early(t) -> void:
 	var rider := gd._champion_squad()
 	gd._battle_companies.clear()
 	t.check(gd.champion.design_wanted == "holy_knight" and rider.riding() and not gd._his_ride_is_over(rider, INF), "no company of ours stands: he rides on")
-	rider._lead = gd.field.gate_front() + Vector2(-3.5, 0.0)
+	gd.champion.ground_pos = gd.field.gate_front() + Vector2(-3.5, 0.0)
 	t.check(gd._his_ride_is_over(rider, INF), "and leaves his horse before the gate")
 	Dir._done(g)
 	for why: String in ["knights", "camp"]:

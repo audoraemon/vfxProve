@@ -2099,7 +2099,7 @@ const LOCK_RED := Color(0.86, 0.16, 0.12)
 
 ## How many of the lock's five pixel rows are red at the share `owed` of what it holds: none for nothing, one for a little, all only when nothing is left to win.
 static func lock_fill(owed: float) -> float:
-	return 0.0 if owed <= 0.0 else clampf(floorf(owed * 5.0 + 0.001), 1.0, 5.0)
+	return 0.0 if owed < 0.005 else clampf(floorf(owed * 5.0 + 0.001), 1.0, 5.0)
 
 
 ## The Crusade War's block under the clock: the spirit tug-of-war bar -- our host's half fills from the left in the god's colour, Halcyon's from the

@@ -204,6 +204,8 @@ func setup(d: CrusadeDirector) -> WarRout:
 			_take_figure(p)
 	if d.crowd != null:
 		d.crowd.ending_hold = true  # (nobody is moved aside for elbow room under the ending)
+		if d.crowd._field != null:
+			d.crowd._field.rank_hosts.clear()  # (a power that still burns or storms wakes nobody out of the ranks where they stood: they run now)
 	_break_host()
 	for m in _men:
 		m.from = m.at

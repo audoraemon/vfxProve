@@ -1254,8 +1254,11 @@ func shoot_at_point(to: Vector2) -> void:
 		shot_layer.add(ground_pos, to, shot_kind, 0.0, deck_h, 0.0)
 
 
-## Crusade War, the climax: a rider's blow at `foe` as he goes by; he rides on. The caller asks swing_rest() first.
+## Crusade War, the climax: a rider's blow at `foe` as he goes by; he rides on. The caller asks swing_rest() first. Nobody strikes out of ice, from the
+## ground or under Decree's NO ARMS.
 func strike_by(foe: Person, blow: float) -> void:
+	if is_frozen() or is_down() or (crowd != null and crowd.disarmed(self, foe)):
+		return
 	_swing_left = SWING_SHOW
 	_struck_out_at = _life_t
 	foe.hurt(blow * blow_scale, self)

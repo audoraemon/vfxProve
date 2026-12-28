@@ -142,6 +142,7 @@ static func allowed(args: PackedStringArray) -> bool:
 
 func setup(crowd: Crowd, in_town := true) -> ElbowRoom:
 	_crowd = crowd
+	crowd.ending_hold = false
 	lanes = in_town
 	_who.clear()
 	_pets.clear()
@@ -190,7 +191,7 @@ func step(delta: float) -> void:
 
 
 func _live() -> bool:
-	return is_instance_valid(_crowd) and _crowd._field != null and not _crowd.is_frozen()
+	return is_instance_valid(_crowd) and _crowd._field != null and not _crowd.is_frozen() and not _crowd.ending_hold
 
 
 ## Draws one who is on his way aside (elbow_moving) a little farther along it, at the pace he was given. One who stands takes steps, and looks

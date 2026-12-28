@@ -13,6 +13,8 @@ import numpy as np
 from PIL import Image
 from scipy import ndimage as nd
 
+from small_decor.sunlit_cathedral import right_faces
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, "..", ".."))
 SETS = os.path.join(ROOT, "assets", "pixellab", "buildings")
@@ -22,11 +24,11 @@ UP = np.array([-0.354, -0.354, 0.866])
 VIEW = np.array([0.612, 0.612, 0.5])
 RELIEF = 2.2
 # set: (wall height in px at the front corner, roof: "flat", "L" leans over the left wall, "R" over the right wall)
-TOPS = {"town_gate": (62, "flat"), "town_tower_s": (118, "flat"), "town_tower_e": (118, "flat"), "town_tower_s_hi": (118, "flat"),
-        "town_tower_e_hi": (118, "flat"), "town_tower_corner": (84, "flat"), "town_tower_corner_s": (84, "flat"),
-        "town_tower_corner_e": (84, "flat"), "town_tower_corner_e_s": (84, "flat"), "town_wall": (36, "flat"),
-        "town_postern": (36, "flat"), "bridge_stone": (17, "flat"), "citadel_keep": (112, "flat"), "citadel_tower": (84, "flat"), "cottage_red": (24, "R"), "cottage_blue": (26, "R")}
-RUNS = ("town_wall", "town_postern")          # one long front, no corner
+TOPS = {"bridge_stone": (17, "flat"), "cottage_red": (24, "R"), "cottage_blue": (26, "R")}
+# Pieces that lie on the ground behind a low front this many px high: no walls, so the sun does not split them down the middle.
+GROUND = {"field_": 3, "dock": 3, "gpt_graveyard": 14, "gpt_pens": 9}
+MODELLED = ("citadel_", "town_tower", "town_gate", "town_wall", "town_postern")   # tools/dev/landmarks makes theirs from the model
+SIDES = {"cathedral": right_faces}            # no one front corner: which pixels face right
 ROUND = ("tree_", "oak_", "gpt_oak", "gpt_tree", "stall_", "fountain", "well", "torch_post", "lamp_post", "gpt_orchard", "gpt_vineyard",
          "gpt_icehouse", "gpt_charcoal")
 
@@ -35,11 +37,9 @@ def load(name):
     return np.asarray(Image.open(os.path.join(SETS, name, "intact.png")).convert("RGBA")).astype(float) / 255.0
 
 
-def base_line(m, x, ax, ay, run):
+def base_line(m, x, ax, ay):
     """The ground line's y under each column: up from the front corner along both sides."""
     d = x - ax
-    if run:
-        return ay + d * 0.5
     fx, fy = m["footprint"]
     left = np.clip(-d, 0, 32 * fx) * 0.5
     right = np.clip(d, 0, 32 * fy) * 0.5
@@ -81,11 +81,12 @@ def face_map(name, m):
         n = sx[..., None] * RIGHT + sy[..., None] * UP + sz[..., None] * VIEW
         kind[a] = 180
     else:
-        run = name in RUNS
-        rise = base_line(m, xx, ax, ay, run) - yy
+        rise = base_line(m, xx, ax, ay) - yy
         fx, fy = m["footprint"]
         wall, roof = TOPS.get(name, (float(m.get("height", 24)), "L" if fx >= fy else "R"))
-        left = np.ones_like(a) if run else xx < ax
+        left = xx < ax
+        if name in SIDES:
+            left = ~SIDES[name](h, w)
         n[left] = (0, 1, 0)
         n[~left] = (1, 0, 0)
         kind[a & left], kind[a & ~left] = 255, 230
@@ -97,12 +98,20 @@ def face_map(name, m):
                 top &= (lum > soft - 0.02) | (rise > wall + 14)
             lean = (0, 0, 1)
         else:
-            top = nd.binary_closing(a & roofish(im[..., :3]) & (rise > wall * 0.45), iterations=3) & a
+            hue = roofish(im[..., :3])
+            if name in SIDES:   # copper
+                hue |= (im[..., 1] > im[..., 0] + 0.03) & (im[..., 2] > im[..., 0] + 0.02)
+            top = nd.binary_closing(a & hue & (rise > wall * 0.45), iterations=1 if name in SIDES else 3) & a
             lab, k = nd.label(top)
             if k:
                 sizes = nd.sum(top, lab, range(1, k + 1))
                 top = np.isin(lab, 1 + np.nonzero(sizes >= max(sizes.max() * 0.12, 30))[0])
             lean = (0, 0.66, 0.75) if roof == "L" else (0.66, 0, 0.75)
+        low = next((v for k, v in GROUND.items() if name.startswith(k)), 0)
+        if low:
+            lies = a & (rise > low) & ~top
+            n[lies] = (0, 0, 1)
+            kind[lies] = 205
         n[top] = lean
         kind[top] = 205
     fill = np.where(a, lum, nd.gaussian_filter(np.where(a, lum, 0), 2) / np.maximum(nd.gaussian_filter(a.astype(float), 2), 1e-3))
@@ -121,7 +130,7 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     done = []
     for name in args or sorted(man):
-        if not os.path.exists(os.path.join(SETS, name, "intact.png")):
+        if name.startswith(MODELLED) or not os.path.exists(os.path.join(SETS, name, "intact.png")):
             continue
         Image.fromarray(face_map(name, man[name]), "RGBA").save(os.path.join(OUT, name + ".png"))
         done.append(name)

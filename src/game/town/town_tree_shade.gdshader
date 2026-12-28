@@ -4,7 +4,7 @@
 // 128, 1 for a fir, seed.
 shader_type canvas_item;
 
-const vec2 SUN = vec2(0.5, 0.24);
+uniform vec2 sun = vec2(0.5, 0.24);  // TownHour.sun_fall()
 
 float dice(ivec2 p, float salt) {
 	uint x = uint(p.x) * 73856093u ^ uint(p.y) * 19349663u ^ uint(int(salt * 255.0)) * 83492791u;
@@ -38,7 +38,7 @@ void fragment() {
 	for (int i = 0; i < 6; i++) {
 		float t = fir ? 0.08 + 0.15 * float(i) : 0.26 + 0.10 * float(i);
 		float wide = fir ? 1.0 - 0.17 * float(i) : 1.0 - abs(float(i) - 2.0) * 0.12;
-		vec2 at = SUN * high * t;
+		vec2 at = sun * high * t;
 		vec2 d = (p - at) / (half_wide * wide * vec2(1.0, 0.5));
 		r = min(r, length(d));
 	}
@@ -52,8 +52,8 @@ void fragment() {
 		}
 	}
 	// The trunk joins the patch to the tree.
-	float along = clamp(dot(p, normalize(SUN)), 0.0, high * 0.45);
-	if (length((p - normalize(SUN) * along) * vec2(1.0, 1.6)) < 2.8) {
+	float along = clamp(dot(p, normalize(sun)), 0.0, high * 0.45);
+	if (length((p - normalize(sun) * along) * vec2(1.0, 1.6)) < 2.8) {
 		a = 1.0;
 	}
 	COLOR = vec4(1.0, 1.0, 1.0, a);

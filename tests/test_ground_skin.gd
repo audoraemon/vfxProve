@@ -171,10 +171,12 @@ static func _width_at(shadows: TownShadows, at: Vector2) -> float:
 
 
 static func _look(t) -> void:
+	TownLook.sun_enabled = false  # (the sun's shade has a blue of its own: test_sun_and_shade)
 	var rich := TownLook.shadow_colour(Town.Look.DAY)
 	GroundSkin.enabled = false
 	var plain := TownLook.shadow_colour(Town.Look.DAY)
 	GroundSkin.enabled = true
+	TownLook.sun_enabled = true
 	t.check(rich.b > rich.r and rich.b - rich.r < plain.b - plain.r, "the shadow on stone is still cool, and less violet")
 	var shared := FileAccess.get_file_as_string("res://src/game/town/ground_noise.gdshaderinc")
 	var ids := {"MEADOW": GroundSkin.Id.MEADOW, "COBBLE": GroundSkin.Id.COBBLE, "FLAG": GroundSkin.Id.FLAG, "BLOCK": GroundSkin.Id.BLOCK,

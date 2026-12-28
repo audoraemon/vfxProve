@@ -55,6 +55,7 @@ func setup(look_value, light: Texture2D = null) -> TownGrade:
 	rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mat = ShaderMaterial.new()
 	mat.shader = preload("res://src/game/town/town_grade.gdshader")
+	mat.set_shader_parameter("night_sky", 1.0 if look_value == Town.Look.NIGHT else 0.0)
 	var g := TownLook.grade(look_value)
 	for k: String in g:
 		mat.set_shader_parameter(k, g[k])

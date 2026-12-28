@@ -115,8 +115,14 @@ static func _props(t, city: StringName) -> void:
 		if look == Town.Look.NIGHT:
 			night_counts = [n_torch, n_lamp, n_lantern]
 			# Round 4: fewer (a wall torch every 2.5 cells, none on the tower tops, a street lamp every 5.5 cells).
-			t.check(n_torch > 30 and n_lamp > 20 and n_lantern > 60,
+			# Landmarks redrawn: none beside a torch the wall carries by day as well.
+			t.check(n_torch > 20 and n_lamp > 20 and n_lantern > 60,
 				"%s NIGHT: torches %d, lamps %d, lanterns %d" % [city, n_torch, n_lamp, n_lantern])
+			var doubled := 0
+			for p in ld.props:
+				if p.prop == TownLookDecor.Prop.TORCH and p.host.art.get("torch", false):
+					doubled += 1 if (p.at as Vector2).distance_to(p.host.center()) <= TownLookDecor.TORCH_APART else 0
+			t.check(doubled == 0, "%s NIGHT: no second torch beside a wall's own (%d)" % [city, doubled])
 		else:
 			# Round 3: DAY shows far fewer props (no wall-walk torches, lamps on the main avenues and squares only, lanterns
 			# only near them), and its torches are unlit.

@@ -799,6 +799,7 @@ func _in_view() -> bool:
 
 func _ready() -> void:
 	super()
+	Moonlit.wear(self)
 	if stagger >= 0:
 		_light_in = float(stagger % 16) / (LIGHT_HZ * 16.0)
 	if ticked:

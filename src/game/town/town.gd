@@ -32,6 +32,8 @@ const DOCK_HP := 80.0
 enum Look { CURRENT, DAY, NIGHT }
 ## Chosen before build(); a rebuild in another look is teardown() then build() again.
 var look: Look = Look.CURRENT
+## The hour of a DAY town (TownHour), a look only. Chosen before build(), as `look` is.
+var hour := TownHour.NOON
 
 var citadel: Citadel
 ## The last bridge built (Aldermere's one bridge; the capital's third bridge).
@@ -90,6 +92,7 @@ static var _look_owner := 0
 func build(env: EnvironmentField, ground: Node2D = null, shake: CameraShake = null) -> void:
 	_env = env
 	TownLook.active = look
+	TownHour.active = hour
 	_look_owner = get_instance_id()
 	Structure.cast_shadows = look == Look.CURRENT
 	Structure.lamp_glow = look != Look.DAY
@@ -312,7 +315,7 @@ func _build_look(ground: Node2D) -> void:
 func _add_air(grade: TownGrade, ground: Node2D) -> void:
 	air = TownAir.new().setup(self, look)
 	air.grade = grade
-	grade.mat.set_shader_parameter("cloud", TownAir.CLOUD_NIGHT if look == Look.NIGHT else TownAir.CLOUD_DAY)
+	grade.mat.set_shader_parameter("cloud", TownAir.CLOUD_NIGHT if look == Look.NIGHT else TownHour.pick(look, &"cloud", TownAir.CLOUD_DAY))
 	if ground != null and is_instance_valid(floor_node):
 		for lies: Node2D in [air.make_leaves(true), air.make_wet()]:
 			_add_look_node(lies, ground)
@@ -548,6 +551,7 @@ func _release_look() -> void:
 		SpriteView.window_boost = 0.0
 		SpriteView.look_params = {}
 		TownLook.active = Look.CURRENT
+		TownHour.active = TownHour.NOON
 	_bf = null
 
 

@@ -17,6 +17,8 @@ enum Prop { TORCH, LAMP, LANTERN }
 ## carries over from one wall piece to the next). Round 4: none on the towers' and gatehouses' tops: their art's own
 ## painted braziers glow there (the extra crown of four torches and a brazier read as person-sized fires).
 const TORCH_STEP := 2.5
+## No night torch this near (ground units) the one a wall carries by day as well.
+const TORCH_APART := 0.8
 ## Street lamps: along each side of a road every LAMP_STEP (the sides staggered by half), LAMP_OUT off its edge; round each
 ## square every LAMP_STEP, LAMP_IN inside its edge. A lamp keeps CLEAR from any other piece and FOOT_CLEAR off a footprint.
 ## Round 4: every 5.5 cells, so the lamps are points in a dark town.
@@ -221,7 +223,9 @@ static func _wall_torches(out: Array[Dictionary], s: Structure) -> void:
 	var k := ceili(a0 / TORCH_STEP - 0.5)
 	while (k + 0.5) * TORCH_STEP < a1:
 		var u := (k + 0.5) * TORCH_STEP
-		_put(out, Prop.TORCH, Vector2(u, mid.y) if along_x else Vector2(mid.x, u), s.height, s)
+		var at := Vector2(u, mid.y) if along_x else Vector2(mid.x, u)
+		if not s.art.get("torch", false) or at.distance_to(mid) > TORCH_APART:  # the wall's own torch burns there already
+			_put(out, Prop.TORCH, at, s.height, s)
 		k += 1
 
 
@@ -282,6 +286,8 @@ static func atlas() -> ImageTexture:
 	for k: int in SPRITES:
 		_post(img, k)
 	var fl: Array = Structure.COL_FLAME
+	var torch := Structure.WALL_TORCH.get_image()
+	torch.convert(Image.FORMAT_RGBA8)
 	for f in 4:
 		var step: int = [0, 1, 2, 1][f]
 		var o := Vector2i(f * CELL, BAND_Y + ROW_FLAME * CELL) + FLAME_BASE
@@ -290,11 +296,10 @@ static func atlas() -> ImageTexture:
 		_fill(img, o, Rect2i(-3, -9 - step % 2, 6, 7), fl[1])
 		_fill(img, o, Rect2i(-2 + (step % 2), -12 - step, 3, 6), fl[0])
 		_fill(img, o, Rect2i(-1, -7, 2, 3), Color.WHITE)
-		# Structure._draw_flame()'s small flame (a wall torch's, the art's own torch flames' size).
-		o = Vector2i(f * CELL, BAND_Y + ROW_FLAME_SMALL * CELL) + FLAME_BASE
-		_fill(img, o, Rect2i(-2, -3, 4, 3), fl[2])
-		_fill(img, o, Rect2i(-1, -5 - step % 2, 3, 4), fl[1])
-		_fill(img, o, Rect2i(-1 + (step % 2), -7 - step, 1, 3), fl[0])
+		# A wall torch's flame: four of the six Structure._draw_flame() shows.
+		o = Vector2i(f * CELL, BAND_Y + ROW_FLAME_SMALL * CELL) + FLAME_BASE - Vector2i(Structure.WALL_TORCH_FOOT)
+		img.blit_rect(torch, Rect2i(Vector2i([0, 1, 3, 4][f] * int(Structure.WALL_TORCH_SIZE.x), 0),
+			Vector2i(int(Structure.WALL_TORCH_SIZE.x), int(Structure.WALL_TORCH_FOOT.y))), o)
 		# The glasses: Structure.draw_lamp_glass() (a lamp post's, with its bar) and lamp_glass.gdshader (a lantern's).
 		for row in [ROW_GLASS_LAMP, ROW_GLASS_LANTERN]:
 			var g: Rect2 = SPRITES[Prop.LAMP if row == ROW_GLASS_LAMP else Prop.LANTERN].glass
@@ -435,9 +440,10 @@ func lights() -> Array[Dictionary]:
 	return out
 
 
-## Whether prop `p` burns: nothing burns by DAY (round 4: its lamps and lanterns stand unlit, their glass dark).
+## Whether prop `p` burns: nothing burns by DAY (round 4: its lamps and lanterns stand unlit, their glass dark) but in the evening and at
+## dawn (TownHour).
 func lit(_p: Dictionary) -> bool:
-	return look != Town.Look.DAY
+	return look != Town.Look.DAY or TownHour.of(look) != TownHour.NOON
 
 
 ## How many props of kind `prop`.

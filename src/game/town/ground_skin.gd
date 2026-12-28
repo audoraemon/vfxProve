@@ -24,6 +24,12 @@ const STRIP_PIXELS := 5000000.0
 ## How far from a building's foot the ground is "beside a wall", in rings, the widest first.
 const WALL_RINGS := [0.42, 0.30, 0.20, 0.11]
 
+## The paving under TownLook.sun(): grey field stones in the streets, pale slabs on the squares. Tan as the walls, they left the town one colour.
+const COBBLE_GREY := [Color("d0cbc0"), Color("c1bcb1"), Color("b0aca2"), Color("9d9a92")]
+const COBBLE_GAP_GREY := Color("746d64")
+const FLAG_PALE := [Color("d9cfba"), Color("ccc2ad"), Color("bcb29e"), Color("aaa190")]
+const FLAG_GAP_PALE := Color("6f6557")
+
 static var enabled := true
 static var _read := false
 static var _on := false
@@ -107,11 +113,12 @@ static func build(floor_node: TownFloor, vp: SubViewport, origin: Vector2, detai
 	m.set_shader_parameter("far_deep", maxf(near.position.x - drawn.position.x, 0.0))
 	m.set_shader_parameter("haze_most", TownFloor.HAZE_MAX)
 	m.set_shader_parameter("haze", _rgb(TownFloor.HAZE))
-	m.set_shader_parameter("cobble_gap", _rgb(TownFloor.COBBLE_MORTAR))
-	m.set_shader_parameter("flag_gap", _rgb(TownFloor.FLAG_MORTAR))
+	var grey := TownLook.sun() and TownLook.active != Town.Look.CURRENT
+	m.set_shader_parameter("cobble_gap", _rgb(COBBLE_GAP_GREY if grey else TownFloor.COBBLE_MORTAR))
+	m.set_shader_parameter("flag_gap", _rgb(FLAG_GAP_PALE if grey else TownFloor.FLAG_MORTAR))
 	for e: Array in [["grass_pal", TownFloor.GRASS], ["woods_pal", TownFloor.FOREST], ["block_pal", TownFloor.BLOCK],
-			["earth_pal", TownFloor.EARTH], ["road_pal", TownFloor.DIRT], ["sand_pal", TownFloor.SAND], ["cobble_pal", TownFloor.COBBLE],
-			["flag_pal", TownFloor.FLAG], ["pebble_pal", TownFloor.PEBBLE], ["flower_pal", TownFloor.FLOWERS]]:
+			["earth_pal", TownFloor.EARTH], ["road_pal", TownFloor.DIRT], ["sand_pal", TownFloor.SAND], ["cobble_pal", COBBLE_GREY if grey else TownFloor.COBBLE],
+			["flag_pal", FLAG_PALE if grey else TownFloor.FLAG], ["pebble_pal", TownFloor.PEBBLE], ["flower_pal", TownFloor.FLOWERS]]:
 		var cols := PackedVector3Array()
 		for c: Color in e[1]:
 			cols.append(_rgb(c))

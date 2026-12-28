@@ -315,6 +315,7 @@ static var _wraith: Variant = null
 ## (WorldView). Drawing only.
 func _init() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	Moonlit.wear(self)
 
 
 func is_dog() -> bool:

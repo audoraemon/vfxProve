@@ -32,6 +32,11 @@ const COL_POST := Color("6b4428")
 const COL_POST_LIT := Color("94643a")
 const COL_STONE_FOOT := Color("8e8a82")
 const COL_FLAME := [Color("fff0b0"), Color("ffb040"), Color("ff6a1a")]
+## A torch's flame in its iron holder, six frames side by side (tools/dev/landmarks draws it): a frame's size, where its flame's foot lies,
+## and how much of it is flame (a torch without a holder of its own shows that part only).
+const WALL_TORCH := preload("res://assets/pixellab/wall_torch.png")
+const WALL_TORCH_SIZE := Vector2(15, 24)
+const WALL_TORCH_FOOT := Vector2(7, 14)
 const COL_IRON_CUP := Color("3a3230")
 ## A street lamp's post height, px (the reference's lamps stand about twice a person's height).
 const LAMP_H := 34.0
@@ -1500,10 +1505,9 @@ func _draw_flame() -> void:
 	var tips := _flame_tips()
 	for i in tips.size():
 		var tip: Vector2 = tips[i]
-		var f := int(_time * 8.0 + float((rng.seed + i * 3) % 5)) % 3
-		_flame.draw_rect(Rect2(tip + Vector2(-2, -3), Vector2(4, 3)), COL_FLAME[2])
-		_flame.draw_rect(Rect2(tip + Vector2(-1, -5 - f % 2), Vector2(3, 4)), COL_FLAME[1])
-		_flame.draw_rect(Rect2(tip + Vector2(-1 + (f % 2), -7 - f), Vector2(1, 3)), COL_FLAME[0])
+		var f := int(_time * 8.0 + float((rng.seed + i * 3) % 6)) % 6
+		var part := Vector2(WALL_TORCH_SIZE.x, WALL_TORCH_SIZE.y if art.get("torch", false) else WALL_TORCH_FOOT.y)
+		_flame.draw_texture_rect_region(WALL_TORCH, Rect2((tip - WALL_TORCH_FOOT).round(), part), Rect2(Vector2(WALL_TORCH_SIZE.x * f, 0.0), part))
 
 
 func _build_cracks() -> void:

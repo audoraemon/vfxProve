@@ -13,13 +13,27 @@ static var active = 0
 const GROUP := &"town_look"
 
 
+static var sun_enabled := true
+static var _sun_read := false
+static var _sun_off := false
+
+
+## DAY's sun and shade (docs/superpowers/specs/2026-12-28-sun-and-shade.md): walls turned to the sun warm, walls turned away and every
+## shadow in the blue of the sky, the paving grey. `--sun=off`: the day as it was before.
+static func sun() -> bool:
+	if not _sun_read:
+		_sun_read = true
+		_sun_off = "--sun=off" in OS.get_cmdline_user_args()
+	return sun_enabled and not _sun_off and not City.current().pocket()
+
+
 ## The ground (floor, plants, forest) is baked and modulated by this: today's gold in CURRENT, neutral otherwise.
 static func ground_tint(look) -> Color:
 	if look == Town.Look.CURRENT:
 		return Town.GROUND_EVENING
 	if look == Town.Look.DAY:
 		# Clean sunlight (round 2): the grass green and the stones grey, barely warm; the grade's tone split lights it.
-		return Color(1.04, 1.0, 0.92)
+		return TownHour.pick(look, &"ground", Color(1.02, 1.0, 0.95)) if sun() else Color(1.04, 1.0, 0.92)
 	return Color.WHITE
 
 
@@ -28,7 +42,7 @@ static func light_tint(look) -> Color:
 	match look:
 		Town.Look.DAY:
 			# Clear sun, a little warm: no global orange (round 2), the warmth is in the lit faces (grade's tone split).
-			return Color(1.06, 1.0, 0.90)
+			return TownHour.pick(look, &"light", Color(1.04, 1.0, 0.94)) if sun() else Color(1.06, 1.0, 0.90)
 		Town.Look.NIGHT:
 			# Moonlight: cool blue-grey.
 			return Color(0.80, 0.88, 1.0)
@@ -47,6 +61,8 @@ static func ambient(look) -> float:
 static func shadow_colour(look) -> Color:
 	if look == Town.Look.NIGHT:
 		return Color(0.03, 0.05, 0.16, 0.30)
+	if sun():  # the sky's blue in the shade
+		return TownHour.pick(look, &"shadow", Color(0.125, 0.165, 0.34, 0.58))
 	if GroundSkin.here():  # on the rich ground's stones the slate read as violet
 		return Color(0.13, 0.13, 0.23, 0.56)
 	return Color(0.14, 0.17, 0.38, 0.58)
@@ -57,7 +73,7 @@ static func shadow_colour(look) -> Color:
 static func tree_shadow_colour(look) -> Color:
 	if look == Town.Look.NIGHT:
 		return shadow_colour(look)
-	return Color(0.05, 0.16, 0.13, 0.42)
+	return TownHour.pick(look, &"tree_shadow", Color(0.05, 0.16, 0.13, 0.42))
 
 
 ## The colour grade's uniforms for a look (TownGrade, town_grade.gdshader): lift (added), gain (multiplied), then warm
@@ -75,11 +91,13 @@ static func grade(look) -> Dictionary:
 	# over a wider neighbourhood (lod 4) with a wider dead zone, so small details (paving, timber, clutter) are not
 	# sharpened into a busy look. The haze is kept.
 	# 2026-12-27: the highlights less yellow (warm, local_warm), so that cream cloth reads as linen and shows its folds.
-	return {"lift": Vector3(0.01, 0.008, 0.0), "gain": Vector3(1.02, 1.0, 0.98),
-		"warm": Vector3(1.04, 1.01, 0.96), "cool": Vector3(0.94, 0.97, 1.04), "split": 0.42, "spread": 0.30,
-		"keep_lit": 0.0, "calm": 0.0, "shoulder": 0.30, "knee": 0.50,
-		"local_amt": 0.7, "local_lod": 4.0, "local_dead": 0.09, "local_warm": Vector3(1.05, 1.0, 0.92), "local_cool": Vector3(0.90, 0.95, 1.08),
-		"saturation": 1.04, "contrast": 1.05, "pivot": 0.42}
+	# 2026-12-28 (sun()): warm in the sun, the sky's blue in the shade; most of the day was one tan.
+	return TownHour.mend(look, &"grade", {"lift": Vector3(0.01, 0.008, 0.0), "gain": Vector3(1.02, 1.0, 0.98),
+		"warm": Vector3(1.05, 1.01, 0.95) if sun() else Vector3(1.04, 1.01, 0.96),
+		"cool": Vector3(0.86, 0.95, 1.12) if sun() else Vector3(0.94, 0.97, 1.04), "split": 0.42, "spread": 0.30,
+		"keep_lit": 0.0, "calm": 0.0, "shoulder": 0.24 if sun() else 0.30, "knee": 0.50,
+		"local_amt": 0.7, "local_lod": 4.0, "local_dead": 0.09, "local_warm": Vector3(1.04, 1.0, 0.96) if sun() else Vector3(1.05, 1.0, 0.92), "local_cool": Vector3(0.90, 0.95, 1.08),
+		"saturation": 1.04, "contrast": 1.09 if sun() else 1.05, "pivot": 0.42})
 
 
 ## The atmosphere of a look over the active city (TownGrade's uniforms, town_grade.gdshader atmosphere()): DAY's haze
@@ -98,7 +116,7 @@ static func atmosphere(look) -> Dictionary:
 		"sun_radius": 0.5, "lift_cap": LIFT_CAP}
 	for i in mini(keeps.size(), 2):
 		out["keep_out" if i == 0 else "keep_out2"] = _rect4(keeps[i])
-	return out
+	return TownHour.mend(look, &"atmosphere", out)
 
 
 ## DAY's lift cap (town_grade.gdshader lift_cap, round 6): the beams and the sun glow never lift a channel past this, so the
@@ -153,7 +171,7 @@ static func sprite_params(look) -> Dictionary:
 		# bright specks on the dark roofs.
 		return {"window_hot": 0.9, "rim_amt": 0.35, "rim_col": Vector3(0.50, 0.60, 0.85), "lone_glow_off": true, "power_night": true}
 	if look == Town.Look.DAY:
-		return {"rim_amt": 0.55, "rim_col": Vector3(1.0, 0.88, 0.58)}
+		return TownHour.mend(look, &"sprite", {"rim_amt": 0.55, "rim_col": Vector3(1.0, 0.88, 0.58), "sun_amt": 1.0 if sun() else 0.0})
 	return {}
 
 
@@ -165,18 +183,18 @@ static func window_pool(look) -> float:
 
 ## The light map (TownPools' buffer, crossfaded in by TownGrade): how strongly it lights the art (the crossfade is
 ## 1 - exp(-light * gain)), and its warm colour. At NIGHT the lamps, torches and windows light what stands near them. DAY
-## has no light map (round 4: nobody lights a lamp by day; the sun grade alone makes the light).
+## has no light map (round 4: nobody lights a lamp by day; the sun grade alone makes the light); an evening and a dawn have a soft one (TownHour).
 static func light_gain(look) -> float:
 	if look == Town.Look.NIGHT:
 		return 2.2
-	return 0.0
+	return TownHour.pick(look, &"lamps", 0.0)
 
 
 static func light_warm(look) -> Vector3:
 	if look == Town.Look.NIGHT:
 		# Lamp amber, as the concept's lit streets (round 4: yellower; the deep orange read as fire).
 		return Vector3(1.0, 0.74, 0.42)
-	return Vector3(1.0, 0.86, 0.66)
+	return TownHour.pick(look, &"lamp_warm", Vector3(1.0, 0.86, 0.66))
 
 
 ## How the light map's light meets the graded colour (town_grade.gdshader light_replace, light_mono, light_floor):
@@ -185,9 +203,12 @@ static func light_warm(look) -> Vector3:
 ## small and the streets between them dark. DAY: none (the shader's defaults, off).
 static func light_mix(look) -> Dictionary:
 	if look == Town.Look.NIGHT:
-		return {"light_replace": 0.92, "light_mono": 0.55, "light_floor": 0.14, "light_boost": 2.2,
+		var out := {"light_replace": 0.92, "light_mono": 0.55, "light_floor": 0.14, "light_boost": 2.2,
 			"light_knee": 0.6, "light_bend": 1.6, "light_pow": 2.0, "light_steps": 0.0}
-	return {}
+		if Moonlit.on(look):
+			out.merge(Moonlit.LAMPS, true)
+		return out
+	return TownHour.mend(look, &"lamp_mix", {})
 
 
 ## The glow (TownBloom, town_bloom.gdshader): the brightness a pixel blooms from, how warm it must be, the halo's strength
@@ -197,4 +218,4 @@ static func bloom(look) -> Dictionary:
 		# Round 3: the threshold sits over the lamplit ground's brightest (the grade's light_knee), so only flames and
 		# windows bloom and the pools never smear.
 		return {"threshold": 0.9, "knee": 0.1, "warm_only": 1.0, "strength": 1.0, "tint": Vector3(1.0, 0.78, 0.5)}
-	return {"threshold": 0.8, "knee": 0.15, "warm_only": 0.0, "use_lum": 1.0, "strength": 0.25, "tint": Vector3(1.0, 0.93, 0.80)}
+	return TownHour.mend(look, &"bloom", {"threshold": 0.8, "knee": 0.15, "warm_only": 0.0, "use_lum": 1.0, "strength": 0.25, "tint": Vector3(1.0, 0.93, 0.80)})

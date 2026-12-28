@@ -1,7 +1,7 @@
 class_name BuildingCoat
 ## Each house its own (2026-12-28; docs/superpowers/specs/2026-12-28-houses-and-walls.md): the town's houses share a few painted
 ## pictures, so whole rows were one house copied. A coat gives each its own roof tiles, plaster, shutters and moss, and
-## the town's walls and towers damp, ivy, rain lines and odd stones, and the market's stalls worn cloth, in the building shader (building_coat.gdshaderinc): no new
+## the town's walls and towers damp, ivy and rain lines, and the market's stalls worn cloth, in the building shader (building_coat.gdshaderinc): no new
 ## pictures, no more draw calls, and a damaged or fallen house keeps its colours. DAY and NIGHT only. Drawing only: nothing the
 ## town does reads it, and no dice are thrown (a house's coat comes from where it stands). `--coats=off` has none.
 
@@ -11,9 +11,8 @@ const STALL := 3
 ## The houses that wear one: the town's own and the Capital's homes (sets whose map tells the roof from the walls).
 const HOUSES := ["cottage_red", "cottage_blue", "townhouse_a", "townhouse_b", "gpt_patrician", "gpt_rowhouses", "gpt_shophouse",
 	"gpt_manor", "gpt_shacks", "barn", "watermill", "carpenter", "workshop"]
-## Town stone by set: a course's height, where the first starts and how high ivy may climb (px).
-const STONES := {"town_wall": Vector3(4.8, 9.0, 27.0), "town_postern": Vector3(4.8, 9.0, 0.0), "town_tower_corner": Vector3(4.4, 6.5, 34.0),
-	"town_tower": Vector3(4.7, 7.5, 40.0), "town_gate": Vector3(4.1, 7.5, 0.0)}
+## Town stone by set: how high ivy may climb (px).
+const STONES := {"town_wall": 27.0, "town_postern": 0.0, "town_tower_corner": 34.0, "town_tower": 40.0, "town_gate": 0.0}
 ## What red tiles weather to (0: as painted), and blue slates. Seven each, so a step of 2 across and 3 along never meets its like.
 const REDS := [Vector3.ZERO, Vector3(0.62, 0.36, 0.25), Vector3(0.43, 0.22, 0.19), Vector3(0.68, 0.45, 0.30), Vector3(0.47, 0.35, 0.28),
 	Vector3(0.58, 0.31, 0.27), Vector3(0.50, 0.44, 0.37)]
@@ -41,7 +40,7 @@ static func of(n: String, at: Vector2) -> Dictionary:
 	var px := Iso.ground_to_screen(at).round()
 	for k: String in STONES:
 		if n.begins_with(k) and (k != "town_tower" or not n.begins_with("town_tower_corner")):
-			return {"coat": STONE, "coat_at": px, "stone_rows": STONES[k]}
+			return {"coat": STONE, "coat_at": px, "ivy": STONES[k]}
 	if n.begins_with("stall_"):
 		var spot := Vector2i((at * 4.0).floor())
 		var pick_of := func(salt: int) -> float: return ArtKit.hash01(spot.x * 7919 + spot.y * 104729, SALT + salt)

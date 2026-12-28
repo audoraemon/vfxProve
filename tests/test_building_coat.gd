@@ -36,7 +36,7 @@ static func _stone(t) -> void:
 	for row: Array in [["town_wall", "town_wall"], ["town_gate", "town_gate"], ["town_tower", "town_tower"], ["town_tower_e_hi", "town_tower"],
 			["town_tower_corner", "town_tower_corner"], ["town_tower_corner_e_s", "town_tower_corner"]]:
 		var c := BuildingCoat.of(row[0], Vector2(2, 2))
-		t.check(c.get("coat", 0) == BuildingCoat.STONE and c.stone_rows == BuildingCoat.STONES[row[1]], "%s wears %s's stone" % row)
+		t.check(c.get("coat", 0) == BuildingCoat.STONE and c.ivy == BuildingCoat.STONES[row[1]], "%s wears %s's stone" % row)
 
 
 static func _stalls(t) -> void:

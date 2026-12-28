@@ -20,6 +20,8 @@ const SHEAR := Vector2(1.0, 0.46)
 const SUN := Vector2(0.5, 0.24)
 ## Transparent margin round a baked mask, px.
 const MASK_PAD := 2
+## A column with nothing opaque in it.
+const NO_TOP := 1 << 30
 ## A tree's ellipse: half-width as a share of its crown's width, flattened to ELLIPSE_FLAT high, its centre moved this
 ## share of the half-axes down and right of the foot.
 const TREE_RX := 0.5
@@ -103,11 +105,12 @@ class TreeShade extends Node2D:
 		var uvs := PackedVector2Array()
 		var cols := PackedColorArray()
 		var idx := PackedInt32Array()
+		var fall := TownHour.sun_fall()
 		for t: Array in trees:
 			var foot: Vector2 = (t[0] as Vector2).round()
 			var half := float(t[1]) * 0.5
 			var o := pts.size()
-			var box := Rect2(-half - 4.0, -half * 0.5 - 4.0, half * 2.0 + SUN.x * float(t[2]) + 8.0, half + SUN.y * float(t[2]) + 8.0)
+			var box := Rect2(-half - 4.0, -half * 0.5 - 4.0, half * 2.0 + fall.x * float(t[2]) + 8.0, half + fall.y * float(t[2]) + 8.0)
 			for c: Vector2 in TownShadows._corners(box):
 				pts.append(foot + c)
 				uvs.append(c)
@@ -155,7 +158,7 @@ static func _mark_water() -> void:
 static func mask_for(still: Texture2D, art: Dictionary) -> Dictionary:
 	var mirror := bool(art.get("mirror", false))
 	var strip := bool(art.get("strip", false))
-	var key := "%d|%s|%s" % [still.get_instance_id(), mirror, art.get("name", "")]
+	var key := "%d|%s|%s|%s" % [still.get_instance_id(), mirror, art.get("name", ""), TownHour.sun_fall()]
 	if _masks.has(key):
 		return _masks[key]
 	var img := still.get_image()
@@ -176,8 +179,10 @@ static func mask_for(still: Texture2D, art: Dictionary) -> Dictionary:
 		anchor.x = img.get_width() - anchor.x
 		fp = Vector2(fp.y, fp.x)
 		own = Vector2(own.y, own.x)
-	var m := bake_mask(img, anchor, fp, own, strip, SUN)
+	var m := bake_mask(img, anchor, fp, own, strip, TownHour.sun_fall(), roundi(float(art.get("period", 0.0)) * 32.0) if strip else 0)
 	var out := {"tex": ImageTexture.create_from_image(m), "size": Vector2(m.get_size())}
+	if strip:
+		out["run"] = sprite_diamond(anchor, fp, own)
 	_masks[key] = out
 	return out
 
@@ -221,8 +226,9 @@ static func diamond_y(d: PackedVector2Array, x: float, lower: bool, strip := fal
 ## run), `up` px above that base, stamps a 2x2 block at the base point + up * sun, and the diamond (a strip's band) is
 ## filled, so the shadow is attached and has no holes. Returns an LA8 image (alpha 0 or 1; white, or with the rich ground
 ## on a lightness that says how high the shadow comes from, SOFT_HIGH px at the most) with MASK_PAD px more on the top
-## left and room for the shadow below and right.
-static func bake_mask(img: Image, anchor: Vector2, fp: Vector2, own: Vector2, strip: bool, sun: Vector2) -> Image:
+## left and room for the shadow below and right. `period` (px): a strip repeats; the shadow its columns before the canvas throw
+## into it is there too, so every stretch of the run holds all of its shadow.
+static func bake_mask(img: Image, anchor: Vector2, fp: Vector2, own: Vector2, strip: bool, sun: Vector2, period := 0) -> Image:
 	var w := img.get_width()
 	var h := img.get_height()
 	var d := sprite_diamond(anchor, fp, own)
@@ -235,24 +241,30 @@ static func bake_mask(img: Image, anchor: Vector2, fp: Vector2, own: Vector2, st
 	for i in mw * mh:
 		out[i * 2] = 0 if soft else 255
 	# A strip's band reaches back from its run by the shorter front edge's rise, twice (the diamond's depth).
-	var depth := minf(absf(d[1].y - d[0].y), absf(d[3].y - d[0].y)) * 2.0
-	for x in w:
+	var depth := strip_depth(d)
+	# Where a strip's run begins on its canvas: the columns before it are read one period on.
+	var run_from := minf(d[0].x, (d[1] if d[0].distance_to(d[1]) >= d[0].distance_to(d[3]) else d[3]).x) if period > 0 else -INF
+	for x in range(-int(ceil(sun.x * h)) if period > 0 else 0, w):
 		var cx := float(x) + 0.5
+		var from := x + period if cx < run_from else x
+		if from < 0 or from >= w:
+			continue
+		var shift := int(round(diamond_y(d, cx, true, strip) - diamond_y(d, float(from) + 0.5, true, strip))) if from != x else 0
 		var base := diamond_y(d, cx, true, strip)
 		var top := base - depth if strip else diamond_y(d, cx, false)
 		if is_nan(base):
 			base = d[1].y if cx < d[1].x else d[3].y
 		base = minf(base, float(h))
-		if not is_nan(top):
+		if not is_nan(top) and x >= -MASK_PAD:
 			for y in range(maxi(int(floor(top)), -MASK_PAD), mini(int(ceil(base)), h + MASK_PAD)):
 				out[((y + MASK_PAD) * mw + x + MASK_PAD) * 2 + 1] = 255
 		# The column is solid from its topmost opaque texel down to its base: no holes under eaves, signs or porches.
-		var top_y := -1
-		for y in mini(h, int(ceil(base))):
-			if src[(y * w + x) * 4 + 3] >= 128:
-				top_y = y
+		var top_y := NO_TOP
+		for y in mini(h, int(ceil(base)) - shift):
+			if src[(y * w + from) * 4 + 3] >= 128:
+				top_y = y + shift
 				break
-		if top_y < 0:
+		if top_y == NO_TOP:
 			continue
 		for y in range(top_y, mini(h, int(ceil(base)))):
 			var up := base - (float(y) + 0.5)
@@ -281,6 +293,21 @@ static func mask_quad(src: Rect2, anchor: Vector2, base: Vector2) -> PackedVecto
 	for c: Vector2 in _corners(src):
 		out.append(base + c - Vector2(MASK_PAD, MASK_PAD) - anchor)
 	return out
+
+
+## How far back from its front edge a strip's ground reaches (px): its band.
+static func strip_depth(d: PackedVector2Array) -> float:
+	return minf(absf(d[1].y - d[0].y), absf(d[3].y - d[0].y)) * 2.0
+
+
+## What the stretch [x0, x1) of a strip's run casts, as two quads of its mask (mask px): the ground it stands on, and its shadow, slanted
+## as the sun falls, so a run's last stretch ends in a slanted edge and neighbours join without a gap. `run`: mask_for()'s.
+static func strip_quads(run: PackedVector2Array, x0: float, x1: float, high: float, sun: Vector2) -> Array[PackedVector2Array]:
+	var pad := Vector2(MASK_PAD, MASK_PAD)
+	var a := Vector2(x0, diamond_y(run, x0, true, true)) + pad
+	var b := Vector2(x1, diamond_y(run, x1, true, true)) + pad
+	var up := Vector2(0, strip_depth(run) + 1.0)
+	return [PackedVector2Array([a - up, b - up, b, a]), PackedVector2Array([a, b, b + sun * high, a + sun * high])]
 
 
 ## A convex ellipse polygon (screen px) round `c`.
@@ -363,6 +390,7 @@ func setup(field: EnvironmentField, look_value, forest_trees: Array[Dictionary] 
 	if GroundSkin.here():
 		var leafy := ShaderMaterial.new()
 		leafy.shader = preload("res://src/game/town/town_tree_shade.gdshader")
+		leafy.set_shader_parameter("sun", TownHour.sun_fall())
 		tree_shade = TreeShade.new()
 		town_tree_shade = TreeShade.new()
 		for shade: TreeShade in [tree_shade, town_tree_shade]:
@@ -525,10 +553,16 @@ func _add_structure_mask(s: Structure) -> bool:
 		anchor.x = size.x - anchor.x
 		if region.has_area():
 			region.position.x = size.x - region.end.x
-	if region.has_area():
-		# A strip piece: its stretch of the run's mask, whole height. The next piece's stretch holds the shadow its
-		# columns throw to the right.
-		src = Rect2(region.position.x + MASK_PAD, 0.0, region.size.x, msize.y)
+	if region.has_area() and mask.has("run"):
+		var at := Iso.ground_to_screen(s.footprint.end) - Vector2(MASK_PAD, MASK_PAD) - anchor
+		var parts := strip_quads(mask.run, region.position.x, region.end.x, size.y, TownHour.sun_fall())
+		for part in parts:
+			_add_shape(mask.tex, part, Transform2D(0.0, at) * part)
+		silhouette_count += 1
+		_polys[s.get_instance_id()] = Transform2D(0.0, at) * PackedVector2Array([parts[0][0], parts[0][1], parts[0][2], parts[1][2], parts[1][3], parts[0][3]])
+		_tex_of[s.get_instance_id()] = tex
+		_mask_of[s.get_instance_id()] = mask.tex
+		return true
 	var quad := mask_quad(src, anchor, Iso.ground_to_screen(s.footprint.end))
 	_add_quad(mask.tex, src, quad)
 	_polys[s.get_instance_id()] = quad
@@ -606,12 +640,12 @@ func add_look_props(ld: TownLookDecor) -> void:
 		if not TownLookDecor.SPRITES.has(p.prop) or float(p.lift) > 0.0:
 			continue
 		var sp: Dictionary = TownLookDecor.SPRITES[p.prop]
-		var key := "look_prop_%d" % int(p.prop)
+		var key := "look_prop_%d|%s" % [int(p.prop), TownHour.sun_fall()]
 		if not _decor_masks.has(key):
 			var piece := img.get_region(Rect2i(Vector2i(sp.at), Vector2i(sp.size)))
 			piece.convert(Image.FORMAT_RGBA8)
 			var fp := Vector2.ONE * (3.0 / float(Iso.CELL_W))
-			var m := bake_mask(piece, sp.anchor, fp, Vector2.ZERO, false, SUN)
+			var m := bake_mask(piece, sp.anchor, fp, Vector2.ZERO, false, TownHour.sun_fall())
 			_decor_masks[key] = {"tex": ImageTexture.create_from_image(m), "size": Vector2(m.get_size())}
 		var mask: Dictionary = _decor_masks[key]
 		var src := Rect2(Vector2.ZERO, mask.size)
@@ -624,7 +658,7 @@ func add_look_props(ld: TownLookDecor) -> void:
 ## The shadow mask of decor set `n` (`d`, DecorSprites.decor_set(); its first frame, flipped when the piece is), baked
 ## as a building's with a square footprint DECOR_FP of its width across, front corner on its anchor. Cached.
 static func decor_mask(n: String, d: Dictionary, flip: bool) -> Dictionary:
-	var key := "%s|%s" % [n, flip]
+	var key := "%s|%s|%s" % [n, flip, TownHour.sun_fall()]
 	if _decor_masks.has(key):
 		return _decor_masks[key]
 	var tex: Texture2D = d.tex
@@ -641,13 +675,19 @@ static func decor_mask(n: String, d: Dictionary, flip: bool) -> Dictionary:
 		img.flip_x()
 		anchor.x = img.get_width() - anchor.x
 	var fp := Vector2.ONE * (float(img.get_width()) * DECOR_FP / float(Iso.CELL_W))
-	var m := bake_mask(img, anchor, fp, Vector2.ZERO, false, SUN)
+	var m := bake_mask(img, anchor, fp, Vector2.ZERO, false, TownHour.sun_fall())
 	var out := {"tex": ImageTexture.create_from_image(m), "size": Vector2(m.get_size())}
 	_decor_masks[key] = out
 	return out
 
 
 func _add_quad(tex: Texture2D, src: Rect2, quad: PackedVector2Array) -> void:
+	_add_shape(tex, PackedVector2Array(_corners(src)), quad)
+	silhouette_count += 1
+
+
+## The four points `from` of a mask (px), laid on the screen points `quad`.
+func _add_shape(tex: Texture2D, from: PackedVector2Array, quad: PackedVector2Array) -> void:
 	var key := tex.get_rid()
 	if not _sil.has(key):
 		_sil[key] = {"tex": tex, "pts": PackedVector2Array(), "uvs": PackedVector2Array()}
@@ -656,11 +696,10 @@ func _add_quad(tex: Texture2D, src: Rect2, quad: PackedVector2Array) -> void:
 	var pts: PackedVector2Array = g.pts
 	var uvs: PackedVector2Array = g.uvs
 	pts.append_array(quad)
-	for c: Vector2 in _corners(src):
+	for c in from:
 		uvs.append(c / size)
 	g.pts = pts
 	g.uvs = uvs
-	silhouette_count += 1
 
 
 ## Every mask quad of `quads`, one triangle array per texture (one draw each).

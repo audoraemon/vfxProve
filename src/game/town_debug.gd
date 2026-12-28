@@ -195,6 +195,7 @@ var _zoom_readout: ZoomReadout
 var _town: Town
 ## The town's lighting look (L cycles CURRENT, DAY, NIGHT and rebuilds); --look=day|night starts in one.
 var _look := Town.Look.CURRENT
+var _hour := TownHour.NOON
 var _grid: WalkGrid
 var _crowd: Crowd
 ## The GPT showcase district (dev only), or null with --no-showcase, and the page of it shown.
@@ -235,6 +236,7 @@ func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
 	var scripted := "--capture-town" in args or "--capture-houses" in args or "--citadel-test" in args or "--crowd-test" in args or "--bench" in args
 	_look = Town.look_from_args(args)
+	_hour = TownHour.from_args(args)
 	_rebuild(7 if scripted else Time.get_ticks_usec())
 	_bf.camera.zoom_to(0.75)
 	_bf.camera.position = Iso.ground_to_screen(Vector2(0.8, 2.0)).round()
@@ -290,6 +292,7 @@ func _rebuild(seed_value: int) -> void:
 	_town = Town.new()
 	_town.name = "Town"
 	_town.look = _look
+	_town.hour = _hour
 	if showcase:
 		_town.keep_clear = GptShowcase.clear_rects()
 	add_child(_town)

@@ -1,10 +1,16 @@
 {
- "hash": "48ace2153cb5cf06",
- "updated": "2026-12-28T23:28:00+07:00",
+ "hash": "b056f76e9d27d351",
+ "updated": "2026-12-29T00:54:03+07:00",
  "changes": {
-  "date": "<t:1798475280:f>",
+  "date": "<t:1798480443:f>",
   "items": [
-   "review: Evening and dawn: two new times of day"
+   "Done: Evening and dawn: two new times of day",
+   "Done: Landmarks redrawn: castle, town towers, gate and walls",
+   "Done: Sun and shade by day, clearer people at night",
+   "New: Livelier animals, and dawn mist that hides (in progress)",
+   "New: Capital house rows that differ",
+   "New: Homes that look lived in",
+   "New: Real streets and props in order"
   ]
  },
  "snapshot": {
@@ -23,6 +29,15 @@
     "branch": "feat/Develop-Main",
     "updated": "2026-11-19",
     "order": 904
+   },
+   "animals-and-mist": {
+    "title": "Livelier animals, and dawn mist that hides",
+    "status": "doing",
+    "area": "Town",
+    "needs_you": false,
+    "branch": "feat/animals-mist",
+    "updated": "2026-12-29",
+    "order": 961
    },
    "board-objective-tags": {
     "title": "Board missions adopt M6's objective layer",
@@ -94,6 +109,14 @@
     "needs_you": false,
     "updated": "2026-10-03",
     "order": 0
+   },
+   "capital-house-rows": {
+    "title": "Capital house rows that differ",
+    "status": "todo",
+    "area": "Town",
+    "needs_you": false,
+    "updated": "2026-12-29",
+    "order": 964
    },
    "capital-t2-hosting": {
     "title": "Capital hosts the new Tier 2 five",
@@ -573,11 +596,11 @@
    },
    "evening-and-dawn": {
     "title": "Evening and dawn: two new times of day",
-    "status": "review",
+    "status": "done",
     "area": "Town",
-    "needs_you": true,
+    "needs_you": false,
     "branch": "feat/evening-dawn",
-    "updated": "2026-12-28",
+    "updated": "2026-12-29",
     "order": 960
    },
    "fade-manifest": {
@@ -979,6 +1002,14 @@
     "updated": "2026-10-23",
     "order": 0
    },
+   "homes-lived-in": {
+    "title": "Homes that look lived in",
+    "status": "todo",
+    "area": "Town",
+    "needs_you": false,
+    "updated": "2026-12-29",
+    "order": 963
+   },
    "house-life": {
     "title": "House Life: show who is inside (Discord idea \"People in the house\")",
     "status": "done",
@@ -1000,11 +1031,11 @@
    },
    "landmarks-redrawn": {
     "title": "Landmarks redrawn: castle, town towers, gate and walls",
-    "status": "review",
+    "status": "done",
     "area": "Town",
-    "needs_you": true,
+    "needs_you": false,
     "branch": "feat/landmarks",
-    "updated": "2026-12-28",
+    "updated": "2026-12-29",
     "order": 959
    },
    "ln-plan": {
@@ -1729,6 +1760,14 @@
     "updated": "2026-12-25",
     "order": 1
    },
+   "streets-and-props": {
+    "title": "Real streets and props in order",
+    "status": "todo",
+    "area": "Town",
+    "needs_you": false,
+    "updated": "2026-12-29",
+    "order": 962
+   },
    "suite-runtime-error-gate": {
     "title": "Test runner fails a suite that hits a GDScript runtime error",
     "status": "done",
@@ -1740,11 +1779,11 @@
    },
    "sun-and-shade": {
     "title": "Sun and shade by day, clearer people at night",
-    "status": "review",
+    "status": "done",
     "area": "Town",
     "needs_you": false,
     "branch": "feat/staging",
-    "updated": "2026-12-28",
+    "updated": "2026-12-29",
     "order": 958
    },
    "suspicion-calm": {
@@ -2825,6 +2864,46 @@
   },
   "branches": [
    {
+    "name": "feat/crusade-climax",
+    "ahead": 35,
+    "behind": 0,
+    "date": "2026-12-29",
+    "subject": "feat: Crusade War, the climax: the last wave is called at 60 % spirit; tools: the scripted Death spends four marks on engine crews at the most",
+    "pushed": false
+   },
+   {
+    "name": "feat/climax-tune",
+    "ahead": 32,
+    "behind": 0,
+    "date": "2026-12-29",
+    "subject": "fix: Crusade War, the climax: what the review found (the Champion gets off where he himself is, no blow out of ice, knights who break end their ride, no rank wakes after the win); the knights who wait press round the fight; tools: the scripted Decree and Passage",
+    "pushed": false
+   },
+   {
+    "name": "ci/war-climax-lab-cx-6",
+    "ahead": 5,
+    "behind": 0,
+    "date": "2026-12-29",
+    "subject": "ci: battle lab cx-6",
+    "pushed": true
+   },
+   {
+    "name": "ci/war-climax-lab-cx-5",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-29",
+    "subject": "ci: battle lab cx-5",
+    "pushed": true
+   },
+   {
+    "name": "ci/war-climax-lab-tune5",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-29",
+    "subject": "ci: battle lab tune5",
+    "pushed": true
+   },
+   {
     "name": "feat/crusade-march",
     "ahead": 81,
     "behind": 72,
@@ -2841,38 +2920,6 @@
     "pushed": false
    },
    {
-    "name": "feat/crusade-climax",
-    "ahead": 27,
-    "behind": 0,
-    "date": "2026-12-28",
-    "subject": "docs: the climax's spec tells what the tuning changed",
-    "pushed": false
-   },
-   {
-    "name": "feat/climax-tune",
-    "ahead": 18,
-    "behind": 0,
-    "date": "2026-12-28",
-    "subject": "feat: the knights are called from 8 s after the second wave, the lock opens 50 s after they set out at the latest; tools: Decree, Death and Passage time their powers by the strike",
-    "pushed": false
-   },
-   {
-    "name": "ci/feat-evening-dawn",
-    "ahead": 4,
-    "behind": 0,
-    "date": "2026-12-28",
-    "subject": "feat: evening and dawn: a day is now a noon, a golden evening or a misty dawn",
-    "pushed": true
-   },
-   {
-    "name": "feat/evening-dawn",
-    "ahead": 4,
-    "behind": 0,
-    "date": "2026-12-28",
-    "subject": "feat: evening and dawn: a day is now a noon, a golden evening or a misty dawn",
-    "pushed": true
-   },
-   {
     "name": "feat/staging",
     "ahead": 4,
     "behind": 0,
@@ -2881,12 +2928,12 @@
     "pushed": true
    },
    {
-    "name": "feat/landmarks",
-    "ahead": 3,
+    "name": "feat/animals-mist",
+    "ahead": 4,
     "behind": 0,
     "date": "2026-12-28",
-    "subject": "feat: the castle, wall towers, gate and town walls redrawn in stone, with torches that burn like torches",
-    "pushed": true
+    "subject": "feat: evening and dawn: a day is now a noon, a golden evening or a misty dawn",
+    "pushed": false
    },
    {
     "name": "ci/cube-tiers-lab-land",
@@ -2990,6 +3037,14 @@
     "behind": 0,
     "date": "2026-12-28",
     "subject": "ci: battle lab tune3",
+    "pushed": true
+   },
+   {
+    "name": "ci/war-climax-lab-tune4",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-28",
+    "subject": "ci: battle lab tune4",
     "pushed": true
    },
    {

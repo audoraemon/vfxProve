@@ -35,6 +35,11 @@ static func gallop_speed(slowest_pace: float, pace_scale: float) -> float:
 	return DummyEnemy.WALK_SPEED * slowest_pace * pace_scale * GALLOP_MULT
 
 
+## The speed of a mounted body on the road of the last charge (WarSquad.ride_on): the gallop, whatever straggles, so that whoever leads it and whoever follows go at one pace.
+static func ride_speed(slowest_pace: float) -> float:
+	return gallop_speed(slowest_pace, 1.0)
+
+
 ## The lead's speed now for an order (a WarSquad.Order) `to_target` from the point it goes to. A march is the steady pace; a foot charge keeps it until CHARGE_STRETCH from the
 ## point, then goes CHARGE_MULT faster; a mounted charge gallops throughout. Every other order does not move the lead by pace (0).
 static func lead_speed(slowest_pace: float, pace_scale: float, order: int, mounted: bool, to_target: float) -> float:

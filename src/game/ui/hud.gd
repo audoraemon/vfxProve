@@ -2078,8 +2078,16 @@ func _draw_step_pips(at: Vector2) -> void:
 		draw_rect(Rect2(at + Vector2(float(i) * 8.0, 1.0), Vector2(6.0, 6.0)), col)
 
 
+const LOCK_RED := Color(0.86, 0.16, 0.12)
+
+
+## How many of the lock's five pixel rows are red at the share `owed` of what it holds: none for nothing, one for a little, all only when nothing is left to win.
+static func lock_fill(owed: float) -> float:
+	return 0.0 if owed <= 0.0 else clampf(floorf(owed * 5.0 + 0.001), 1.0, 5.0)
+
+
 ## The Crusade War's block under the clock: the spirit tug-of-war bar -- our host's half fills from the left in the god's colour, Halcyon's from the
-## right in gold, each side's percentage on its end, a lock on Halcyon's while a wave is still to come (CW-P21) -- and under it the gate's pips and
+## right in gold, each side's percentage on its end, a lock on Halcyon's while it cannot reach nothing, a gold notch on his half where his last wave is called -- and under it the gate's pips and
 ## the two hosts' figures.
 func _draw_war(w: float) -> void:
 	var war := _war()
@@ -2093,6 +2101,10 @@ func _draw_war(w: float) -> void:
 	draw_rect(Rect2(bar.position, Vector2(half * float(war.ours), bar.size.y)), Color(war.ours_col, 0.95))
 	draw_rect(Rect2(Vector2(bar.end.x - half * float(war.theirs), bar.position.y), Vector2(half * float(war.theirs), bar.size.y)), Color(war.theirs_col, 0.95))
 	draw_rect(Rect2(bar.position.x + half - 0.5, bar.position.y, 1.0, bar.size.y), Color(0.0, 0.0, 0.0, 0.85))
+	var notch := war_notch(bar, float(war.get("notch", -1.0)))
+	if notch.has_area():
+		draw_rect(notch.grow_individual(1.0, 0.0, 1.0, 0.0), Color(0.0, 0.0, 0.0, 0.6))  # (dark sides: the bar under it is gold too)
+		draw_rect(notch, UiTheme.COL_GOLD)
 	var base := bar.end.y - 2.5
 	var mine := "%d%%" % ceili(float(war.ours) * 100.0)
 	var theirs := "%d%%" % ceili(float(war.theirs) * 100.0)
@@ -2109,6 +2121,9 @@ func _draw_war(w: float) -> void:
 		draw_rect(Rect2(lx + 4.0, bar.position.y + 2.0, 1.0, 3.0), UiTheme.COL_GOLD)
 		draw_rect(Rect2(lx + 1.0, bar.position.y + 1.0, 4.0, 1.0), UiTheme.COL_GOLD)
 		draw_rect(Rect2(lx, bar.position.y + 5.0, 6.0, 5.0), UiTheme.COL_GOLD)
+		var full := lock_fill(float(war.get("owed", 0.0)))  # (what is struck while it holds: it fills from below, and falls when the knights strike)
+		if full > 0.0:
+			draw_rect(Rect2(lx, bar.position.y + 10.0 - full, 6.0, full), LOCK_RED)
 	# Row two: the gate's blows left, one pip each, and the figures ("39 v 109", ours in the god's colour, theirs in gold).
 	var y := bar.end.y + 3.0
 	var gate_max := int(war.gate_max)
@@ -2125,6 +2140,11 @@ func _draw_war(w: float) -> void:
 	UiTheme.text(self, Vector2(fx, y + 9.5), sep, UiTheme.TEXT_S, UiTheme.COL_DIM)
 	fx += UiTheme.width(sep, UiTheme.TEXT_S)
 	UiTheme.text(self, Vector2(fx, y + 9.5), theirs_n, UiTheme.TEXT_S, war.theirs_col)
+
+
+## The tick on Halcyon's half of `bar` at the share `at` of his spirit, 1 px wide (`Rect2()` below nothing).
+static func war_notch(bar: Rect2, at: float) -> Rect2:
+	return Rect2() if at < 0.0 else Rect2(roundf(bar.end.x - bar.size.x * 0.5 * at) - 0.5, bar.position.y, 1.0, bar.size.y)
 
 
 ## The cue (v0.11.1 §1.1): "TAB more" / "TAB less" dim on a plate at the right end of the objective row.

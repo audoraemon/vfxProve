@@ -24,12 +24,9 @@ UP = np.array([-0.354, -0.354, 0.866])
 VIEW = np.array([0.612, 0.612, 0.5])
 RELIEF = 2.2
 # set: (wall height in px at the front corner, roof: "flat", "L" leans over the left wall, "R" over the right wall)
-TOPS = {"town_gate": (62, "flat"), "town_tower_s": (118, "flat"), "town_tower_e": (118, "flat"), "town_tower_s_hi": (118, "flat"),
-        "town_tower_e_hi": (118, "flat"), "town_tower_corner": (84, "flat"), "town_tower_corner_s": (84, "flat"),
-        "town_tower_corner_e": (84, "flat"), "town_tower_corner_e_s": (84, "flat"), "town_wall": (36, "flat"),
-        "town_postern": (36, "flat"), "bridge_stone": (17, "flat"), "citadel_keep": (112, "flat"), "citadel_tower": (84, "flat"), "cottage_red": (24, "R"), "cottage_blue": (26, "R")}
+TOPS = {"bridge_stone": (17, "flat"), "cottage_red": (24, "R"), "cottage_blue": (26, "R")}
+MODELLED = ("citadel_", "town_tower", "town_gate", "town_wall", "town_postern")   # tools/dev/landmarks makes theirs from the model
 SIDES = {"cathedral": right_faces}            # no one front corner: which pixels face right
-RUNS = ("town_wall", "town_postern")          # one long front, no corner
 ROUND = ("tree_", "oak_", "gpt_oak", "gpt_tree", "stall_", "fountain", "well", "torch_post", "lamp_post", "gpt_orchard", "gpt_vineyard",
          "gpt_icehouse", "gpt_charcoal")
 
@@ -38,11 +35,9 @@ def load(name):
     return np.asarray(Image.open(os.path.join(SETS, name, "intact.png")).convert("RGBA")).astype(float) / 255.0
 
 
-def base_line(m, x, ax, ay, run):
+def base_line(m, x, ax, ay):
     """The ground line's y under each column: up from the front corner along both sides."""
     d = x - ax
-    if run:
-        return ay + d * 0.5
     fx, fy = m["footprint"]
     left = np.clip(-d, 0, 32 * fx) * 0.5
     right = np.clip(d, 0, 32 * fy) * 0.5
@@ -84,11 +79,10 @@ def face_map(name, m):
         n = sx[..., None] * RIGHT + sy[..., None] * UP + sz[..., None] * VIEW
         kind[a] = 180
     else:
-        run = name in RUNS
-        rise = base_line(m, xx, ax, ay, run) - yy
+        rise = base_line(m, xx, ax, ay) - yy
         fx, fy = m["footprint"]
         wall, roof = TOPS.get(name, (float(m.get("height", 24)), "L" if fx >= fy else "R"))
-        left = np.ones_like(a) if run else xx < ax
+        left = xx < ax
         if name in SIDES:
             left = ~SIDES[name](h, w)
         n[left] = (0, 1, 0)
@@ -129,7 +123,7 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     done = []
     for name in args or sorted(man):
-        if not os.path.exists(os.path.join(SETS, name, "intact.png")):
+        if name.startswith(MODELLED) or not os.path.exists(os.path.join(SETS, name, "intact.png")):
             continue
         Image.fromarray(face_map(name, man[name]), "RGBA").save(os.path.join(OUT, name + ".png"))
         done.append(name)

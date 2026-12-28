@@ -1,5 +1,5 @@
 // A building's own coat (BuildingCoat): the same painted house with its own roof, plaster, shutters and flower boxes, and the town's
-// wall with damp, moss, ivy and odd stones; a market stall under worn cloth. It only changes the colour of the art's own pixels, in whole pixels; `coat` 0 leaves all alone.
+// wall with damp, moss and ivy; a market stall under worn cloth. It only changes the colour of the art's own pixels, in whole pixels; `coat` 0 leaves all alone.
 uniform int coat = 0;                    // 1 a house, 2 town stone, 3 a market stall
 uniform vec2 coat_at = vec2(0.0);        // the front corner on the map (px), so neighbours differ and a wall runs on from piece to piece
 uniform bool coat_loose = false;         // fallen (ruins, the fall): the map of its surfaces no longer fits, the colour alone tells
@@ -9,7 +9,7 @@ uniform float roof_moss = 0.0;
 uniform float roof_mend = 0.0;           // share of its tiles laid new or gone dark
 uniform vec3 plaster = vec3(1.0);
 uniform vec3 shutter = vec3(0.0);        // painted shutters beside its windows; 0 none
-uniform vec3 stone_rows = vec3(4.7, 7.5, 0.0);  // town stone: a course's height, where the first starts, how high ivy may climb
+uniform float ivy = 0.0;                 // town stone: how high ivy may climb
 uniform vec3 linen = vec3(0.76, 0.70, 0.58);  // a stall: its undyed cloth, how far its dyes have faded into that, and its own folds
 uniform float cloth_fade = 0.0;
 uniform float cloth_seed = 0.0;
@@ -109,11 +109,6 @@ vec3 coated(vec3 c, vec2 p, vec2 local) {
 		if (kind < 225.0 || sat > 0.30 || mx < 0.16) {
 			return c;
 		}
-		float row = floor((high - stone_rows.y) / stone_rows.x);
-		float along = map.x + coat_hash(vec2(row, 3.0)) * 11.0;
-		float one = coat_hash(vec2(floor(along / 11.0), row + (left ? 0.0 : 91.0)));
-		c *= one > 0.93 ? 1.20 : (one < 0.12 ? 0.76 : 0.93 + 0.12 * one);
-		c = one > 0.975 ? c * vec3(1.08, 0.98, 0.86) : c;
 		// Rain runs down from the battlements in thin dark lines, some long, some short.
 		float runs = coat_hash(vec2(floor(map.x / 2.0), 17.0));
 		float drop = coat_noise(vec2(map.x / 19.0, 5.0));
@@ -129,7 +124,7 @@ vec3 coated(vec3 c, vec2 p, vec2 local) {
 		}
 		// Ivy climbs in a few places.
 		float grow = coat_noise(vec2(map.x / 23.0, 41.0)) * 0.75 + coat_noise(vec2(map.x / 5.0, 43.0)) * 0.25;
-		float top = stone_rows.z * smoothstep(0.56, 0.86, grow);
+		float top = ivy * smoothstep(0.56, 0.86, grow);
 		if (high < top) {
 			vec3 leaf = clump(vec2(map.x, high), 4.0);
 			float thin = high / max(top, 1.0);

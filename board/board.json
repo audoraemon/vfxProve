@@ -1,9 +1,18 @@
 {
- "hash": "9a1d803b1eee0024",
- "updated": "2026-12-29T02:07:28+07:00",
+ "hash": "de4417f536873e87",
+ "updated": "2026-12-29T06:08:45+07:00",
  "changes": {
-  "date": "<t:1798484848:f>",
-  "items": []
+  "date": "<t:1798499325:f>",
+  "items": [
+   "Done: Livelier animals, and dawn mist that hides",
+   "Done: Capital house rows that differ",
+   "Done: Homes that look lived in",
+   "Done: Real streets and props in order",
+   "New: Calm loud colours (in progress)",
+   "New: Destruction leaves marks (in progress)",
+   "New: Homes in use (in progress)",
+   "New: Trees that frame homes (in progress)"
+  ]
  },
  "snapshot": {
   "project": {
@@ -24,8 +33,9 @@
    },
    "animals-and-mist": {
     "title": "Livelier animals, and dawn mist that hides",
-    "status": "doing",
+    "status": "done",
     "area": "Town",
+    "version": "feat/staging 6b2283680",
     "needs_you": false,
     "branch": "feat/animals-mist",
     "updated": "2026-12-29",
@@ -102,11 +112,21 @@
     "updated": "2026-10-03",
     "order": 0
    },
+   "calm-colours": {
+    "title": "Calm loud colours",
+    "status": "doing",
+    "area": "Art",
+    "needs_you": false,
+    "branch": "feat/homes-in-use",
+    "updated": "2026-12-29",
+    "order": 966
+   },
    "capital-house-rows": {
     "title": "Capital house rows that differ",
-    "status": "todo",
+    "status": "done",
     "area": "Town",
     "needs_you": false,
+    "branch": "feat/house-rows",
     "updated": "2026-12-29",
     "order": 964
    },
@@ -511,6 +531,15 @@
     "branch": "feat/descend-transition",
     "updated": "2026-12-06",
     "order": 902
+   },
+   "destruction-marks": {
+    "title": "Destruction leaves marks",
+    "status": "doing",
+    "area": "Town",
+    "needs_you": false,
+    "branch": "feat/homes-in-use",
+    "updated": "2026-12-29",
+    "order": 967
    },
    "discord-board": {
     "title": "Discord #board: live project board",
@@ -994,11 +1023,21 @@
     "updated": "2026-10-23",
     "order": 0
    },
-   "homes-lived-in": {
-    "title": "Homes that look lived in",
-    "status": "todo",
+   "homes-in-use": {
+    "title": "Homes in use",
+    "status": "doing",
     "area": "Town",
     "needs_you": false,
+    "branch": "feat/homes-in-use",
+    "updated": "2026-12-29",
+    "order": 965
+   },
+   "homes-lived-in": {
+    "title": "Homes that look lived in",
+    "status": "done",
+    "area": "Town",
+    "needs_you": false,
+    "branch": "feat/house-rows",
     "updated": "2026-12-29",
     "order": 963
    },
@@ -1754,9 +1793,11 @@
    },
    "streets-and-props": {
     "title": "Real streets and props in order",
-    "status": "todo",
+    "status": "done",
     "area": "Town",
+    "version": "feat/staging b9ec913ff",
     "needs_you": false,
+    "branch": "feat/streets-props",
     "updated": "2026-12-29",
     "order": 962
    },
@@ -2071,6 +2112,15 @@
     "branch": "feat/town-talk",
     "updated": "2026-12-25",
     "order": 1
+   },
+   "trees-frame-homes": {
+    "title": "Trees that frame homes",
+    "status": "doing",
+    "area": "Town",
+    "needs_you": false,
+    "branch": "feat/homes-in-use",
+    "updated": "2026-12-29",
+    "order": 968
    },
    "tutorial": {
     "title": "Tutorial: spotlight cards + guided first night",
@@ -2856,11 +2906,19 @@
   },
   "branches": [
    {
-    "name": "feat/climax-try",
-    "ahead": 34,
+    "name": "ci/feat-crusade-climax",
+    "ahead": 42,
     "behind": 0,
     "date": "2026-12-29",
-    "subject": "try: say what happens to the Prophet",
+    "subject": "test: the hunters' knights are looked at while they ride; the speed audit knows the knights' elbow room",
+    "pushed": true
+   },
+   {
+    "name": "feat/crusade-climax",
+    "ahead": 42,
+    "behind": 0,
+    "date": "2026-12-29",
+    "subject": "test: the hunters' knights are looked at while they ride; the speed audit knows the knights' elbow room",
     "pushed": false
    },
    {
@@ -2870,6 +2928,38 @@
     "date": "2026-12-29",
     "subject": "fix: Crusade War, the climax: what the review found (the Champion gets off where he himself is, no blow out of ice, knights who break end their ride, no rank wakes after the win); the knights who wait press round the fight; tools: the scripted Decree and Passage",
     "pushed": false
+   },
+   {
+    "name": "feat/house-rows",
+    "ahead": 5,
+    "behind": 0,
+    "date": "2026-12-29",
+    "subject": "test: the over-water table asks a house's other fronts as the house itself",
+    "pushed": true
+   },
+   {
+    "name": "feat/staging",
+    "ahead": 5,
+    "behind": 0,
+    "date": "2026-12-29",
+    "subject": "test: the over-water table asks a house's other fronts as the house itself",
+    "pushed": true
+   },
+   {
+    "name": "feat/homes-in-use",
+    "ahead": 5,
+    "behind": 0,
+    "date": "2026-12-29",
+    "subject": "test: the over-water table asks a house's other fronts as the house itself",
+    "pushed": false
+   },
+   {
+    "name": "ci/war-climax-lab-cx-9",
+    "ahead": 4,
+    "behind": 0,
+    "date": "2026-12-29",
+    "subject": "ci: battle lab cx-9",
+    "pushed": true
    },
    {
     "name": "ci/war-climax-lab-cx-5",
@@ -2896,11 +2986,27 @@
     "pushed": true
    },
    {
+    "name": "ci/war-climax-lab-cx-8",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-29",
+    "subject": "ci: battle lab cx-8",
+    "pushed": true
+   },
+   {
     "name": "ci/war-climax-lab-dbg1",
     "ahead": 1,
     "behind": 0,
     "date": "2026-12-29",
     "subject": "ci: battle lab dbg1",
+    "pushed": true
+   },
+   {
+    "name": "ci/war-climax-lab-dbg2",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-29",
+    "subject": "ci: battle lab dbg2",
     "pushed": true
    },
    {
@@ -2917,6 +3023,14 @@
     "behind": 0,
     "date": "2026-12-29",
     "subject": "ci: battle lab tune6",
+    "pushed": true
+   },
+   {
+    "name": "ci/war-climax-lab-tune7",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-29",
+    "subject": "ci: battle lab tune7",
     "pushed": true
    },
    {
@@ -3326,22 +3440,6 @@
     "date": "2026-12-28",
     "subject": "ci: battle lab red8",
     "pushed": true
-   },
-   {
-    "name": "feat/staging",
-    "ahead": 0,
-    "behind": 0,
-    "date": "2026-12-28",
-    "subject": "feat: evening and dawn: a day is now a noon, a golden evening or a misty dawn",
-    "pushed": true
-   },
-   {
-    "name": "feat/animals-mist",
-    "ahead": 0,
-    "behind": 0,
-    "date": "2026-12-28",
-    "subject": "feat: evening and dawn: a day is now a noon, a golden evening or a misty dawn",
-    "pushed": false
    },
    {
     "name": "feat/crusade-battle-line",

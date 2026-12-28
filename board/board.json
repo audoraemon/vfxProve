@@ -1,12 +1,13 @@
 {
- "hash": "6f554128ad62eb0e",
- "updated": "2026-12-28T17:16:52+07:00",
+ "hash": "cebc523d51351fdd",
+ "updated": "2026-12-28T19:09:37+07:00",
  "changes": {
-  "date": "<t:1798453012:f>",
+  "date": "<t:1798459777:f>",
   "items": [
-   "Done: Crusade War: blocks march and turn like men",
-   "Done: The Cube: Awaken rites for Tier 3, 4 and 5",
-   "New: Play test the three higher Awaken rites"
+   "New: Crusade War: a real last charge, and a beaten host that runs (in progress)",
+   "New: Evening and dawn: two new times of day",
+   "New: Landmarks redrawn: castle, town towers, gate and walls (in progress)",
+   "New: Sun and shade by day, clearer people at night"
   ]
  },
  "snapshot": {
@@ -176,6 +177,14 @@
     "branch": "feat/staging",
     "updated": "2026-12-28",
     "order": 948
+   },
+   "crusade-climax": {
+    "title": "Crusade War: a real last charge, and a beaten host that runs",
+    "status": "doing",
+    "area": "Soldiers",
+    "needs_you": false,
+    "updated": "2026-12-28",
+    "order": 1
    },
    "crusade-march-leftovers": {
     "title": "Marching: small leftovers",
@@ -564,6 +573,14 @@
     "branch": "fix/evac-recalm",
     "updated": "2026-10-09",
     "order": 1
+   },
+   "evening-and-dawn": {
+    "title": "Evening and dawn: two new times of day",
+    "status": "todo",
+    "area": "Town",
+    "needs_you": false,
+    "updated": "2026-12-28",
+    "order": 960
    },
    "fade-manifest": {
     "title": "A MANIFEST pressed during the fade-in is ignored",
@@ -982,6 +999,15 @@
     "needs_you": false,
     "updated": "2026-10-17",
     "order": 2
+   },
+   "landmarks-redrawn": {
+    "title": "Landmarks redrawn: castle, town towers, gate and walls",
+    "status": "doing",
+    "area": "Town",
+    "needs_you": false,
+    "branch": "feat/sun-and-shade",
+    "updated": "2026-12-28",
+    "order": 959
    },
    "ln-plan": {
     "title": "The Long Night: write the implementation plan",
@@ -1713,6 +1739,15 @@
     "branch": "feat/god-progression",
     "updated": "2026-11-14",
     "order": 908
+   },
+   "sun-and-shade": {
+    "title": "Sun and shade by day, clearer people at night",
+    "status": "review",
+    "area": "Town",
+    "needs_you": false,
+    "branch": "feat/staging",
+    "updated": "2026-12-28",
+    "order": 958
    },
    "suspicion-calm": {
     "title": "Suspicion Calm: the town settles, size and hearing count",
@@ -2808,19 +2843,51 @@
     "pushed": false
    },
    {
-    "name": "feat/staging",
-    "ahead": 66,
+    "name": "feat/crusade-climax",
+    "ahead": 71,
     "behind": 0,
     "date": "2026-12-28",
-    "subject": "feat: Crusade War, marching and turning like men",
+    "subject": "feat: Crusade War, the climax: the knights and the Champion ride in and strike",
+    "pushed": false
+   },
+   {
+    "name": "feat/crusade-ending",
+    "ahead": 70,
+    "behind": 0,
+    "date": "2026-12-28",
+    "subject": "feat: Crusade War, a won battle ends in a rout",
+    "pushed": false
+   },
+   {
+    "name": "ci/feat-sun-and-shade",
+    "ahead": 68,
+    "behind": 0,
+    "date": "2026-12-28",
+    "subject": "feat: sun and shade by day, people lifted out of the dark at night, the cathedral lit from the sun's side",
     "pushed": true
    },
    {
-    "name": "feat/cube-tiers",
-    "ahead": 66,
+    "name": "feat/staging",
+    "ahead": 68,
     "behind": 0,
     "date": "2026-12-28",
-    "subject": "feat: Crusade War, marching and turning like men",
+    "subject": "feat: sun and shade by day, people lifted out of the dark at night, the cathedral lit from the sun's side",
+    "pushed": true
+   },
+   {
+    "name": "feat/landmarks",
+    "ahead": 68,
+    "behind": 0,
+    "date": "2026-12-28",
+    "subject": "feat: sun and shade by day, people lifted out of the dark at night, the cathedral lit from the sun's side",
+    "pushed": false
+   },
+   {
+    "name": "feat/sun-and-shade",
+    "ahead": 68,
+    "behind": 0,
+    "date": "2026-12-28",
+    "subject": "feat: sun and shade by day, people lifted out of the dark at night, the cathedral lit from the sun's side",
     "pushed": false
    },
    {

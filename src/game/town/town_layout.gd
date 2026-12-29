@@ -504,8 +504,18 @@ static func _landmarks() -> Array[Rect2]:
 
 ## Cottage footprints: a loose grid in every district at the reference's density, each turned and nudged by a
 ## hash so the blocks are not a chessboard, kept STREET_CLEAR from every street and WALL_CLEAR inside the walls,
-## and left out wherever a landmark or a yard stands or a gate's queue waits (queue_fans()).
+## and left out wherever a landmark or a yard stands or a gate's queue waits (queue_fans()). Worked out once: it takes 40 ms, and the town's
+## build asks many times.
 static func houses() -> Array[Rect2]:
+	if _houses.is_empty():
+		_houses = _plan_houses()
+	return _houses.duplicate()
+
+
+static var _houses: Array[Rect2] = []
+
+
+static func _plan_houses() -> Array[Rect2]:
 	var out: Array[Rect2] = []
 	var inner := TOWN.grow(-WALL_T - WALL_CLEAR)
 	var keep_clear := _landmarks()

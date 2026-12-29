@@ -40,6 +40,10 @@ const STAY := [Vector2(10, 30), Vector2(25, 60), Vector2(8, 25), Vector2(5, 12)]
 const ERRAND_NEAREST := 6
 enum Place { HOME, WORK, LEISURE, ERRAND }
 
+## `p` rests indoors in `s` and is about to be hidden, or has just come out of it, before its front (HouseDoors draws both; nothing else listens).
+signal goes_in(p: Person, s: Structure)
+signal came_out(p: Person, s: Structure)
+
 var _crowd: Crowd
 var _rng := RandomNumberGenerator.new()
 ## NIGHT (NightRules): citizens stay home more -- the home weight is NightRules.HOME_WEIGHT_X times, and a stay at home HOME_STAY_X times
@@ -202,6 +206,11 @@ func stays(p: Person) -> int:
 	return int(_stays.get(p.get_instance_id(), 0)) if is_instance_valid(p) else 0
 
 
+## `p` has come home and the next look at them may still send them in to rest. Only reads.
+func may_go_in(p: Person) -> bool:
+	return rests_on() and p.last_place == Place.HOME and stays(p) > int(_rolled.get(p.get_instance_id(), 0))
+
+
 ## Whether stay `stay` of `p` is spent indoors: a hash of the person's own seed and the stay, under REST_INSIDE. Draws nothing.
 func rest_roll(p: Person, stay: int) -> bool:
 	return ArtKit.hash01(p.rng.seed ^ REST_SEED, stay) < HouseLife.REST_INSIDE
@@ -249,6 +258,7 @@ func _sound(s: Structure) -> bool:
 func rest_in(p: Person, s: Structure) -> void:
 	if not is_instance_valid(p) or p.inside or s == null:
 		return
+	goes_in.emit(p, s)
 	p.rest_indoors = true
 	p.inside = true
 	p.visible = false
@@ -274,6 +284,8 @@ func rest_out(p: Person) -> void:
 	if door != Vector2.INF:
 		p.ground_pos = door
 	_crowd._field.add(p)
+	if s != null:
+		came_out.emit(p, s)
 
 
 ## Holding everyone in `s`: every door shut (Every Door) or Decree's NO DOORS on it. Nobody comes out then but by a collapse.

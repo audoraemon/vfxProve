@@ -4465,6 +4465,23 @@ func keep_at(at: Vector2, face: int) -> void:
 	_sync_drawn()
 
 
+## Draws them `px` (world pixels) beside where the rules have them, on the way round a house from its painted door (HouseDoors) or back from a
+## chore (HouseChores): asked every frame until it is ZERO. A power that picks people counts them at their true place meanwhile (`homeward`).
+func come_from(px: Vector2) -> void:
+	elbow = px
+	elbow_to = px
+	elbow_moving = false
+	homeward = px != Vector2.ZERO
+	if px == Vector2.ZERO:
+		elbow_face = -1
+	_sync_drawn()
+
+
+## The design they wear now, its dye with it (PeopleArt).
+func design_worn() -> String:
+	return _design()
+
+
 ## Grief is shown only: who kneels (`kept`) may be drawn a step from where the rules have him, and is so still on his way back
 ## from there (`homeward`): a power that picks people counts him at his true place both times.
 func aim_ground() -> Vector2:

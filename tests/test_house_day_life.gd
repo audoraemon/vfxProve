@@ -231,7 +231,7 @@ static func _cat(t) -> void:
 		Reg._done(w)
 		return
 	var door := reg.door_point(a)
-	t.check(day.cat_pos(a).distance_to(door) < 0.7, "the cat sits at the door point")
+	t.check(day.cat_pos(a).distance_to(HouseDoors.step(a, reg)) < 0.7, "the cat sits at the painted door")
 	# A power lands within the fear reach: the cat leaves, and comes back after a while.
 	crowd.danger_landed.emit("test", _pts([door + Vector2(1.0, 1.0)]), 1.0)
 	_run(w, 1.0)
@@ -270,7 +270,7 @@ static func _dog(t) -> void:
 	# The family lives there: the dog sits at the door point.
 	var dog := dogs.dog_of(a)
 	t.check(dog != null and dog.present() and dog.state == HouseDogs.State.DOOR
-		and dog.pos.distance_to(reg.door_point(a)) < 0.2, "while the family lives there, the dog sits at the door point")
+		and dog.pos.distance_to(HouseDoors.step(a, reg)) < 0.2, "while the family lives there, the dog sits at the painted door")
 	t.check(dog.breed in Animal.DOGS, "it is one of the town's dog breeds")
 	# A resident flees: it trots after the first one, and is gone when they escape.
 	var p: Person = reg.residents(a)[0]
@@ -292,7 +292,7 @@ static func _dog(t) -> void:
 	t.check(dog_b.state == HouseDogs.State.GONE and not dog_b.present(), "when the family dies, the dog is gone")
 	# A power lands near: it runs off and returns after 20 s.
 	var dog_c := dogs.dog_of(c)
-	var door := reg.door_point(c)
+	var door := HouseDoors.step(c, reg)
 	crowd.danger_landed.emit("test", _pts([door + Vector2(1.0, 0.5)]), 1.0)
 	_run(w, 1.0)
 	t.check(dog_c.state in [HouseDogs.State.RUN, HouseDogs.State.AWAY], "a power landing near sends the dog off")

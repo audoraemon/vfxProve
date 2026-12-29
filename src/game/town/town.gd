@@ -91,6 +91,8 @@ var look_decor: TownLookDecor
 ## and the node that steps it. attach_houses() makes them once the crowd has spawned; teardown() lets them go.
 var houses: HouseRegistry
 var house_life: HouseLife
+## What destruction left on the ground round the houses, or null (attach_houses()).
+var marks: HouseMarks
 ## The crowd attach_houses() handed the registry to, so teardown() can take it back.
 var _houses_crowd: Crowd
 ## The instance id of the town whose look currently owns the statics (Structure.cast_shadows, TownLook.active): a
@@ -359,6 +361,19 @@ func attach_houses(crowd: Crowd) -> void:
 	var day := HouseDayLife.new().setup(houses, self)
 	day.name = "HouseDayLife"
 	_add_look_node(day, world)
+	var doors := HouseDoors.new().setup(crowd)
+	doors.name = "HouseDoors"
+	doors.process_priority = 1  # after the people have stepped
+	_add_look_node(doors, world)
+	if HouseMarks.on() and HouseYards.on() and is_instance_valid(floor_node):
+		marks = HouseMarks.new().setup(self, _env, crowd)
+		marks.name = "HouseMarks"
+		_add_look_node(marks, floor_node.get_parent())
+		var over: Node = floor_node  # over the shadows, as the yards themselves are, or soot in the shade would be blue
+		for n in _look_nodes:
+			if n is TownShadows and n.get_parent() == floor_node.get_parent():
+				over = n
+		floor_node.get_parent().move_child(marks, over.get_index() + (1 if over.get_index() < marks.get_index() else 0))
 	var dogs := HouseDogs.new().setup(houses, self)
 	dogs.name = "HouseDogs"
 	_add_look_node(dogs, world)
@@ -379,10 +394,16 @@ func _detach_houses() -> void:
 		houses.release()
 	houses = null
 	house_life = null
+	marks = null
 	for n in _look_nodes.duplicate():
-		if n is HouseLife or n is HouseDayLife or n is HouseDogs or n is HouseHover or n is HouseSounds:
+		if n is HouseLife or n is HouseDayLife or n is HouseMarks or n is HouseDoors or n is HouseDogs or n is HouseHover or n is HouseSounds:
 			_look_nodes.erase(n)
 			_free(n)
+
+
+## The decor pieces this town stands in the world itself, those the floor leaves out among them.
+func standing() -> Array[Decor]:
+	return _decor
 
 
 ## The Battlefield the town was built under, or null (headless): the house hover reads its mouse_ground().

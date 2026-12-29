@@ -104,6 +104,7 @@ static func spots() -> Array[Dictionary]:
 	# A city that adds its ship last (the capital's): every other piece keeps the seed it had before the ship existed.
 	if City.current().ship_at().is_finite() and City.current().ship_last():
 		_add(out, Decor.Kind.SHIP, City.current().ship_at())
+	HomeView.clear(out, solid)  # (once all are placed and have their seeds)
 	var boxes := _screen_boxes(built)
 	for d in out:
 		d.bake = _bakeable(d, boxes)

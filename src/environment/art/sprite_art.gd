@@ -246,9 +246,9 @@ static func name_for(s: Structure) -> String:
 			return _have("lamp_post" if s.art_tag == &"lamp" else "torch_post")
 		Structure.Kind.TREE:
 			if s.art_tag == &"oak":
-				return _pick_variant("oak", s.rng.seed, SALT_OAK)
+				return HomeView.tree(_pick_variant("oak", s.rng.seed, SALT_OAK), s.footprint)
 			if s.art_tag == &"":
-				return _pick_variant("tree", s.rng.seed, SALT_TREE)
+				return HomeView.tree(_pick_variant("tree", s.rng.seed, SALT_TREE), s.footprint)
 		Structure.Kind.BRIDGE:
 			# A bridge tagged with a ChatGPT set draws that set (none is since polish 1: the capital's third crossing
 			# is the stone bridge, not gpt_footbridge spans).

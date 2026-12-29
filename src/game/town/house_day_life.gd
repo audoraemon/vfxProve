@@ -39,7 +39,7 @@ const SWAY := 2.0
 const BOX_UP := 0.28
 const NOD := 2.4
 ## The cat: how far from the door point it sits, how long it stays away after a fright, and how often it flicks its tail.
-const CAT_SIDE := Vector2(0.45, 0.0)
+const CAT_SIDE := 0.45
 const CAT_AWAY := 30.0
 const CAT_FLICK := 8.0
 ## A bird: seconds waiting between perches, pecking, landing and flying off; how far up a roof's ridge sits (share of its height).
@@ -284,7 +284,7 @@ func cat_here(s: Structure) -> bool:
 
 
 func cat_pos(s: Structure) -> Vector2:
-	return registry.door_point(s) + CAT_SIDE
+	return HouseDoors.step(s, registry, CAT_SIDE)
 
 
 ## How many pieces (line, boxes, cat) `s` shows now.
@@ -598,7 +598,7 @@ func _draw_piece(c: Node2D, p: Plan) -> void:
 			nods.append(int(sin(TAU * (_clock / NOD + i / 3.0)) > 0.3))
 		SmallProps.draw_window_box(c, at, -0.5 if p.box_at.x == p.s.footprint.end.x else 0.5, buds, nods)
 	if p.shows_cat():
-		var at := Iso.ground_to_screen(registry.door_point(p.s) + CAT_SIDE) - o
+		var at := Iso.ground_to_screen(HouseDoors.step(p.s, registry, CAT_SIDE)) - o
 		var sh := Animal.sheet(p.cat_breed)
 		var row := Animal.Row.SIT
 		var col := 99

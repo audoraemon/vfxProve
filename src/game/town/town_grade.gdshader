@@ -314,8 +314,11 @@ void fragment() {
 	float dark = 1.0 - smoothstep(0.55, 0.95, lum);
 	g = mix(g, vec3(glum) * vec3(0.92, 1.0, 1.1), calm * blueness * dark);
 	// The clouds' shadows, before the lamps: what a lamp lights stays lit. A closed sky has no single shadows left.
+	// Nor do they fall on a power's own flames, which are light: the deep orange round a beam's heart went khaki there.
+	float near = glare_count > 0 ? glare_near(SCREEN_UV) : 0.0;
 	if (cloud > 0.0) {
 		float s = cloud * cloud_at(SCREEN_UV) * (1.0 - overcast);
+		s *= 1.0 - near * smoothstep(0.55, 0.80, c.r) * smoothstep(0.25, 0.50, c.r - c.b);
 		g *= vec3(1.0 - s, 1.0 - 0.90 * s, 1.0 - 0.62 * s);
 		if (overcast > 0.0) {
 			float y = dot(g, vec3(0.299, 0.587, 0.114));
@@ -345,10 +348,10 @@ void fragment() {
 	// full green, which no lit wall, cloth or foam is. Without this it turned blue-grey at night, and dull beige by day.
 	// So is the bright fire round it: by day a cloud's shadow turned it khaki. Market cloth and skin have a few pixels of
 	// the same colours, so it counts only where everything round it is as bright (DAY, which knows how bright that is).
-	if (glare_count > 0) {
+	if (near > 0.0) {
 		float glare = smoothstep(0.975, 0.995, c.r) * smoothstep(0.90, 0.96, c.g);
 		float fire = smoothstep(0.94, 0.99, c.r) * smoothstep(0.20, 0.45, c.r - c.b) * smoothstep(0.62, 0.78, around);
-		ember = max(ember, max(glare, fire) * keep_glare * glare_near(SCREEN_UV));
+		ember = max(ember, max(glare, fire) * keep_glare * near);
 	}
 	// Clamped as TownGrade.grade_pixel() is (the framebuffer would clamp it anyway).
 	vec3 o = clamp(mix(g, c, ember), 0.0, 1.0);

@@ -45,6 +45,8 @@ static func _near(t, night: Dictionary) -> void:
 	var was := night.duplicate()
 	was["keep_glare"] = 0.0
 	t.check(TownGrade.grade_pixel(white, night).is_equal_approx(TownGrade.grade_pixel(white, was)), "white linen in the lamplight takes the night, with no power near")
+	var shader: String = (load("res://src/game/town/town_grade.gdshader") as Shader).code
+	t.check(shader.contains("s *= 1.0 - near * smoothstep(0.55, 0.80, c.r)"), "a cloud's shadow does not fall on a power's own flames")
 	var field := LightField.new()
 	field.add_static(Vector2(1, 1), 2.4, Color.WHITE, 0.9, 0.0)
 	t.check(TownGrade.glare_lights(field).is_empty(), "torches and lamps are no power's light")

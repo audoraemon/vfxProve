@@ -90,6 +90,11 @@ static func hour_for(slot: GodSlot, id: String) -> int:
 	return TownHour.roll(slot, id)
 
 
+## The sky over this god's town (TownSky), from a stream of its own. A crusade's is fair, and so is every pocket's (TownAir).
+static func sky_for(slot: GodSlot, id: String) -> int:
+	return TownSky.FAIR if CrusadeBook.is_crusade(id) else TownSky.roll(slot, id, hour_for(slot, id))
+
+
 ## Where a dawn's thick mist lies in mission `id` (DawnMist): the same after a quit and a return.
 static func mist_seed(slot: GodSlot, id: String) -> int:
 	return hash([slot.seed, slot.night, id, "mist"])

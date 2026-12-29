@@ -106,6 +106,7 @@ func setup(sprite_set: Dictionary, left: Vector2, right: Vector2) -> SpriteView:
 			_mat.set_shader_parameter("face_map", face)
 			_mat.set_shader_parameter("face_mirror", bool(sprite.mirror))
 			_mat.set_shader_parameter("use_face", true)
+			_mat.set_shader_parameter("plot", String(sprite.name).begins_with("field_"))
 			_mat.set_shader_parameter("face_run", (sprite.get("region", Rect2()) as Rect2).has_area())
 			_mat.set_shader_parameter("face_deck", TownRelief.deck_of(sprite.name))
 			has_face = true

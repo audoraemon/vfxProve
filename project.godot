@@ -43,6 +43,14 @@ idle_time={
 "type": "float",
 "value": 0.0
 }
+snow_lies={
+"type": "float",
+"value": 0.0
+}
+sky_shut={
+"type": "float",
+"value": 0.0
+}
 
 [editor_plugins]
 

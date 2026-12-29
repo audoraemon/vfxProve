@@ -300,6 +300,7 @@ func _rebuild(seed_value: int) -> void:
 	_town.name = "Town"
 	_town.look = _look
 	_town.hour = _hour
+	_town.sky = TownSky.from_args(OS.get_cmdline_user_args())
 	if showcase:
 		_town.keep_clear = GptShowcase.clear_rects()
 	add_child(_town)

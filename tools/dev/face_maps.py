@@ -10,7 +10,7 @@ side; a tree's crown is a ball.
 """
 import json, os, sys
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw
 from scipy import ndimage as nd
 
 from small_decor.sunlit_cathedral import right_faces
@@ -25,6 +25,8 @@ VIEW = np.array([0.612, 0.612, 0.5])
 RELIEF = 2.2
 # set: (wall height in px at the front corner, roof: "flat", "L" leans over the left wall, "R" over the right wall)
 TOPS = {"bridge_stone": (17, "flat"), "cottage_red": (24, "R"), "cottage_blue": (26, "R")}
+# The front slope of a thatched roof, corner by corner in the sprite's own pixels: thatch has the colour of the timber and the plaster under it.
+THATCH = {"gpt_hut": [(26, 5), (56, 20), (45, 44), (9, 31)], "gpt_farmhouse": [(24, 5), (84, 35), (71, 65), (6, 34)]}
 # Pieces that lie on the ground behind a low front this many px high: no walls, so the sun does not split them down the middle.
 GROUND = {"field_": 3, "dock": 3, "gpt_graveyard": 14, "gpt_pens": 9}
 MODELLED = ("citadel_", "town_tower", "town_gate", "town_wall", "town_postern")   # tools/dev/landmarks makes theirs from the model
@@ -106,6 +108,12 @@ def face_map(name, m):
             if k:
                 sizes = nd.sum(top, lab, range(1, k + 1))
                 top = np.isin(lab, 1 + np.nonzero(sizes >= max(sizes.max() * 0.12, 30))[0])
+            if name in THATCH:
+                sheet = Image.new("L", (w, h))
+                ImageDraw.Draw(sheet).polygon(THATCH[name], fill=255)
+                rgb = im[..., :3]
+                straw = rgb.max(-1) - rgb.min(-1) > 0.16 * rgb.max(-1) + 0.02     # (not the chimney's stone)
+                top |= a & (np.asarray(sheet) > 0) & nd.binary_closing(straw, iterations=2)
             lean = (0, 0.66, 0.75) if roof == "L" else (0.66, 0, 0.75)
         low = next((v for k, v in GROUND.items() if name.startswith(k)), 0)
         if low:

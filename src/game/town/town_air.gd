@@ -6,6 +6,9 @@ extends Node
 ## fire out. The clouds and the rain's streaks are drawn by the colour grade (town_grade.gdshader), which passes over the screen anyway.
 ## `--air=off` has none of it (chimneys smoke as before, too); `--rain=on` rains at once and does not stop, `--rain=quick` runs
 ## the weather HASTE times as fast, `--rain=off` never rains.
+##
+## A mission's sky (TownSky) may be other than fair: GREY stays closed, with a light rain more often; a STORM is dark, rains hard on a slant and
+## lights up far off now and then (no bolt is drawn: bolts are the gods'); in SNOW flakes fall and lie on the ground.
 
 ## Seconds before a rain can come and between two, how long one lasts, and the share of times it stays dry instead.
 const FIRST := Vector2(50.0, 200.0)
@@ -20,6 +23,19 @@ const GO := 9.0
 const FIRE_GO := 2.5
 const SOAK := 16.0
 const DRYING := 55.0
+## Per sky (TownSky): how closed it stays between its rains, how hard it rains (0: never), the seconds between two rains and one's length.
+const SKIES := {
+	TownSky.GREY: {"closed": 0.72, "hard": 0.0, "between": Vector2(70.0, 170.0), "lasts": Vector2(50.0, 90.0)},
+	TownSky.STORM: {"closed": 1.0, "hard": 1.0, "between": Vector2(18.0, 35.0), "lasts": Vector2(110.0, 200.0)},
+	TownSky.SNOW: {"closed": 0.60, "hard": 0.0, "between": Vector2(30.0, 60.0), "lasts": Vector2(120.0, 240.0)},
+}
+## Seconds between two far lightnings, how long one glows, and seconds from the light to its thunder.
+const LIGHTNING := Vector2(14.0, 34.0)
+const GLOW := 0.55
+const THUNDER := Vector2(1.6, 4.5)
+## Seconds for the ground to whiten and for the snow to melt once none falls.
+const LIE := 90.0
+const MELT := 240.0
 ## How dark a cloud's shadow is, by day and by moonlight.
 const CLOUD_DAY := 0.30
 const CLOUD_NIGHT := 0.22
@@ -32,9 +48,17 @@ const GOLD_LEAVES := 4
 const MASK := 3
 const AUTUMN := ["tree_10", "forest_oak_7", "town_oak_7"]
 
+## The snow on roofs, stalls and trees (src/core/snow.gdshaderinc): one number for every shader.
+const SNOW_LIES := &"snow_lies"
+## How closed the sky is: under cloud no wall stands in the sun (structure_sprite.gdshader).
+const SKY_SHUT := &"sky_shut"
+
 static var _on := -1
 ## How hard it rains now, 0-1, for who only listens (Ambience).
 static var falling := 0.0
+## Of that, how much is a storm's (0-1), and the thunders that have rolled since the town was built, for the same listener.
+static var hard := 0.0
+static var thunders := 0
 
 var town: Town
 var look := 0
@@ -42,6 +66,14 @@ var look := 0
 var overcast := 0.0
 var rain := 0.0
 var wet := 0.0
+## 0-1: the snow falling, the snow lying, a far lightning's glow.
+var snow := 0.0
+var lies := 0.0
+var glow := 0.0
+## TownSky.
+var sky := TownSky.FAIR
+var _bolt := 0.0
+var _rolls: Array[float] = []
 ## Seconds left of the rain now falling, or until the next is due.
 var raining := false
 var left := 0.0
@@ -57,7 +89,7 @@ var _force := ""
 var drift := Vector2.ZERO
 var _look_at := 0.0
 var _burns := false
-var _sent := Vector3(-1, -1, -1)
+var _sent: Array[float] = []
 
 
 static func on() -> bool:
@@ -87,10 +119,12 @@ class Leaves extends Node2D:
 		RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), idx, pts, cols, uvs)
 
 
-func setup(t: Town, look_value: int) -> TownAir:
+func setup(t: Town, look_value: int, sky_value: int = TownSky.FAIR) -> TownAir:
 	name = "Air"
 	town = t
 	look = look_value
+	sky = sky_value if TownSky.on() else TownSky.FAIR
+	thunders = 0
 	_rng.randomize()
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--rain="):
@@ -105,6 +139,18 @@ func setup(t: Town, look_value: int) -> TownAir:
 		overcast = 1.0
 		rain = 1.0
 		wet = 1.0
+	if sky != TownSky.FAIR and _force != "off":
+		# The sky is as it is when the mission opens; only what falls from it comes and goes.
+		raining = true
+		left = _rng.randf_range(SKIES[sky].lasts.x, SKIES[sky].lasts.y)
+		overcast = SKIES[sky].closed
+		if sky == TownSky.SNOW:
+			snow = 1.0
+			lies = 0.60
+		elif sky == TownSky.STORM:
+			rain = 1.0
+			wet = 1.0
+	_bolt = _rng.randf_range(LIGHTNING.x, LIGHTNING.y) * 0.5
 	return self
 
 
@@ -185,13 +231,32 @@ func _shed(out: Array[Dictionary], at: Vector2, set_name: String, tall: float) -
 
 
 func _exit_tree() -> void:
+	RenderingServer.global_shader_parameter_set(SNOW_LIES, 0.0)
+	RenderingServer.global_shader_parameter_set(SKY_SHUT, 0.0)
 	falling = 0.0
+	hard = 0.0
 
 
 func _process(delta: float) -> void:
 	step(delta)
 	falling = rain
+	hard = rain * _hard()
 	_send()
+
+
+func _hard() -> float:
+	return SKIES[sky].hard if sky != TownSky.FAIR else 0.0
+
+
+## Seconds until the next rain (or snowfall), and how long one lasts.
+func _gap() -> float:
+	var span: Vector2 = BETWEEN if sky == TownSky.FAIR else SKIES[sky].between
+	return _rng.randf_range(span.x, span.y)
+
+
+func _length() -> float:
+	var span: Vector2 = LASTS if sky == TownSky.FAIR else SKIES[sky].lasts
+	return _rng.randf_range(span.x, span.y)
 
 
 ## The weather's clock.
@@ -210,17 +275,44 @@ func step(delta: float) -> void:
 		left -= delta
 		if raining and (left <= 0.0 or _burns):
 			raining = false
-			left = _rng.randf_range(BETWEEN.x, BETWEEN.y)
+			left = _gap()
 		elif not raining and left <= 0.0:
-			if _burns or (_rng.randf() < DRY and _force != "quick"):
-				left = _rng.randf_range(BETWEEN.x, BETWEEN.y) * 0.5
+			if _burns or (sky == TownSky.FAIR and _rng.randf() < DRY and _force != "quick"):
+				left = _gap() * 0.5
 			else:
 				raining = true
-				left = DULL + _rng.randf_range(LASTS.x, LASTS.y)
-	overcast = move_toward(overcast, 1.0 if raining else 0.0, delta / (DULL if raining or not _burns else FIRE_GO))
+				left = DULL + _length()
+	var closed: float = SKIES[sky].closed if sky != TownSky.FAIR else 0.0
+	overcast = move_toward(overcast, maxf(closed, 1.0 if raining and sky != TownSky.SNOW else 0.0), delta / (DULL if raining or not _burns else FIRE_GO))
+	if sky == TownSky.SNOW:
+		_step_snow(delta)
+		return
+	if sky == TownSky.STORM:
+		_step_lightning(delta)
 	var fall := 1.0 if raining and overcast >= 0.7 else 0.0
 	rain = move_toward(rain, fall, delta / (COME if fall > 0.0 else (FIRE_GO if _burns else GO)))
 	wet = move_toward(wet, 1.0 if rain > 0.35 else 0.0, delta / (SOAK if rain > 0.35 else DRYING))
+
+
+func _step_snow(delta: float) -> void:
+	snow = move_toward(snow, 1.0 if raining else 0.0, delta / (COME if raining else (FIRE_GO if _burns else GO)))
+	lies = move_toward(lies, 1.0 if snow > 0.35 else 0.0, delta / (LIE if snow > 0.35 else MELT))
+
+
+## Lightning far off: the whole sky glows softly, once and fading, never quicker than LIGHTNING.x apart (a flicker hurts some eyes), and
+## its thunder rolls in seconds later. No bolt is drawn: a bolt over the town is a god's.
+func _step_lightning(delta: float) -> void:
+	glow = move_toward(glow, 0.0, delta / GLOW)
+	_bolt -= delta
+	if _bolt <= 0.0:
+		_bolt = _rng.randf_range(LIGHTNING.x, LIGHTNING.y)
+		glow = 1.0
+		_rolls.append(_rng.randf_range(THUNDER.x, THUNDER.y))
+	for i in range(_rolls.size() - 1, -1, -1):
+		_rolls[i] -= delta
+		if _rolls[i] <= 0.0:
+			_rolls.remove_at(i)
+			thunders += 1
 
 
 ## Whether a building of this town burns now (Crowd.fires; none in a town with no crowd).
@@ -251,15 +343,22 @@ func _drop_fallen() -> void:
 func _send() -> void:
 	if is_instance_valid(grade):
 		grade.mat.set_shader_parameter("cloud_drift", drift)
-	var now := Vector3(overcast, rain, wet)
-	if now.is_equal_approx(_sent):
+	var now: Array[float] = [overcast, rain, wet, snow, lies, glow]
+	if now == _sent:
 		return
 	_sent = now
 	if is_instance_valid(grade):
 		grade.mat.set_shader_parameter("overcast", smoothstep(0.0, 1.0, overcast))
 		grade.mat.set_shader_parameter("rain", rain)
+		grade.mat.set_shader_parameter("storm", _hard())
+		grade.mat.set_shader_parameter("snow", snow)
+		grade.mat.set_shader_parameter("glow", glow * glow)
+	RenderingServer.global_shader_parameter_set(SNOW_LIES, lies)
+	RenderingServer.global_shader_parameter_set(SKY_SHUT, smoothstep(0.0, 1.0, overcast))
 	if is_instance_valid(ground_wet):
-		ground_wet.visible = wet > 0.01
+		ground_wet.visible = wet > 0.01 or lies > 0.01
+		ground_wet.material.set_shader_parameter("lies", lies)
+		ground_wet.material.set_shader_parameter("storm", _hard())
 		ground_wet.material.set_shader_parameter("wet", smoothstep(0.0, 1.0, wet))
 		ground_wet.material.set_shader_parameter("rain", rain)
 	for b in beams:

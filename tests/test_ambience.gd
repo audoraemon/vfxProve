@@ -18,6 +18,7 @@ static func run(t) -> void:
 	t.check(Ambience.targets(false, 1.0, 0.0, 1.0).amb_rain < 0.5, "and gives way to a panic")
 	for cue: StringName in [&"amb_day", &"amb_night", &"amb_fire", &"amb_rain"]:
 		t.check(Sfx.CATALOG.has(cue) and bool(Sfx.CATALOG[cue].get("loop", false)), "%s is a loop in the catalog" % cue)
+	t.check(Sfx.paths_for(&"amb_thunder").size() == 3, "three far thunders")
 	t.check(Sfx.paths_for(&"amb_bird").size() == 4 and Sfx.paths_for(&"amb_night_call").size() == 3,
 		"four bird calls by day, three calls by night")
 

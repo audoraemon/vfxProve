@@ -34,6 +34,8 @@ enum Look { CURRENT, DAY, NIGHT }
 var look: Look = Look.CURRENT
 ## The hour of a DAY town (TownHour): a look, and at DAWN the thick mist Mission lays (DawnMist). Chosen before build(), as `look` is.
 var hour := TownHour.NOON
+## The weather (TownSky), only a look. Chosen before build() too.
+var sky := TownSky.FAIR
 
 var citadel: Citadel
 ## The last bridge built (Aldermere's one bridge; the capital's third bridge).
@@ -365,7 +367,7 @@ func _add_herds(crowd: Crowd = null) -> void:
 ## The living air (TownAir): the clouds' shadows and the rain in the grade, the wet on the floor under the water, the leaves over the
 ## town and on its ground.
 func _add_air(grade: TownGrade, ground: Node2D) -> void:
-	air = TownAir.new().setup(self, look)
+	air = TownAir.new().setup(self, look, sky)
 	air.grade = grade
 	grade.mat.set_shader_parameter("cloud", TownAir.CLOUD_NIGHT if look == Look.NIGHT else TownHour.pick(look, &"cloud", TownAir.CLOUD_DAY))
 	if ground != null and is_instance_valid(floor_node):

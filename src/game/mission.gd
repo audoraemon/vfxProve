@@ -202,6 +202,8 @@ var night_def: Callable
 var look_override := -1
 ## The hour of a DAY this run is given (GodNight.hour_for()): a TownHour, or -1 for none -- then --hour= or a noon.
 var hour_override := -1
+## The sky's (TownSky), as the hour's.
+var sky_override := -1
 ## What a dawn's mist is drawn from (GodNight.mist_seed()); 0: the mission's own seed.
 var mist_seed := 0
 ## True in Endless Night (god P1, Ruling P9): the R key does nothing, so a night cannot be restarted.
@@ -596,6 +598,7 @@ func start(powers: PackedStringArray, seed_value: int) -> void:
 	if remembrance != "" and City.current().fixed_look() < 0:  # a pocket's fixed look wins
 		_town.look = Town.Look.NIGHT if memory_night else Town.Look.DAY
 	_town.hour = hour_override if hour_override >= 0 else TownHour.from_args(OS.get_cmdline_user_args())
+	_town.sky = sky_override if sky_override >= 0 else TownSky.from_args(OS.get_cmdline_user_args())
 	add_child(_town)
 	_town.build(_bf.ctx.env, _bf.ground_plane, _bf.camera)
 	TownDecor.trophies = 0

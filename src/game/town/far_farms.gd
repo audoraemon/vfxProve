@@ -66,6 +66,8 @@ const FRIGHT := 4.0
 const INDOORS := 25.0
 const SMOKING := [&"gpt_hut", &"gpt_farmhouse"]
 const PLUME := Vector2(0.62, 40.0)
+## So much of a haystack's height can hold snow.
+const SNOW_CAP := 0.42
 
 static var _keep_city: CityDef = null
 static var _keep_out: Array[Rect2] = []
@@ -218,17 +220,7 @@ static func lights() -> Array[Dictionary]:
 	return out
 
 
-## The fields, on the floor.
-class Flat extends Node2D:
-	var list: Array[Dictionary] = []
-
-	func _draw() -> void:
-		for p in list:
-			var r: Rect2 = p.rect
-			draw_texture(p.tex, (Iso.ground_to_screen(r.end) - (p.anchor as Vector2)).round(), FarFarms.haze(r.get_center()))
-
-
-## A haystack, sorted by its front corner, or a sheaf, by its foot.
+## A field on the floor, a haystack, sorted by its front corner, or a sheaf, by its foot.
 class Piece extends Node2D:
 	var tex: Texture2D
 	var anchor := Vector2.ZERO
@@ -341,11 +333,15 @@ func setup(town_: Town, env: EnvironmentField) -> FarFarms:
 	town = town_
 	y_sort_enabled = true
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	flat = Flat.new()
+	flat = Node2D.new()
 	flat.name = "FarFields"
 	flat.transform = Iso.BASIS.affine_inverse()  # on the ground plane, drawn in screen pixels as the floor is
 	flat.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	flat.modulate = TownLook.light_tint(TownLook.active)
+	var capped := ShaderMaterial.new()
+	capped.shader = preload("res://src/game/town/far_field.gdshader")
+	capped.set_shader_parameter("cap", SNOW_CAP)
+	var plots := {}
 	var layer := Town.DecorLayer.new()
 	layer.name = "FarStanding"
 	layer.lights = env.lights
@@ -356,7 +352,7 @@ func setup(town_: Town, env: EnvironmentField) -> FarFarms:
 	for p in pieces():
 		var r: Rect2 = p.rect
 		if p.flat:
-			(flat as Flat).list.append(p)
+			_lay(p, plots)
 			if p.set == "cut" and not night:
 				_harvest(r)
 			continue
@@ -375,6 +371,7 @@ func setup(town_: Town, env: EnvironmentField) -> FarFarms:
 			n = Piece.new()
 			(n as Piece).tex = p.tex
 			(n as Piece).anchor = p.anchor
+			n.material = capped
 		n.position = Iso.ground_to_screen(r.end).round()
 		n.modulate = haze(r.get_center())
 		if p.has("art"):
@@ -395,6 +392,25 @@ func setup(town_: Town, env: EnvironmentField) -> FarFarms:
 		smoke.material = m
 	_lit()
 	return self
+
+
+## The field `p` on the floor, with the snow's shader of its set.
+func _lay(p: Dictionary, plots: Dictionary) -> void:
+	if not plots.has(p.set):
+		var m := ShaderMaterial.new()
+		m.shader = preload("res://src/game/town/far_field.gdshader")
+		var face := "%s%s.png" % [TownRelief.FACES, p.set]
+		if ResourceLoader.exists(face):
+			m.set_shader_parameter("face_map", load(face))
+			m.set_shader_parameter("use_face", true)
+		plots[p.set] = m
+	var f := Piece.new()
+	f.tex = p.tex
+	f.anchor = p.anchor
+	f.position = Iso.ground_to_screen((p.rect as Rect2).end).round()
+	f.modulate = haze((p.rect as Rect2).get_center())
+	f.material = plots[p.set]
+	flat.add_child(f)
 
 
 ## The world's light on the homes, handed on only when it changes.

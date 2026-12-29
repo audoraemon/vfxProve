@@ -114,6 +114,10 @@ static func atmosphere(look) -> Dictionary:
 		"beam": 0.5, "beam_origin": beam_origin(), "beam_slant": BEAM_SLANT, "beam_period": BEAM_PERIOD,
 		"beam_width": BEAM_WIDTH, "beam_keep": _rect4(city.town().grow(BEAM_PAD)), "sun": 0.5, "sun_at": Vector2(0.02, 0.0),
 		"sun_radius": 0.5, "lift_cap": LIFT_CAP}
+	if CleanAir.on():
+		out["beam"] = CleanAir.NOON_BEAM
+		out["beam_steps"] = CleanAir.BEAM_STEPS
+		out["beam_fade"] = CleanAir.BEAM_FADE
 	for i in mini(keeps.size(), 2):
 		out["keep_out" if i == 0 else "keep_out2"] = _rect4(keeps[i])
 	return TownHour.mend(look, &"atmosphere", out)

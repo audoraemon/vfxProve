@@ -75,6 +75,9 @@ uniform float haze_sat = 0.5;
 uniform float beam = 0.0;
 uniform vec2 beam_origin = vec2(0.0);
 uniform float beam_slant = 0.55;
+uniform float beam_steps = 10.0;
+// How far outside beam_keep (ground units) a beam is whole; 0 = it starts at once, on a hard line.
+uniform float beam_fade = 0.0;
 uniform float beam_period = 150.0;
 uniform float beam_width = 40.0;
 uniform vec4 beam_keep = vec4(0.0);
@@ -247,7 +250,10 @@ vec3 atmosphere(vec3 o, vec2 screen_uv) {
 		toward *= 1.0 - overcast;
 		float mist = 0.65 + 0.35 * vnoise(g * 0.35 + vec2(TIME * 0.05, 0.0));
 		float a = p * (0.55 + 0.45 * hash1(n + 7.0)) * toward * mist * beam;
-		a = floor(a * 10.0 + dith) / 10.0;
+		if (beam_fade > 0.0) {
+			a *= smoothstep(0.0, beam_fade, outside(g, beam_keep));
+		}
+		a = floor(a * beam_steps + dith) / beam_steps;
 		o = 1.0 - (1.0 - o) * (1.0 - beam_col * a);
 	}
 	if (sun > 0.0) {

@@ -271,7 +271,7 @@ func _art_state() -> void:
 func _tint() -> Color:
 	var own := ArtTuning.tint(tuning_key()) * tint_mul
 	if kind == Kind.LAMP and not down and TownLook.active == Town.Look.NIGHT and GroundSkin.lamp_set() != "":
-		own *= GroundSkin.LAMP_WARM
+		own *= CleanAir.lamp_post()
 	return own.lerp(Structure.COL_CHAR, char_amount * 0.7)
 
 

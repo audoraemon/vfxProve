@@ -40,6 +40,9 @@ static func grade_pixel(c: Color, g: Dictionary, around := -1.0) -> Color:
 	var dark := 1.0 - smoothstep(0.55, 0.95, lum)
 	out = out.lerp(Vector3(glum, glum, glum) * Vector3(0.92, 1.0, 1.1), float(g.get("calm", 0.0)) * blueness * dark)
 	var ember := smoothstep(0.6, 0.9, c.r) * smoothstep(0.2, 0.45, c.r - c.b) * float(g.keep_lit)
+	var glare := smoothstep(0.975, 0.995, c.r) * smoothstep(0.90, 0.96, c.g)  # white-hot light, and bright fire among light
+	var fire := smoothstep(0.94, 0.99, c.r) * smoothstep(0.20, 0.45, c.r - c.b) * smoothstep(0.62, 0.78, around if amt > 0.0 else 0.0)
+	ember = maxf(ember, maxf(glare, fire) * float(g.get("keep_glare", 0.0)))
 	var src := Vector3(c.r, c.g, c.b)
 	var res := out.lerp(src, ember)
 	return Color(clampf(res.x, 0.0, 1.0), clampf(res.y, 0.0, 1.0), clampf(res.z, 0.0, 1.0), 1.0)

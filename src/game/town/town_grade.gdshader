@@ -11,6 +11,8 @@ uniform vec3 cool = vec3(1.0);
 uniform float split = 0.5;
 uniform float spread = 0.3;
 uniform float keep_lit = 0.0;
+// How far a power's own light -- the white-hot heart of a beam or a blast, and bright fire -- is left as drawn (fragment()).
+uniform float keep_glare = 0.0;
 // calm: how far dark, strongly blue pixels (the river under the moon) are pulled toward a grey-blue of their own light.
 uniform float calm = 0.0;
 // shoulder: the brightest graded pixels are pulled down by up to this fraction (a soft shoulder from `knee` luminance up),
@@ -281,8 +283,9 @@ void fragment() {
 	float lum = dot(c, vec3(0.299, 0.587, 0.114));
 	float t = smoothstep(split - spread, split + spread, lum);
 	vec3 g = c * gain * mix(cool, warm, t) + lift;
+	float around = 0.0;
 	if (local_amt > 0.0) {
-		float around = dot(textureLod(screen_mip, SCREEN_UV, local_lod).rgb, vec3(0.299, 0.587, 0.114));
+		around = dot(textureLod(screen_mip, SCREEN_UV, local_lod).rgb, vec3(0.299, 0.587, 0.114));
 		g = tone_split(g, lum - around);
 	}
 	g = mix(vec3(dot(g, vec3(0.299, 0.587, 0.114))), g, saturation);
@@ -322,6 +325,13 @@ void fragment() {
 		}
 	}
 	float ember = smoothstep(0.6, 0.9, c.r) * smoothstep(0.2, 0.45, c.r - c.b) * keep_lit;
+	// The white-hot heart of a beam, a bolt or a blast is a light too: only what is drawn at (almost) full red and nearly
+	// full green, which no lit wall, cloth or foam is. Without this it turned blue-grey at night, and dull beige by day.
+	// So is the bright fire round it: by day a cloud's shadow turned it khaki. Market cloth and skin have a few pixels of
+	// the same colours, so it counts only where everything round it is as bright (DAY, which knows how bright that is).
+	float glare = smoothstep(0.975, 0.995, c.r) * smoothstep(0.90, 0.96, c.g);
+	float fire = smoothstep(0.94, 0.99, c.r) * smoothstep(0.20, 0.45, c.r - c.b) * smoothstep(0.62, 0.78, around);
+	ember = max(ember, max(glare, fire) * keep_glare);
 	// Clamped as TownGrade.grade_pixel() is (the framebuffer would clamp it anyway).
 	vec3 o = clamp(mix(g, c, ember), 0.0, 1.0);
 	o = atmosphere(o, SCREEN_UV);

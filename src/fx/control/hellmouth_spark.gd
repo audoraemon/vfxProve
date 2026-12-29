@@ -132,11 +132,11 @@ func _pour(left: float) -> void:
 	ctx.impact.aberration(2.0, 0.25)
 	# Light pouring up: a wide column and a white-hot core, flickering (see _fx_process), rays off the ground, the
 	# ground lit, the air over it shimmering.
-	_column = FxParts.quad(self, FxParts.SH_BEAM_ADD, Vector2(84.0, 380.0), ctx.overhead, Vector2(0.5, 1.0))
+	_column = FxParts.standing(self, FxParts.SH_BEAM_ADD, 84.0, 380.0, ctx.overhead)
 	_column.position = sp
 	_column.set_param("color", FLAME)
 	_column.set_param("intensity", 1.5)
-	_core = FxParts.quad(self, FxParts.SH_BEAM_ADD, Vector2(26.0, 340.0), ctx.overhead, Vector2(0.5, 1.0))
+	_core = FxParts.standing(self, FxParts.SH_BEAM_ADD, 26.0, 340.0, ctx.overhead)
 	_core.position = sp
 	_core.set_param("color", WHITE_HOT)
 	_core.set_param("intensity", 1.6)

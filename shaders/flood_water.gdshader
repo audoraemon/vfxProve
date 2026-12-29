@@ -1,8 +1,9 @@
-// Flood water left behind the tsunami, on the ground plane. Rippling blue body, a white foam network
+// Flood water left behind the tsunami, on the ground plane, in the sea's own colours (sea.gdshaderinc). A rippling body, a white foam network
 // that drifts with the current, a churning foam band behind the wave front and ragged foamy banks.
 // `length` / `width` are the quad size in ground units so the pattern stays put while the quad grows.
 shader_type canvas_item;
 #include "res://shaders/common.gdshaderinc"
+#include "res://shaders/sea.gdshaderinc"
 
 uniform float length = 10.0;
 uniform float width = 5.0;
@@ -10,11 +11,11 @@ uniform float fade = 1.0;
 // 0 = rushing, 1 = settled calm water.
 uniform float settle = 0.0;
 uniform float seed = 0.0;
-uniform vec4 deep : source_color = vec4(0.06, 0.2, 0.46, 0.9);
-uniform vec4 body : source_color = vec4(0.12, 0.36, 0.7, 0.88);
-uniform vec4 mid : source_color = vec4(0.24, 0.55, 0.86, 0.85);
-uniform vec4 foam : source_color = vec4(0.93, 0.98, 1.0, 1.0);
-uniform vec4 foam_shadow : source_color = vec4(0.62, 0.84, 0.97, 0.9);
+uniform vec4 deep : source_color = vec4(0.075, 0.215, 0.300, 0.92);
+uniform vec4 body : source_color = vec4(0.115, 0.320, 0.415, 0.90);
+uniform vec4 mid : source_color = vec4(0.190, 0.430, 0.510, 0.87);
+uniform vec4 foam : source_color = vec4(0.900, 0.960, 0.950, 1.0);
+uniform vec4 foam_shadow : source_color = vec4(0.580, 0.729, 0.784, 0.9);
 
 void fragment() {
 	vec2 p = vec2(UV.x * length, (UV.y - 0.5) * width);
@@ -35,11 +36,8 @@ void fragment() {
 	// Foam streaks: a warped cell network stretched along the current and broken into fragments,
 	// thinning out as the water calms.
 	vec2 w = q + (vec2(fbm(q * 0.7), fbm(q * 0.7 + 5.2)) - 0.5) * 1.8;
-	float net = cell_edge(w * vec2(0.9, 1.7), t * 0.5);
-	float broken = smoothstep(0.42, 0.6, vnoise(w * 0.8 + vec2(-t * 0.3, 3.0)));
-	float fine = cell_edge(w * vec2(2.2, 3.6) + 7.0, t * 0.8);
-	float lines = (1.0 - smoothstep(0.0, mix(0.07, 0.04, settle), net)) * broken
-		+ (1.0 - smoothstep(0.0, 0.05, fine)) * 0.55 * (1.0 - settle) * (1.0 - broken);
+	float lines = foam_lace(w * vec2(0.7, 1.3), t * 0.5, mix(0.13, 0.07, settle)) * 0.95;
+	lines = max(lines, foam_lace(w * vec2(1.7, 2.9) + 7.0, t * 0.8, 0.07) * mix(0.72, 0.62, settle));
 	// Swirling foam patches.
 	lines = max(lines, smoothstep(0.66, 0.74, fbm(w * 1.1 - t * 0.2)) * (1.0 - 0.5 * settle));
 	// Churn behind the moving front, foam along the banks and at the rear edge.
@@ -51,8 +49,8 @@ void fragment() {
 	} else if (fw > 0.5) {
 		col = foam_shadow;
 	}
-	float sp = step(0.994, hash21(floor(FRAGCOORD.xy * 0.5) + floor(t * 6.0)));
-	col = mix(col, vec4(1.0), sp);
+	float sp = step(0.9988, hash21(floor(FRAGCOORD.xy * 0.5) + floor(t * 6.0)));
+	col = mix(col, foam_shadow, sp);
 	col.a *= fade * mix(1.0, 0.8, settle);
 	if (col.a <= 0.01) discard;
 	COLOR = col;

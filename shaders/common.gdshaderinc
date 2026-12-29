@@ -14,14 +14,23 @@ float hash21(vec2 p) {
 	return fract(p.x * p.y);
 }
 
+// 0..1 for a whole cell. Worked out in whole numbers: a corner must come out the same from each of the four cells that share
+// it. hash21 does not promise that (one rounding step apart it is another number), and fast noise then showed hard lines.
+float lattice(ivec2 i) {
+	uvec2 q = uvec2(i) * uvec2(1597334673u, 3812015801u);
+	uint n = (q.x ^ q.y) * 1597334673u;
+	n ^= n >> 15u;
+	return float(n >> 8u) / 16777216.0;
+}
+
 float vnoise(vec2 p) {
-	vec2 i = floor(p);
-	vec2 f = fract(p);
+	ivec2 i = ivec2(floor(p));
+	vec2 f = p - floor(p);
 	f = f * f * (3.0 - 2.0 * f);
-	float a = hash21(i);
-	float b = hash21(i + vec2(1.0, 0.0));
-	float c = hash21(i + vec2(0.0, 1.0));
-	float d = hash21(i + vec2(1.0, 1.0));
+	float a = lattice(i);
+	float b = lattice(i + ivec2(1, 0));
+	float c = lattice(i + ivec2(0, 1));
+	float d = lattice(i + ivec2(1, 1));
 	return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
 }
 
@@ -65,9 +74,10 @@ vec4 ramp5(float q) {
 	return c4;
 }
 
+// Two numbers 0..1 for a whole cell `p`.
 vec2 hash22c(vec2 p) {
-	p = vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)));
-	return fract(sin(p) * 43758.5453);
+	ivec2 i = ivec2(round(p));
+	return vec2(lattice(i), lattice(i + ivec2(101, -57)));
 }
 
 // Cellular (Worley) border distance: small along cell borders. `t` animates the cell points.

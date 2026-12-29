@@ -22,10 +22,12 @@ const DRIFT := 0.8
 
 const SH_COLUMN := preload("res://shaders/solar_beam.gdshader")
 const COLUMN_H := 620.0
+## The column's quad over the pillar's own width: room for the flames torn off its edge.
+const COLUMN_SPAN := 1.36
 const SOLAR := [Color(0.92, 0.36, 0.06, 0.55), Color("ec7a1c"), Color("ffb62e"), Color("ffe27c"), Color("fffbe8")]
 const SOLAR_LIFE := [Color("fffbe8"), Color("ffe27c"), Color("ffb62e"), Color("ec7a1c"), Color(0.6, 0.18, 0.04, 0.6)]
-## What the pillar lifts off the ground: dark flecks that catch and burn out as they rise.
-const ASH_LIFE := [Color("2c1c12"), Color("6a3410"), Color("e8741a"), Color("ffd27a"), Color(1.0, 0.95, 0.8, 0.5)]
+## What the pillar lifts off the ground: embers that burn out as they rise (dark ones read as hairs on its white heart).
+const ASH_LIFE := [Color("e8741a"), Color("ff8a26"), Color("ffa63c"), Color("ffd98a"), Color(1.0, 0.95, 0.8, 0.5)]
 const SUN := Color(1.0, 0.82, 0.42)
 const SUN_HOT := Color(1.0, 0.94, 0.72)
 const GOLD := Color("ffd76a")
@@ -153,14 +155,14 @@ func _strike() -> void:
 	# Behind the pillar: a tall glow round it and a hot bloom where it stands.
 	_halo = FxParts.bloom(self, sp + Vector2(0, -COLUMN_H * 0.3), semi.x * 1.7, SUN, 0.0, 2.4)
 	_glow = FxParts.bloom(self, sp, semi.x * 1.9, SUN_HOT, 0.0, 0.5)
-	_column = FxParts.quad(self, SH_COLUMN, Vector2(semi.x * 2.0, COLUMN_H + semi.y), ctx.overhead,
+	_column = FxParts.quad(self, SH_COLUMN, Vector2(semi.x * 2.0 * COLUMN_SPAN, COLUMN_H + semi.y), ctx.overhead,
 		Vector2(0.5, COLUMN_H / (COLUMN_H + semi.y)))
 	_column.position = sp
 	_column.z_index = 6
 	_column.set_param("size_px", _column.size)
+	_column.set_param("span", COLUMN_SPAN)
 	_column.set_param("foot", semi.y / (COLUMN_H + semi.y))
 	_column.set_param("seed", ctx.rng.randf() * 40.0)
-	FxParts.set_ramp(_column, SOLAR)
 	_column.tween_param("intensity", 0.06, 1.0, 0.22, 0.0, Tween.TRANS_BACK, Tween.EASE_OUT)
 
 	_light = FxParts.ground_light(self, origin, lv_radius * 3.4, SUN, 1.9, func() -> Vector2: return beam_at)

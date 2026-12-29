@@ -27,11 +27,11 @@ const PX_PER_UNIT_MAJOR := 32.0 * sqrt(2.0)
 
 # Shader ramps: darkest -> brightest (c0..c4).
 const FIRE := [Color(0.35, 0.04, 0.03, 0.55), Color("b3240f"), Color("ff6a1a"), Color("ffc14a"), Color("fff6d8")]
-const VOID := [Color(0.1, 0.02, 0.18, 0.6), Color("3b1470"), Color("7a3cf0"), Color("b98cff"), Color("f4ecff")]
+const VOID := [Color(0.1, 0.02, 0.18, 0.6), Color("3b1470"), Color("7a3cf0"), Color("b98cff"), Color("fff6ff")]
 const ICE := [Color(0.06, 0.12, 0.3, 0.55), Color("2a5aa8"), Color("5aa0e8"), Color("b8e6ff"), Color("f4fcff")]
 const ICE_WAVE := [Color(0.55, 0.78, 1.0, 0.3), Color("8cc8f0"), Color("c8ecff"), Color("eaf8ff"), Color("ffffff")]
-const LASER := [Color(0.45, 0.03, 0.05, 0.5), Color("c8141e"), Color("ff3a2a"), Color("ff9a6a"), Color("fff0e8")]
-const ION := [Color(0.05, 0.12, 0.35, 0.5), Color("1f4fd6"), Color("2fa0ff"), Color("8fe6ff"), Color("f0fdff")]
+const LASER := [Color(0.45, 0.03, 0.05, 0.5), Color("c8141e"), Color("ff3a2a"), Color("ff9a6a"), Color("fff6ee")]
+const ION := [Color(0.05, 0.12, 0.35, 0.5), Color("1f4fd6"), Color("2fa0ff"), Color("8fe6ff"), Color("ffffff")]
 
 # Particle lifetime ramps: first color at birth.
 const FIRE_LIFE := [Color("fff6d8"), Color("ffc14a"), Color("ff6a1a"), Color("b3240f"), Color(0.35, 0.05, 0.03, 0.7)]
@@ -204,9 +204,18 @@ static func heat_haze(fx: FxTimeline, screen_pos: Vector2, semi_px: float, stren
 	return q
 
 
+## A column of light `height` px tall standing on the ellipse of ground round its position: its foot is that ellipse's near
+## arc, not a straight cut (`shader`: SH_BEAM or SH_BEAM_ADD, "foot").
+static func standing(fx: FxTimeline, shader: Shader, width: float, height: float, parent: Node) -> QuadFx:
+	var arc := width * 0.25
+	var q := quad(fx, shader, Vector2(width, height + arc), parent, Vector2(0.5, height / (height + arc)))
+	q.set_param("foot", arc / (height + arc))
+	return q
+
+
 ## Vertical beam standing on screen_pos (bottom center).
 static func beam(fx: FxTimeline, parent: Node, screen_pos: Vector2, width: float, height: float, ramp: Array = FIRE) -> QuadFx:
-	var q := quad(fx, SH_BEAM, Vector2(width, height), parent, Vector2(0.5, 1.0))
+	var q := standing(fx, SH_BEAM, width, height, parent)
 	q.position = screen_pos
 	set_ramp(q, ramp)
 	return q

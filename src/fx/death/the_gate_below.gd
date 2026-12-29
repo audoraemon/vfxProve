@@ -88,6 +88,10 @@ const RIFT_DARK := Color(0.02, 0.02, 0.03, 0.92)
 const RIFT_DEEP := Color(0.0, 0.0, 0.0, 0.6)
 const RIFT_LIP := Color(0.16, 0.15, 0.14, 0.7)
 const CRACK := Color(0.05, 0.05, 0.06, 0.85)
+## The ground cut open, seen on the rift's far side: how deep it shows (ground units down the screen), and its beds from the
+## top down, each [where it ends (0..1 of the depth), its colour]: the paving's edge, brown earth, dark earth, the dark.
+const WALL_DEEP := 1.15
+const WALL_BEDS := [[0.10, Color("7d7468")], [0.17, Color("3f362d")], [0.42, Color("5b4733")], [0.70, Color("39301f")], [1.0, Color("14171a")]]
 ## Death's palette: bone white, ash grey, pale-white fire; grave green for glows only.
 const DUST := [Color(0.85, 0.82, 0.74, 0.5), Color(0.6, 0.6, 0.6, 0.38), Color(0.42, 0.42, 0.44, 0.2), Color(0.3, 0.3, 0.32, 0.0)]
 const BONE_CHIPS := [Color("d8d2bf"), Color("b8b2a0"), Color("8a8a8c")]
@@ -563,6 +567,44 @@ class Rift extends Node2D:
 		var across := Vector2(1, 1).normalized()
 		return along * p.dot(along) * lerpf(0.3, 1.0, e) + across * p.dot(across) * lerpf(0.05, 1.0, e)
 
+	## The far side of the hole: the cut ground hanging under its lip, bed under bed, down into the dark; the side that faces
+	## left is lit. One draw. `hole`: the lip as it stands now.
+	func _wall(hole: PackedVector2Array, k: float) -> void:
+		var pts := PackedVector2Array()
+		var cols := PackedColorArray()
+		var idx := PackedInt32Array()
+		var across := Vector2(1, 1).normalized()
+		var n := hole.size()
+		for i in n:
+			var a := hole[i]
+			var b := hole[(i + 1) % n]
+			var far_a := -a.dot(across)
+			var far_b := -b.dot(across)
+			if far_a <= 0.0 or far_b <= 0.0:
+				continue
+			# Near the ends the far lip and the near one meet: no deeper there than the hole is wide.
+			var da := across * minf(WALL_DEEP, far_a * 1.5)
+			var db := across * minf(WALL_DEEP, far_b * 1.5)
+			var lit := 1.18 if (a + b).dot(Vector2(1, -1)) > 0.0 else 0.74
+			lit *= 0.92 + 0.16 * fposmod(float(i) * 0.618, 1.0)
+			var top_a := 0.0
+			var top_b := 0.0
+			for j in WALL_BEDS.size():
+				var end := float(WALL_BEDS[j][0])
+				var wave := 0.0 if j == WALL_BEDS.size() - 1 else 0.05
+				var low_a := end + wave * sin(float(i) * 2.3 + float(j) * 1.7)
+				var low_b := end + wave * sin(float((i + 1) % n) * 2.3 + float(j) * 1.7)
+				var base: Color = WALL_BEDS[j][1]
+				var col := Color(base.r * lit, base.g * lit, base.b * lit, k)
+				var at := pts.size()
+				pts.append_array([a + da * top_a, b + db * top_b, b + db * low_b, a + da * low_a])
+				cols.append_array([col, col, col, col])
+				idx.append_array([at, at + 1, at + 2, at, at + 2, at + 3])
+				top_a = low_a
+				top_b = low_b
+		if not idx.is_empty():
+			RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), idx, pts, cols)
+
 	func _draw() -> void:
 		if not is_instance_valid(fx):
 			return
@@ -592,6 +634,7 @@ class Rift extends Node2D:
 		draw_colored_polygon(lip, Color(RIFT_LIP, RIFT_LIP.a * k))
 		draw_colored_polygon(hole, Color(RIFT_DARK, RIFT_DARK.a * k))
 		draw_colored_polygon(deep, Color(RIFT_DEEP, RIFT_DEEP.a * k))
+		_wall(hole, k)
 		draw_polyline(edge, Color(DeathParts.GRAVE_GREEN, 0.35 * k), PX)
 		# The bone thrown out of the hole: a chip shows once the opening has reached it.
 		var reach := fx.lv_edge * 1.15 + (fx.lv_reach - fx.lv_edge * 1.15) * e

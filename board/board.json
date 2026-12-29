@@ -1,18 +1,9 @@
 {
- "hash": "de4417f536873e87",
- "updated": "2026-12-29T06:08:45+07:00",
+ "hash": "db339de589081e4b",
+ "updated": "2026-12-29T09:29:46+07:00",
  "changes": {
-  "date": "<t:1798499325:f>",
-  "items": [
-   "Done: Livelier animals, and dawn mist that hides",
-   "Done: Capital house rows that differ",
-   "Done: Homes that look lived in",
-   "Done: Real streets and props in order",
-   "New: Calm loud colours (in progress)",
-   "New: Destruction leaves marks (in progress)",
-   "New: Homes in use (in progress)",
-   "New: Trees that frame homes (in progress)"
-  ]
+  "date": "<t:1798511386:f>",
+  "items": []
  },
  "snapshot": {
   "project": {
@@ -2906,19 +2897,11 @@
   },
   "branches": [
    {
-    "name": "ci/feat-crusade-climax",
-    "ahead": 42,
-    "behind": 0,
-    "date": "2026-12-29",
-    "subject": "test: the hunters' knights are looked at while they ride; the speed audit knows the knights' elbow room",
-    "pushed": true
-   },
-   {
     "name": "feat/crusade-climax",
-    "ahead": 42,
+    "ahead": 47,
     "behind": 0,
     "date": "2026-12-29",
-    "subject": "test: the hunters' knights are looked at while they ride; the speed audit knows the knights' elbow room",
+    "subject": "test: the 114 crusade references recorded anew (the last charge, the lock and the rout change every battle; every outcome is as it was)",
     "pushed": false
    },
    {
@@ -2928,14 +2911,6 @@
     "date": "2026-12-29",
     "subject": "fix: Crusade War, the climax: what the review found (the Champion gets off where he himself is, no blow out of ice, knights who break end their ride, no rank wakes after the win); the knights who wait press round the fight; tools: the scripted Decree and Passage",
     "pushed": false
-   },
-   {
-    "name": "feat/house-rows",
-    "ahead": 5,
-    "behind": 0,
-    "date": "2026-12-29",
-    "subject": "test: the over-water table asks a house's other fronts as the house itself",
-    "pushed": true
    },
    {
     "name": "feat/staging",

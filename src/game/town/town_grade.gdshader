@@ -13,6 +13,11 @@ uniform float spread = 0.3;
 uniform float keep_lit = 0.0;
 // How far a power's own light -- the white-hot heart of a beam or a blast, and bright fire -- is left as drawn (fragment()).
 uniform float keep_glare = 0.0;
+// Only where a power's own light falls, and in the column over it (TownGrade.glare_lights()): [world px x, y, reach px, strength]. Linen, a
+// white cat and the paving under a lamp are as white, and take the night.
+const int GLARES = 6;
+uniform int glare_count = 0;
+uniform vec4 glare_at[GLARES];
 // calm: how far dark, strongly blue pixels (the river under the moon) are pulled toward a grey-blue of their own light.
 uniform float calm = 0.0;
 // shoulder: the brightest graded pixels are pulled down by up to this fraction (a soft shoulder from `knee` luminance up),
@@ -135,6 +140,17 @@ vec3 tone_split(vec3 g, float d) {
 	float k = clamp(sign(d) * max(abs(d) - local_dead, 0.0) * local_amt, -0.35, 0.35);
 	vec3 tint = k > 0.0 ? local_warm : local_cool;
 	return max(g * (1.0 + k) * mix(vec3(1.0), tint, min(abs(k) * 4.0, 1.0)), vec3(0.0));
+}
+
+// How far a power's light falls here, 0-1. TownGrade.glare_near() mirrors it.
+float glare_near(vec2 screen_uv) {
+	vec2 wp = (screen_uv * view_size - view_origin) / view_zoom;
+	float near = 0.0;
+	for (int i = 0; i < glare_count; i++) {
+		vec2 d = (wp - glare_at[i].xy) / glare_at[i].z;
+		near = max(near, (1.0 - smoothstep(0.7, 1.0, length(vec2(d.x, max(d.y, 0.0) * 2.0)))) * glare_at[i].w);
+	}
+	return near;
 }
 
 float hash1(float k) {
@@ -329,9 +345,11 @@ void fragment() {
 	// full green, which no lit wall, cloth or foam is. Without this it turned blue-grey at night, and dull beige by day.
 	// So is the bright fire round it: by day a cloud's shadow turned it khaki. Market cloth and skin have a few pixels of
 	// the same colours, so it counts only where everything round it is as bright (DAY, which knows how bright that is).
-	float glare = smoothstep(0.975, 0.995, c.r) * smoothstep(0.90, 0.96, c.g);
-	float fire = smoothstep(0.94, 0.99, c.r) * smoothstep(0.20, 0.45, c.r - c.b) * smoothstep(0.62, 0.78, around);
-	ember = max(ember, max(glare, fire) * keep_glare);
+	if (glare_count > 0) {
+		float glare = smoothstep(0.975, 0.995, c.r) * smoothstep(0.90, 0.96, c.g);
+		float fire = smoothstep(0.94, 0.99, c.r) * smoothstep(0.20, 0.45, c.r - c.b) * smoothstep(0.62, 0.78, around);
+		ember = max(ember, max(glare, fire) * keep_glare * glare_near(SCREEN_UV));
+	}
 	// Clamped as TownGrade.grade_pixel() is (the framebuffer would clamp it anyway).
 	vec3 o = clamp(mix(g, c, ember), 0.0, 1.0);
 	o = atmosphere(o, SCREEN_UV);

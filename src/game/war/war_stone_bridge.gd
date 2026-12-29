@@ -15,6 +15,12 @@ const LANES := [-2.0, -1.0, 0.0, 1.0, 2.0]
 ## it, though the parapet's east end is nearer to the viewer than he is.
 const POST_W := 28.0
 const POST_FOOT := Vector2(-3.5, 0.0)
+## The middles of the four end posts' caps, off the anchor's place on the screen (px): the far parapet's two, then the near one's. An iron fire basket
+## stands on each (a broken bridge keeps its posts and their fires).
+const POSTS: Array[Vector2] = [Vector2(7, -145), Vector2(133, -84), Vector2(-127, -78), Vector2(-1, -17)]
+## A basket's height, and how high its flame burns over the meadow (px).
+const BASKET := 7.0
+const HIGH := 22.0
 
 var field: WarField
 var _director: WeakRef
@@ -30,8 +36,15 @@ class Piece extends Node2D:
 	var foot := Vector2.ZERO
 	## The columns of the picture it draws, from x to y (y 0: all of it).
 	var cols := Vector2.ZERO
+	## Which of the POSTS' fire baskets stand on it.
+	var baskets: Array[int] = []
 
 	func _draw() -> void:
+		_stone()
+		for i in baskets:
+			WarFieldAtlas.draw(self, "bridge_basket", foot + POSTS[i])
+
+	func _stone() -> void:
 		if cols.y <= 0.0:
 			WarFieldAtlas.draw(self, set_name, foot)
 			return
@@ -49,12 +62,15 @@ func setup(f: WarField) -> WarStoneBridge:
 	# at the world's middle, as the ground does and right after it (sorted at its own foot, the northern crossing's lay under the river).
 	_deck = _piece("Deck", Vector2.ZERO, WarFieldArt.FLAT_Z)
 	_deck.foot = at
+	_deck.baskets = [0, 1]
 	_rail = _piece("Rail", at, 0)
 	_rail.cols = Vector2(POST_W, 9999.0)
+	_rail.baskets = [3]
 	var west := Iso.ground_to_screen(spot(f) + POST_FOOT)
 	_post = _piece("Post", west, 0)
 	_post.foot = at - west
 	_post.cols = Vector2(0.0, POST_W)
+	_post.baskets = [2]
 	_show()
 	return self
 
@@ -62,6 +78,15 @@ func setup(f: WarField) -> WarStoneBridge:
 ## The ground point the pictures' anchor stands on.
 static func spot(f: WarField) -> Vector2:
 	return Vector2(WarField.STREAM_X + WarField.STREAM_W * 0.5, f.ford_y()) + ANCHOR
+
+
+## Where the flames on the end posts stand (screen px), in the POSTS' order.
+static func fires(f: WarField) -> Array[Vector2]:
+	var at := Iso.ground_to_screen(spot(f))
+	var out: Array[Vector2] = []
+	for p in POSTS:
+		out.append(at + p - Vector2(0.0, BASKET))
+	return out
 
 
 func _piece(n: String, at: Vector2, z: int) -> Piece:

@@ -14,6 +14,9 @@ uniform vec2 bank_line;
 uniform float stream_x = -12.0;
 uniform float ford_y = 0.0;
 uniform float night = 0.0;
+// The fires over the water at NIGHT (WarAir.lamps()): the flame's place (screen px), how high it burns over the water, how far its light glitters there.
+uniform vec4 lamps[4];
+uniform int lamp_count = 0;
 
 const vec3 BED = vec3(0.40, 0.43, 0.30);
 const vec3 SHALLOW = vec3(0.27, 0.47, 0.44);
@@ -41,6 +44,33 @@ float bayer4(vec2 p) {
 	ivec2 i = ivec2(mod(p, 4.0));
 	int b[16] = int[](0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5);
 	return (float(b[i.y * 4 + i.x]) + 0.5) / 16.0;
+}
+
+// The fires in the water: a flame's own image, drawn out into a broken streak toward the viewer, and its glitter on the ripples round it.
+void firelight(vec2 p, float crest, inout vec3 col) {
+	for (int i = 0; i < lamp_count; i++) {
+		vec4 l = lamps[i];
+		vec2 d = p - vec2(l.x, l.y + l.z);
+		float near = max(1.0 - length(d * vec2(1.0, 2.0)) / l.w, 0.0);
+		if (near <= 0.0) {
+			continue;
+		}
+		float burns = 0.86 + 0.14 * sin(TIME * 7.0 + float(i) * 2.3) * sin(TIME * 4.1 + float(i));
+		// The streak begins a little above the image and is longest below it: flat dashes, one to a ripple, shorter and farther apart the farther down.
+		float down = (d.y - l.z + 10.0) / 62.0;
+		if (down > 0.0 && down < 1.0) {
+			float row = floor(p.y * 0.5);
+			float swell = vnoise(vec2(float(i) * 13.0 + 0.5, row * 0.62 - TIME * 2.0));
+			float wide = (2.6 + 7.0 * down) * (1.0 - 0.55 * down) * smoothstep(0.16 + 0.34 * down, 0.78, swell);
+			float x = abs(d.x + (vnoise(vec2(float(i) * 5.0, row * 0.45 - TIME * 1.3)) - 0.5) * (3.0 + 9.0 * down));
+			if (wide > 0.7 && x < wide) {
+				col = x < wide * 0.55 && down < 0.5 ? vec3(1.0, 0.76, 0.36) * burns : mix(col, vec3(0.92, 0.48, 0.17), 0.85 * (1.0 - 0.7 * down) * burns);
+				continue;
+			}
+		}
+		near *= burns;
+		col = mix(col, vec3(0.96, 0.58, 0.24), crest > 0.5 ? min(near * 1.3, 0.9) : near * near * 0.22);
+	}
 }
 
 bool water(vec2 px) {
@@ -121,5 +151,6 @@ void fragment() {
 	}
 	// At night the grade turns every dark tone blue: the water goes in greyer, so it comes out as dark as the land round it and no bluer.
 	col = mix(col, vec3(dot(col, vec3(0.299, 0.587, 0.114))) * vec3(1.06, 1.02, 0.92), 0.55 * night);
+	firelight(p, crest, col);
 	COLOR = vec4(col, 1.0);
 }

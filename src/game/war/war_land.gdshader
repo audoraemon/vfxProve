@@ -620,11 +620,13 @@ void fragment() {
 			crop = t >= PLOW && t <= BURNT;
 		}
 		bool grassy = f.r > 0.5;
-		// Where the armies meet the ground is calm: its marks fade toward its own plain tone, so the men stand out on it.
-		float calm = smoothstep(0.10, 0.45, map.g) * (grassy ? 0.40 : 0.22);
+		// Where the armies meet the ground is calm: its marks fade into a few steps of its own plain tone, so the men stand out on it.
+		float calm = floor(smoothstep(0.06, 0.34, map.g) * 3.0 + 0.5) / 3.0;
 		if (calm > 0.0) {
+			const vec3 LUMA = vec3(0.299, 0.587, 0.114);
 			vec3 plain = grassy ? mix(grass_pal[2], grass_pal[3], 0.35) : mix(earth_pal[1], earth_pal[2], 0.45);
-			col = mix(col, plain, calm);
+			float mark = clamp(dot(col, LUMA) / dot(plain, LUMA) - 1.0, -0.6, 0.6);
+			col = mix(col, plain * (1.0 + floor(mark * 8.0 + 0.5) / 8.0 * (grassy ? 0.48 : 0.66)), calm);
 		}
 		// ... and at night a little lighter than the meadows round it: what shows a man is his dark outline (measured, 2026-12-29).
 		col *= night ? 1.0 + 0.16 * smoothstep(0.04, 0.45, map.g) : 1.0;

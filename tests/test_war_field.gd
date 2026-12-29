@@ -220,7 +220,7 @@ static func _world(t, look: Town.Look) -> void:
 	var lights := City.current().look_lights()
 	var grade := City.current().look_grade()
 	if look == Town.Look.NIGHT:
-		t.check(lights.size() == 17 + WarCurtain.flames().size() + WarTown.LIGHTS.size() and not grade.is_empty(),
+		t.check(lights.size() == 17 + WarStoneBridge.POSTS.size() + WarCurtain.flames().size() + WarTown.LIGHTS.size() and not grade.is_empty(),
 			"%s: moonlight, five camp fires, ten torch posts, two burning farmsteads, the wall's fires and the town's windows (%d)" % [tag, lights.size()])
 	else:
 		var thinner := grade.size() == 4

@@ -1,10 +1,11 @@
 """The War Field's stone bridge, modelled in blocks and drawn in the game's angle (2026-12-29): whole and broken, each in two pieces.
 
 usage: python tools/dev/landmarks/war_bridge.py [--to=dir]     (from the project root; needs numpy, scipy, PIL)
-Writes deck, rail, deck_broken and rail_broken.png and bridge.json (size and anchor of each) to assets/pixellab/warfield/bridge.
+Writes deck, rail, deck_broken, rail_broken and basket.png and bridge.json (size and anchor of each) to assets/pixellab/warfield/bridge.
 Ground units from the anchor, the outer face of the near parapet at the bridge's east end: the bridge runs from x -4.2 to 0, its deck covers
 y -4.2 to -0.2, the river lies under x -3.6 to -0.6. The deck is level with the meadow; the model's foot stands in the water SINK px below.
-`rail` is the near parapet and its two posts, drawn in front of men on the deck; `deck` is everything else.
+`rail` is the near parapet and its two posts, drawn in front of men on the deck; `deck` is everything else. `basket`
+is the iron fire basket on each end post (its anchor the middle of the post's cap); its flame is drawn in play.
 The blocks give the shape, the light and the stones; the arches, copings and slabs are laid over them by the pixel, as a line a pixel
 wide comes out of the blocks as dots.
 """
@@ -417,6 +418,29 @@ def few(pieces):
         p[on, :3] = colours[np.argmin(((c[:, None] - colours[None]) ** 2 @ np.array([0.3, 0.5, 0.2])), 1)]
 
 
+BASKET = '''\
+#..#..#..#
+#ro#Oo#oO#
+##########
+#ihidd#dd#
+.#ihd#ddd#
+.##ihddd##
+...####...
+...#hd#...
+..#ihdd#..
+..######..'''
+
+
+def basket():
+    inks = {"#": INK, "i": (142, 138, 146), "h": (108, 104, 114), "d": (70, 66, 78), "r": (112, 52, 36), "o": (170, 74, 34), "O": (226, 128, 48)}
+    rows = BASKET.split(); a = np.zeros((len(rows), len(rows[0]), 4), np.uint8)
+    for y, row in enumerate(rows):
+        for x, c in enumerate(row):
+            if c != ".":
+                a[y, x] = (*[int(v) for v in inks[c]], 255)
+    return a
+
+
 def main():
     to = next((a[5:] for a in sys.argv[1:] if a.startswith("--to=")), "assets/pixellab/warfield/bridge")
     os.makedirs(to, exist_ok=True)
@@ -430,6 +454,8 @@ def main():
         im.crop((x0, y0, x1, y1)).save(os.path.join(to, name + ".png"))
         notes[name] = {"size": [x1 - x0, y1 - y0], "anchor": [AT[0] - x0, AT[1] - y0]}
         print(name, notes[name], len(np.unique(a[a[..., 3] > 0][:, :3], axis=0)), "colours")
+    a = basket(); Image.fromarray(a, "RGBA").save(os.path.join(to, "basket.png"))
+    notes["basket"] = {"size": [a.shape[1], a.shape[0]], "anchor": [a.shape[1] // 2, a.shape[0] - 2]}
     with open(os.path.join(to, "bridge.json"), "w", newline="\n") as f:
         json.dump(notes, f, indent=1); f.write("\n")
 

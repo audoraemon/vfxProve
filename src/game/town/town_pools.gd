@@ -423,7 +423,7 @@ func canvas() -> Node2D:
 ## The living water (TownWater; `polys`, world px) drinks most of the light that falls on it: a lamp shows there as a streak, not as
 ## a yellow patch. What stands over it has its own light (TownRelief), laid on top.
 func damp(polys: Array[PackedVector2Array]) -> void:
-	if relief == null:
+	if _wet != null:
 		return
 	_wet = Node2D.new()
 	_wet.name = "Wet"

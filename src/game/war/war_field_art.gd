@@ -171,6 +171,8 @@ func attach(town: Town, director: MissionDirector, crowd: Crowd) -> void:
 		bridge.watch(director)
 		if _ground.river != null:
 			_ground.river.watch(director)
+	if not WarLand.old():
+		add_child(WarAir.new().setup(field, town, _ground.river, town_name))
 	dawn = WarDawn.new().setup(town, TownLook.active == Town.Look.NIGHT)
 
 

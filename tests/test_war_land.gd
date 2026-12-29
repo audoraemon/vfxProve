@@ -25,6 +25,8 @@ static func run(t) -> void:
 	_town(t)
 	_curtain(t)
 	_village(t)
+	_firelight(t)
+	_clouds(t)
 	_standing(t)
 	_old(t)
 
@@ -137,12 +139,12 @@ static func _litter(t) -> void:
 
 static func _pictures(t) -> void:
 	var j: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/pixellab/warfield/bridge/bridge.json"))
-	var ok := j.size() == 4
+	var ok := j.size() == 5
 	for n: String in j:
 		var size := Vector2(j[n].size[0], j[n].size[1])
 		ok = ok and WarFieldAtlas.has("bridge_" + n) and WarFieldAtlas.rect("bridge_" + n).size == size \
 			and WarFieldAtlas.anchor("bridge_" + n) == Vector2(j[n].anchor[0], j[n].anchor[1])
-	t.check(ok, "the bridge's four pictures lie in the field's atlas with their anchors")
+	t.check(ok, "the bridge's four pictures and its fire basket lie in the field's atlas with their anchors")
 
 
 ## The pictures stand where the crossing is: the deck covers it, the near parapet lies in the river's own blocker.
@@ -407,6 +409,51 @@ static func _curtain(t) -> void:
 	t.check(WarCurtain.gate_picture(8) == "curtain_gate" and WarCurtain.gate_picture(4) == "curtain_gate_damaged" and WarCurtain.gate_picture(0) == "curtain_gate_ruins",
 		"the gate shows whole, scarred, then ruined as the blows land")
 	t.check(WarCurtain.flames().size() == 6 and WarCurtain.flames(4).size() == 5 and WarCurtain.flames(0).size() == 4, "the brackets beside the gate go down with it, one by one")
+
+
+## The bridge's fires stand on its posts, whole or broken, and the water that shows them lies between the banks, clear of the deck.
+static func _firelight(t) -> void:
+	var img := _pixels()
+	var held := true
+	for tail: String in ["", "_broken"]:
+		for i in WarStoneBridge.POSTS.size():
+			held = held and _covers(img, ("bridge_deck" if i < 2 else "bridge_rail") + tail, Vector2.ZERO, WarStoneBridge.POSTS[i])
+	t.check(held and WarFieldAtlas.has("bridge_basket"), "a fire basket stands on each of the bridge's four posts")
+	var burns := true
+	var open := true
+	for f in _fields():
+		var at := WarStoneBridge.fires(f)
+		var lamps := WarAir.lamps(f)
+		burns = burns and lamps.size() == at.size()
+		for i in at.size():
+			burns = burns and Vector2(lamps[i].x, lamps[i].y) == at[i] and absf(Iso.screen_to_ground(at[i] + Vector2(0.0, WarStoneBridge.HIGH)).y - f.ford_y()) < WarStoneBridge.ANCHOR.y + 0.3
+		var strips := WarAir.waters(f)
+		open = open and strips.size() == 2
+		for k in 2:
+			var side := -1.0 if k == 0 else 1.0
+			for d: float in [3.2, 5.0, 8.0]:
+				var y := f.ford_y() + side * d
+				var b := WarLand.banks(f, y)
+				open = open and Geometry2D.is_point_in_polygon(Iso.ground_to_screen(Vector2(lerpf(b.x, b.y, 0.75), y)), strips[k])
+				open = open and not Geometry2D.is_point_in_polygon(Iso.ground_to_screen(Vector2(b.y + 0.3, y)), strips[k])
+			open = open and not Geometry2D.is_point_in_polygon(Iso.ground_to_screen(f.ford().get_center()), strips[k])
+	t.check(burns, "each fire over the river has its lamp, on the bridge's edge")
+	t.check(open, "the water the light map leaves dark lies between the banks and off the deck")
+
+
+## The clouds' shadows drift over the field with the towns' wind; one town always has the same sky.
+static func _clouds(t) -> void:
+	var f := _fields()[0]
+	var air := WarAir.new().setup(f, null, null, "Aldermere")
+	var same := WarAir.new().setup(f, null, null, "Aldermere")
+	t.check(not air.is_processing() and air.drift == same.drift, "without a grade there is no sky, and one town has one sky")
+	air._grade = ShaderMaterial.new()
+	air._grade.shader = preload("res://src/game/town/town_grade.gdshader")
+	var from := air.drift
+	air._process(2.0)
+	t.check(air.drift.is_equal_approx(from + TownAir.WIND * 2.0) and air._grade.get_shader_parameter("cloud_drift") == air.drift, "the clouds drift with the towns' wind")
+	air.free()
+	same.free()
 
 
 ## The village: its houses stand where nobody trod and nothing else stands, dark and empty; its lanes are free.

@@ -36,7 +36,9 @@ func setup(field: WarField, is_night: bool) -> WarFire:
 		for off: Vector2 in WarFarm.BURN_FLAMES[s.set]:
 			_flames.append({"at": foot + off, "size": 2.1, "seed": _seed(s.at) + int(off.x), "embers": true})
 		_smokes.append({"at": foot + WarFarm.SMOKE_ROOT, "seed": _seed(s.at)})
-	if not WarLand.old():  # the wall's beacons, and the brackets by the gate while they hang
+	if not WarLand.old():  # the bridge's baskets, the wall's beacons, and the brackets by the gate while they hang
+		for at in WarStoneBridge.fires(field):
+			_flames.append({"at": at, "size": 1.0, "seed": _seed(at), "embers": false})
 		var walls := WarCurtain.flames()
 		for i in walls.size():
 			_flames.append({"at": walls[i], "size": 1.3 if i < WarCurtain.TOWERS.size() else 1.0, "seed": 31 * i + 5, "embers": false, "gate": i >= WarCurtain.TOWERS.size()})

@@ -1,9 +1,13 @@
 {
- "hash": "70f7574ecf385413",
- "updated": "2026-12-29T20:11:14+07:00",
+ "hash": "fc6d8f872de2552f",
+ "updated": "2026-12-29T21:14:03+07:00",
  "changes": {
-  "date": "<t:1798549874:f>",
-  "items": []
+  "date": "<t:1798553643:f>",
+  "items": [
+   "Done: Clean air and light",
+   "Done: Smoke, dust and debris",
+   "Started: Great powers up close"
+  ]
  },
  "snapshot": {
   "project": {
@@ -149,9 +153,11 @@
    },
    "clean-air-and-light": {
     "title": "Clean air and light",
-    "status": "todo",
+    "status": "done",
     "area": "Art",
+    "version": "feat/staging 61d6151e2",
     "needs_you": false,
+    "branch": "feat/clean-air",
     "updated": "2026-12-29",
     "order": 970
    },
@@ -988,9 +994,10 @@
    },
    "great-powers-up-close": {
     "title": "Great powers up close",
-    "status": "todo",
+    "status": "doing",
     "area": "Art",
     "needs_you": false,
+    "branch": "feat/great-powers",
     "updated": "2026-12-29",
     "order": 971
    },
@@ -1643,8 +1650,9 @@
    },
    "smoke-and-debris": {
     "title": "Smoke, dust and debris",
-    "status": "doing",
+    "status": "done",
     "area": "Art",
+    "version": "feat/staging 61d6151e2",
     "needs_you": false,
     "branch": "feat/smoke-and-debris",
     "updated": "2026-12-29",
@@ -2981,27 +2989,19 @@
    },
    {
     "name": "feat/war-terrain",
+    "ahead": 14,
+    "behind": 0,
+    "date": "2026-12-29",
+    "subject": "feat: the War Field's high land: a ridge in three rock faces, the river falling over it, terraces, a windmill, a deep wood",
+    "pushed": false
+   },
+   {
+    "name": "feat/staging",
     "ahead": 13,
     "behind": 0,
     "date": "2026-12-29",
-    "subject": "fix: the War Field after its first review: men wade at the water's height, the bridge's layers, straw by moonlight",
-    "pushed": false
-   },
-   {
-    "name": "ci/feat-clean-air",
-    "ahead": 12,
-    "behind": 0,
-    "date": "2026-12-29",
-    "subject": "feat(town): clean air and light",
+    "subject": "fix: a day or night town starts in seconds again: Aldermere's houses are worked out once",
     "pushed": true
-   },
-   {
-    "name": "feat/clean-air",
-    "ahead": 12,
-    "behind": 0,
-    "date": "2026-12-29",
-    "subject": "feat(town): clean air and light",
-    "pushed": false
    },
    {
     "name": "feat/great-powers",
@@ -3009,22 +3009,6 @@
     "behind": 0,
     "date": "2026-12-29",
     "subject": "feat(town): clean air and light",
-    "pushed": false
-   },
-   {
-    "name": "feat/staging",
-    "ahead": 9,
-    "behind": 0,
-    "date": "2026-12-29",
-    "subject": "feat: homes in use: people come and go by the painted door, sweep before it and work in their yards; destruction leaves marks on the ground and spoils the yards; trees that covered homes make way",
-    "pushed": true
-   },
-   {
-    "name": "feat/smoke-and-debris",
-    "ahead": 8,
-    "behind": 0,
-    "date": "2026-12-29",
-    "subject": "feat(fx): smoke, dust and debris drawn as billows and real pieces",
     "pushed": false
    },
    {

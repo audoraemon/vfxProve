@@ -789,7 +789,7 @@ static func _report_and_options(t) -> void:
 	t.check(int(rep.champion) == 2 and not bool(rep.champion_felled), "report: Champion 2, not felled yet")
 	t.check(rep.level == 2 and Array(rep.tools) == ["tower"], "report: the level and its tools")
 	_until(s, CrusadeDirector.CHAMPION_AT + 2.0)
-	t.check((s.banners as Array).has(WarScenes.CHAMPIONS[2]), "the Champion's banner names the muster's Champion (%s)" % WarScenes.CHAMPIONS[2])
+	t.check((s.banners as Array).has(WarScenes.CHAMPIONS[2] + ", RIDES"), "the Champion's banner names the muster's Champion (%s)" % WarScenes.CHAMPIONS[2])
 	d.champion.die(&"deathmark")
 	_go(s, 0.5)
 	t.check(bool(d.report().crusade.champion_felled), "report: the Champion felled")

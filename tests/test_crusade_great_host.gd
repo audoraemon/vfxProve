@@ -10,9 +10,11 @@ const WEST := WarField.MAP.position.x
 ## When the first mover of each body set out from its camp place and when its lead reached the ford's near bank (x -15) before the waves came from the west (f41d7881, seed 1, nothing cast):
 ## {role: [hour, ford]}.
 const CW3_TIMES := {
-	"dev": {"hold": [84.0, 107.2], "shoot": [112.0, 129.0], "vanguard": [112.0, 156.9], "flank": [168.0, 191.0]},
-	"cap7": {"hold": [84.0, 113.1], "shoot": [112.0, 130.8], "vanguard": [112.0, 139.2], "flank": [168.0, 191.0]},
+	"dev": {"hold": [84.0, 107.2], "shoot": [112.0, 129.0], "vanguard": [112.0, 156.9]},
+	"cap7": {"hold": [84.0, 113.1], "shoot": [112.0, 130.8], "vanguard": [112.0, 139.2]},
 }
+## The knights stand at their place by the first moment they can be called, and are at the ford so long after they set out (the climax: Halcyon's spirit or the clock calls them, WarLastCharge).
+const KNIGHTS_TO_FORD := 16.0
 ## A body may stand at its place this long before its hour (FORM_TIME, and the wait for the one before it at the entry).
 const EARLY := 30.0
 const ON_TIME := 3.0
@@ -321,7 +323,7 @@ static func _the_road(t, key: String) -> void:
 	var d: CrusadeDirector = s.d
 	var total := d.muster.total(CrusadeMuster.CRUSADE_SIDE)
 	if key == "dev":
-		d.prophet.health = 1.0e6  # (the hours at the ford are asked for here, the flank's at 193 s, not whether he outlives the uncast battle: on some fields it ends before)
+		d.prophet.health = 1.0e6  # (the hours at the ford are asked for here, not whether he outlives the uncast battle: on some fields it ends before)
 	Dir._run(s, 0.2)
 	var w := {"starts": _starts(d), "due": 0.0, "sum_bad": 0, "bar_bad": 0, "ours_bad": 0, "off": 0, "times": {}, "last": {}, "size": {}, "watch": {}, "fast": 0, "fastest": 0.0, "joins": 0, "holes": 0, "jump": 0, "lived": {},
 		"was": d.living(d.halcyon), "off_map": 0, "still": 0.0, "stillest": 0.0, "road": {}, "deep": 0}
@@ -335,7 +337,8 @@ static func _the_road(t, key: String) -> void:
 		var living := d.living(d.halcyon)
 		if living + _late_group(d) + d.fallen_theirs() + d.gone_home() != total:
 			w.sum_bad = int(w.sum_bad) + 1
-		if int(d.war_bar().theirs_n) > living + 6 or int(d.war_bar().theirs_n) < living - 6:  # (the bar is made at a look: a few may have fallen since)
+		var here := d.third_wave_out() and d.elapsed - d.last_charge.out_at < 1.0  # (the Champion and his guard have just come)
+		if not here and (int(d.war_bar().theirs_n) > living + 6 or int(d.war_bar().theirs_n) < living - 6):  # (the bar is made at a look: a few may have fallen since)
 			w.bar_bad = int(w.bar_bad) + 1
 		if d.living(d.ours) + d.living(d.host_reserve) + d.fallen_ours() != d.muster.total(CrusadeMuster.OURS_SIDE):
 			w.ours_bad = int(w.ours_bad) + 1
@@ -353,6 +356,9 @@ static func _the_road(t, key: String) -> void:
 		var a := float(got.get("start", 999.0)) - float(old[0])
 		var b := float(got.get("ford", -99.0)) - float(old[1])
 		t.check(a <= ON_TIME and a >= -EARLY and absf(b) <= ON_TIME, "%s: the first %s stand at their CW3 place by their hour and reach the ford as they did (%+.1f s, %+.1f s)" % [key, kind, a, b])
+	var kn: Dictionary = times.get("flank", {})
+	t.check(float(kn.get("start", 999.0)) <= d.last_charge.earliest() and d.third_wave_out() and float(kn.get("ford", 999.0)) - d.last_charge.out_at <= KNIGHTS_TO_FORD,
+		"%s: the knights stand at their place by %.0f s and are at the ford %.0f s after they set out at %.1f s (%s)" % [key, d.last_charge.earliest(), KNIGHTS_TO_FORD, d.last_charge.out_at, kn])
 	t.check(int(w.joins) >= 2 and int(d.columns_left()) == 0, "%s: every column of ranks joined a block (%d joined, %d still on the road)" % [key, w.joins, d.columns_left()])
 	t.check(int(w.jump) == 0 and int(w.fast) == 0, "%s: the join moves nobody faster than a run (%d ranks, the fastest %.1f) and changes no number (%d)" % [key, w.fast, w.fastest, w.jump])
 	t.check(int(w.holes) == 0, "%s: the files stay whole behind the join (%d with a gap)" % [key, w.holes])
@@ -572,8 +578,9 @@ static func _every_column_joins(t) -> void:
 				line += " column on %.0f (time %.0f) road done %s fell in %s;" % [on, w.go, ("%.0f" % w.done) if w.has("done") else "-", ("%.0f" % w.end) if w.has("end") else "-"]
 			else:
 				wave_late = maxf(wave_late, on - float(w.go))
-				if float(w.hour) >= 0.0 and float(w.hour) < end - ON_TIME:
-					out_late = maxf(out_late, float(w.get("out", end)) - float(w.hour))
+				var hour := float(w.hour) if String(d._role.get(w.sq, "")) != "flank" else (d.last_charge.out_at if d.third_wave_out() else end)  # (the knights' is the call's)
+				if float(w.hour) >= 0.0 and hour < end - ON_TIME:
+					out_late = maxf(out_late, float(w.get("out", end)) - hour)
 				line += " %s on %.0f (planned %.1f) out %s (hour %.0f);" % [String(d._role.get(w.sq, "?")), on, w.go, ("%.0f" % w.out) if w.has("out") else "-", w.hour]
 		print("  columns and waves, %s (to %.0f s):%s" % [com, end, line])
 		t.check(open == 0 and join_worst <= JOIN_BOUND, "%s: every column of ranks on the road has fallen in within %.1f s of its road's end (worst %.1f s, %d still on the road at %.0f s)" % [com, JOIN_BOUND, join_worst, open, end])

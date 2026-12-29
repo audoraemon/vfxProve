@@ -273,6 +273,9 @@ var _speech_focus := Vector2.INF
 var _speech_cam := Vector2.INF
 ## True from the last blow to Results: the slow-motion ending is playing out (note 9).
 var _ending := false
+## Crusade War climax: real seconds this ending has played, and whether the player has asked for the results (director.ending_skip_after()).
+var _ending_for := 0.0
+var _ending_skip := false
 ## The scene a won rite ends in (MissionDirector.ending_scene()), while it plays.
 var _ending_scene: Node
 ## The legend of marks (v0.11.1, spec §4) while it is open; null otherwise. The night waits while it is up.
@@ -1576,6 +1579,8 @@ func _play_ending(reason: String) -> void:
 			_chores.clear()
 			_chores.set_process(false)
 	_ending = true
+	_ending_for = 0.0
+	_ending_skip = false
 	set_ui_hidden(false)  # the ending's banner and the result are never hidden
 	_aim.unfocus()
 	var ended := _rules
@@ -1583,7 +1588,7 @@ func _play_ending(reason: String) -> void:
 	if report_on_decision and (_night == null or _act.is_last()):
 		early = _final_result()
 		decided.emit(early)
-	if not _scripted:
+	if not _scripted or "--war-ending" in OS.get_cmdline_user_args():  # (the flag: a scripted windowed run films the ending)
 		# The scripted runs keep milestone 3's timing: no slow motion for them.
 		_bf.ctx.impact.set_base_time_scale(ENDING_TIME_SCALE)
 		var wait := ASCEND_SECONDS if _rules.ascended else (RITE_SECONDS if _rite_won() else maxf(ENDING_SECONDS, _rules.director.ending_seconds() if _rules.director != null else 0.0))
@@ -1597,13 +1602,27 @@ func _play_ending(reason: String) -> void:
 		if _ending_scene != null:
 			wait = INF  # the scene says when it is over, or a press does
 		var left := wait
-		while left > ENDING_EPSILON:
+		var slow: float = ended.director.ending_slow_seconds() if ended.director != null and wait != INF else -1.0
+		if ended.director != null and wait != INF:
+			ended.director.ending_step(0.0)  # before another frame: whoever must lay down his blade at the win does
+		while left > ENDING_EPSILON and not _ending_skip:
 			if wait == INF and (not is_instance_valid(_ending_scene) or bool(_ending_scene.call(&"done"))):
 				break
 			await get_tree().process_frame
 			if not is_inside_tree():
 				return  # taken down during its ending: nothing to report to
-			left -= minf(get_process_delta_time() / maxf(Engine.time_scale, 0.001), ENDING_MAX_STEP)
+			if ended != _rules:
+				break
+			if not can_process():
+				continue  # paused: the ending waits
+			var real := minf(get_process_delta_time() / maxf(Engine.time_scale, 0.001), ENDING_MAX_STEP)
+			left -= real
+			_ending_for += real
+			if ended.director != null:
+				ended.director.ending_step(get_process_delta_time())
+				if slow >= 0.0 and _ending_for >= slow:
+					slow = -1.0
+					_bf.ctx.impact.set_base_time_scale(1.0)
 		if ended != _rules:
 			# A start() or next_act() came during the slow motion (v0.09): it restored the time scale, and this ending
 			# is no longer the one being played -- reporting it now would speak for the wrong mission or act.
@@ -1648,12 +1667,26 @@ func _with_descent(res: Dictionary) -> Dictionary:
 	return res
 
 
+## Whether `event` ends the ending now (Crusade War climax): a key or a click, once the director lets it. The camera's own keys and the wheel do not.
+func skips_ending(event: InputEvent) -> bool:
+	var after: float = _rules.director.ending_skip_after() if _rules != null and _rules.director != null else -1.0
+	if after < 0.0 or _ending_for < after or not event.is_pressed() or event.is_echo():
+		return false
+	if event is InputEventMouseButton:
+		return event.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]
+	return event is InputEventKey and not event.physical_keycode in [KEY_W, KEY_A, KEY_S, KEY_D, KEY_UP, KEY_LEFT, KEY_DOWN, KEY_RIGHT]
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if not started():
 		return
 	if _ending:
 		if is_instance_valid(_ending_scene) and bool(_ending_scene.call(&"press", event)):
 			get_viewport().set_input_as_handled()
+		elif skips_ending(event):
+			_ending_skip = true
+			if is_inside_tree():
+				get_viewport().set_input_as_handled()
 		return  # the mission is over; nothing to aim or pause
 	if toggles_ui(event):
 		if is_inside_tree():

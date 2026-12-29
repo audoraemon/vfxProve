@@ -499,6 +499,28 @@ def pack_clothes(atlas, manifest, room):
         print("clothes", design, [x, y], len(held), "moves")
 
 
+def pack_cheer(atlas, manifest):
+    """The cheer clips (war_cheer_art.py: frames/<design>/cheer/, taller than a cell and made from the dressed standing pose, so not dressed again), in a
+    strip under the atlas: a design's rows are the four facings, its columns the frames. The two facings not drawn are mirrored about the foot."""
+    designs = [d for d in sorted(manifest["designs"]) if (FRAMES / d / "cheer").is_dir()]
+    if not designs:
+        return atlas
+    got = {(d, f): [Image.open(p).convert("RGBA") for p in sorted((FRAMES / d / "cheer").glob(f + "_*.png"))]
+           for d in designs for f in ("south-east", "north-east")}
+    wide, high = got[(designs[0], "south-east")][0].size
+    out = Image.new("RGBA", (atlas.width, atlas.height + high * 4), (0, 0, 0, 0))
+    out.paste(atlas, (0, 0))
+    for k, design in enumerate(designs):
+        count = len(got[(design, "south-east")])
+        x = k * count * wide
+        for j, d in enumerate(DIRS):
+            for i, f in enumerate(got[(design, d.replace("west", "east"))]):
+                out.paste(f.transpose(Image.FLIP_LEFT_RIGHT) if d.endswith("west") else f, (x + i * wide, atlas.height + j * high))
+        manifest["designs"][design]["cheer"] = {"at": [x, atlas.height], "cell": [wide, high], "foot": [FOOT[0], FOOT[1] + high - CELL], "frames": count}
+        print("cheer", design, [x, atlas.height])
+    return out
+
+
 def flip(im, design):
     """Mirrored about the foot, so both sides stand on the same point."""
     _, size, foot = place_of(design)
@@ -562,6 +584,7 @@ def pack():
     # The columns left: beside and under the white square, and what follows it in its row.
     room = [[x, white[1], block_h] for x in range(white[0] + block_w, atlas.width, block_w)] + [[white[0], white[1] + CELL, block_h - CELL]]
     pack_clothes(atlas, manifest, room)
+    atlas = pack_cheer(atlas, manifest)
     atlas.save(HD / "atlas.png")
     manifest["big"] = pack_big()
     (HD / "manifest.json").write_bytes(json.dumps(manifest, indent=1).encode("utf-8"))

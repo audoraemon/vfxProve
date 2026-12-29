@@ -6673,7 +6673,7 @@ func _crusade_shots() -> void:
 	await shoot.call("host", host / maxf(n, 1.0), [3.0, 1.0, 0.5])
 	if is_instance_valid(d.ram):
 		await shoot.call("ram", d.ram.ground_pos, [3.0, 1.0])
-	while d.elapsed < d.KNIGHTS_AT + 4.0 and d.phase == CrusadeDirector.Phase.BATTLE:
+	while (not d.third_wave_out() or d.elapsed < d.last_charge.out_at + 4.0) and d.phase == CrusadeDirector.Phase.BATTLE:
 		await _frames(30)
 	for i in 4:  # the charge: the knights over a few seconds
 		var k: Person = of_design.call("holy_knight")
@@ -7579,7 +7579,7 @@ func _crusade_cw2art() -> void:
 	cat2._emplaced = true
 	await shoot.call("scale_ram_tower_catapult", row + Vector2(4.0, 0.0), [3.0, 2.0, 1.0])
 	# The riders: the knights' charge, worn as riders (and one captain).
-	while d.elapsed < d.KNIGHTS_AT + 3.0 and d.phase == CrusadeDirector.Phase.BATTLE:
+	while (not d.third_wave_out() or d.elapsed < d.last_charge.out_at + 3.0) and d.phase == CrusadeDirector.Phase.BATTLE:
 		await _frames(30)
 	var riders: Array[Person] = []
 	for p in _crusade_figs(d):

@@ -96,6 +96,27 @@ static func _run(s: Dictionary, seconds: float, each := Callable()) -> void:
 			each.call()
 
 
+## The battle goes on, neither side near its end, till the lock on Halcyon's spirit is gone (the knights have struck: WarLastCharge).
+static func _till_unlocked(s: Dictionary) -> void:
+	var d: CrusadeDirector = s.d
+	while d.phase == CrusadeDirector.Phase.BATTLE and d.morale.locked() and d.elapsed < 260.0:
+		d.morale.theirs = maxf(d.morale.theirs, 60.0)
+		d.morale.ours = 100.0
+		_run(s, 0.5)
+
+
+## Wave 3 sets out now with the Champion and his party alone, past the ford already (the knights stay where they are).
+static func _champion_out(d: CrusadeDirector) -> void:
+	d.last_charge.state = WarLastCharge.State.RIDING
+	d.last_charge.out_at = d.elapsed
+	d._stage["champion"] = true
+	d._arrive_champion()
+	d._ride_champion()
+	for sq in d.halcyon:
+		if String(d._role[sq]) in ["champion", "guard"] or d._after_champion.has(sq):
+			d._routes[sq].i = (d._routes[sq].pts as Array).size()
+
+
 static func run(t) -> void:
 	_nothing(t)
 	_nothing_sizes(t)
@@ -115,6 +136,7 @@ static func run(t) -> void:
 	_guard_and_priest_never_turn(t)
 	_words(t)
 	_hud_clear(t)
+	_last_wave_words(t)
 	_waits(t)
 	_tags(t)
 	_stands(t)
@@ -220,7 +242,8 @@ static func _champion_felled(t) -> void:
 	var d: CrusadeDirector = s.d
 	_run(s, 10.0)
 	t.check(d.champion == null, "no Champion on the field at 0:10")
-	_run(s, CrusadeDirector.CHAMPION_AT - 10.0 + 1.0)
+	while d.champion == null and d.elapsed < CrusadeDirector.CHAMPION_AT + 1.0:
+		_run(s, 0.5)  # (struck as he comes: later his priest has come up to him on foot, and a priest's ring spares him)
 	t.check(d.champion != null and is_instance_valid(d.champion), "the Champion arrives with wave 3")
 	d.morale.theirs = 100.0  # (blocks march at their full pace now, so wave 3 finds Halcyon lower than it used to: the 40 is read from a full bar)
 	var before := d.morale.theirs
@@ -244,6 +267,7 @@ static func _spirit_broken(t) -> void:
 	var s := _world(2)
 	var d: CrusadeDirector = s.d
 	_run(s, CrusadeDirector.CHAMPION_AT + 1.0)
+	_till_unlocked(s)
 	for b in d.bearers.duplicate():
 		_kill(s, b)
 	for p in d.priests.duplicate():
@@ -277,10 +301,10 @@ static func _win_before_loss(t) -> void:
 static func _champion_rides(t) -> void:
 	var s := _world(1)
 	var d: CrusadeDirector = s.d
-	_run(s, CrusadeDirector.CHAMPION_AT - 1.0)
+	_run(s, CrusadeDirector.CHAMPION_AT - 1.0, func() -> void: d.morale.theirs = 100.0)  # (his spirit high: the clock calls them)
 	t.check(not d._stage.has("champion") and d.champion == null, "the Champion waits before wave 3")
 	_run(s, 2.0)
-	t.check(d._stage.has("champion") and d.champion != null and (s.banners as Array).has(CrusadeDirector.BANNER_CHAMPION), "the Champion rides at wave 3 and the banner says so")
+	t.check(d._stage.has("champion") and d.champion != null and (s.banners as Array).has(WarScenes.rides_line_at(-1, d.field)), "the Champion rides at wave 3 and the banner says so")
 	_done(s)
 
 
@@ -364,20 +388,22 @@ static func _floor_until_wave_three(t) -> void:
 	for i in 30:
 		d.morale.bearer_fell()
 	_run(s, 1.0)
-	t.check(d.morale.theirs >= 1.0 and not d.morale.routed_theirs() and d.phase == CrusadeDirector.Phase.BATTLE, "spirit driven to 0 before wave 3 floors at 1 and breaks nothing (%.2f)" % d.morale.theirs)
+	t.check(d.morale.theirs >= WarMorale.LOCK_FLOOR and not d.morale.routed_theirs() and d.phase == CrusadeDirector.Phase.BATTLE, "spirit driven down before wave 3 holds at 20 and breaks nothing (%.2f)" % d.morale.theirs)
 	t.check(bool(d.war_bar().locked), "the war bar's lock shows while a wave is still coming")
-	_run(s, CrusadeDirector.CHAMPION_AT - 10.0 + 1.0)
-	t.check(d.champion != null and d.morale.theirs_floor == 0.0, "wave 3 on the field lifts the floor")
+	_run(s, d.last_charge.earliest() + WarLastCharge.SET_OUT_IN + 1.0 - d.elapsed, func() -> void: d.morale.ours = 100.0)
+	t.check(d.champion != null and d.elapsed < CrusadeDirector.CHAMPION_AT - 50.0 and d.morale.theirs_floor == WarMorale.LOCK_FLOOR, "so low a spirit calls wave 3 as soon as it can be, and wave 3 on the field opens nothing yet (%.0f s)" % d.elapsed)
+	_till_unlocked(s)
+	t.check(d.last_charge.how != "" and d.morale.theirs_floor == 0.0, "its strike does (%s at %.0f s)" % [d.last_charge.how, d.last_charge.open_at])
 	t.check(not bool(d.war_bar().locked), "and the lock goes")
-	for i in 30:  # the waves rallied his spirit over the 160 s: drive it down again
+	for i in 30:
 		d.morale.bearer_fell()
 	d.morale.crusader_died()
 	_run(s, 1.0)
-	t.check(d.phase == CrusadeDirector.Phase.WON and d.reason() == "broken", "the spirit breaks once wave 3 is on the field (%s)" % d.reason())
+	t.check(d.phase == CrusadeDirector.Phase.WON and d.reason() == "broken", "the spirit breaks once wave 3 has struck (%s)" % d.reason())
 	_done(s)
 
 
-## CW-P16: the waves leave at 0, 84 and 168 s: the foot at once, the pikes, crossbows and flagellants at 84 s, the knights and the Champion at 168 s.
+## CW-P16: the waves leave at 0, 84 and, while Halcyon's spirit is high, 168 s: the foot at once, the pikes, crossbows and flagellants at 84 s, the knights and the Champion at 168 s.
 static func _waves_depart(t) -> void:
 	var s := _world(1)
 	var d: CrusadeDirector = s.d
@@ -406,7 +432,7 @@ static func _waves_depart(t) -> void:
 	_run(s, 2.0 + 10.0)
 	t.check(set_out.call(["hold", "shoot", "vanguard"]), "wave 2 is marching just after %.0f s" % CrusadeDirector.SECOND_WAVE_AT)
 	t.check(not set_out.call(["flank"]) and d.champion == null, "the knights and the Champion are still not on the field")
-	_run(s, CrusadeDirector.KNIGHTS_AT - d.elapsed - 1.0)
+	_run(s, CrusadeDirector.KNIGHTS_AT - d.elapsed - 1.0, func() -> void: d.morale.theirs = 100.0)
 	t.check(d.champion == null and not set_out.call(["flank"]), "wave 3 waits at %.0f s" % (CrusadeDirector.KNIGHTS_AT - 1.0))
 	_run(s, 6.0)
 	t.check(d.champion != null and set_out.call(["flank"]), "wave 3 (knights, Champion) is on the field just after %.0f s" % CrusadeDirector.KNIGHTS_AT)
@@ -567,6 +593,62 @@ static func _hud_clear(t) -> void:
 	UiScale.clear_test_area()
 	Hud.details = false  # a static: put it back for the suites after
 	hud.free()
+	_done(s)
+
+
+## What the strip, the bar and the banners say of the last wave: the clock's hour and what brings it sooner, then the strike by the knights' road, then nothing; a notch at half of his spirit till he is called;
+## two banners as they set out.
+static func _last_wave_words(t) -> void:
+	var s := _world(3)
+	var d: CrusadeDirector = s.d
+	var hold := func() -> void:
+		d.morale.ours = 100.0
+		d.morale.theirs = 100.0
+	var of := func(words: String) -> Array:
+		return d.strip_rows().filter(func(r: Dictionary) -> bool: return String(r.label).contains(words))
+	_run(s, 101.0, hold)
+	var rows: Array = of.call("knights")
+	t.check(rows.size() == 1 and String(rows[0].label) == CrusadeDirector.ROW_KNIGHTS_COME and absf(float(rows[0]["in"]) - (CrusadeDirector.KNIGHTS_AT - d.elapsed)) < 0.01, "till the call the strip counts to the clock's hour and says what brings them sooner (%s)" % [rows])
+	t.check(is_equal_approx(float(d.war_bar().notch), WarLastCharge.CALL_SPIRIT / WarMorale.START) and bool(d.war_bar().locked), "the bar has its notch where his spirit calls the last wave, and the lock (%s)" % [d.war_bar()])
+	var bar := Rect2(100.0, 10.0, 200.0, 8.0)
+	var tick := Hud.war_notch(bar, 0.5)
+	t.check(is_equal_approx(tick.size.x, 1.0) and absf(tick.get_center().x - (bar.end.x - 50.0)) <= 0.51 and bar.encloses(tick) and not Hud.war_notch(bar, -1.0).has_area(), "the notch is a tick 1 px wide where his gold ends at half, and none once he is called (%s)" % tick)
+	t.check([0.0, 0.02, 0.5, 0.99, 1.0].map(func(x: float) -> float: return Hud.lock_fill(x)) == [0.0, 1.0, 2.0, 4.0, 5.0], "the lock fills with what is owed: a little shows at once, full only when nothing is left to win")
+	d.morale.owed = 10.0
+	t.near(float(d._build_bar().owed), 0.5, 0.0001, "half of what it holds is owed")
+	d.morale.owed = 0.0
+	for details in [false, true]:
+		for area: Vector2i in [Vector2i(640, 360), Vector2i(853, 360), Vector2i(1920, 1080)]:
+			UiScale.set_test_area(area)
+			var hud := Hud.new().setup(s.rules, s.crowd, s.town, null)
+			hud.details = details
+			var w := float(area.x)
+			var row := UiTheme.width("%s  %s" % [UiTheme.clock(168.0), CrusadeDirector.ROW_KNIGHTS_COME], UiTheme.TEXT_S)
+			var widest := 0.0
+			for r: Array in hud.event_rows():
+				widest = maxf(widest, UiTheme.width("%s  %s" % [r[0], r[1]], UiTheme.TEXT_S))
+			var strip := hud.events_rect(w)
+			strip.size.x += maxf(row - widest, 0.0)  # (the row comes up beside a shorter one: as wide as it makes the plate)
+			t.check(row + 8.0 <= w - Hud.EVENTS_LEFT_MIN and Rect2(Vector2.ZERO, Vector2(area)).encloses(strip), "%s TAB %s: the longest row fits the strip, the strip the screen (%.0f wide, %s)" % [area, details, row, strip])
+			for r: Rect2 in [hud.objective_rect(), hud.info_button_rect(), hud.hint_rect(), hud.task_rect(), hud.wishes_rect(), hud.clock_rect(w), hud.war_block(w)]:
+				t.check(not r.has_area() or not r.intersects(strip), "%s TAB %s: and clears %s" % [area, details, r])
+			hud.free()
+			UiScale.clear_test_area()
+	Hud.details = false
+	d.morale.theirs = 50.0
+	_run(s, 0.5, func() -> void: d.morale.ours = 100.0)
+	rows = of.call("knights")
+	t.check(rows.size() == 1 and String(rows[0].label) == CrusadeDirector.ROW_STRIKE and float(rows[0]["in"]) > 25.0 and float(rows[0]["in"]) < 55.0, "from the call on it counts to their strike (%s)" % [rows])
+	t.check(float(d.war_bar().notch) < 0.0, "the notch is gone")
+	var before := (s.banners as Array).size()
+	var said := float(rows[0]["in"]) + d.elapsed
+	_run(s, 4.0, hold)
+	var out: Array = (s.banners as Array).slice(before)
+	t.check(out.size() >= 2 and out[0] == CrusadeDirector.BANNER_KNIGHTS % d.field.flank_name() and out[1] == WarScenes.rides_line_at(-1, d.field) and String(out[1]).ends_with(", RIDES"), "two banners as they set out: the flank, and the Champion by name (%s)" % [out])
+	t.check(not (s.banners as Array).has("THE CHAMPION RIDES"), "and no third")
+	while d.last_charge.open_at < 0.0 and d.phase == CrusadeDirector.Phase.BATTLE and d.elapsed < 200.0:
+		_run(s, 0.5, hold)
+	t.check(of.call("knights").is_empty() and absf(d.last_charge.open_at - said) <= 6.0, "after the strike there is no row; it came when the strip said (%.1f s, said %.1f s)" % [d.last_charge.open_at, said])
 	_done(s)
 
 

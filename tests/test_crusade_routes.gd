@@ -118,7 +118,7 @@ static func _none(t) -> void:
 			t.check(ROUTES.act_none(null, ctx) == "", "none: nothing at %d s" % i)
 	t.check(casts.is_empty(), "none: no cast in 30 s")
 	var line: String = ROUTES.state(null, ctx)
-	var re := RegEx.create_from_string("^ram=(\\d+ gate=\\d+|gone gate=-) ours=\\d+ theirs=\\d+ figs=\\d+/\\d+ priests=\\d+ bearers=\\d+ gap=\\d+ champ=(up|dead|none)$")
+	var re := RegEx.create_from_string("^ram=(\\d+ gate=\\d+|gone gate=-) ours=\\d+ theirs=\\d+ figs=\\d+/\\d+ priests=\\d+ bearers=\\d+ gap=\\d+ champ=(up|dead|none) call=-?[\\d.]+ out=-?[\\d.]+ open=-?[\\d.]+ how=\\S+ wait=[\\d.]+ fell=-?[\\d.]+$")
 	t.check(re.search(line) != null, "the state line has its shape (%s)" % line)
 	TD._done(s)
 
@@ -445,7 +445,7 @@ static func _death_banks(t) -> void:
 		fx.free()
 
 
-## Passage keeps the windfall that ends Halcyon for wave 3, before which his spirit cannot break, and spends it on his host then (Crusade War 4, Task 13).
+## Passage keeps no windfall for the last wave: what the lock on Halcyon's spirit holds back is owed and falls then (the climax, 2026-12-28). His last spirit is his host's, not an engine's (Crusade War 4, Task 13).
 static func _last_fall(t) -> void:
 	var s := TD._world(1)
 	var d: CrusadeDirector = s.d
@@ -455,13 +455,14 @@ static func _last_fall(t) -> void:
 	ctx.slots.erase("skylift")
 	d.elapsed = CrusadeDirector.KNIGHTS_AT - 40.0
 	d.morale.theirs = 1.0
-	t.check(ROUTES.act("passage", FakeBc.new(), ctx).contains("windfall"), "with wave 3 further off than the windfall takes to come back Passage casts it")
+	t.check(ROUTES.act("passage", FakeBc.new(), ctx).contains("windfall"), "with the last wave far off Passage casts it")
 	(ctx.rules as Rules)._cooldowns = PackedFloat32Array([0.0, 0.0])
 	d.elapsed = CrusadeDirector.KNIGHTS_AT - 5.0
-	t.check(ROUTES.act("passage", FakeBc.new(), ctx) == "", "right before wave 3 the one that ends Halcyon is kept")
+	t.check(ROUTES.act("passage", FakeBc.new(), ctx).contains("windfall"), "and right before the last wave too")
+	(ctx.rules as Rules)._cooldowns = PackedFloat32Array([0.0, 0.0])
 	d.morale.theirs = ROUTES.LAST_FALL + 1.0
 	d.ram.ground_pos.x = 0.0
-	t.check(ROUTES.act("passage", FakeBc.new(), ctx).contains("windfall"), "but not while he has more spirit than one takes")
+	t.check(ROUTES.act("passage", FakeBc.new(), ctx).contains("windfall"), "and while he has more spirit than one takes")
 	(ctx.rules as Rules)._cooldowns = PackedFloat32Array([0.0, 0.0])
 	d.morale.theirs = 1.0
 	d.morale.theirs_floor = 0.0

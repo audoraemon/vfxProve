@@ -237,7 +237,9 @@ static func _hunter(t) -> void:
 	var h := _world(4, "hunter", _named(3))
 	var hd: CrusadeDirector = h.d
 	WRAP._hardy(hd)  # (with no god our host may break before wave 3: here it stands)
-	TOOLS._go(h, CrusadeDirector.KNIGHTS_AT + 3.0)
+	while not hd.third_wave_out() and hd.elapsed < CrusadeDirector.KNIGHTS_AT + 3.0:
+		TOOLS._go(h, 0.5)
+	TOOLS._go(h, 3.0)  # (3 s after it sets out, whether his spirit or the clock called it: they are still on their way)
 	var guard_hunting := false
 	for sq in hd.halcyon:
 		if String(hd._role[sq]) == "guard" and hd._hunted.has(sq):

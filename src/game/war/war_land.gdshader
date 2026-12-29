@@ -419,6 +419,8 @@ void fragment() {
 			vec3 plain = grassy ? mix(grass_pal[2], grass_pal[3], 0.35) : mix(earth_pal[1], earth_pal[2], 0.45);
 			col = mix(col, plain, calm);
 		}
+		// ... and at night a little lighter than the meadows round it: what shows a man is his dark outline (measured, 2026-12-29).
+		col *= night ? 1.0 + 0.16 * smoothstep(0.04, 0.45, map.g) : 1.0;
 		if (!crop) {
 			tracks(s, g, map.g, grassy, col);
 			damp(s, g, grassy, col);

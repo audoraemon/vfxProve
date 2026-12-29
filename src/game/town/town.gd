@@ -95,6 +95,9 @@ var house_life: HouseLife
 var marks: HouseMarks
 ## The crowd attach_houses() handed the registry to, so teardown() can take it back.
 var _houses_crowd: Crowd
+## The countryside (DAY and NIGHT): the farms past the map's edge, and the animals at grass there and in the pastures.
+var far_farms: FarFarms
+var herds: Herds
 ## The instance id of the town whose look currently owns the statics (Structure.cast_shadows, TownLook.active): a
 ## town freed or torn down puts them back only while it is still the owner, so an older town never undoes a newer one's.
 static var _look_owner := 0
@@ -179,6 +182,8 @@ func build(env: EnvironmentField, ground: Node2D = null, shake: CameraShake = nu
 		if pocket_art != null:
 			env.world_parent.add_child(pocket_art)
 	for d in ([] if city.pocket() else TownDecor.spots()):
+		if Herds.on() and Herds.replaces(d):
+			continue
 		if not keep_clear.is_empty() and _kept_clear_rect(Rect2(d.at - d.size.abs(), d.size.abs() * 2.0)):
 			continue
 		if d.bake and ground != null:
@@ -221,12 +226,16 @@ func build(env: EnvironmentField, ground: Node2D = null, shake: CameraShake = nu
 		var trees: Array[Dictionary] = []
 		var flat: Array[Dictionary] = []
 		for d in baked:
-			(trees if d.kind in [Decor.Kind.OAK, Decor.Kind.PINE] else flat).append(d)
+			var tree: bool = d.kind in [Decor.Kind.OAK, Decor.Kind.PINE]
+			if Herds.on() and FarFarms.clears(d.at, not tree):
+				continue  # a farm or a herd is there
+			(trees if tree else flat).append(d)
 		# The floor's shrubs and its baked reeds, bushes and flowers sway in the plant layer while their sprites are
 		# on (TownFloor.plant_in_layer); the floor bakes whichever the layer does not draw. Both share these pieces.
 		var shrubs: Array[Dictionary] = []
 		for s: Dictionary in ([] if city.pocket() else TownFloor.shrub_spots()):
-			shrubs.append(s.duplicate())
+			if not (Herds.on() and FarFarms.clears(s.at, true)):
+				shrubs.append(s.duplicate())
 		var plants: Array[Dictionary] = shrubs.duplicate()
 		for d in flat:
 			if d.kind in Decor.PLANTS:
@@ -283,13 +292,19 @@ func _build_look(ground: Node2D) -> void:
 			shaded.append_array(forest.trees)
 			if forest.border:
 				shaded.append_array(TownDecor.border_trees())
+		if FarFarms.on():
+			_build_farms(ground)
 		var shadows := TownShadows.new().setup(_env, look, shaded)
 		_add_look_node(shadows, ground)
 		ground.move_child(shadows, mini(3, ground.get_child_count() - 1))
+		if far_farms != null:
+			# Under the woods: a tree before a field stands over it.
+			ground.move_child(far_farms.flat, forest.get_index() if forest != null else shadows.get_index())
+			shadows.add_far(FarFarms.pieces())
 		# The mist (and DAY's sunbeams) on the ground over the shadows, under everything that stands.
 		var mist := TownMist.new().setup(look)
 		_add_look_node(mist, ground)
-		ground.move_child(mist, mini(4, ground.get_child_count() - 1))
+		ground.move_child(mist, mini(shadows.get_index() + 1, ground.get_child_count() - 1))
 		# The rivers' water, on the floor under the plants (a pocket has none, and the war's field draws its own stream).
 		if TownRelief.on() and is_instance_valid(floor_node) and not TownMist.water_rects().is_empty():
 			water = TownWater.new().setup(self, forest.trees, plant_layer.plants)
@@ -297,6 +312,7 @@ func _build_look(ground: Node2D) -> void:
 			ground.move_child(water, floor_node.get_index() + 1)
 	# The look's extra lights (round 2, visual only): wall-walk torches, house lanterns, street lamps, y-sorted in the
 	# world beside the decor. Before the light map, which takes a pool from each.
+	_add_herds()
 	look_decor = TownLookDecor.new().setup(self, look)
 	_add_look_node(look_decor, _env.world_parent if _env.world_parent != null else null)
 	# Its lamp and lantern posts cast shadows too (round 9).
@@ -320,6 +336,29 @@ func _build_look(ground: Node2D) -> void:
 		_add_air(grade, ground)
 	# The glow over the graded world, under Battlefield's glow layer.
 	_add_look_node(TownBloom.new().setup(look))
+
+
+## The farms past the map's edge (FarFarms): what stands in the y-sorted world, the fields on the ground, the smoke over all.
+func _build_farms(ground: Node2D) -> void:
+	far_farms = FarFarms.new().setup(self, _env)
+	_add_look_node(far_farms, _env.world_parent)
+	_add_look_node(far_farms.flat, ground)
+	if far_farms.smoke != null and _env.fx_back != null:
+		_add_look_node(far_farms.smoke, _env.fx_back)
+
+
+## The herds in the pastures and past the map's edge (Herds), new ones at every call; `crowd`: whose dangers they and the reapers flee.
+func _add_herds(crowd: Crowd = null) -> void:
+	if herds != null:
+		_look_nodes.erase(herds)
+		_free(herds)
+		herds = null
+	if not Herds.on() or _env.world_parent == null:
+		return
+	herds = Herds.new().setup(crowd)
+	_add_look_node(herds, _env.world_parent)
+	if far_farms != null:
+		far_farms.watch(crowd)
 
 
 ## The living air (TownAir): the clouds' shadows and the rain in the grade, the wet on the floor under the water, the leaves over the
@@ -354,6 +393,7 @@ func attach_houses(crowd: Crowd) -> void:
 	houses = HouseRegistry.new().setup(_env, crowd)
 	crowd.houses = houses
 	_houses_crowd = crowd
+	_add_herds(crowd)
 	var world: Node = _env.world_parent
 	house_life = HouseLife.new().setup(houses, self)
 	house_life.name = "HouseLife"
@@ -502,6 +542,8 @@ func teardown() -> void:
 		_free(n)
 	_look_nodes.clear()
 	look_decor = null
+	far_farms = null
+	herds = null
 	water = null
 	air = null
 	_release_look()

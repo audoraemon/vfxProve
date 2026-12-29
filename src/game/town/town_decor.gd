@@ -72,6 +72,7 @@ static var _geo_city: CityDef = null
 static var _geo_cache := {}
 ## border_trees(), worked out once per city.
 static var _border_city: CityDef = null
+static var _border_farms := false
 static var _border_trees: Array[Dictionary] = []
 
 
@@ -435,9 +436,11 @@ static func _scatter(out: Array[Dictionary], solid: Array[Rect2], area: Rect2, s
 ## node and no random draw moves. Deterministic, worked out once per city.
 static func border_trees() -> Array[Dictionary]:
 	var city := City.current()
-	if city == _border_city:
+	var farms := Herds.on()  # the woods make room for the farms out there (FarFarms)
+	if city == _border_city and farms == _border_farms:
 		return _border_trees.duplicate(true)
 	_border_city = city
+	_border_farms = farms
 	_border_trees = []
 	var fill := city.map().grow(TownFloor.FILL_MARGIN)
 	var outer := TownFloor.drawn_area()
@@ -463,7 +466,7 @@ static func border_trees() -> Array[Dictionary]:
 			var near_road := false
 			for e: Array in roads:
 				near_road = near_road or TownFloor._near_polyline(g, e[0], float(e[1]) + 0.7)
-			if near_road:
+			if near_road or (farms and FarFarms.clears(g)):
 				continue
 			var pine := _h(n, BORDER_SALT + 3) < (FOREST_PINES if forest else 0.25)
 			_border_trees.append({"kind": Decor.Kind.PINE if pine else Decor.Kind.OAK, "at": g, "size": Vector2.ZERO,

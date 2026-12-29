@@ -747,7 +747,7 @@ func _fall_apart(source: Vector2, damage_kind: StringName) -> void:
 	if kind == Kind.TREE and role != CapitalPlots.ROLE:
 		# Felled: a stump among its leaves (the rubble), never sliced or slumped like a building.
 		_spawn_dust(0.4)
-		if not damage_kind in [&"gravity", &"ice", &"water", &"wind", &"stone", &"smite", &"mob", &"magnify", &"tempest", &"shatter"]:
+		if not damage_kind in Breakage.COLD:
 			_spawn_fire(Vector2.ZERO, 2.0)
 	elif damage_kind == &"laser" and max_height > 20.0:
 		# Cut clean through: the top slides off and falls, a molten stump remains.
@@ -763,7 +763,7 @@ func _fall_apart(source: Vector2, damage_kind: StringName) -> void:
 		var toward := damage_kind == &"gravity"
 		_spawn_debris(source, toward)
 		_spawn_dust(1.0)
-		if not damage_kind in [&"gravity", &"ice", &"water", &"wind", &"stone", &"smite", &"mob", &"magnify", &"tempest", &"shatter"]:
+		if not damage_kind in Breakage.COLD:
 			_spawn_fire(Vector2.ZERO, 3.0)
 
 
@@ -1592,6 +1592,7 @@ func _spawn_debris(source: Vector2, toward: bool, offset := Vector2.ZERO) -> voi
 	p.bounce = true
 	p.drag = 0.8
 	p.shadows = true
+	p.pieces = Breakage.pieces(self)
 	var count := int(clampf(max_height * 0.5, 10.0, 40.0))
 	for i in count:
 		var v := (away * rng.randf_range(40.0, 170.0) + Vector2(rng.randf_range(-60, 60), rng.randf_range(-30, 30)))
@@ -1602,9 +1603,10 @@ func _spawn_debris(source: Vector2, toward: bool, offset := Vector2.ZERO) -> voi
 func _spawn_dust(amount: float, offset := Vector2.ZERO) -> void:
 	if fx_back == null:
 		return
-	var ramp: Array = FxParts.MIST_LIFE if destroy_kind == &"ice" else FxParts.DUST_LIFE
+	var ramp: Array = FxParts.MIST_LIFE if destroy_kind == &"ice" else Breakage.dust(self)
 	var p := _particles(fx_back, PixelParticles.Shape.PUFF, ramp, offset)
 	p.drag = 1.4
+	p.wind = FxParts.WIND
 	p.burst(int(12.0 * amount * clampf(max_height / 50.0, 0.5, 1.6)), {
 		"radius": _footprint_radius_px() * 1.1, "dir": PixelParticles.Dir.OUTWARD, "speed": Vector2(20, 70),
 		"alt": Vector2(0, maxf(height * 0.4, 4.0)), "alt_speed": Vector2(4, 22), "life": Vector2(0.9, 1.8),
@@ -1634,6 +1636,7 @@ func _spawn_fire(offset: Vector2, seconds: float) -> void:
 	smoke.rate = 6.0
 	smoke.emitting = true
 	smoke.drag = 0.4
+	smoke.wind = FxParts.WIND
 	smoke.spec = {"radius": _footprint_radius_px() * 0.4, "alt": Vector2(4, 10), "alt_speed": Vector2(18, 40),
 		"speed": Vector2(2, 10), "life": Vector2(1.2, 2.2), "size": Vector2(3, 5), "size_end_mul": 1.7}
 	_emitters.append(f)

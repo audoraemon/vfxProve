@@ -378,7 +378,7 @@ func _rise_burst() -> void:
 			"radius": 6.0, "speed": Vector2(60, 160), "angle": Vector2(out_angle - 0.5, out_angle + 0.5),
 			"alt": Vector2(0, 6), "alt_speed": Vector2(60, 200), "life": Vector2(0.8, 1.6), "size": Vector2(2.5, 5.0),
 		})
-		var dust := FxParts.particles(self, layer, at_pos, PixelParticles.Shape.PUFF, Set2Parts.DUST_CLOUD)
+		var dust := FxParts.particles(self, layer, at_pos, PixelParticles.Shape.PUFF, ASH_SMOKE)
 		dust.drag = 1.2
 		dust.burst(2, {
 			"radius": 8.0, "speed": Vector2(20, 50), "angle": Vector2(out_angle - 0.6, out_angle + 0.6),

@@ -18,6 +18,11 @@ static func run(t) -> void:
 	_place(t)
 	_order(t)
 	_holes(t)
+	_high_land(t)
+	_falls(t)
+	_country(t)
+	_deep_wood(t)
+	_standing(t)
 	_old(t)
 
 
@@ -89,7 +94,8 @@ static func _reeds(t) -> void:
 	var at := Vector2(4, 4)
 	for n: String in WarFieldScenery.REEDS:
 		t.check(WarFieldAtlas.has(WarLand.picture(n)) and WarLand.picture(n) != n, "%s has its redrawn picture" % n)
-	t.check(WarLand.picture("rock_1") == "rock_1", "a rock keeps its own")
+	t.check(WarLand.picture("cart_broken") == "cart_broken", "a cart keeps its own")
+	t.check(not WarLand.mirrored({"set": "rock_1", "flip": true}) and WarLand.mirrored({"set": "cart_broken", "flip": true}), "no redrawn picture is mirrored: its light comes from the left")
 	t.check(WarLand.foot(f, {"set": "rock", "at": at}) == Iso.ground_to_screen(at), "a rock stays where it is")
 
 
@@ -195,11 +201,129 @@ static func _holes(t) -> void:
 	HM._drop(s, [pit, on, edge, br])
 
 
+## The land past the north edge rises northwards in steps; the battlefield itself is level.
+static func _high_land(t) -> void:
+	var level := true
+	var climbs := true
+	var under := true
+	var most := 0.0
+	var bent := 0.0
+	for k in 217:
+		var x := -54.0 + float(k) * 0.5
+		var last := 0.0
+		for j in 100:
+			var y := 24.0 - float(j) * 0.75
+			var h := WarHighLand.high(Vector2(x, y))
+			level = level and (h == 0.0 or y < WarField.MAP.position.y - 0.3)
+			climbs = climbs and h >= last
+			last = h
+			most = maxf(most, h)
+		for i in range(3, WarHighLand.STEPS):
+			under = under and WarHighLand.front(i, x) < WarHighLand.front(i - 1, x) - 1.5
+		bent = maxf(bent, absf(WarHighLand.front(2, x + 0.125) - WarHighLand.front(2, x)))
+	t.check(level, "nothing on the battlefield is raised, nor right behind its north edge")
+	t.check(climbs, "the land only climbs to the north")
+	t.check(under, "each rock face stands well behind the one below it")
+	t.check(most > 120.0 and most <= WarHighLand.MOST, "the ridge stands %d px high, and the shader looks far enough (%d)" % [most, WarHighLand.MOST])
+	t.check(bent < 0.6, "the lowest face's line has no break (%.2f an eighth of a unit)" % bent)
+	t.check(WarHighLand.texture().get_size() == Vector2(1089, WarHighLand.STEPS), "a point for each eighth of a unit, a row for each step")
+
+
+static func _falls(t) -> void:
+	var falls := WarHighLand.falls()
+	t.check(falls.size() == 3, "the river falls three times")
+	var joined := true
+	var y := INF
+	var water := -WarLand.SINK
+	for d in falls:
+		joined = joined and d.foot == water and d.top > d.foot + 20.0 and d.y < y
+		water = d.top
+		y = d.y
+	t.check(joined, "each fall lands on the water the one below comes from")
+	var f := _fields()[0]
+	var river := WarRiver.new().setup(f, null)
+	t.check(river.stretches.size() == 4, "the river is drawn in four stretches")
+	var meet := true
+	for i in 3:
+		var low: PackedVector2Array = river.stretches[i].quad
+		var up: PackedVector2Array = river.stretches[i + 1].quad
+		meet = meet and is_equal_approx(low[0].y - up[3].y, falls[i].top - falls[i].foot) and is_equal_approx(low[0].x, up[3].x)
+	t.check(meet, "and stands as much higher above each fall as the fall is tall")
+	river.free()
+
+
+## What grows past the map's edges stands on ground of its own.
+static func _country(t) -> void:
+	var back := WarCountry.back()
+	var front := WarCountry.front()
+	t.check(back.size() > 300 and front.size() > 60, "woods stand north and west (%d pieces) and south (%d)" % [back.size(), front.size()])
+	var known := true
+	var out_of_map := true
+	var dry := true
+	var bare := true
+	var firm := true
+	var sorted := true
+	var last := -INF
+	for d in back:
+		known = known and WarFieldAtlas.has(d.set)
+		out_of_map = out_of_map and not WarField.MAP.grow(0.25).has_point(d.at)
+		dry = dry and (d.at.x < WarField.STREAM_X - 1.0 or d.at.x > WarField.STREAM_X + WarField.STREAM_W + 1.0)
+		bare = bare and (d.set in ["wild_scarecrow", "haystack"] or not WarCountry.ground(d.at) in [WarFieldTerrain.T_WHEAT, WarFieldTerrain.T_PLOW])
+		firm = firm and d.up == WarHighLand.high(d.at) and WarHighLand.lip(d.at) > 0.25
+		sorted = sorted and d.at.x + d.at.y >= last
+		last = d.at.x + d.at.y
+	for d in front:
+		known = known and WarFieldAtlas.has(d.set)
+		out_of_map = out_of_map and d.at.y > WarField.MAP.end.y and d.at.x <= WarFieldScenery.EAST_LIMIT
+		dry = dry and (d.at.x < WarField.STREAM_X - 1.0 or d.at.x > WarField.STREAM_X + WarField.STREAM_W + 1.0)
+	t.check(known, "every piece has its picture")
+	t.check(out_of_map, "none of it stands on the battlefield, nor before the town's wall")
+	t.check(dry, "none of it stands in the river")
+	t.check(bare, "no tree stands in the wheat or on the plough land")
+	t.check(firm, "none of it hangs over a step's edge")
+	t.check(sorted, "it is drawn from the back to the front")
+	t.check(WarCountry.back() == back and WarCountry.front() == front, "it is the same every night")
+	t.check(WarHighLand.high(WarCountry.MILL) > 40.0, "the windmill stands on the lowest rock step")
+
+
+## The wood hides no ground outside the wood that was open, and wide ranks pass through the grove.
+static func _deep_wood(t) -> void:
+	var known := true
+	var inside := true
+	var low := true
+	var tall := 0
+	for d in WarCountry.wood():
+		known = known and WarFieldAtlas.has(d.set)
+		inside = inside and WarField.WOOD.grow_individual(0.1, 0.1, 0.0, 1.3).has_point(d.at) and d.at.x < WarCountry.DEEP_END + 2.5
+		low = low and WarFieldAtlas.anchor(d.set).y <= maxf(WarCountry.tallest_at(d.at), 16.0)
+		tall += int(WarFieldAtlas.anchor(d.set).y > 50.0)
+	t.check(known and inside, "the deep wood stands in the wood")
+	t.check(low, "its north and west rims are low")
+	t.check(tall > 30, "behind them it is high (%d tall trees)" % tall)
+	var open := INF
+	var grove := WarCountry.grove()
+	for i in grove.size():
+		known = known and WarFieldAtlas.has(grove[i].set) and WarField.WOOD.has_point(grove[i].at)
+		for k in i:
+			open = minf(open, (grove[i].at as Vector2).distance_to(grove[k].at))
+	t.check(known and open > 3.0, "the grove's trees stand %.1f units apart or more" % open)
+
+
+## The redrawn pictures are of the old ones' size, so no man is hidden who was seen.
+static func _standing(t) -> void:
+	for old: String in WarLand.REDRAWN:
+		var new: String = WarLand.REDRAWN[old]
+		var there := WarFieldAtlas.has(new) and WarFieldAtlas.has(old)
+		t.check(there and WarFieldAtlas.anchor(new).y <= WarFieldAtlas.anchor(old).y + 8.0, "%s for %s: no taller by more than 8 px (%d, %d)"
+			% [new, old, WarFieldAtlas.anchor(new).y if there else -1.0, WarFieldAtlas.anchor(old).y if there else -1.0])
+
+
 ## The old terrain: no bridge, no river of ours, every piece kept.
 static func _old(t) -> void:
 	WarLand.forced_old = true
 	var f := _fields()[0]
 	var art := WarFieldArt.new().setup(f, "")
 	t.check(art.bridge == null, "--terrain=old has no stone bridge")
+	t.check(WarLand.picture("forest_oak_1") == "forest_oak_1" and art._front.is_empty() and art._wood.is_empty(), "and none of the new woods")
 	art.free()
 	WarLand.forced_old = false

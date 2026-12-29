@@ -20,6 +20,12 @@ func _crusade(which: String) -> void:
 	await _await_battle(func() -> bool: return _dir.elapsed >= (float(sec) if sec != "" else 2.0), INF)
 	while WarGround.painting > 0:
 		await process_frame
+	if "--high" in args:
+		for s: Array in [["falls", Vector2(-9.0, -28.0), 1.5], ["terraces", Vector2(-21.0, -28.0), 1.5], ["mill", Vector2(9.0, -28.0), 1.4], ["wood", Vector2(2.0, 17.0), 1.3],
+				["grove", Vector2(13.0, 17.5), 1.6], ["west", Vector2(-43.0, -4.0), 1.0], ["south", Vector2(-18.0, 28.0), 1.0], ["north", Vector2(-4.0, -27.0), 0.6]]:
+			await _shoot(s[0], s[1], s[2])
+		print("FIELD done")
+		return
 	for s: Array in ([["n_edge", Vector2(-10, -20), 0.35], ["s_edge", Vector2(-10, 20), 0.35], ["e_edge", Vector2(34, 6), 0.35], ["w_edge", Vector2(-34, 0), 0.35], ["all", Vector2.ZERO, 0.24]] if "--edges" in args else [["whole", Vector2.ZERO, 0.4], ["ford", _dir.field.ford().get_center(), 2.0], ["hill", WarField.HILL.get_center(), 1.6], ["wood", WarField.WOOD.get_center(), 1.6],
 			["gate", Vector2(30, 0), 1.6], ["camp", Vector2(-34, 0), 1.6], ["mid", Vector2(8, 0), 1.6], ["play", Vector2(18, 0), 1.0]]):
 		await _shoot(s[0], s[1], s[2])

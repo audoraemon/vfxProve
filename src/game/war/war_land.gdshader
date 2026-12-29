@@ -1,5 +1,6 @@
 // The War Field's ground, last pass (WarGround): over the towns' ground (ground_skin.gdshader's picture) what only this field has: the slow
-// rises as light and shade, the crops, the calm of the ground the armies fight on, and the river's bed with its banks.
+// rises as light and shade, the crops, the calm of the ground the armies fight on, the river's bed with its banks, and the high land past the
+// north edge (WarHighLand): for each pixel the ground is looked for that stands in front there, a step's top or its face.
 // Where water lies it paints WATER_KEY and nothing else: war_river.gdshader draws the water there, and only there.
 shader_type canvas_item;
 render_mode blend_disabled, unshaded;
@@ -22,6 +23,17 @@ uniform float ford_y = 0.0;
 // The fields whose rows run along y (x, y, width, depth).
 uniform vec4 rows_y[4];
 uniform bool night = false;
+// The high land's steps (WarHighLand.texture()): a row each, red the line's y, green its height (px); the row's first x and its step; how far
+// north the battlefield's level ends; how deep the river's bed is cut into a step. The ridge's rock, and the haze of far ground.
+uniform sampler2D steps : filter_linear, repeat_disable;
+uniform vec2 step_line = vec2(-68.0, 0.125);
+uniform float high_from = -24.0;
+uniform float most_high = 236.0;
+uniform float bed_deep = 6.0;
+uniform sampler2D rock : filter_nearest, repeat_disable;
+uniform vec3 haze;
+uniform float far_deep = 20.0;
+uniform float haze_most = 0.5;
 
 uniform vec3 grass_pal[5];
 uniform vec3 earth_pal[4];
@@ -33,6 +45,11 @@ uniform vec3 stubble_pal[4];
 uniform vec3 burnt_pal[4];
 
 const vec3 WATER_KEY = vec3(38.0, 66.0, 74.0) / 255.0;
+// The rock behind the falls: war_fall.gdshader draws falling water over this and nothing else.
+const vec3 FALL_KEY = vec3(34.0, 39.0, 41.0) / 255.0;
+const int STEPS = 5;
+// The first step that is rock; those before it are dry stone walls.
+const int ROCK_FROM = 2;
 const int WHEAT = 9;
 const int PLOW = 10;
 const int STUBBLE = 11;
@@ -247,6 +264,162 @@ vec3 shingle(vec2 s) {
 	return above < -0.4 ? col * 1.10 : (above > 0.9 ? col * 0.76 : col * 0.94);
 }
 
+// --- The high land -----------------------------------------------------------------------------
+
+vec2 step_at(int i, float x) {
+	ivec2 n = textureSize(steps, 0);
+	return texture(steps, vec2(((x - step_line.x) / step_line.y + 0.5) / float(n.x), (float(i) + 0.5) / float(n.y))).rg;
+}
+
+bool in_bed(vec2 g) {
+	if (g.x < stream_x || g.x > stream_x + 3.0) {
+		return false;
+	}
+	vec2 b = bank_at(g.y);
+	return g.x > b.x && g.x < b.y;
+}
+
+// How high the ground at `g` stands (px); the last step under it, and how high the ground before that step stands.
+float high_at(vec2 g, out int top, out float below) {
+	float h = 0.0;
+	top = -1;
+	below = 0.0;
+	if (g.y > high_from) {
+		return 0.0;
+	}
+	for (int i = 0; i < STEPS; i++) {
+		vec2 t = step_at(i, g.x);
+		float ragged = i < ROCK_FROM ? 0.0 : (value_noise(vec2(g.x / 0.30, float(i) * 7.0), 221u) - 0.5) * 0.30;
+		if (g.y < t.x + ragged) {
+			below = h;
+			h = i == ROCK_FROM ? t.y : h + t.y;  // the terraces end at the first rock face
+			top = i;
+		} else if (i >= ROCK_FROM) {
+			break;
+		}
+	}
+	if (top >= ROCK_FROM && in_bed(g)) {
+		h -= bed_deep;
+	}
+	return floor(h + 0.5);
+}
+
+// What stands at pixel `s`, whose place on the level is `g`: 0 the level itself, 1 the top of a step at `at`, 2 the face of step `i`, `down` px
+// under its lip and `up` px over its foot.
+int climb(vec2 g, out vec2 at, out float down, out float up, out int i) {
+	at = g;
+	down = 0.0;
+	up = 0.0;
+	i = -1;
+	float below;
+	for (float k = floor(min(most_high, (high_from - g.y) * 32.0)); k >= 0.0; k -= 3.0) {
+		float h = high_at(g + k / 32.0, i, below);
+		if (h < k || i < 0) {
+			continue;
+		}
+		for (float more = 2.0; more > 0.0; more -= 1.0) {
+			int j;
+			float under;
+			float h2 = high_at(g + (k + more) / 32.0, j, under);
+			if (h2 >= k + more && j >= 0) {
+				k += more;
+				h = h2;
+				i = j;
+				below = under;
+				break;
+			}
+		}
+		at = g + k / 32.0;
+		down = h - k;
+		up = k - below;
+		if (down < 1.0) {
+			return 1;
+		}
+		if (down < 3.0) {
+			int j;
+			float under;
+			if (high_at(at + 0.10, j, under) >= h - 2.0) {
+				return 1;
+			}
+		}
+		return 2;
+	}
+	i = -1;
+	return 0;
+}
+
+// Flat stones laid without mortar, on them a row set on edge.
+vec3 dry_wall(float u, float down) {
+	float v = down - 5.0;
+	float row = v < 0.0 ? -1.0 : floor(v / 4.0);
+	float in_row = v < 0.0 ? down - 1.0 : v - row * 4.0;
+	float wide = row < 0.0 ? 4.0 : 8.0;
+	float at = u + part(hash(ivec2(int(row), 0), 222u), 0u) * 17.0;
+	float cell = floor(at / wide);
+	float cut = floor(part(hash(ivec2(int(cell), int(row)), 223u), 0u) * wide * 0.45);
+	float x = at - cell * wide - cut;
+	if (x < 0.0) {
+		cell -= 1.0;
+		x += wide;
+	}
+	uint h = hash(ivec2(int(cell), int(row)), 224u);
+	vec3 col = mix(pebble_pal[int(h % 3u)], earth_pal[1], 0.22 + 0.20 * part(h, 8u)) * (0.80 + 0.20 * part(h, 16u));
+	if (x < 1.0 || in_row < 0.5 && row >= 0.0) {
+		return col * 0.46;
+	}
+	if (in_row < 1.5) {
+		return col * 1.12;
+	}
+	return in_row > 2.5 ? col * 0.82 : col;
+}
+
+vec3 step_face(vec2 s, vec2 at, float down, float up, int i) {
+	float u = floor(s.x);
+	// The way it looks: the sun stands in the west, so the faces turned from it are in shade.
+	float turn = clamp((step_at(i, at.x + 0.2).x - step_at(i, at.x - 0.2).x) / 0.4, -4.0, 4.0);
+	float light = (0.80 * turn + 0.60) / sqrt(1.0 + turn * turn);
+	light += (value_noise(vec2(u / 7.0, down / 5.0), 225u) - 0.5) * 0.30;
+	vec3 col;
+	if (i < ROCK_FROM) {
+		col = dry_wall(u, down);
+		if (down < 1.5 + value_noise(vec2(u / 3.0, 1.0), 226u) * 2.5) {
+			col = down < 1.5 ? grass_pal[1] : grass_pal[3];
+		}
+		col *= up < 2.5 ? 0.72 : 1.0;
+	} else {
+		float row = down < 92.0 ? down : 40.0 + mod(down - 40.0, 52.0);
+		vec4 c = texelFetch(rock, ivec2(int(mod(u + float(i) * 173.0, 512.0)), int(row)), 0);
+		col = c.a < 0.5 ? grass_pal[1] : c.rgb;
+		// Damp and dark at its foot, where bushes and fallen stone lie against it.
+		float damp_ = up + (value_noise(vec2(u / 5.0, 3.0), 227u) - 0.5) * 9.0;
+		col *= damp_ < 4.0 ? 0.62 : (damp_ < 10.0 ? 0.80 : 1.0);
+	}
+	return light > 0.92 ? col * vec3(1.12, 1.09, 1.0) : (light > 0.36 ? col : (light > -0.05 ? col * vec3(0.78, 0.82, 0.90) : col * vec3(0.58, 0.64, 0.76)));
+}
+
+// On a step's top or before its foot, `h` px high: the shade the higher land in the west throws, fallen stones and dark earth under a face.
+void under_faces(vec2 s, vec2 g, float h, inout vec3 col) {
+	int j;
+	float under;
+	for (float d = 0.15; d < 2.2; d += 0.30) {
+		float over = high_at(g - vec2(d, 0.0), j, under) - h;
+		if (over > 8.0 && over > (d + (value_noise(s / vec2(4.0, 2.0), 228u) - 0.5) * 0.3) * 65.0) {
+			col *= vec3(0.62, 0.70, 0.78);
+			break;
+		}
+	}
+	float reach = 0.18 + 0.75 * value_noise(vec2(g.x / 1.3, 2.0), 229u) * value_noise(vec2(g.x / 0.31, 4.0), 230u);
+	if (high_at(g - vec2(0.0, reach), j, under) > h + 8.0) {
+		bool stony = j >= ROCK_FROM;
+		uint r = hash(ivec2(floor(s / vec2(5.0, 3.0))), 231u);
+		if (stony && part(r, 0u) < 0.55) {
+			col = shingle(s) * 0.92;
+		} else {
+			col = mix(col, earth_pal[3], stony ? 0.45 : 0.25) * 0.78;
+		}
+	}
+}
+
 // A boulder in the stream: 0 none; else its shade.
 bool boulder(vec2 s, float y, vec2 bank, inout vec3 col) {
 	int j0 = int(floor(y / 1.3));
@@ -333,6 +506,10 @@ bool river(vec2 s, vec2 g, inout vec3 col) {
 		return true;
 	}
 	vec2 low = g - sink / 32.0;
+	if (low.y < step_at(ROCK_FROM, low.x).x) {
+		col = FALL_KEY;
+		return true;
+	}
 	vec2 lb = bank_at(low.y);
 	if (boulder(s, low.y, lb, col)) {
 		return true;
@@ -402,12 +579,39 @@ void fragment() {
 	vec2 px = floor(spot);
 	vec2 s = px + origin + 0.5;
 	vec2 g = to_ground(s);
+	vec2 at;
+	float down;
+	float up;
+	int on = -1;
+	int stands = g.y < high_from ? climb(g, at, down, up, on) : 0;
+	if (stands == 1) {
+		// A step's top: its own ground, drawn as much higher as it stands.
+		px = floor(to_screen(at) - origin);
+		s = px + origin + 0.5;
+		g = to_ground(s);
+	}
 	vec3 col = texture(skin, (px + 0.5) / size).rgb;
 	vec4 map = texture(ids, (px + 0.5) / size);
 	vec4 f = texture(fields, (px + 0.5) / size);
 	int t = int(round(map.b * 32.0));
-	bool wet = g.x > stream_x - 0.1 && g.x < stream_x + 3.1 && river(s, g, col);
-	if (!wet) {
+	bool wet = false;
+	if (stands == 1) {
+		wet = on >= ROCK_FROM && in_bed(g);
+		col = wet ? WATER_KEY : col;
+	} else if (stands == 0) {
+		wet = g.x > stream_x - 0.1 && g.x < stream_x + 3.1 && river(s, g, col);
+	}
+	if (stands == 2) {
+		col = step_face(s, at, down, up, on);
+		// The rock juts into the fall from both sides, more at one height than at another.
+		vec2 jut = vec2(0.05 + 0.42 * value_noise(vec2(up / 6.0, float(on) * 5.0), 232u) * smoothstep(1.0, 9.0, down), 0.0);
+		if (on >= ROCK_FROM && in_bed(at) && in_bed(at + jut * 0.8) && in_bed(at - jut)) {
+			col = FALL_KEY;
+		} else {
+			float far = clamp((high_from - 1.0 - at.y) / far_deep, 0.0, 1.0);
+			col = mix(col, haze, haze_most * far * (2.0 - far));
+		}
+	} else if (!wet) {
 		bool crop = wheat(px, col);
 		ripe = crop;
 		if (!crop) {
@@ -433,10 +637,16 @@ void fragment() {
 		float high = rise_at(g);
 		float light = right * 1.0 + front * 0.50 + high * 0.05;
 		light = light * 14.0 + (value_noise(s / vec2(9.0, 5.0), 191u) - 0.5) * 0.8 + (value_noise(s / vec2(2.6, 2.0), 192u) - 0.5) * 0.4;
+		light *= smoothstep(area.y + 0.5, area.y + 2.5, g.y);  // the grid of the rises ends there
 		float level = clamp(floor(light + 0.5), -4.0, 4.0);
 		col *= level < 0.0 ? mix(vec3(1.0), vec3(0.74, 0.80, 0.94), -level * 0.25) : mix(vec3(1.0), vec3(1.15, 1.11, 0.96), level * 0.25);
+		if (g.y < high_from) {
+			int j;
+			float under;
+			under_faces(s, g, stands == 1 ? high_at(g, j, under) : 0.0, col);
+		}
 	}
-	if (night && col != WATER_KEY) {
+	if (night && col != WATER_KEY && col != FALL_KEY) {
 		// The night's grade keeps bright warm pixels lit, as windows and flames are (town_grade.gdshader, keep_lit): bare earth and ripe wheat are
 		// neither, so here the earth's light tones are drawn in under the level it keeps, and the wheat is straw in the moonlight.
 		if (ripe) {

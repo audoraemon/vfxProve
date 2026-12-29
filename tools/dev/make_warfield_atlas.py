@@ -90,6 +90,15 @@ for n, d in json.load(open('assets/pixellab/warfield/bridge/bridge.json', encodi
     im = Image.open('assets/pixellab/warfield/bridge/%s.png' % n).convert('RGBA')
     entries.append(('bridge_' + n, im, d['anchor']))
 
+# The field's own trees and stones (tools/dev/small_decor/make_war_trees.py, make_war_stones.py), and the towns' undergrowth as it is redrawn.
+for n, d in json.load(open('assets/pixellab/warfield/trees/trees.json', encoding='utf-8')).items():
+    entries.append(('wild_' + n, Image.open('assets/pixellab/warfield/trees/%s.png' % n).convert('RGBA'), d['anchor']))
+for n, d in json.load(open('assets/pixellab/warfield/stones/stones.json', encoding='utf-8')).items():
+    entries.append(('wild_' + n, Image.open('assets/pixellab/warfield/stones/%s.png' % n).convert('RGBA'), d['anchor']))
+for n in ['bush_%d' % i for i in range(1, 6)] + ['shrub_1', 'shrub_2', 'shrub_3', 'scarecrow', 'logs_1', 'fence_x', 'fence_y']:
+    im = Image.open('assets/pixellab/decor/%s/intact.png' % n).convert('RGBA')
+    entries.append(('wild_' + n, im.crop((0, 0, dm[n]['size'][0], im.height)), dm[n]['anchor']))  # the first picture of a set that sways
+
 W = 512
 x = y = row_h = 0
 placed = []

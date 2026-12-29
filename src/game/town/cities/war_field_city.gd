@@ -71,7 +71,8 @@ static func _night() -> bool:
 ## NIGHT is moonlight, a little paler than the town's so the field reads; DAY keeps its look's own clear, slightly warm grade. `calm` is left to the look's own (0.85), so the stream greys under the moon as the town's river does.
 func look_grade() -> Dictionary:
 	if not _night():
-		return {}
+		# The high land and the woods past the map's edge are to be seen: the look's haze and sunbeams over them are thinner than round a town.
+		return {} if WarLand.old() else {"haze": 0.24, "haze_start": 7.0, "haze_end": 34.0, "beam": 0.2}
 	return {"lift": Vector3(0.0, 0.012, 0.045), "gain": Vector3(0.52, 0.56, 0.76), "warm": Vector3(1.08, 1.02, 0.95),
 		"cool": Vector3(0.96, 1.0, 1.07), "vignette": 0.5}
 

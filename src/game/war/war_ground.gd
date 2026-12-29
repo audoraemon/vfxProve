@@ -7,6 +7,8 @@ extends RefCounted
 
 ## The hazy country starts this far past the map's edge.
 const HAZE_FROM := 1.0
+## ... and takes this much more to be as hazy as it gets: the high land behind the field keeps its colours.
+const HAZE_DEEP := 26.0
 
 ## How many grounds are being painted now (tools/dev/field_shots.gd waits until none is).
 static var painting := 0
@@ -49,9 +51,10 @@ static func build(floor_node: WarFieldFloor, vp: SubViewport, origin: Vector2, o
 		m.set_shader_parameter("fields", field_vp.get_texture())
 	var near := WarField.MAP.grow(HAZE_FROM)
 	skin.set_shader_parameter("near_rect", Vector4(near.position.x, near.position.y, near.end.x, near.end.y))
-	skin.set_shader_parameter("far_deep", WarFieldFloor.MARGIN - HAZE_FROM)
-	skin.set_shader_parameter("haze_most", TownFloor.HAZE_MAX)
-	skin.set_shader_parameter("haze", GroundSkin._rgb(TownFloor.HAZE))
+	for m: ShaderMaterial in [skin, land]:
+		m.set_shader_parameter("far_deep", HAZE_DEEP)
+		m.set_shader_parameter("haze_most", TownFloor.HAZE_MAX)
+		m.set_shader_parameter("haze", GroundSkin._rgb(TownFloor.HAZE))
 	skin.set_shader_parameter("cobble_gap", GroundSkin._rgb(GroundSkin.COBBLE_GAP_GREY))
 	skin.set_shader_parameter("flag_gap", GroundSkin._rgb(GroundSkin.FLAG_GAP_PALE))
 	for e: Array in [["grass_pal", TownFloor.GRASS], ["woods_pal", TownFloor.FOREST], ["block_pal", TownFloor.BLOCK], ["earth_pal", TownFloor.EARTH],
@@ -71,6 +74,12 @@ static func build(floor_node: WarFieldFloor, vp: SubViewport, origin: Vector2, o
 	land.set_shader_parameter("stream_x", WarField.STREAM_X)
 	land.set_shader_parameter("sink", WarLand.SINK)
 	land.set_shader_parameter("ford_y", f.ford_y())
+	land.set_shader_parameter("steps", WarHighLand.texture())
+	land.set_shader_parameter("step_line", Vector2(WarHighLand.X_FROM, WarHighLand.X_STEP))
+	land.set_shader_parameter("high_from", WarField.MAP.position.y)
+	land.set_shader_parameter("most_high", WarHighLand.MOST)
+	land.set_shader_parameter("bed_deep", WarHighLand.BED)
+	land.set_shader_parameter("rock", preload("res://assets/pixellab/warfield/ridge.png"))
 	land.set_shader_parameter("night", TownLook.active == Town.Look.NIGHT)
 	var rows: Array[Vector4] = []
 	for d: Dictionary in WarFarm.FIELDS:
@@ -114,6 +123,9 @@ static func _paint(vp: SubViewport, passes: Array, grass: ColorRect, done_with: 
 	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 	done_with.queue_free()  # the other passes' textures are each as large as the floor's
 	painting -= 1
+	var floor_node := vp.get_parent() as WarFieldFloor
+	if floor_node != null and floor_node.falls != null:
+		floor_node.falls.show()
 
 
 static func _material(shader: Shader) -> ShaderMaterial:

@@ -99,9 +99,22 @@ static func foot(f: WarField, d: Dictionary) -> Vector2:
 	return Iso.ground_to_screen(Vector2(b.y + 0.02, g.y))
 
 
-## The picture a piece is drawn with: on the new river the reeds are the towns' redrawn ones.
+## The pictures the field's trees and bushes are drawn with now (WarCountry's), of the old ones' size.
+const REDRAWN := {"forest_oak_1": "wild_beech_3", "forest_oak_2": "wild_oak_2", "forest_oak_3": "wild_lime_3", "forest_pine_1": "wild_spruce_2",
+	"forest_pine_2": "wild_fir_2", "tree_lone_oak": "wild_young_oak_1", "tree_birch": "wild_birch_2", "tree_lone_pine": "wild_fir_2",
+	"rock_1": "wild_stone_1", "rock_2": "wild_stone_2", "rock_3": "wild_stone_3", "boulder_1": "wild_stone_1", "boulder_2": "wild_stone_3",
+	"boulder_3": "wild_stone_4", "rock_small_1": "wild_stone_6", "rock_small_2": "wild_stone_6",
+	"bush_1": "wild_bush_1", "bush_2": "wild_bush_2", "bush_3": "wild_bush_3", "reeds_1": "river_reeds_1", "reeds_2": "river_reeds_2"}
+
+
+## The picture a piece is drawn with: on the new land the trees, bushes and reeds are the redrawn ones.
 static func picture(set: String) -> String:
-	return "river_" + set if set in WarFieldScenery.REEDS and not old() else set
+	return set if old() else String(REDRAWN.get(set, set))
+
+
+## Whether a piece is drawn mirrored: never a redrawn one, whose light comes from the upper left.
+static func mirrored(d: Dictionary) -> bool:
+	return d.get("flip", false) and (old() or not REDRAWN.has(d.set))
 
 
 ## Whether `g` (ground units, at the meadow's height) lies between the banks.

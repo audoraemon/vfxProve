@@ -48,6 +48,9 @@ var _gate_node: Bulk
 ## The field's fire (flames, smoke columns, embers): one node.
 var dress: Array[Dictionary] = []
 var fire: WarFire
+## The woods drawn over the ground (WarCountry): south of the map, and the deep wood on it. Empty on the old terrain and in a headless run.
+var _front: Array[Dictionary] = []
+var _wood: Array[Dictionary] = []
 ## The believers on the wall.
 var cheer: WarCheer
 ## The stone bridge at the crossing (null on the old terrain).
@@ -75,6 +78,11 @@ func setup(f: WarField, town := "") -> WarFieldArt:
 	y_sort_enabled = true
 	_ground = WarFieldFloor.new().setup(f, WarFieldArt.fires(f))
 	_ground.z_index = FLAT_Z
+	dress = WarFarm.dressing(f)
+	if not WarLand.old() and DisplayServer.get_name() != "headless":
+		_front = WarCountry.front()
+		_wood = WarCountry.wood()
+		_ground.standing = _standing()
 	add_child(_ground)
 	# The stream's flowing water, a child of the ground so it draws just above the bake and below everything else (the rich ground makes its own river).
 	if WarLand.old() and _ground.uses_fills() == false and DisplayServer.get_name() != "headless":
@@ -88,6 +96,9 @@ func setup(f: WarField, town := "") -> WarFieldArt:
 	_bulk(&"camp", BACK_Z, Vector2.ZERO)
 	# The wood's trees stand at the wood's north-east corner's depth: people north of it stand behind them, people east of it in front.
 	_bulk(&"wood", 0, Iso.ground_to_screen(Vector2(WarField.WOOD.end.x, WarField.WOOD.position.y)))
+	if not WarLand.old():
+		for i in WarCountry.GROVE.size():
+			_bulk(&"grove", 0, Iso.ground_to_screen(WarCountry.GROVE[i]), i)
 	_bulk(&"reeds", 0, Iso.ground_to_screen(Vector2(WarField.STREAM_X, 24.0)))
 	# The wall stands at the far south-east: nobody stands east of it.
 	_bulk(&"wall", 0, Iso.ground_to_screen(Vector2(40.0, 27.0)))
@@ -97,7 +108,6 @@ func setup(f: WarField, town := "") -> WarFieldArt:
 	# The farmland: the low flat things (hedges, walls, stakes, posts) under everyone; each steading and haystack stands in the sorted world at its own foot.
 	_bulk(&"farm", BACK_Z, Vector2.ZERO)
 	# The road's dressing (WarFarm.dressing): the low pieces in one flat layer, each tall one (wagon, cross, ruin, watchtower) sorted with the figures at its own foot.
-	dress = WarFarm.dressing(f)
 	_bulk(&"dress", BACK_Z, Vector2.ZERO)
 	for i in dress.size():
 		if dress[i].tall:
@@ -248,17 +258,41 @@ static func farm_items() -> Array[Dictionary]:
 	return out
 
 
+## Everything that stands on the field and casts a shadow, as {set, at, up, flip} (the last two only where they count).
+func _standing() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	out.append_array(WarCountry.back())
+	out.append_array(_front)
+	out.append_array(_wood)
+	out.append_array(WarCountry.grove())
+	for list: Array in [dress, WarFieldDressing.tall(field), WarFieldDressing.low(field), camp_items(), farm_items()]:
+		for d: Dictionary in list:
+			if not String(d.set).begins_with("reeds_") and d.set != "camp_fire":
+				out.append({"set": WarLand.picture(d.set), "at": d.at, "flip": WarLand.mirrored(d)})
+	for d: Dictionary in WarFarm.STEADS:
+		out.append({"set": WarFarm.stead_sprite(d), "at": d.at})
+	for g: Vector2 in WarFarm.HAYSTACKS:
+		out.append({"set": "haystack", "at": g + Vector2(0.0, 0.3)})
+	return out
+
+
 func _draw_bulk(b: Bulk) -> void:
 	var o := b.position
 	match b.kind:
 		&"back":
-			_layer(b, WarFieldScenery.back(), WarFieldScenery.fences().filter(func(d: Dictionary) -> bool: return d.y < 0.0), o, true)
+			if WarLand.old():
+				_layer(b, WarFieldScenery.back(), WarFieldScenery.fences().filter(func(d: Dictionary) -> bool: return d.y < 0.0), o, true)
+			else:  # (the woods there are painted into the ground)
+				_layer(b, [], WarCountry.fences().filter(func(d: Dictionary) -> bool: return d.y < 0.0), o, true)
 		&"front":
-			_layer(b, WarFieldScenery.front(), WarFieldScenery.fences().filter(func(d: Dictionary) -> bool: return d.y > 0.0), o, false)
+			_layer(b, WarFieldScenery.front() if WarLand.old() else _front, WarFieldScenery.fences().filter(func(d: Dictionary) -> bool: return d.y > 0.0), o, false)
 		&"camp":
 			_layer(b, camp_items(), [], o, true)
 		&"wood":
-			_layer(b, WarFieldScenery.wood(), [], o, true)
+			_layer(b, WarFieldScenery.wood() if WarLand.old() else _wood, [], o, true)
+		&"grove":
+			var g: Dictionary = WarCountry.grove()[b.idx]
+			WarFieldAtlas.draw(b, g.set, Vector2.ZERO)
 		&"reeds":
 			_layer(b, WarFieldScenery.reeds(field), [], o, true)
 		&"farm":
@@ -270,13 +304,13 @@ func _draw_bulk(b: Bulk) -> void:
 					low.append(d)
 			_layer(b, low, [], o, true)
 		&"tall":
-			WarFieldAtlas.draw(b, dress[b.idx].set, Vector2.ZERO)
+			WarFieldAtlas.draw(b, WarLand.picture(dress[b.idx].set), Vector2.ZERO)
 		&"litter":
 			for d: Dictionary in WarFieldDressing.low(field):
-				WarFieldAtlas.draw(b, WarLand.picture(d.set), WarLand.foot(field, d) - o, d.flip)
+				WarFieldAtlas.draw(b, WarLand.picture(d.set), WarLand.foot(field, d) - o, WarLand.mirrored(d))
 		&"wreck":
 			var w: Dictionary = WarFieldDressing.tall(field)[b.idx]
-			WarFieldAtlas.draw(b, w.set, Vector2.ZERO, w.flip)
+			WarFieldAtlas.draw(b, WarLand.picture(w.set), Vector2.ZERO, WarLand.mirrored(w))
 		&"stead":
 			WarFieldAtlas.draw(b, WarFarm.stead_sprite(WarFarm.STEADS[b.idx]), Vector2.ZERO)
 		&"hay":

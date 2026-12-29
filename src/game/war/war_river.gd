@@ -1,15 +1,19 @@
 class_name WarRiver
 extends Node2D
 ## The War Field's river: one sheet of living water over the bed the ground's bake painted (war_land.gdshader), WarLand.SINK px below the meadow. One
-## quad, one draw call; the shader draws water only where the bake left it open. The fighters who wade it are drawn down in it (WarLand.dip()). Drawing
-## only: a headless run has no river.
+## quad for the field and one for each step of the high land it comes down (WarHighLand); the shader draws water only where the bake left it open.
+## The fighters who wade it are drawn down in it (WarLand.dip()). Drawing only: a headless run has no river.
 
 ## How often it looks who is near it (seconds), and how far past its banks (ground units).
 const LOOK := 0.1
 const NEAR := 0.4
+## How far south the river is drawn, and how far past its highest fall it comes from (ground units).
+const FAR_END := 47.0
+const SOURCE := 9.0
 
 var field: WarField
-var _quad := PackedVector2Array()
+## The river's stretches: {quad (screen px), sink (px it lies under the field's level)}.
+var stretches: Array[Dictionary] = []
 var _director: WeakRef
 var _wait := 0.0
 ## The fighters near the water, and those drawn lower than they stand.
@@ -20,12 +24,13 @@ var _low: Array = []
 func setup(f: WarField, floor_node: WarFieldFloor) -> WarRiver:
 	field = f
 	name = "River"
-	var a := WarFieldFloor.area()
-	var low := Vector2(0.0, WarLand.SINK)
-	var x0 := WarField.STREAM_X
-	var x1 := WarField.STREAM_X + WarField.STREAM_W
-	_quad = PackedVector2Array([Iso.ground_to_screen(Vector2(x0, a.position.y)), Iso.ground_to_screen(Vector2(x1, a.position.y)),
-		Iso.ground_to_screen(Vector2(x1, a.end.y)) + low, Iso.ground_to_screen(Vector2(x0, a.end.y)) + low])
+	var from := FAR_END
+	var sink := WarLand.SINK
+	for d: Dictionary in WarHighLand.falls():
+		_stretch(d.y, from, sink)
+		from = d.y
+		sink = -float(d.top)
+	_stretch(from - SOURCE, from, sink)
 	if DisplayServer.get_name() == "headless" or floor_node.texture() == null:
 		return self
 	var m := ShaderMaterial.new()
@@ -36,16 +41,27 @@ func setup(f: WarField, floor_node: WarFieldFloor) -> WarRiver:
 	m.set_shader_parameter("banks", WarLand.bank_texture(f))
 	m.set_shader_parameter("bank_line", Vector2(WarLand.BANK_FROM, WarLand.BANK_STEP))
 	m.set_shader_parameter("stream_x", WarField.STREAM_X)
-	m.set_shader_parameter("sink", WarLand.SINK)
 	m.set_shader_parameter("ford_y", f.ford_y())
 	m.set_shader_parameter("night", 1.0 if TownLook.active == Town.Look.NIGHT else 0.0)
 	material = m
 	return self
 
 
+## The river between `y0` and `y1` (ground units), `sink` px under the field's level.
+func _stretch(y0: float, y1: float, sink: float) -> void:
+	var low := Vector2(0.0, sink)
+	var x0 := WarField.STREAM_X
+	var x1 := WarField.STREAM_X + WarField.STREAM_W
+	stretches.append({"sink": sink, "quad": PackedVector2Array([Iso.ground_to_screen(Vector2(x0, y0)) + low, Iso.ground_to_screen(Vector2(x1, y0)) + low,
+		Iso.ground_to_screen(Vector2(x1, y1)) + low, Iso.ground_to_screen(Vector2(x0, y1)) + low])})
+
+
 func _draw() -> void:
-	if material != null:
-		draw_colored_polygon(_quad, Color.WHITE)
+	if material == null:
+		return
+	for d in stretches:
+		var deep := Vector2(d.sink, 0.0)
+		draw_polygon(d.quad, PackedColorArray([Color.WHITE]), PackedVector2Array([deep, deep, deep, deep]))
 
 
 ## Draws `d`'s fighters down in the water while they wade.

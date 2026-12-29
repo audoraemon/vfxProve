@@ -12,7 +12,6 @@ uniform vec2 origin;
 uniform sampler2D banks : filter_linear, repeat_disable;
 uniform vec2 bank_line;
 uniform float stream_x = -12.0;
-uniform float sink = 15.0;
 uniform float ford_y = 0.0;
 uniform float night = 0.0;
 
@@ -23,6 +22,8 @@ const vec3 DEEP = vec3(0.11, 0.28, 0.37);
 const vec3 SKY = vec3(0.52, 0.68, 0.76);
 
 varying vec2 wpos;
+// How far under the battlefield's level this stretch of the river lies (px, from UV.x): less than nothing up on the high land's steps.
+varying flat float sink;
 
 float hash(vec2 p) {
 	uvec2 q = uvec2(ivec2(p)) * uvec2(1597334673u, 3812015801u);
@@ -49,6 +50,7 @@ bool water(vec2 px) {
 
 void vertex() {
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy;
+	sink = UV.x;
 }
 
 void fragment() {

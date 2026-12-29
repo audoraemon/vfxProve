@@ -53,6 +53,10 @@ var _crop_burnt: Array[Color] = []
 var field: WarField
 ## The living water in its bed (null on the old terrain and in a headless run).
 var river: WarRiver
+## The falls on the high land north of the field (as the river).
+var falls: WarFall
+## Everything that stands on the field ({set, at, up, flip}: WarFieldArt gives it): what casts a shadow.
+var standing: Array[Dictionary] = []
 var _texture: Texture2D
 var _origin := Vector2.ZERO
 var _road := PackedVector2Array()
@@ -93,6 +97,34 @@ class DecalPaint extends Node2D:
 		for d: Dictionary in WarFieldDressing.baked(floor_node.field):
 			if WarLand.old() or floor_node.keeps(d):
 				WarFieldAtlas.draw(self, d.set, Iso.ground_to_screen(d.at).round(), d.flip)
+
+
+## The shadows of all that stands on the field, painted once: each picture laid down away from the sun, as the towns' are (TownShadows.SUN), all of them
+## one flat shade however many overlap. None falls into the river: its water is drawn only where the ground's picture says so.
+class ShadePaint extends Node2D:
+	## How far a shadow reaches along +x (ground units) for each px of the picture's height.
+	const SHADE_REACH := 0.0153
+
+	var pieces: Array[Dictionary] = []
+
+	func _draw() -> void:
+		var tex := WarFieldAtlas.texture()
+		for d in pieces:
+			if not WarFieldAtlas.has(d.set):
+				continue
+			var a := WarFieldAtlas.anchor(d.set)
+			if d.at.x + a.y * SHADE_REACH > WarField.STREAM_X - 0.1 and d.at.x < WarField.STREAM_X + WarField.STREAM_W + 0.3:
+				continue
+			var side := -1.0 if d.get("flip", false) else 1.0
+			draw_set_transform_matrix(Transform2D(Vector2(side, 0.0), -TownShadows.SUN, WarCountry.foot(d)))
+			var r := WarFieldAtlas.rect(d.set)
+			draw_texture_rect_region(tex, Rect2(-a, r.size), r)
+
+
+## The high land's and the west's trees, stones and windmill (WarCountry.back()).
+class CountryPaint extends Node2D:
+	func _draw() -> void:
+		WarCountry.draw(self, WarCountry.back())
 
 
 ## What the rich ground keeps of the old strokes: the camp fires' scorch and the wall's footing.
@@ -172,7 +204,17 @@ func _bake() -> void:
 		var kept := KeptPaint.new()
 		kept.floor_node = self
 		kept.transform = iso
-		WarGround.build(self, vp, bounds.position, [kept, decals])
+		var shade := CanvasGroup.new()
+		shade.self_modulate = TownLook.tree_shadow_colour(TownLook.active)
+		var shapes := ShadePaint.new()
+		shapes.pieces = standing
+		shapes.position = -bounds.position
+		shapes.material = ShaderMaterial.new()
+		(shapes.material as ShaderMaterial).shader = preload("res://src/game/war/war_shade.gdshader")
+		shade.add_child(shapes)
+		var country := CountryPaint.new()
+		country.position = -bounds.position
+		WarGround.build(self, vp, bounds.position, [kept, decals, shade, country])
 	_texture = vp.get_texture()
 	_origin = bounds.position
 	var mat := ShaderMaterial.new()
@@ -181,6 +223,9 @@ func _bake() -> void:
 	if not WarLand.old():
 		river = WarRiver.new().setup(field, self)
 		add_child(river)
+		falls = WarFall.new().setup(field, self)
+		falls.hide()  # until the rock behind them is painted (WarGround)
+		add_child(falls)
 	queue_redraw()
 	last_bake_ms = float(Time.get_ticks_usec() - t0) / 1000.0
 
@@ -371,6 +416,7 @@ func zone_map() -> Image:
 	var wood_near := wood.grow(1.1)
 	var sx := WarField.STREAM_X
 	var sw := WarField.STREAM_W
+	var north := not WarLand.old()
 	for i in nx:
 		var cx := a.position.x + (float(i) + 0.5) * CELL
 		var ry := road_y(cx)
@@ -415,8 +461,8 @@ func zone_map() -> Image:
 				id = WarFieldTerrain.T_BANK
 			elif road_mask[j * nx + i] != 0:
 				id = WarFieldTerrain.T_ROAD
-			elif out >= 1.26:
-				id = WarFieldTerrain.T_FOREST
+			elif out >= 1.26 or (north and cy < m.position.y - 0.4):
+				id = (WarCountry.ground(c) if cy < m.position.y else _far_ground(c)) if north else WarFieldTerrain.T_FOREST
 			else:
 				if lane_on and not (hill_lane_col and hill_lane.has_point(c)) and not (wood_col and wood.has_point(c)):
 					wear = clampf((1.0 - absf(cy - ry) / half) * ends * 1.15, 0.0, 1.0)
@@ -458,6 +504,11 @@ func zone_map() -> Image:
 				data[o + 1] = clampi(int(wear * 255.0 + 0.5), 0, 255)
 			data[o + 2] = ((i * 73856093) ^ (j * 19349663)) & 255
 	return Image.create_from_data(nx, ny, false, Image.FORMAT_RGB8, data)
+
+
+## The ground west and south of the map: woods and clearings.
+func _far_ground(c: Vector2) -> int:
+	return WarFieldTerrain.T_FOREST if WarCountry.wooded(c) else WarFieldTerrain.T_MEADOW
 
 
 ## Forest or meadow at `c` (what _forest_floor lays: the wood and a ragged ring round the map's edge; noise only where it can decide).

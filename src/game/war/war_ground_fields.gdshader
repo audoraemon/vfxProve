@@ -24,15 +24,15 @@ void fragment() {
 	int kind = KIND_EARTH;
 	float grass = 1.0;
 	float fine = value_noise(s / 5.0, 12u) - 0.5;
-	if (t == 14) {
+	if (t == 14 || t == 20) {
 		grass = (fbm(g / 1.1, 11u) - 0.68) * 5.0;
 	} else if (t >= 9 && t <= 12) {
 		kind = KIND_TILTH;
 		grass = (fbm(g / 1.1, 11u) - 0.74) * 5.0;
 	} else {
 		grass = (0.85 - fbm(g / 1.6, 14u) - fine * 0.16) * 5.0;
-		if (t == 13) {
-			// A camp's trodden ground: grass is left in patches.
+		if (t == 13 || t == 21) {
+			// A camp's or a yard's trodden ground: grass is left in patches.
 			grass = min(grass, (fbm(g / 1.5, 19u) - 0.60) * 4.0 + fine * 0.3);
 		} else if (woods_at(g) + (fbm(g / 1.3, 18u) - 0.5) * 0.7 + fine * 0.16 > 0.5) {
 			kind = KIND_WOODS;
@@ -59,6 +59,6 @@ void fragment() {
 			}
 		}
 	}
-	float wall = 1.0 - smoothstep(0.0, 0.5, abs(g.x - 35.2) - 0.3);
+	float wall = 1.0 - smoothstep(0.0, 0.5, abs(g.x - 35.65) - 0.7);
 	COLOR = vec4(clamp(grass * 0.5 + 0.5, 0.0, 1.0), float(kind) / 16.0, wall * 0.8, 1.0);
 }

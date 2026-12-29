@@ -20,6 +20,16 @@ func _crusade(which: String) -> void:
 	await _await_battle(func() -> bool: return _dir.elapsed >= (float(sec) if sec != "" else 2.0), INF)
 	while WarGround.painting > 0:
 		await process_frame
+	if "--homes" in args:  # the village, the town behind the wall, and the wall with the men on it
+		for s: Array in [["village", Vector2(-24.0, 21.0), 1.5], ["river_mill", Vector2(-12.0, 24.0), 1.5], ["town", Vector2(43.0, 2.0), 0.7], ["town_all", Vector2(40.0, 0.0), 0.5], ["church", Vector2(45.0, -8.0), 1.0], ["village_all", Vector2(-24.0, 20.0), 0.8], ["street", Vector2(43.0, 0.0), 1.4],
+				["square", Vector2(40.0, 9.0), 1.5], ["corner", Vector2(38.0, -18.0), 1.2], ["wall", Vector2(35.5, 7.0), 2.0], ["gatehouse", Vector2(35.5, 0.0), 2.4], ["town_s", Vector2(42.0, 20.0), 1.0]]:
+			await _shoot(s[0], s[1], s[2])
+		town_art().set_gate(3)
+		await _shoot("gate_hurt", Vector2(35.5, 0.0), 2.4)
+		town_art().set_gate(0)
+		await _shoot("gate_down", Vector2(35.5, 0.0), 2.4)
+		print("FIELD done")
+		return
 	if "--high" in args:
 		for s: Array in [["falls", Vector2(-9.0, -28.0), 1.5], ["terraces", Vector2(-21.0, -28.0), 1.5], ["mill", Vector2(9.0, -28.0), 1.4], ["wood", Vector2(2.0, 17.0), 1.3],
 				["grove", Vector2(13.0, 17.5), 1.6], ["west", Vector2(-43.0, -4.0), 1.0], ["south", Vector2(-18.0, 28.0), 1.0], ["north", Vector2(-4.0, -27.0), 0.6]]:
@@ -66,3 +76,7 @@ func _wade() -> void:
 		await _shoot("wade_%d" % k, at[0], 2.6)
 		await _seconds(4.0)
 	print("FIELD done")
+
+
+func town_art() -> WarFieldArt:
+	return mission._town.pocket_art as WarFieldArt

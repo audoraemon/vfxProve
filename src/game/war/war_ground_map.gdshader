@@ -12,6 +12,10 @@ uniform sampler2D zones_soft : filter_linear, repeat_disable;
 // x, y, width, depth (ground units).
 uniform vec4 area;
 
+bool town(int t) {
+	return t == 14 || t >= 20 && t <= 22;
+}
+
 void vertex() {
 	spot = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy;
 }
@@ -29,12 +33,19 @@ void fragment() {
 		worn = texture(zones_soft, (g - area.xy) / area.zw).g;
 	}
 	int here = int(round(texture(zones, (g - area.xy) / area.zw).r * 255.0));
-	if (here == 14 || t == 14) {
-		t = g.x > 35.6 ? 14 : 2;  // the paving behind the wall ends at the wall
+	if (town(here) || town(t)) {
+		// Masons laid the town's edges: they hardly wander.
+		t = int(round(texture(zones, (g + bend * 0.07 - area.xy) / area.zw).r * 255.0));
 	}
 	int id = ID_MEADOW;
 	if (t == 14) {
 		id = ID_COBBLE;
+	} else if (t == 20) {
+		id = ID_FLAG;
+	} else if (t == 21) {
+		id = ID_YARD;
+	} else if (t == 22) {
+		id = ID_LAWN;
 	} else if (t >= 9 && t <= 12) {
 		id = ID_FIELD;
 	} else if (t == 13) {

@@ -155,7 +155,7 @@ static func _world(t, look: Town.Look) -> void:
 	t.check(town.pocket_art is WarFieldArt and town.pocket_art.get_parent() == world, "%s: the field's art stands in the world" % tag)
 	t.check(town.citadel == null and env.structures().is_empty(), "%s: no Citadel, no structure to break" % tag)
 	var art: WarFieldArt = town.pocket_art
-	t.check(art.draw_layers() <= 31 + WarFieldDressing.TALL_MAX + WarCountry.GROVE.size(), "%s: the whole field is drawn in <= 31 nodes plus the dressing's tall pieces and the grove's trees, each a batch (%d)" % [tag, art.draw_layers()])
+	t.check(art.draw_layers() <= 31 + WarFieldDressing.TALL_MAX + WarCountry.GROVE.size() + WarVillage.HOUSES.size(), "%s: the whole field is drawn in <= 31 nodes plus the dressing's tall pieces, the grove's trees and the village's houses, each a batch (%d)" % [tag, art.draw_layers()])
 	t.check(art.fire != null and art.cheer != null and art.fire.counts().flames <= 40 and art.fire.counts().smokes <= 6, "%s: one fire node (<= 40 flames, <= 6 smoke columns) and one cheer node" % tag)
 	art.set_town("Aldermere")
 	for blows in [8, 4, 0]:
@@ -220,7 +220,8 @@ static func _world(t, look: Town.Look) -> void:
 	var lights := City.current().look_lights()
 	var grade := City.current().look_grade()
 	if look == Town.Look.NIGHT:
-		t.check(lights.size() == 20 and not grade.is_empty(), "%s: moonlight, five camp fires, three wall torches, ten torch posts and two burning farmsteads (%d)" % [tag, lights.size()])
+		t.check(lights.size() == 17 + WarCurtain.flames().size() + WarTown.LIGHTS.size() and not grade.is_empty(),
+			"%s: moonlight, five camp fires, ten torch posts, two burning farmsteads, the wall's fires and the town's windows (%d)" % [tag, lights.size()])
 	else:
 		var thinner := grade.size() == 4
 		for k: String in ["haze", "haze_start", "haze_end", "beam"]:

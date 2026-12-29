@@ -150,6 +150,7 @@ static func ways(road: PackedVector2Array) -> Array:
 	for i in road.size() - 1:
 		out.append([road[i], road[i + 1], 0.72, GroundSkin.Way.ROAD, along])
 		along += road[i].distance_to(road[i + 1])
+	out.append_array(WarVillage.lanes(road))
 	return out
 
 

@@ -2290,5 +2290,733 @@
    5,
    7
   ]
+ },
+ "home_cathedral": {
+  "rect": [
+   0,
+   1308,
+   360,
+   240
+  ],
+  "anchor": [
+   147,
+   252
+  ]
+ },
+ "curtain_run_a": {
+  "rect": [
+   361,
+   1308,
+   98,
+   155
+  ],
+  "anchor": [
+   1,
+   149
+  ]
+ },
+ "curtain_run_b": {
+  "rect": [
+   0,
+   1549,
+   98,
+   155
+  ],
+  "anchor": [
+   1,
+   149
+  ]
+ },
+ "curtain_run_c": {
+  "rect": [
+   99,
+   1549,
+   98,
+   155
+  ],
+  "anchor": [
+   1,
+   149
+  ]
+ },
+ "curtain_run_x": {
+  "rect": [
+   198,
+   1549,
+   98,
+   155
+  ],
+  "anchor": [
+   97,
+   149
+  ]
+ },
+ "curtain_run_x_w": {
+  "rect": [
+   297,
+   1549,
+   100,
+   154
+  ],
+  "anchor": [
+   99,
+   125
+  ]
+ },
+ "curtain_gate": {
+  "rect": [
+   0,
+   1705,
+   142,
+   154
+  ],
+  "anchor": [
+   43,
+   149
+  ],
+  "plate": [
+   94,
+   89
+  ],
+  "flame_s": [
+   67,
+   119
+  ],
+  "flame_n": [
+   122,
+   91
+  ]
+ },
+ "curtain_gate_damaged": {
+  "rect": [
+   143,
+   1705,
+   148,
+   154
+  ],
+  "anchor": [
+   43,
+   149
+  ],
+  "plate": [
+   94,
+   89
+  ],
+  "flame_n": [
+   122,
+   91
+  ]
+ },
+ "curtain_gate_ruins": {
+  "rect": [
+   292,
+   1705,
+   152,
+   154
+  ],
+  "anchor": [
+   43,
+   149
+  ],
+  "plate": [
+   94,
+   89
+  ]
+ },
+ "curtain_tower_corner": {
+  "rect": [
+   0,
+   1860,
+   86,
+   130
+  ],
+  "anchor": [
+   43,
+   128
+  ],
+  "flame": [
+   43,
+   16
+  ]
+ },
+ "curtain_tower": {
+  "rect": [
+   87,
+   1860,
+   86,
+   129
+  ],
+  "anchor": [
+   43,
+   128
+  ],
+  "flame": [
+   43,
+   16
+  ]
+ },
+ "home_gpt_patrician": {
+  "rect": [
+   174,
+   1860,
+   82,
+   123
+  ],
+  "anchor": [
+   38,
+   112
+  ],
+  "chimney": [
+   43,
+   8
+  ]
+ },
+ "home_gpt_patrician_3": {
+  "rect": [
+   257,
+   1860,
+   82,
+   123
+  ],
+  "anchor": [
+   38,
+   112
+  ],
+  "chimney": [
+   43,
+   22
+  ]
+ },
+ "home_gpt_patrician_4": {
+  "rect": [
+   340,
+   1860,
+   82,
+   123
+  ],
+  "anchor": [
+   38,
+   112
+  ],
+  "chimney": [
+   43,
+   8
+  ]
+ },
+ "home_gpt_shophouse_2": {
+  "rect": [
+   0,
+   1991,
+   102,
+   123
+  ],
+  "anchor": [
+   40,
+   112
+  ],
+  "chimney": [
+   69,
+   7
+  ]
+ },
+ "empty_gpt_chapel": {
+  "rect": [
+   103,
+   1991,
+   124,
+   123
+  ],
+  "anchor": [
+   75,
+   112
+  ]
+ },
+ "empty_watermill": {
+  "rect": [
+   228,
+   1991,
+   177,
+   118
+  ],
+  "anchor": [
+   74,
+   107
+  ]
+ },
+ "home_gpt_rowhouses": {
+  "rect": [
+   0,
+   2115,
+   135,
+   116
+  ],
+  "anchor": [
+   89,
+   105
+  ],
+  "chimney": [
+   54,
+   9
+  ]
+ },
+ "home_gpt_rowhouses_2": {
+  "rect": [
+   136,
+   2115,
+   135,
+   116
+  ],
+  "anchor": [
+   89,
+   105
+  ],
+  "chimney": [
+   54,
+   9
+  ]
+ },
+ "home_gpt_rowhouses_3": {
+  "rect": [
+   272,
+   2115,
+   135,
+   116
+  ],
+  "anchor": [
+   89,
+   105
+  ],
+  "chimney": [
+   54,
+   9
+  ]
+ },
+ "home_gpt_shophouse": {
+  "rect": [
+   408,
+   2115,
+   102,
+   110
+  ],
+  "anchor": [
+   40,
+   99
+  ],
+  "chimney": [
+   69,
+   7
+  ]
+ },
+ "home_gpt_shophouse_3": {
+  "rect": [
+   0,
+   2232,
+   102,
+   110
+  ],
+  "anchor": [
+   40,
+   99
+  ],
+  "chimney": [
+   69,
+   7
+  ]
+ },
+ "home_gpt_tenement": {
+  "rect": [
+   103,
+   2232,
+   99,
+   110
+  ],
+  "anchor": [
+   55,
+   99
+  ],
+  "chimney": [
+   57,
+   9
+  ]
+ },
+ "home_gpt_butcher": {
+  "rect": [
+   203,
+   2232,
+   110,
+   110
+  ],
+  "anchor": [
+   63,
+   99
+  ],
+  "chimney": [
+   55,
+   9
+  ]
+ },
+ "empty_gpt_farmhouse": {
+  "rect": [
+   314,
+   2232,
+   118,
+   105
+  ],
+  "anchor": [
+   73,
+   94
+  ]
+ },
+ "home_townhouse_a": {
+  "rect": [
+   0,
+   2343,
+   96,
+   104
+  ],
+  "anchor": [
+   49,
+   90
+  ],
+  "chimney": [
+   44,
+   7
+  ]
+ },
+ "home_townhouse_b": {
+  "rect": [
+   97,
+   2343,
+   96,
+   104
+  ],
+  "anchor": [
+   49,
+   90
+  ],
+  "chimney": [
+   44,
+   7
+  ]
+ },
+ "empty_barn": {
+  "rect": [
+   194,
+   2343,
+   108,
+   104
+  ],
+  "anchor": [
+   52,
+   93
+  ]
+ },
+ "empty_gpt_granary": {
+  "rect": [
+   303,
+   2343,
+   93,
+   95
+  ],
+  "anchor": [
+   47,
+   84
+  ]
+ },
+ "home_gpt_potter": {
+  "rect": [
+   397,
+   2343,
+   109,
+   94
+  ],
+  "anchor": [
+   65,
+   83
+  ],
+  "chimney": [
+   43,
+   9
+  ]
+ },
+ "home_gpt_bakery": {
+  "rect": [
+   0,
+   2448,
+   111,
+   93
+  ],
+  "anchor": [
+   65,
+   82
+  ],
+  "chimney": [
+   48,
+   8
+  ]
+ },
+ "empty_gpt_orchard": {
+  "rect": [
+   112,
+   2448,
+   95,
+   90
+  ],
+  "anchor": [
+   47,
+   79
+  ]
+ },
+ "curtain_stair_n": {
+  "rect": [
+   208,
+   2448,
+   68,
+   81
+  ],
+  "anchor": [
+   48,
+   45
+  ]
+ },
+ "home_cottage_red": {
+  "rect": [
+   277,
+   2448,
+   84,
+   76
+  ],
+  "anchor": [
+   40,
+   69
+  ],
+  "chimney": [
+   39,
+   5
+  ]
+ },
+ "home_cottage_blue": {
+  "rect": [
+   362,
+   2448,
+   84,
+   76
+  ],
+  "anchor": [
+   41,
+   70
+  ],
+  "chimney": [
+   33,
+   6
+  ]
+ },
+ "empty_cottage_red": {
+  "rect": [
+   0,
+   2542,
+   84,
+   76
+  ],
+  "anchor": [
+   40,
+   69
+  ]
+ },
+ "empty_cottage_blue": {
+  "rect": [
+   85,
+   2542,
+   84,
+   76
+  ],
+  "anchor": [
+   41,
+   70
+  ]
+ },
+ "empty_gpt_hut": {
+  "rect": [
+   170,
+   2542,
+   76,
+   76
+  ],
+  "anchor": [
+   43,
+   65
+  ]
+ },
+ "home_gpt_shacks": {
+  "rect": [
+   247,
+   2542,
+   77,
+   74
+  ],
+  "anchor": [
+   47,
+   63
+  ],
+  "chimney": [
+   35,
+   7
+  ]
+ },
+ "empty_gpt_beehives": {
+  "rect": [
+   325,
+   2542,
+   80,
+   68
+  ],
+  "anchor": [
+   59,
+   57
+  ]
+ },
+ "empty_well": {
+  "rect": [
+   406,
+   2542,
+   45,
+   60
+  ],
+  "anchor": [
+   22,
+   54
+  ]
+ },
+ "curtain_stair_s": {
+  "rect": [
+   0,
+   2619,
+   75,
+   60
+  ],
+  "anchor": [
+   4,
+   50
+  ]
+ },
+ "home_gpt_well_shrine": {
+  "rect": [
+   76,
+   2619,
+   41,
+   56
+  ],
+  "anchor": [
+   20,
+   45
+  ]
+ },
+ "yard_garden_1": {
+  "rect": [
+   118,
+   2619,
+   46,
+   31
+  ],
+  "anchor": [
+   14,
+   7
+  ]
+ },
+ "yard_garden_3": {
+  "rect": [
+   165,
+   2619,
+   46,
+   31
+  ],
+  "anchor": [
+   31,
+   7
+  ]
+ },
+ "yard_garden_2": {
+  "rect": [
+   212,
+   2619,
+   44,
+   30
+  ],
+  "anchor": [
+   14,
+   7
+  ]
+ },
+ "yard_garden_4": {
+  "rect": [
+   257,
+   2619,
+   44,
+   30
+  ],
+  "anchor": [
+   30,
+   7
+  ]
+ },
+ "yard_crates_2": {
+  "rect": [
+   302,
+   2619,
+   22,
+   22
+  ],
+  "anchor": [
+   11,
+   21
+  ]
+ },
+ "yard_crates_4": {
+  "rect": [
+   325,
+   2619,
+   22,
+   20
+  ],
+  "anchor": [
+   11,
+   19
+  ]
+ },
+ "yard_crates_1": {
+  "rect": [
+   348,
+   2619,
+   22,
+   18
+  ],
+  "anchor": [
+   11,
+   17
+  ]
+ },
+ "yard_barrel_3": {
+  "rect": [
+   371,
+   2619,
+   12,
+   17
+  ],
+  "anchor": [
+   6,
+   16
+  ]
+ },
+ "yard_barrel_1": {
+  "rect": [
+   384,
+   2619,
+   12,
+   15
+  ],
+  "anchor": [
+   6,
+   14
+  ]
  }
 }

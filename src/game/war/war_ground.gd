@@ -50,11 +50,12 @@ static func build(floor_node: WarFieldFloor, vp: SubViewport, origin: Vector2, o
 	for m: ShaderMaterial in [skin, land]:
 		m.set_shader_parameter("fields", field_vp.get_texture())
 	var near := WarField.MAP.grow(HAZE_FROM)
-	skin.set_shader_parameter("near_rect", Vector4(near.position.x, near.position.y, near.end.x, near.end.y))
+	skin.set_shader_parameter("near_rect", Vector4(near.position.x, near.position.y, a.end.x, near.end.y))  # (the town is near)
 	for m: ShaderMaterial in [skin, land]:
 		m.set_shader_parameter("far_deep", HAZE_DEEP)
 		m.set_shader_parameter("haze_most", TownFloor.HAZE_MAX)
 		m.set_shader_parameter("haze", GroundSkin._rgb(TownFloor.HAZE))
+	skin.set_shader_parameter("streets", true)
 	skin.set_shader_parameter("cobble_gap", GroundSkin._rgb(GroundSkin.COBBLE_GAP_GREY))
 	skin.set_shader_parameter("flag_gap", GroundSkin._rgb(GroundSkin.FLAG_GAP_PALE))
 	for e: Array in [["grass_pal", TownFloor.GRASS], ["woods_pal", TownFloor.FOREST], ["block_pal", TownFloor.BLOCK], ["earth_pal", TownFloor.EARTH],

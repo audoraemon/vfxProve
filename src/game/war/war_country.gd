@@ -29,6 +29,7 @@ const RIVER_CLEAR := Vector2(-13.7, -6.6)
 ## How far a wood reaches north, west and south of the map (ground units): as far as a tree's crown can be seen from.
 const NORTH := -44.0
 const WEST := -50.0
+const EAST := 55.0
 const SOUTH := 33.0
 ## The deep wood's east end; the grove is the rest of WarField.WOOD.
 const DEEP_END := 7.6
@@ -115,7 +116,7 @@ static func back() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var m := WarField.MAP
 	# The high land's woods: thick on the heights, open on the lowest step, none on a face's lip or right under one.
-	_grow(out, Rect2(WEST, NORTH, 46.0 - WEST, m.position.y - 0.6 - NORTH), 1.16, 300, true, func(at: Vector2) -> int:
+	_grow(out, Rect2(WEST, NORTH, EAST - WEST, m.position.y - 0.6 - NORTH), 1.16, 300, true, func(at: Vector2) -> int:
 		if not _clear_of_river(at) or WarHighLand.crop(at) != 0 or at.distance_to(MILL) < MILL_CLEAR or WarHighLand.lip(at) < 0.42 or not _painted(at):
 			return 0
 		if at.y > WarHighLand.front(2, at.x):
@@ -127,7 +128,7 @@ static func back() -> Array[Dictionary]:
 	for i in range(2, WarHighLand.STEPS):
 		var x := WEST
 		var k := 0
-		while x < 46.0:
+		while x < EAST:
 			k += 1
 			x += 0.9 + 1.5 * roll(k, i, 21)
 			var at := Vector2(x, WarHighLand.front(i, x) + 0.32 + 0.35 * roll(k, i, 22))
@@ -151,16 +152,17 @@ static func back() -> Array[Dictionary]:
 	return out
 
 
-## The woods south of the map: in front of everyone. The first row is young, so the map's last strip stays in sight.
+## The woods south of the map, and the village's houses there: in front of everyone. The first row of trees is young, so the map's last strip stays in sight.
 static func front() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var m := WarField.MAP
 	_grow(out, Rect2(m.position.x - 0.6, m.end.y + 0.7, WarFieldScenery.EAST_LIMIT - m.position.x + 0.6, SOUTH - m.end.y), 1.4, 500, false, func(at: Vector2) -> int:
-		if not _clear_of_river(at) or at.x > WarFieldScenery.EAST_LIMIT:
+		if not _clear_of_river(at) or at.x > WarFieldScenery.EAST_LIMIT or WarVillage.OPEN.has_point(at):
 			return 0
 		if at.y < m.end.y + 1.7:
 			return 2 if wooded(at) else (1 if roll(int(at.x * 8.0), int(at.y * 8.0), 12) < 0.4 else 0)
 		return 3 if wooded(at) else (1 if roll(int(at.x * 8.0), int(at.y * 8.0), 13) < 0.3 else 0))
+	out.append_array(WarVillage.south())
 	_sort(out)
 	return out
 

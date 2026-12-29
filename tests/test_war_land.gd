@@ -22,6 +22,9 @@ static func run(t) -> void:
 	_falls(t)
 	_country(t)
 	_deep_wood(t)
+	_town(t)
+	_curtain(t)
+	_village(t)
 	_standing(t)
 	_old(t)
 
@@ -278,6 +281,8 @@ static func _country(t) -> void:
 		sorted = sorted and d.at.x + d.at.y >= last
 		last = d.at.x + d.at.y
 	for d in front:
+		if d.set == "empty_watermill":  # (its wheel stands in the river)
+			continue
 		known = known and WarFieldAtlas.has(d.set)
 		out_of_map = out_of_map and d.at.y > WarField.MAP.end.y and d.at.x <= WarFieldScenery.EAST_LIMIT
 		dry = dry and (d.at.x < WarField.STREAM_X - 1.0 or d.at.x > WarField.STREAM_X + WarField.STREAM_W + 1.0)
@@ -312,6 +317,144 @@ static func _deep_wood(t) -> void:
 		for k in i:
 			open = minf(open, (grove[i].at as Vector2).distance_to(grove[k].at))
 	t.check(known and open > 3.0, "the grove's trees stand %.1f units apart or more" % open)
+
+
+## The atlas's pixels, for the tests that ask what a picture covers.
+static func _pixels() -> Image:
+	var img := WarFieldAtlas.texture().get_image()
+	if img.is_compressed():
+		img.decompress()
+	return img
+
+
+## Whether picture `set`, its foot at the screen point `foot`, covers the screen point `at`.
+static func _covers(img: Image, set: String, foot: Vector2, at: Vector2) -> bool:
+	var r := WarFieldAtlas.rect(set)
+	var px := at - foot + WarFieldAtlas.anchor(set)
+	return Rect2(Vector2.ZERO, r.size).has_point(px) and img.get_pixelv(Vector2i(r.position + px.floor())).a > 0.5
+
+
+## The besieged town: it stands behind the wall, and covers nothing of the wall, its walk, its gate or the square of the reserve.
+static func _town(t) -> void:
+	var img := _pixels()
+	var known := true
+	var west := {}
+	var clear := INF
+	for d in WarTown.pieces():
+		if not WarFieldAtlas.has(d.set):
+			known = false
+			print("no picture: ", d.set)
+			continue
+		if not west.has(d.set):  # the most westerly ground line any of its pixels lies on, from its foot
+			var r := Rect2i(WarFieldAtlas.rect(d.set))
+			var a := WarFieldAtlas.anchor(d.set)
+			var least := INF
+			for y in r.size.y:
+				for x in r.size.x:
+					if img.get_pixel(r.position.x + x, r.position.y + y).a > 0.5:
+						least = minf(least, (float(y) - a.y + (float(x) - a.x) * 0.5) / 32.0)
+			west[d.set] = least
+		clear = minf(clear, d.at.x + float(west[d.set]) - WarTown.WALK_IN)
+	t.check(known and WarTown.HOUSES.size() > 90, "every house of the town has its picture (%d houses)" % WarTown.HOUSES.size())
+	t.check(clear > 0.0, "nothing of the town covers the wall, its walk or its gate (%.2f units clear)" % clear)
+	var hidden := 0
+	for d in WarTown.pieces():
+		for i in 9:
+			for j in 11:
+				if _covers(img, d.set, Iso.ground_to_screen(d.at).round(), Iso.ground_to_screen(WarWallWalk.RESERVE + Vector2(-1.6 + 0.4 * float(i), -0.4 + 0.4 * float(j)))):
+					hidden += 1
+	t.check(hidden == 0, "the square where the reserve stands is open (%d points covered)" % hidden)
+	t.check(WarTown.ground(WarWallWalk.RESERVE) == WarFieldTerrain.T_SQUARE and WarTown.ground(Vector2(46.0, 0.0)) == WarFieldTerrain.T_COBBLE and WarTown.ground(Vector2(34.0, 0.0)) == 0,
+		"the square is flagged, the main street cobbled, the field is not the town's")
+	var tips := WarTown.chimneys()
+	t.check(tips.size() == WarTown.PLUMES, "smoke rises from %d chimneys" % tips.size())
+
+
+## The wall's pictures join, carry both ranks of archers on their walk, and no tower hides one.
+static func _curtain(t) -> void:
+	var img := _pixels()
+	var known := true
+	var join := true
+	var gaps := 0
+	var last := Vector2.INF
+	var towers: Array[Array] = []
+	for p in WarCurtain.pieces():
+		known = known and WarFieldAtlas.has(p[0])
+		if p[0] in WarCurtain.RUNS:
+			var step: Vector2 = (p[1] as Vector2) - last
+			gaps += int(step == Vector2(-96.0, 48.0) * 4.0)
+			join = join and (last == Vector2.INF or step == Vector2(-96.0, 48.0) or step == Vector2(-96.0, 48.0) * 4.0)
+			last = p[1]
+		elif String(p[0]).begins_with("curtain_tower"):
+			towers.append(p)
+	for d in WarCurtain.north():
+		known = known and WarFieldAtlas.has(d.set)
+	t.check(known and towers.size() == 4, "every piece of the wall has its picture")
+	var by := WarCurtain.beside_gate()
+	join = join and gaps == 1 and WarCurtain.gate_at() - by[0][1] == Vector2(-96.0, 48.0) and by[1][1] - WarCurtain.gate_at() == Vector2(-96.0, 48.0)
+	t.check(join, "each run begins where the last ends, and the gate with a run on each side fills the one gap")
+	var on := true
+	var seen := true
+	for g: Vector2 in WarWallWalk.slots():
+		var under := g.x - (WarWallWalk.deck_h(g.y) - WarCurtain.WALK) / 32.0
+		on = on and under > WarCurtain.FACE - WarCurtain.THICK + 0.15 and under < WarCurtain.FACE - 0.2
+		var feet := Iso.ground_to_screen(g) - Vector2(0.0, WarWallWalk.deck_h(g.y))
+		for up: float in [1.0, 8.0, 15.0]:
+			for p in towers:
+				seen = seen and not _covers(img, p[0], p[1], feet - Vector2(0.0, up))
+	t.check(on, "both ranks of the walk's archers stand on the walk")
+	t.check(seen, "no tower stands before an archer's place")
+	t.check(WarCurtain.gate_picture(8) == "curtain_gate" and WarCurtain.gate_picture(4) == "curtain_gate_damaged" and WarCurtain.gate_picture(0) == "curtain_gate_ruins",
+		"the gate shows whole, scarred, then ruined as the blows land")
+	t.check(WarCurtain.flames().size() == 6 and WarCurtain.flames(4).size() == 5 and WarCurtain.flames(0).size() == 4, "the brackets beside the gate go down with it, one by one")
+
+
+## The village: its houses stand where nobody trod and nothing else stands, dark and empty; its lanes are free.
+static func _village(t) -> void:
+	var known := true
+	var firm := true
+	var free := true
+	var solids := WarVillage.solids()
+	for i in solids.size():
+		var r := solids[i]
+		known = known and WarFieldAtlas.has(WarVillage.HOUSES[i].set)
+		firm = firm and WarVillage.SOLID_GROUND.encloses(r) and not WarLand.walked(r.grow(WarVillage.SPARE))
+		for other in WarFarm.solids():
+			free = free and not r.intersects(other)
+		for f in _fields():
+			for other in WarFieldDressing.solids(f):
+				free = free and not r.intersects(other)
+		for x in 5:
+			for y in 5:
+				free = free and not WarVillage.near_lane(r.position + r.size * Vector2(x, y) * 0.25)
+	t.check(known and solids.size() == 6, "the village's houses have their pictures")
+	t.check(firm, "each stands on ground nobody trod in 102 battles, with a unit and a half to spare")
+	t.check(free, "none stands in another thing or on a lane")
+	var past := true
+	for d in WarVillage.south():
+		past = past and WarFieldAtlas.has(d.set) and d.at.y > WarField.MAP.end.y
+	for d in WarVillage.low():
+		past = past and WarFieldAtlas.has(d.set)
+	t.check(past, "the rest of it stands past the map's south edge, each with its picture")
+	var img := _pixels()
+	var lit := 0
+	for n: String in ["empty_gpt_chapel", "empty_barn", "empty_watermill", "empty_cottage_blue"]:
+		var r := Rect2i(WarFieldAtlas.rect(n))
+		for y in r.size.y:
+			for x in r.size.x:
+				var c := img.get_pixel(r.position.x + x, r.position.y + y)
+				lit += int(c.a > 0.5 and c.r > 0.85 and c.g > 0.58 and c.b < 0.36)
+	t.check(lit < 6, "no window is lit (%d bright pixels)" % lit)
+	var both := true
+	for f in _fields():
+		var city := WarFieldCity.new(f)
+		var here := city.blockers()
+		WarLand.forced_old = true
+		both = both and city.blockers() == here
+		WarLand.forced_old = false
+		var ways := WarVillage.lanes(f.road())
+		both = both and is_equal_approx((ways[0][0] as Vector2).y, WarFarm.road_y(f.road(), WarVillage.LANE_X))
+	t.check(both, "the same ground is solid with the old look, and the lane leaves the camp road")
 
 
 ## The redrawn pictures are of the old ones' size, so no man is hidden who was seen.

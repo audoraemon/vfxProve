@@ -15,7 +15,7 @@ const LEAN := Vector2(46.0, 0.0)
 var night := false
 var _t := 0.0
 var _acc := 0.0
-## {at: screen point, size: float, seed: int, embers: bool}
+## {at: screen point, size: float, seed: int, embers: bool, gate (only the wall's fires): whether it burns on the gatehouse}
 var _flames: Array[Dictionary] = []
 ## {at: screen point of the column's root, seed: int}
 var _smokes: Array[Dictionary] = []
@@ -36,10 +36,25 @@ func setup(field: WarField, is_night: bool) -> WarFire:
 		for off: Vector2 in WarFarm.BURN_FLAMES[s.set]:
 			_flames.append({"at": foot + off, "size": 2.1, "seed": _seed(s.at) + int(off.x), "embers": true})
 		_smokes.append({"at": foot + WarFarm.SMOKE_ROOT, "seed": _seed(s.at)})
+	if not WarLand.old():  # the bridge's baskets, the wall's beacons, and the brackets by the gate while they hang
+		for at in WarStoneBridge.fires(field):
+			_flames.append({"at": at, "size": 1.0, "seed": _seed(at), "embers": false})
+		var walls := WarCurtain.flames()
+		for i in walls.size():
+			_flames.append({"at": walls[i], "size": 1.3 if i < WarCurtain.TOWERS.size() else 1.0, "seed": 31 * i + 5, "embers": false, "gate": i >= WarCurtain.TOWERS.size()})
 	# the burnt field's last smoulder
 	var f: Rect2 = WarFarm.FIELDS[5].rect
 	_smokes.append({"at": Iso.ground_to_screen(f.get_center()), "seed": 77})
 	return self
+
+
+## The gate has `blows_left` left: a bracket that fell burns no more.
+func set_gate(blows_left: int) -> void:
+	var left := WarCurtain.flames(blows_left)
+	for i in range(_flames.size() - 1, -1, -1):
+		if _flames[i].get("gate", false) and not left.has(_flames[i].at):
+			_flames.remove_at(i)
+			queue_redraw()
 
 
 static func _seed(g: Vector2) -> int:

@@ -121,9 +121,9 @@ func _exit_tree() -> void:
 
 # --- what is told ----------------------------------------------------------------------------------------------------------------------
 
-## A power was cast at `at` (ground): its mark on the ground.
+## A power was cast at `at` (ground): its mark on the ground (the river keeps none).
 func cast(key: String, at: Vector2) -> void:
-	if not WarField.MAP.has_point(at):
+	if not WarField.MAP.has_point(at) or WarLand.wet(at):
 		return
 	var h := absi(hash([key, roundi(at.x * 10.0), roundi(at.y * 10.0)]))
 	if FIRE_KEYS.has(key):
@@ -159,7 +159,7 @@ func _on_killed(e: DummyEnemy, _kind: StringName) -> void:
 	_deaths += 1
 	var at := p.ground_pos
 	var h := absi(hash([_deaths, roundi(at.x * 10.0)]))
-	if _deaths % DEBRIS_EVERY == 0 and not _crowded(_debris, "at", at, 1):
+	if _deaths % DEBRIS_EVERY == 0 and not WarLand.wet(at) and not _crowded(_debris, "at", at, 1):
 		var ours := p.side == WarSquad.SIDE_OURS
 		_add(_debris, {"set": "debris_ours" if ours else "debris_halcyon", "at": at + Vector2(float(h % 7) - 3.0, float((h / 7) % 7) - 3.0) * 0.16}, CAP_DEBRIS)
 		_dirty_flat = true
@@ -174,9 +174,9 @@ func _drop_banner(at: Vector2, ours: bool) -> void:
 	_dirty_flat = true
 
 
-## Whether the ground at `at` has fallen away (Crusade War 4: a pit, a crack).
+## Whether nothing can lie at `at`: the ground has fallen away (Crusade War 4: a pit, a crack), or the river takes it along.
 func _over_hole(at: Vector2) -> bool:
-	return director is CrusadeDirector and (director as CrusadeDirector).over_hole(at)
+	return WarLand.wet(at) or director is CrusadeDirector and (director as CrusadeDirector).over_hole(at)
 
 
 ## What lay where the ground fell away went down with it, and does not come back when a pit closes: the standards, the gear, the bodies.
@@ -234,7 +234,7 @@ func _trample() -> void:
 				var now := p.ground_pos
 				var was: Vector2 = _prev.get(id, now)
 				_prev[id] = now
-				if now.distance_to(was) < 0.12 or not WarField.MAP.has_point(now) or WarFarm.road_dist(_road, now) > PATH_REACH:
+				if now.distance_to(was) < 0.12 or not WarField.MAP.has_point(now) or WarLand.wet(now) or WarFarm.road_dist(_road, now) > PATH_REACH:
 					continue
 				var key := Vector2i(floori(now.x / CELL), floori(now.y / CELL))
 				if not _cells.has(key) and _cells.size() >= CAP_CELLS:
@@ -259,7 +259,7 @@ func _remains() -> void:
 			continue
 		var t: Dictionary = _tracked[r]
 		_tracked.erase(r)
-		if rem.age(r) >= LEFT_LYING and WarField.MAP.has_point(t.pos) and not _crowded(_bodies, "pos", t.pos):
+		if rem.age(r) >= LEFT_LYING and WarField.MAP.has_point(t.pos) and not WarLand.wet(t.pos) and not _crowded(_bodies, "pos", t.pos):
 			_add(_bodies, t, CAP_BODIES)
 			_dirty_bodies = true
 

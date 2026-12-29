@@ -24,6 +24,10 @@ const T_BURNT := 12
 const T_CAMP := 13
 ## The besieged town's paving: its own strokes (TownFloor's), no texture.
 const T_COBBLE := 14
+## The besieged town's square, its houses' yards and its churchyard (WarTown): the new ground alone has them.
+const T_SQUARE := 20
+const T_PLOT := 21
+const T_LAWN := 22
 
 ## The terrain id -> its file's stem (spec 13.2). The cobbles have none.
 const NAMES := {

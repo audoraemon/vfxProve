@@ -37,6 +37,9 @@ const FACING_WAY: Array[Vector2] = [Vector2.RIGHT, Vector2.DOWN, Vector2.UP, Vec
 ## The two axes of the ground on the screen: a transform of them makes the screen points of a whole array at once, to the last digit those of Iso.ground_to_screen().
 const TO_SCREEN_X := Vector2(32.0, 16.0)
 const TO_SCREEN_Y := Vector2(-32.0, 16.0)
+## The river's strip: who stands in it off the bridge is drawn down in the water (WarLand.dip()).
+const WADE_FROM := WarField.STREAM_X
+const WADE_TO := WarField.STREAM_X + WarField.STREAM_W
 ## Index packing for the y sort of a record.
 const SORT_STRIDE := 4096.0
 ## A kneeling rank is drawn as a kneeling Person whose design has no pray of its own (no war design has): cut at the waist (Person.cut_height) and let down this far on the screen, however large its art is drawn.
@@ -734,6 +737,7 @@ func _rebuild() -> void:
 		_fade.resize(n)
 	elif not _fade.is_empty():
 		_fade = PackedFloat32Array()
+	var wades := WarLand.here != null
 	for i in n:
 		var s := state[i]
 		var living := s != WarRanks.State.DEAD and s != WarRanks.State.GONE and s != WarRanks.State.OUT
@@ -746,6 +750,8 @@ func _rebuild() -> void:
 			_fade[i] = clampf((g.x - veil) / FADE_GROUND, 0.0, 1.0)
 			_veiling = _veiling or _fade[i] < 1.0
 		var r := (Vector2((g.x - g.y) * 32.0, (g.x + g.y) * 16.0) - origin).round()  # (Iso.ground_to_screen(g) - origin)
+		if wades and g.x > WADE_FROM and g.x < WADE_TO:
+			r.y += WarLand.dip(g)
 		var gait := 0
 		if walks and s == WarRanks.State.STEPPING:
 			gait = _gait_of(way_of[i], on_way[i] == 1) if loose[i] == 1 else 64
@@ -942,6 +948,8 @@ func _rebuild_walkers(lead_screen: Vector2) -> bool:
 	var rose := PackedInt32Array()
 	for i in _walkers:
 		var r := (Iso.ground_to_screen(pos[i]) - origin).round()
+		if WarLand.here != null and pos[i].x > WADE_FROM and pos[i].x < WADE_TO:
+			r.y += WarLand.dip(pos[i])
 		if r != _rel[i]:
 			if r.y != _rel[i].y:
 				rose.append(i)

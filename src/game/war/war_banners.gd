@@ -90,7 +90,7 @@ func _banner(p: Person, facing: Vector2, halcyon: bool, index: int, scale: float
 	var feet := p.foot_px()
 	var ahead := Iso.ground_to_screen(p.ground_pos + facing) - feet
 	var stream := -1.0 if ahead.x >= 0.0 else 1.0  # the flag flies back from the way he faces
-	var base := feet + Vector2(4.0 * -stream, -5.0)
+	var base := feet + Vector2(4.0 * -stream, -5.0 - roundf(p.deck_h))  # (on the wall's walk he stands as high as he is drawn)
 	var top := base + Vector2(0.0, -POLE_PX * scale)
 	var still := _still_shape(scale)
 	_at.append_array(Transform2D(0.0, top) * still)

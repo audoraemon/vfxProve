@@ -1,10 +1,10 @@
 {
- "hash": "1cc937d20337734f",
- "updated": "2026-12-29T23:56:37+07:00",
+ "hash": "e431892ababbc2ef",
+ "updated": "2026-12-30T00:49:36+07:00",
  "changes": {
-  "date": "<t:1798563397:f>",
+  "date": "<t:1798566576:f>",
   "items": [
-   "Started: Living countryside"
+   "Done: Great powers up close"
   ]
  },
  "snapshot": {
@@ -992,11 +992,11 @@
    },
    "great-powers-up-close": {
     "title": "Great powers up close",
-    "status": "doing",
+    "status": "done",
     "area": "Art",
     "needs_you": false,
     "branch": "feat/great-powers",
-    "updated": "2026-12-29",
+    "updated": "2026-12-30",
     "order": 971
    },
    "grief": {
@@ -2971,6 +2971,22 @@
   },
   "branches": [
    {
+    "name": "ci/feat-war-terrain",
+    "ahead": 11,
+    "behind": 0,
+    "date": "2026-12-30",
+    "subject": "feat: the War Field's town behind a new stone wall, and an empty farm village by the river",
+    "pushed": true
+   },
+   {
+    "name": "feat/war-terrain",
+    "ahead": 11,
+    "behind": 0,
+    "date": "2026-12-30",
+    "subject": "feat: the War Field's town behind a new stone wall, and an empty farm village by the river",
+    "pushed": false
+   },
+   {
     "name": "feat/crusade-climax",
     "ahead": 43,
     "behind": 8,
@@ -2987,22 +3003,6 @@
     "pushed": false
    },
    {
-    "name": "ci/feat-war-terrain",
-    "ahead": 10,
-    "behind": 0,
-    "date": "2026-12-29",
-    "subject": "fix: the War Field's high land stands where the player's camera can see it",
-    "pushed": true
-   },
-   {
-    "name": "feat/war-terrain",
-    "ahead": 10,
-    "behind": 0,
-    "date": "2026-12-29",
-    "subject": "fix: the War Field's high land stands where the player's camera can see it",
-    "pushed": false
-   },
-   {
     "name": "ci/feat-great-powers",
     "ahead": 6,
     "behind": 0,
@@ -3011,7 +3011,31 @@
     "pushed": true
    },
    {
+    "name": "feat/staging",
+    "ahead": 6,
+    "behind": 0,
+    "date": "2026-12-29",
+    "subject": "fix: a house's shape is the same wherever it stands",
+    "pushed": true
+   },
+   {
     "name": "feat/great-powers",
+    "ahead": 6,
+    "behind": 0,
+    "date": "2026-12-29",
+    "subject": "fix: a house's shape is the same wherever it stands",
+    "pushed": false
+   },
+   {
+    "name": "feat/living-river",
+    "ahead": 6,
+    "behind": 0,
+    "date": "2026-12-29",
+    "subject": "fix: a house's shape is the same wherever it stands",
+    "pushed": false
+   },
+   {
+    "name": "feat/weather",
     "ahead": 6,
     "behind": 0,
     "date": "2026-12-29",
@@ -3112,14 +3136,6 @@
     "behind": 7,
     "date": "2026-12-29",
     "subject": "ci: battle lab steps",
-    "pushed": true
-   },
-   {
-    "name": "feat/staging",
-    "ahead": 0,
-    "behind": 0,
-    "date": "2026-12-29",
-    "subject": "fix: a day or night town starts in seconds again: Aldermere's houses are worked out once",
     "pushed": true
    },
    {

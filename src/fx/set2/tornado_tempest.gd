@@ -137,7 +137,10 @@ class Funnel:
 			var col: Color = DEBRIS[c.kind] * amb * (1.0 if front else 0.7)
 			col.a = fade * clampf(k * 6.0, 0.0, 1.0) * clampf((1.0 - k) * 6.0, 0.0, 1.0)
 			var s: float = c.size
-			if c.plank:
+			if PuffArt.on():
+				# The same cut stones and beams that fly off a broken house (PuffArt), turning as the wind rolls them.
+				PuffArt.draw_piece(layer, PuffArt.Piece.BEAM if c.plank else PuffArt.Piece.STONE, p.round(), s * (0.95 if c.plank else 0.62), float(c.rot) * 2.0 / PI, col)
+			elif c.plank:
 				var d := Vector2(cos(c.rot), sin(c.rot)) * s * 1.6
 				var n := d.orthogonal().normalized()
 				for w in 4:
@@ -237,7 +240,8 @@ var _suction: QuadFx
 var _dust: PixelParticles
 var _pull_lines: PixelParticles
 var _light: QuadFx
-## Golden glow burst around the funnel base.
+## A little warm light in the dust round the funnel's foot (it once shone like a fire).
+const BASE_GLOW := 0.22
 var _base_glow: QuadFx
 var _wind: Node
 var _pulling := false
@@ -330,7 +334,7 @@ func _form() -> void:
 	_light.set_param("flicker", 0.6)
 	_light.tween_param("intensity", 0.0, 0.7, FORM_TIME)
 	_base_glow = FxParts.bloom(self, Iso.ground_to_screen(origin) + Vector2(0, -18), 70.0, WARM_LIGHT, 0.0, 0.55)
-	_base_glow.tween_param("intensity", 0.0, 0.8, FORM_TIME)
+	_base_glow.tween_param("intensity", 0.0, BASE_GLOW, FORM_TIME)
 	ctx.lights.register_quad(_light, origin, 2.6, WARM_LIGHT, func(): return _center)
 	_pulling = true
 
@@ -497,7 +501,7 @@ func _dissipate() -> void:
 	if is_instance_valid(_light):
 		_light.tween_param("intensity", 0.7, 0.0, 0.8)
 	if is_instance_valid(_base_glow):
-		_base_glow.tween_param("intensity", 0.8, 0.0, 0.8)
+		_base_glow.tween_param("intensity", BASE_GLOW, 0.0, 0.8)
 		_base_glow.life = _base_glow.age + 0.85
 	var sp := Iso.ground_to_screen(_center)
 	var cloud := FxParts.particles(self, ctx.overhead_back, sp, PixelParticles.Shape.PUFF, Set2Parts.DUST_CLOUD)

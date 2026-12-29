@@ -2,10 +2,10 @@ class_name Set2Parts
 extends RefCounted
 ## Palettes and builders shared by the Set2 fantasy skills.
 
-# Shader ramps: darkest -> brightest (c0..c4).
+# Shader ramps: darkest -> brightest (c0..c4). WATER and its two lifetimes are the sea's own tones (sea.gdshaderinc).
 const STORM := [Color(0.05, 0.1, 0.3, 0.5), Color("2f5fd8"), Color("5aa8ff"), Color("c8e8ff"), Color("ffffff")]
 const GOLD := [Color(0.3, 0.18, 0.05, 0.5), Color("9a6a1e"), Color("d8a23a"), Color("ffd98a"), Color("fff6dc")]
-const WATER := [Color(0.05, 0.15, 0.3, 0.5), Color("1f5fa8"), Color("3a9ad8"), Color("9ad8f5"), Color("f0fcff")]
+const WATER := [Color(0.045, 0.142, 0.225, 0.5), Color("266880"), Color("3f8a9a"), Color("94bac8"), Color("eef9f6")]
 const WIND := [Color(0.3, 0.3, 0.32, 0.4), Color("8a8c92"), Color("b8bcc4"), Color("dfe4ea"), Color("ffffff")]
 const MAGMA := [Color(0.3, 0.05, 0.02, 0.55), Color("a82810"), Color("f06018"), Color("ffb040"), Color("fff0b8")]
 
@@ -13,8 +13,8 @@ const MAGMA := [Color(0.3, 0.05, 0.02, 0.55), Color("a82810"), Color("f06018"), 
 const STORM_LIFE := [Color("ffffff"), Color("c8e8ff"), Color("5aa8ff"), Color("2f5fd8"), Color(0.1, 0.2, 0.6, 0.5)]
 const GOLD_LIFE := [Color("fff6dc"), Color("ffd98a"), Color("d8a23a"), Color(0.55, 0.36, 0.12, 0.6)]
 const SAND_LIFE := [Color("c8ae86"), Color("a8906c"), Color(0.52, 0.44, 0.34, 0.75), Color(0.4, 0.34, 0.27, 0.45)]
-const FOAM_LIFE := [Color("ffffff"), Color("e6f8ff"), Color("a8e0f8"), Color(0.5, 0.78, 0.95, 0.5)]
-const WATER_LIFE := [Color("f0fcff"), Color("9ad8f5"), Color("3a9ad8"), Color(0.12, 0.38, 0.7, 0.55)]
+const FOAM_LIFE := [Color("eef9f6"), Color("c5e0e4"), Color("94bac8"), Color(0.39, 0.557, 0.643, 0.5)]
+const WATER_LIFE := [Color("e4f4f2"), Color("94bac8"), Color("3f8a9a"), Color(0.098, 0.304, 0.408, 0.55)]
 const WIND_LIFE := [Color(1, 1, 1, 0.9), Color(0.88, 0.92, 0.96, 0.7), Color(0.75, 0.8, 0.86, 0.45), Color(0.7, 0.74, 0.8, 0.2)]
 const DUST_CLOUD := [Color(0.62, 0.55, 0.46, 0.75), Color(0.52, 0.46, 0.4, 0.6), Color(0.44, 0.4, 0.36, 0.42), Color(0.38, 0.35, 0.32, 0.25)]
 const WOOD := [Color("8a6a44"), Color("6e5234"), Color("523c26"), Color("3e2c1c")]
@@ -68,7 +68,7 @@ static func bolt(fx: FxTimeline, parent: Node, a: Vector2, b: Vector2, life: flo
 ## Short-lived additive column of light standing on a screen point.
 static func glow_column(fx: FxTimeline, screen_pos: Vector2, width: float, height: float, color: Color,
 		intensity: float, seconds: float) -> QuadFx:
-	var q := FxParts.quad(fx, FxParts.SH_BEAM_ADD, Vector2(width, height), fx.ctx.overhead, Vector2(0.5, 1.0))
+	var q := FxParts.standing(fx, FxParts.SH_BEAM_ADD, width, height, fx.ctx.overhead)
 	q.position = screen_pos
 	q.set_param("color", color)
 	q.tween_param("intensity", intensity, 0.0, seconds, 0.0, Tween.TRANS_QUAD, Tween.EASE_IN)

@@ -25,9 +25,9 @@ extends FxTimeline
 ## (souls_in, on the effect's clock, staged or not; drawn as a SoulWisp only when staged).
 ## Drawn (staged only) in the stand layer, y-sorted, at SCALE: the head (the Task 1 sheet, picked for its heading on screen
 ## among eight ways, the west three the east three mirrored), raised on its neck so that the sheet's neck socket
-## (NECK_SOCKET) sits on the collar, a disc under the head that the body runs on from -- one seamless body; a procedural
-## chain of SEGMENTS scaled discs under a mantle of white feathers trailing the head's path GAP apart (the part still in the
-## hole a column pouring up out of it), and the tail sprite turned back along the path; their shadow on the ground below; a
+## (NECK_SOCKET) sits on the collar, the first length of the body, under a ring of broad scales (RUFF) that hides the cut;
+## then SEGMENTS drawn lengths of scaled body with a mane of white feathers (BODY), each lying the way the path runs there,
+## trailing the head's path GAP apart (the part still in the hole a column pouring up out of it), and the tail sprite turned back along the path; their shadow on the ground below; a
 ## cold light under the head and pale wisps of souls trailing off the tail; and whatever house stands in front of any of it
 ## goes see-through (SeeThrough). pieces_at() places every piece; _pose() only draws what it says.
 
@@ -89,11 +89,21 @@ const HEADS := {
 	"south": preload("res://assets/pixellab/fx/pale_serpent/head_south.png"),
 	"north": preload("res://assets/pixellab/fx/pale_serpent/head_north.png")}
 const TAIL := preload("res://assets/pixellab/fx/pale_serpent/tail.png")
+## The body's pieces (tools/dev/fx_sheets/serpent_body.py): BODY_WAYS columns, which way on screen the tail lies from the
+## piece (from right, turning clockwise), and a row per half width in sprite px, BODY_R_MAX down to BODY_R_MIN.
+const BODY := preload("res://assets/pixellab/fx/pale_serpent/body.png")
+## The ring of broad scales over the joint of neck and body (the same tool): its picture's middle, RUFF_PIVOT, on the socket.
+const RUFF := preload("res://assets/pixellab/fx/pale_serpent/ruff.png")
+const RUFF_PIVOT := Vector2(16, 6)
+const BODY_CELL := 56
+const BODY_WAYS := 16
+const BODY_R_MAX := 14
+const BODY_R_MIN := 8
 ## The eight ways on screen from east, clockwise (screen y is down): [head, mirrored].
 const WAYS := [["east", false], ["south-east", false], ["south", false], ["south-east", true], ["east", true],
 	["north-east", true], ["north", false], ["north-east", false]]
 ## Its size (R11, twice the first cut): the head and tail sprites drawn at SCALE (a 128 px head, six people tall);
-## SEGMENTS discs GAP apart along the path (30 x 0.45 = 13.5 ground units of body), R_NECK px in radius at the collar
+## SEGMENTS lengths of body GAP apart along the path (30 x 0.45 = 13.5 ground units of body), R_NECK px in radius at the collar
 ## (56 px across) tapering to R_TAIL at the tail; the body glides LIFT px over its shadow, rising and falling WAVE px down
 ## its length, the head raised over it on its neck.
 const SCALE := 2.0
@@ -104,15 +114,15 @@ const R_TAIL := 16.0
 const LIFT := 60.0
 const WAVE := 10.0
 ## The part of the body still in the hole stands up out of it as a column: COLUMN px of height per ground unit of body
-## (a disc GAP behind another is GAP * COLUMN px lower), so it pours up out of the ground without a break.
+## (a length GAP behind another is GAP * COLUMN px lower), so it pours up out of the ground without a break.
 const COLUMN := 40.0
 const HEAD_PIVOT := Vector2(32, 36)
 ## The head as a piece of the body: half the drawn sprite (for the joint check, pieces_at()).
 const HEAD_R := 32.0 * SCALE
 ## Where each head's neck is cut off on its sheet (sprite px from HEAD_PIVOT): on the lowest opaque row, where the neck
-## leaves the sheet, the centre of the green neck itself (not the feather mantle hanging beside it). The collar disc sits
+## leaves the sheet, the centre of the green neck itself (not the feather mantle hanging beside it). The collar sits
 ## here, under the head. NECK_CUT: the whole cut row (feathers too), its left and right edges in sprite px from the socket;
-## the collar covers it (a green disc over the neck, a feather skirt over the mantle beside it). Both measured by
+## the collar covers it (the body's first length over the neck, a feather skirt over the mantle beside it). Both measured by
 ## tools/dev/serpent_neck_socket.py.
 const NECK_SOCKET := {
 	"east": Vector2(3.5, 27.0),
@@ -136,9 +146,7 @@ const GLOW := 0.4
 const WISP_EVERY := 0.15
 ## The hole it bursts out of (ground units).
 const HOLE := 1.4
-## Scales and feathers (the sheet's own colours).
-const SCALE_DARK := Color("214d37")
-const SCALE_LIGHT := Color("3b6748")
+## Feathers (the sheet's own colours).
 const FEATHER := Color("e2eeed")
 const FEATHER_SHADE := Color("a4aeb7")
 ## Death's palette for the dust: bone and ash; no blood.
@@ -157,8 +165,6 @@ const WISP := [Color(0.92, 0.96, 1.0, 0.55), Color(0.78, 0.94, 0.86, 0.42), Colo
 ## hundred a frame; rects of one texture are two triangles each and batch (the death review's frame-cost pass). Hard-edged
 ## and sampled nearest, as the polygons were. DISC_TEX texels across: finer than the largest circle drawn on screen.
 const DISC_TEX := 256
-## A patch well inside the disc, solid white: a square drawn from it (draw_texture_rect_region) batches with the discs.
-const DISC_SOLID := Rect2(DISC_TEX * 0.5 - 8.0, DISC_TEX * 0.5 - 8.0, 16.0, 16.0)
 static var _disc_tex: ImageTexture
 
 ## The dead, in the order the shadow took them; when the first fell (on the effect's clock).
@@ -219,7 +225,7 @@ var _frightened := {}
 var _dimmed := false
 ## When each soul still on its way arrives (the effect's clock).
 var _souls: Array[float] = []
-## Staged only: the pieces (head, collar, discs, tail), the shadow, the see-through, the cold light, the souls in flight.
+## Staged only: the pieces (head, collar, body, tail), the shadow, the see-through, the cold light, the souls in flight.
 var _pieces: Array[Piece] = []
 var _shade: Shade
 var _see: SeeThrough
@@ -737,7 +743,7 @@ static func socket_px(way: Array) -> Vector2:
 
 
 ## The feather skirt the collar spreads under a head [key, mirrored]: its left and right edges on screen (px from the
-## socket; NECK_CUT at SCALE, mirrored), or ZERO when the green disc (R_NECK, give or take a pixel) already covers the cut.
+## socket; NECK_CUT at SCALE, mirrored), or ZERO when the collar (R_NECK, give or take a pixel) already covers the cut.
 static func collar_skirt(way: Array) -> Vector2:
 	var c: Vector2 = NECK_CUT.get(String(way[0]), Vector2.ZERO) * SCALE
 	if bool(way[1]):
@@ -745,12 +751,12 @@ static func collar_skirt(way: Array) -> Vector2:
 	return c if c.x < -(R_NECK + 1.0) or c.y > R_NECK + 1.0 else Vector2.ZERO
 
 
-## Where every piece is at `time` (pure: nothing is touched): the head, the collar, the discs and the tail, in that order,
+## Where every piece is at `time` (pure: nothing is touched): the head, the collar, the body and the tail, in that order,
 ## each {"sp": its centre on screen, its height applied; "r": its radius (px); "kind": Piece.K_*; "g": its ground point;
 ## "alt": its height (px); "alpha"; "vis": drawn at all}; the head with its sheet ("head", "mirror"), the collar with its
 ## feather skirt ("skirt", collar_skirt()), the tail with the way it points on screen ("back"). The collar is the head's
 ## own point on the path at the body's height, and the head is
-## raised over it so that its neck socket sits on it (socket_at()); the discs follow GAP apart along the path, the tail
+## raised over it so that its neck socket sits on it (socket_at()); the body follows GAP apart along the path, the tail
 ## half a GAP past the last; whatever is still in the hole stands up out of it, COLUMN px lower per ground unit.
 func pieces_at(time: float) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
@@ -785,7 +791,7 @@ func pieces_at(time: float) -> Array[Dictionary]:
 	return out
 
 
-## The head's neck socket on screen at `time` (SCALE, mirror and height applied): where the collar, disc 1, is placed.
+## The head's neck socket on screen at `time` (SCALE, mirror and height applied): where the collar, piece 1, is placed.
 func socket_at(time: float) -> Vector2:
 	var h: Dictionary = pieces_at(time)[0]
 	return (h.sp as Vector2) + socket_px([h.head, h.mirror])
@@ -831,6 +837,8 @@ func _pose(delta: float) -> void:
 				var lo := minf(piece.skirt.x, -piece.r)
 				var hi := maxf(piece.skirt.y, piece.r)
 				rects.append(Rect2(top.x + lo, top.y - piece.r * 1.3, hi - lo, piece.r * 2.3))
+				# It lies along the run from the piece before it to the one after.
+				piece.back = (ps[k + 1].sp as Vector2) - (ps[maxi(k - 1, 1)].sp as Vector2)
 		feet.append(foot.y)
 		piece.queue_redraw()
 		if piece.kind != Piece.K_TAIL:
@@ -937,7 +945,7 @@ func _see_through(rects: Array[Rect2], feet: Array[float], delta: float) -> void
 
 
 ## One piece of the serpent in the stand layer, at its ground point (so the layer sorts it), drawn `lift` px off it: the head
-## sprite (at SCALE, its pivot off its collar), a scaled disc under its mantle of feathers, or the tail sprite (at SCALE)
+## sprite (at SCALE, its pivot off its collar), a drawn length of body (BODY), or the tail sprite (at SCALE)
 ## turned back along the path.
 class Piece extends Node2D:
 	const K_HEAD := 0
@@ -953,7 +961,7 @@ class Piece extends Node2D:
 	var alpha := 1.0
 	var head := "east"
 	var mirror := false
-	## The tail: the way it points on screen, from the body to its tip.
+	## The way it lies on screen, toward the tail (the tail itself: from the body to its tip).
 	var back := Vector2.LEFT
 
 	func _draw() -> void:
@@ -968,6 +976,9 @@ class Piece extends Node2D:
 				draw_set_transform(lift, 0.0, Vector2(-SCALE if mirror else SCALE, SCALE))
 				draw_texture(tex, -HEAD_PIVOT, tint)
 				draw_set_transform(Vector2.ZERO)
+				# Never mirrored: it is lit from the upper left.
+				draw_texture_rect_region(RUFF, Rect2(lift + PaleSerpentFx.socket_px([head, mirror]) - RUFF_PIVOT * SCALE, RUFF.get_size() * SCALE),
+					Rect2(Vector2.ZERO, RUFF.get_size()), tint)
 			K_TAIL:
 				var b := back if back.length() > 0.001 else Vector2.LEFT
 				# Pointing left as drawn: turned to `back`, mirrored when it points right so the feathers stay on top.
@@ -976,10 +987,12 @@ class Piece extends Node2D:
 				draw_texture(TAIL, -TAIL_ATTACH, tint)
 				draw_set_transform(Vector2.ZERO)
 			_:
-				_disc(tint)
+				if index == 1:
+					_collar(tint)
+				else:
+					_length(tint)
 
-	## The collar under the head: bare green scales in the neck's own colours, no feathers, so the neck runs on into it
-	## (its upper half under the head; the lower a rounded end the body leaves from). Where the head's feather mantle hangs
+	## The collar under the head: the body's first length, its upper half under the head, so the neck runs on into it. Where the head's feather mantle hangs
 	## beside the neck down to the cut (the north-east sheet), a skirt of white feathers under it spans the rest of the cut
 	## (`skirt`, collar_skirt()) and ends the mantle in ragged tips.
 	func _collar(tint: Color) -> void:
@@ -995,14 +1008,7 @@ class Piece extends Node2D:
 				var tri := PackedVector2Array([top + Vector2(-2.5 * SCALE, 0.0), top + Vector2(2.5 * SCALE, 0.0),
 					top + Vector2(SCALE, hy * (0.7 + 0.3 * float(k % 2)))])
 				draw_colored_polygon(tri, (FEATHER if k % 2 == 0 else FEATHER_SHADE) * tint)
-		PaleSerpentFx.disc(self, c + Vector2(0.0, SCALE), r, (SCALE_DARK * 0.55) * tint)
-		PaleSerpentFx.disc(self, c, r, SCALE_DARK * tint)
-		PaleSerpentFx.disc(self, c + Vector2(0.0, -r * 0.08), r - 2.0 * SCALE, SCALE_LIGHT * tint)
-		# The belly's scale bands, as on the neck.
-		for k in 3:
-			var y := r * (-0.1 + 0.3 * float(k))
-			var half := sqrt(maxf(r * r - y * y, 0.0)) * 0.8
-			draw_line(c + Vector2(-half, y), c + Vector2(half, y), SCALE_DARK * tint, SCALE)
+		_length(tint)
 
 	## A rounded bar from x `a` to `b` (px off `c`), `hy` half high.
 	func _capsule(c: Vector2, a: float, b: float, hy: float, color: Color) -> void:
@@ -1015,29 +1021,12 @@ class Piece extends Node2D:
 			pts.append(c + Vector2(b - hy + cos(ang) * hy, sin(ang) * hy))
 		draw_colored_polygon(pts, color)
 
-	## A disc of dark green scales, a lighter sheen low on it, and over its top a mantle of white feathers with grey tips.
-	func _disc(tint: Color) -> void:
-		if index == 1:
-			_collar(tint)
-			return
-		var c := lift
-		PaleSerpentFx.disc(self, c + Vector2(0.0, SCALE), r, (SCALE_DARK * 0.7) * tint)
-		PaleSerpentFx.disc(self, c, r, SCALE_DARK * tint)
-		PaleSerpentFx.disc(self, c + Vector2(-r * 0.1, r * 0.25), r * 0.62, SCALE_LIGHT * tint)
-		for k in 3:
-			var dot := c + Vector2(-r * 0.4 + r * 0.4 * float(k), r * (0.45 + 0.1 * float(k % 2)))
-			draw_texture_rect_region(PaleSerpentFx.disc_texture(), Rect2(dot.round(), Vector2(SCALE, SCALE)), DISC_SOLID,
-				SCALE_DARK * tint)  # the disc's solid middle: it batches with the discs
-		PaleSerpentFx.disc(self, c + Vector2(0.0, -r * 0.3), r * 0.84, FEATHER_SHADE * tint)
-		PaleSerpentFx.disc(self, c + Vector2(0.0, -r * 0.45), r * 0.66, FEATHER * tint)
-		# The feathers' ragged lower edge, pointing down and back.
-		for k in 4:
-			var x := -r * 0.6 + r * 0.4 * float(k)
-			var top := c + Vector2(x, r * 0.15)
-			var tri := PackedVector2Array([top + Vector2(-r * 0.18, 0.0), top + Vector2(r * 0.18, 0.0),
-				top + Vector2(r * 0.05, r * 0.32)])
-			var col: Color = (FEATHER if k % 2 == 0 else FEATHER_SHADE) * tint
-			draw_primitive(tri, PackedColorArray([col, col, col]), PackedVector2Array())  # a primitive batches; a polygon does not
+	## A round length of the body, lying toward `back`: scales, belly and mane, lit from the upper left like the town.
+	func _length(tint: Color) -> void:
+		var way := posmod(roundi((back if back.length() > 0.001 else Vector2.LEFT).angle() / (TAU / BODY_WAYS)), BODY_WAYS)
+		var row := BODY_R_MAX - clampi(roundi(r / SCALE), BODY_R_MIN, BODY_R_MAX)
+		var size := Vector2(BODY_CELL, BODY_CELL)
+		draw_texture_rect_region(BODY, Rect2(lift - size * SCALE * 0.5, size * SCALE), Rect2(Vector2(way, row) * size, size), tint)
 
 
 ## The shed skin (staged only, ground units, ground layer): a pale disc at each point of the path, drawn once (the fade is

@@ -8,12 +8,18 @@ uniform float bands = 10.0;
 uniform float band_speed = 6.0;
 // 1 = fade toward UV.y = 0.
 uniform float taper = 1.0;
+// How much of the length its round foot takes: the near arc of the ellipse it stands on. 0 = cut off straight.
+uniform float foot = 0.0;
 
 void fragment() {
 	if (intensity <= 0.001) discard;
 	float d = abs(UV.x - 0.5) * 2.0;
 	float v = 1.0 - d / clamp(intensity, 0.05, 1.0);
 	if (v <= 0.0) discard;
+	if (foot > 0.0) {
+		float across = d / clamp(intensity, 0.05, 1.0);
+		if (UV.y > 1.0 - foot * (1.0 - sqrt(max(1.0 - across * across, 0.0)))) discard;
+	}
 	v = pow(v, 0.6);
 	float band = step(0.5, fract(UV.y * bands - u_time * band_speed));
 	v *= 0.88 + 0.12 * band;

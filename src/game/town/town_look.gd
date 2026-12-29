@@ -78,12 +78,12 @@ static func tree_shadow_colour(look) -> Color:
 
 ## The colour grade's uniforms for a look (TownGrade, town_grade.gdshader): lift (added), gain (multiplied), then warm
 ## highlights and cool darks split at `split` luminance over `spread`; keep_lit saves bright warm pixels (windows, flames)
-## from the grade.
+## from the grade, keep_glare the white-hot heart of a beam or a blast and the bright fire round it.
 static func grade(look) -> Dictionary:
 	if look == Town.Look.NIGHT:
 		return {"lift": Vector3(0.0, 0.01, 0.04), "gain": Vector3(0.44, 0.48, 0.68),
 			"warm": Vector3(1.10, 1.02, 0.95), "cool": Vector3(0.96, 1.0, 1.08), "split": 0.45, "spread": 0.3,
-			"keep_lit": 0.85, "calm": 0.85}
+			"keep_lit": 0.85, "keep_glare": 0.92, "calm": 0.85}
 	# DAY (round 2): clean colour, no global orange. A light warm/cool split, then the sun's tone split on lit content
 	# (local_*: a face brighter than round it turns warm and brighter, a darker one cool and deeper), a saturation and a
 	# contrast lift, and the shoulder so sunlit paving does not clip.
@@ -95,7 +95,7 @@ static func grade(look) -> Dictionary:
 	return TownHour.mend(look, &"grade", {"lift": Vector3(0.01, 0.008, 0.0), "gain": Vector3(1.02, 1.0, 0.98),
 		"warm": Vector3(1.05, 1.01, 0.95) if sun() else Vector3(1.04, 1.01, 0.96),
 		"cool": Vector3(0.86, 0.95, 1.12) if sun() else Vector3(0.94, 0.97, 1.04), "split": 0.42, "spread": 0.30,
-		"keep_lit": 0.0, "calm": 0.0, "shoulder": 0.24 if sun() else 0.30, "knee": 0.50,
+		"keep_lit": 0.0, "keep_glare": 0.85, "calm": 0.0, "shoulder": 0.24 if sun() else 0.30, "knee": 0.50,
 		"local_amt": 0.7, "local_lod": 4.0, "local_dead": 0.09, "local_warm": Vector3(1.04, 1.0, 0.96) if sun() else Vector3(1.05, 1.0, 0.92), "local_cool": Vector3(0.90, 0.95, 1.08),
 		"saturation": 1.04, "contrast": 1.09 if sun() else 1.05, "pivot": 0.42})
 

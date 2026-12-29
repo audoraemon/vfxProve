@@ -21,50 +21,39 @@ const BACKWASH_TIME := 2.4
 const BACKWASH_KNOCK := 2.5
 const BACKWASH_REACH := 5.0  ## beyond the wall: the splash ring's outer edge, where the crash only knocked people (R12a)
 const BACKWASH_SIDE := 1.5  ## each side wider than the lane: the flanks the carry band missed (R12a)
-const WATER_LIGHT := Color(0.45, 0.75, 1.0)
+const WATER_LIGHT := Color(0.42, 0.66, 0.78)
 const SH_FLOOD := preload("res://shaders/flood_water.gdshader")
 
 
-## Final crash: tall tapered spikes of water fanning up out of the impact, layered cyan / pale / white, that
-## shoot up fast and then collapse. Screen space, positioned on the impact point.
+## Final crash: a burst of white water, jets fanning up out of the impact that shoot up fast, tear into drops and collapse
+## (sea_splash.gdshader). Screen space, standing on the impact point.
 class SplashBurst:
-	extends Node2D
+	extends QuadFx
 
-	const LAYERS := [Color(0.25, 0.6, 0.98, 0.85), Color(0.55, 0.85, 1.0, 0.95), Color(0.95, 1.0, 1.0, 1.0)]
+	const SH_SPLASH := preload("res://shaders/sea_splash.gdshader")
+	## Its width over its reach.
+	const WIDE := 1.05
+	## The quad's height over it: room for the drops over the highest jet (sea_splash.gdshader's HEAD).
+	const HEAD := 1.25
 
-	var grow := 0.0
-	var fall := 0.0
-	var _spikes: Array = []
+	var grow := 0.0:
+		set(v):
+			grow = v
+			set_param(&"grow", v)
+	var fall := 0.0:
+		set(v):
+			fall = v
+			set_param(&"fall", v)
 
-	func setup(rng: RandomNumberGenerator, count: int, reach: float) -> void:
-		for i in count:
-			var k := (float(i) + rng.randf()) / count
-			var ang := lerpf(-1.15, 1.15, k) + rng.randf_range(-0.08, 0.08)
-			var length := reach * rng.randf_range(0.45, 1.0) * (1.0 - 0.45 * absf(ang) / 1.15)
-			_spikes.append({"x": rng.randf_range(-reach * 0.35, reach * 0.35) * absf(ang), "ang": ang, "len": length,
-				"w": rng.randf_range(5.0, 11.0), "delay": rng.randf() * 0.25})
-		_spikes.sort_custom(func(a, b): return a.len > b.len)
-
-	func _process(_delta: float) -> void:
-		queue_redraw()
-
-	func _draw() -> void:
-		for sp in _spikes:
-			var g := clampf((grow - sp.delay) / (1.0 - sp.delay), 0.0, 1.0)
-			if g <= 0.0:
-				continue
-			var l: float = sp.len * (1.0 - pow(1.0 - g, 3.0)) * (1.0 - fall * 0.6)
-			var dirv := Vector2.from_angle(-PI * 0.5 + sp.ang)
-			var base := Vector2(sp.x, 0) + Vector2(0, fall * 30.0)
-			var n := dirv.orthogonal()
-			for li in LAYERS.size():
-				var k := 1.0 - li * 0.3
-				var w: float = sp.w * k * (1.0 - fall * 0.5)
-				var col: Color = LAYERS[li]
-				col.a *= 1.0 - fall
-				var pts := PackedVector2Array([(base + n * w * 0.5).round(), (base - n * w * 0.5).round(),
-					(base + dirv * l * (1.0 - li * 0.12)).round()])
-				draw_colored_polygon(pts, col)
+	## `count` jets once drew six numbers each from the cast's dice: they are still drawn, so that nothing after it changes.
+	func throw_up(rng: RandomNumberGenerator, count: int, reach: float) -> SplashBurst:
+		var own := 0.0
+		for i in count * 6:
+			own += rng.randf()
+		setup(SH_SPLASH, Vector2(roundf(reach * WIDE), roundf(reach * HEAD)), Vector2(0.5, 1.0))
+		set_param(&"size_px", size)
+		set_param(&"seed", fmod(own, 10.0))
+		return self
 
 
 ## Broken planks and beam frames floating on the flood, bobbing and drifting with the current.
@@ -75,7 +64,7 @@ class Flotsam:
 	const WOOD := Color("7a5a38")
 	const WOOD_LIT := Color("9a7650")
 	const WOOD_DARK := Color("4a3422")
-	const FOAM := Color(0.9, 0.97, 1.0, 0.85)
+	const FOAM := Color(0.73, 0.86, 0.88, 0.6)
 
 	var drift := Vector2.ZERO
 	var alpha := 1.0
@@ -104,7 +93,7 @@ class Flotsam:
 		# Foam lip around the plank, dark wet underside, lit top and a lighter edge.
 		var foam := PackedVector2Array()
 		for q in pts:
-			foam.append(center + (q - center) * 1.35)
+			foam.append(center + (q - center) * Vector2(1.08, 1.08) + (q - center).normalized() * 0.03)
 		draw_colored_polygon(foam, FOAM)
 		draw_colored_polygon(pts, WOOD_DARK)
 		var top := PackedVector2Array()
@@ -353,8 +342,8 @@ func _crash() -> void:
 	var ends := _wall_screen(lv_length)
 	for i in 4:
 		var bp: Vector2 = (ends[0] as Vector2).lerp(ends[1], 0.14 + i * 0.24)
-		var splash := SplashBurst.new()
-		splash.setup(ctx.rng, 16, ctx.rng.randf_range(170.0, 240.0))
+		var reach := ctx.rng.randf_range(170.0, 240.0)
+		var splash := SplashBurst.new().throw_up(ctx.rng, 16, reach)
 		splash.position = bp.round()
 		track(splash, ctx.overhead)
 		var tw := splash.create_tween()
@@ -363,7 +352,7 @@ func _crash() -> void:
 		tw.tween_callback(splash.queue_free)
 	for i in 7:
 		var p: Vector2 = (ends[0] as Vector2).lerp(ends[1], (i + 0.5) / 7.0)
-		Set2Parts.glow_column(self, p, 30.0, ctx.rng.randf_range(90.0, 170.0), WATER_LIGHT, 0.9, 0.5)
+		Set2Parts.glow_column(self, p, 30.0, ctx.rng.randf_range(90.0, 170.0), WATER_LIGHT, 0.4, 0.5)
 		var jet := FxParts.particles(self, ctx.overhead, p, PixelParticles.Shape.STREAK, Set2Parts.WATER_LIFE)
 		jet.gravity = 360.0
 		jet.drag = 0.6

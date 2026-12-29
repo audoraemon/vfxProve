@@ -10,12 +10,20 @@ const LAYER := 1
 var look := 0
 var rect: ColorRect
 var mat: ShaderMaterial
+## The town's lights, for the powers' among them (glare_lights()); null: none.
+var lights: LightField
+## A power's light counts from this intensity up, fully from FULL; its reach against its glow's on the ground.
+const GLARE_FAINT := 0.08
+const GLARE_FULL := 0.35
+const GLARE_REACH := 1.25
+const GLARES := 6
+var _glares := -1
 
 
 ## The shader's colour transform in GDScript (the same formula, for the tests): `c` ungraded, `g` the TownLook.grade()
 ## dictionary. `around`: the luminance round the pixel (the shader's screen mip, for DAY's tone split); by default its own,
-## so the split does nothing. Returns the graded colour.
-static func grade_pixel(c: Color, g: Dictionary, around := -1.0) -> Color:
+## so the split does nothing. `near`: how far a power's own light falls there (glare_near()). Returns the graded colour.
+static func grade_pixel(c: Color, g: Dictionary, around := -1.0, near := 0.0) -> Color:
 	var lum := c.r * 0.299 + c.g * 0.587 + c.b * 0.114
 	var t := smoothstep(float(g.split) - float(g.spread), float(g.split) + float(g.spread), lum)
 	var gain: Vector3 = g.gain
@@ -40,6 +48,9 @@ static func grade_pixel(c: Color, g: Dictionary, around := -1.0) -> Color:
 	var dark := 1.0 - smoothstep(0.55, 0.95, lum)
 	out = out.lerp(Vector3(glum, glum, glum) * Vector3(0.92, 1.0, 1.1), float(g.get("calm", 0.0)) * blueness * dark)
 	var ember := smoothstep(0.6, 0.9, c.r) * smoothstep(0.2, 0.45, c.r - c.b) * float(g.keep_lit)
+	var glare := smoothstep(0.975, 0.995, c.r) * smoothstep(0.90, 0.96, c.g)  # white-hot light, and bright fire among light
+	var fire := smoothstep(0.94, 0.99, c.r) * smoothstep(0.20, 0.45, c.r - c.b) * smoothstep(0.62, 0.78, around if amt > 0.0 else 0.0)
+	ember = maxf(ember, maxf(glare, fire) * float(g.get("keep_glare", 0.0)) * near)
 	var src := Vector3(c.r, c.g, c.b)
 	var res := out.lerp(src, ember)
 	return Color(clampf(res.x, 0.0, 1.0), clampf(res.y, 0.0, 1.0), clampf(res.z, 0.0, 1.0), 1.0)
@@ -78,6 +89,31 @@ func setup(look_value, light: Texture2D = null) -> TownGrade:
 	return self
 
 
+## The powers' lights burning in `field` (never the torches, the lamps or the fires that stay), the strongest first:
+## [world px x, y, reach px, strength 0-1].
+static func glare_lights(field: LightField) -> PackedVector4Array:
+	var out: Array[Vector4] = []
+	for l in field._dynamic:
+		var s := smoothstep(GLARE_FAINT, GLARE_FULL, float(l.intensity))
+		if s > 0.0:
+			var at := Iso.ground_to_screen(l.pos)
+			out.append(Vector4(at.x, at.y, maxf(Iso.radius_to_screen(float(l.radius)).x * GLARE_REACH, 1.0), s))
+	if out.size() > GLARES:
+		out.sort_custom(func(a: Vector4, b: Vector4) -> bool: return a.w * a.z > b.w * b.z)
+		out.resize(GLARES)
+	return PackedVector4Array(out)
+
+
+## How far the lights `list` (glare_lights()) fall at world pixel `wp`, 0-1: round each on the ground and all the way up over it, where its
+## beam stands. The shader's glare_near().
+static func glare_near(wp: Vector2, list: PackedVector4Array) -> float:
+	var near := 0.0
+	for l in list:
+		var d := (wp - Vector2(l.x, l.y)) / l.z
+		near = maxf(near, (1.0 - smoothstep(0.7, 1.0, Vector2(d.x, maxf(d.y, 0.0) * 2.0).length())) * l.w)
+	return near
+
+
 func _enter_tree() -> void:
 	if not RenderingServer.frame_pre_draw.is_connected(follow_view):
 		RenderingServer.frame_pre_draw.connect(follow_view)
@@ -98,6 +134,15 @@ func follow_view() -> void:
 	mat.set_shader_parameter("view_size", vp.get_visible_rect().size)
 	mat.set_shader_parameter("view_origin", ct.origin)
 	mat.set_shader_parameter("view_zoom", ct.get_scale().x)
+	if not is_instance_valid(lights) or (lights._dynamic.is_empty() and _glares == 0):
+		return
+	var at := glare_lights(lights)
+	if at.size() != _glares:
+		_glares = at.size()
+		mat.set_shader_parameter("glare_count", _glares)
+	if _glares > 0:
+		at.resize(GLARES)
+		mat.set_shader_parameter("glare_at", at)
 
 
 ## The shader's light step (town_grade.gdshader light_at) in GDScript, for the tests: the light `m` (0..1) at a world

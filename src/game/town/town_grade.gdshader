@@ -11,6 +11,13 @@ uniform vec3 cool = vec3(1.0);
 uniform float split = 0.5;
 uniform float spread = 0.3;
 uniform float keep_lit = 0.0;
+// How far a power's own light -- the white-hot heart of a beam or a blast, and bright fire -- is left as drawn (fragment()).
+uniform float keep_glare = 0.0;
+// Only where a power's own light falls, and in the column over it (TownGrade.glare_lights()): [world px x, y, reach px, strength]. Linen, a
+// white cat and the paving under a lamp are as white, and take the night.
+const int GLARES = 6;
+uniform int glare_count = 0;
+uniform vec4 glare_at[GLARES];
 // calm: how far dark, strongly blue pixels (the river under the moon) are pulled toward a grey-blue of their own light.
 uniform float calm = 0.0;
 // shoulder: the brightest graded pixels are pulled down by up to this fraction (a soft shoulder from `knee` luminance up),
@@ -133,6 +140,17 @@ vec3 tone_split(vec3 g, float d) {
 	float k = clamp(sign(d) * max(abs(d) - local_dead, 0.0) * local_amt, -0.35, 0.35);
 	vec3 tint = k > 0.0 ? local_warm : local_cool;
 	return max(g * (1.0 + k) * mix(vec3(1.0), tint, min(abs(k) * 4.0, 1.0)), vec3(0.0));
+}
+
+// How far a power's light falls here, 0-1. TownGrade.glare_near() mirrors it.
+float glare_near(vec2 screen_uv) {
+	vec2 wp = (screen_uv * view_size - view_origin) / view_zoom;
+	float near = 0.0;
+	for (int i = 0; i < glare_count; i++) {
+		vec2 d = (wp - glare_at[i].xy) / glare_at[i].z;
+		near = max(near, (1.0 - smoothstep(0.7, 1.0, length(vec2(d.x, max(d.y, 0.0) * 2.0)))) * glare_at[i].w);
+	}
+	return near;
 }
 
 float hash1(float k) {
@@ -281,8 +299,9 @@ void fragment() {
 	float lum = dot(c, vec3(0.299, 0.587, 0.114));
 	float t = smoothstep(split - spread, split + spread, lum);
 	vec3 g = c * gain * mix(cool, warm, t) + lift;
+	float around = 0.0;
 	if (local_amt > 0.0) {
-		float around = dot(textureLod(screen_mip, SCREEN_UV, local_lod).rgb, vec3(0.299, 0.587, 0.114));
+		around = dot(textureLod(screen_mip, SCREEN_UV, local_lod).rgb, vec3(0.299, 0.587, 0.114));
 		g = tone_split(g, lum - around);
 	}
 	g = mix(vec3(dot(g, vec3(0.299, 0.587, 0.114))), g, saturation);
@@ -295,8 +314,11 @@ void fragment() {
 	float dark = 1.0 - smoothstep(0.55, 0.95, lum);
 	g = mix(g, vec3(glum) * vec3(0.92, 1.0, 1.1), calm * blueness * dark);
 	// The clouds' shadows, before the lamps: what a lamp lights stays lit. A closed sky has no single shadows left.
+	// Nor do they fall on a power's own flames, which are light: the deep orange round a beam's heart went khaki there.
+	float near = glare_count > 0 ? glare_near(SCREEN_UV) : 0.0;
 	if (cloud > 0.0) {
 		float s = cloud * cloud_at(SCREEN_UV) * (1.0 - overcast);
+		s *= 1.0 - near * smoothstep(0.55, 0.80, c.r) * smoothstep(0.25, 0.50, c.r - c.b);
 		g *= vec3(1.0 - s, 1.0 - 0.90 * s, 1.0 - 0.62 * s);
 		if (overcast > 0.0) {
 			float y = dot(g, vec3(0.299, 0.587, 0.114));
@@ -322,6 +344,15 @@ void fragment() {
 		}
 	}
 	float ember = smoothstep(0.6, 0.9, c.r) * smoothstep(0.2, 0.45, c.r - c.b) * keep_lit;
+	// The white-hot heart of a beam, a bolt or a blast is a light too: only what is drawn at (almost) full red and nearly
+	// full green, which no lit wall, cloth or foam is. Without this it turned blue-grey at night, and dull beige by day.
+	// So is the bright fire round it: by day a cloud's shadow turned it khaki. Market cloth and skin have a few pixels of
+	// the same colours, so it counts only where everything round it is as bright (DAY, which knows how bright that is).
+	if (near > 0.0) {
+		float glare = smoothstep(0.975, 0.995, c.r) * smoothstep(0.90, 0.96, c.g);
+		float fire = smoothstep(0.94, 0.99, c.r) * smoothstep(0.20, 0.45, c.r - c.b) * smoothstep(0.62, 0.78, around);
+		ember = max(ember, max(glare, fire) * keep_glare * near);
+	}
 	// Clamped as TownGrade.grade_pixel() is (the framebuffer would clamp it anyway).
 	vec3 o = clamp(mix(g, c, ember), 0.0, 1.0);
 	o = atmosphere(o, SCREEN_UV);

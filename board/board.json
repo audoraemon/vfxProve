@@ -1,8 +1,8 @@
 {
- "hash": "db339de589081e4b",
- "updated": "2026-12-29T09:29:46+07:00",
+ "hash": "df45c08d60c34bb5",
+ "updated": "2026-12-29T15:02:31+07:00",
  "changes": {
-  "date": "<t:1798511386:f>",
+  "date": "<t:1798531351:f>",
   "items": []
  },
  "snapshot": {
@@ -205,8 +205,8 @@
     "title": "Crusade War: a real last charge, and a beaten host that runs",
     "status": "doing",
     "area": "Soldiers",
-    "needs_you": false,
-    "updated": "2026-12-28",
+    "needs_you": true,
+    "updated": "2026-12-29",
     "order": 1
    },
    "crusade-march-leftovers": {
@@ -2898,10 +2898,10 @@
   "branches": [
    {
     "name": "feat/crusade-climax",
-    "ahead": 47,
+    "ahead": 48,
     "behind": 0,
     "date": "2026-12-29",
-    "subject": "test: the 114 crusade references recorded anew (the last charge, the lock and the rout change every battle; every outcome is as it was)",
+    "subject": "docs: the user accepts the frame rate; the limit is judged on the whole battle",
     "pushed": false
    },
    {
@@ -2913,19 +2913,35 @@
     "pushed": false
    },
    {
-    "name": "feat/staging",
-    "ahead": 5,
+    "name": "ci/feat-homes-in-use",
+    "ahead": 7,
     "behind": 0,
     "date": "2026-12-29",
-    "subject": "test: the over-water table asks a house's other fronts as the house itself",
+    "subject": "feat: homes in use: people come and go by the painted door, sweep before it and work in their yards; destruction leaves marks on the ground and spoils the yards; trees that covered homes make way",
     "pushed": true
    },
    {
     "name": "feat/homes-in-use",
-    "ahead": 5,
+    "ahead": 7,
     "behind": 0,
     "date": "2026-12-29",
-    "subject": "test: the over-water table asks a house's other fronts as the house itself",
+    "subject": "feat: homes in use: people come and go by the painted door, sweep before it and work in their yards; destruction leaves marks on the ground and spoils the yards; trees that covered homes make way",
+    "pushed": false
+   },
+   {
+    "name": "feat/staging",
+    "ahead": 6,
+    "behind": 0,
+    "date": "2026-12-29",
+    "subject": "feat: Crusade War, the climax and the ending",
+    "pushed": true
+   },
+   {
+    "name": "feat/climax-squash",
+    "ahead": 6,
+    "behind": 0,
+    "date": "2026-12-29",
+    "subject": "feat: Crusade War, the climax and the ending",
     "pushed": false
    },
    {

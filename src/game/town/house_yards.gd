@@ -38,6 +38,11 @@ static func kind_at(at: Vector2) -> int:
 	return _used.get(_key(at), FLOWERS)
 
 
+## Whether the yard at `at` stands too high to be painted into the floor, a line of washing: spoilt, the floor would still show it (HouseMarks).
+static func stands_high(at: Vector2) -> bool:
+	return on() and kind_at(at) == WASHING
+
+
 ## The set that garden `plot` ("garden_1") draws at `at`.
 static func of(plot: String, at: Vector2) -> String:
 	if plot == "" or not on() or at == Vector2.INF:

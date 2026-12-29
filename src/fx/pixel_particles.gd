@@ -16,6 +16,8 @@ class Particle:
 	var size := 1.0
 	var size_end := 1.0
 	var tint := 0.0
+	## Quarter turns made in the air (PuffArt's pieces).
+	var turn := 0.0
 
 var shape := Shape.SQUARE
 ## Colors sampled in steps over lifetime (no smooth blend: pixel-art look).
@@ -42,12 +44,27 @@ var underglow := Color(0, 0, 0, 0)
 ## Fraction of lifetime the underglow lasts.
 var underglow_life := 0.4
 
+## PUFF: tongues of flame instead of billows of smoke. Left alone, a ramp of fire's colours is one (_burns()).
+var flame := false
+## PUFF: px/s the wind carries it by the time it is WIND_UP px up.
+var wind := 0.0
+## CHUNK: what the pieces are, as [PuffArt.Piece, share of them, its colours (a ramp)]; empty: stones of `ramp`, or shards if it is of ice.
+var pieces: Array = []
+
+const WIND_UP := 30.0
+## The billows and flames against the plain discs the effects' sizes were set for: their outline is broken, so they are drawn larger.
+const CLOUD_SIZE := 1.4
+const FLAME_SIZE := 1.5
+## A piece keeps its size until this far through its life, then sinks away.
+const SINKS := 0.86
+
 ## Pixel discs by radius, shared by all systems: textured quads batch far better than draw_circle polygons.
 static var _discs: Array[ImageTexture] = []
 
 var _particles: Array[Particle] = []
 var _accum := 0.0
 var _spawned_any := false
+var _looked := false
 
 
 ## Spec keys (all optional):
@@ -87,6 +104,7 @@ func _spawn(s: Dictionary) -> void:
 	p.size = _rand(s, "size", Vector2(1, 1))
 	p.size_end = p.size * float(s.get("size_end_mul", 1.0))
 	p.tint = rng.randf()
+	p.turn = p.tint * 4.0
 	_particles.append(p)
 	_spawned_any = true
 
@@ -108,6 +126,10 @@ func _process(delta: float) -> void:
 		p.pos += p.vel * delta
 		p.valt -= gravity * delta
 		p.alt += p.valt * delta
+		if wind != 0.0:
+			p.pos.x += wind * clampf(p.alt / WIND_UP, 0.0, 1.0) * delta
+		if p.alt > 0.5:
+			p.turn += (p.tint - 0.5) * 7.6 * delta
 		if gravity > 0.0 and p.alt < 0.0:
 			p.alt = 0.0
 			if bounce and absf(p.valt) > 25.0:
@@ -122,8 +144,23 @@ func _process(delta: float) -> void:
 		queue_free()
 
 
+## Whether `colors` are a fire's: a hot yellow or orange right after the first flash.
+static func _burns(colors: PackedColorArray) -> bool:
+	return colors.size() > 1 and colors[1].r > 0.85 and colors[1].r - colors[1].b > 0.4 and colors[1].g > 0.45
+
+
 func _draw() -> void:
 	var steps := ramp.size()
+	var art := PuffArt.on()
+	if not _looked:
+		_looked = true
+		flame = flame or _burns(ramp)
+		if pieces.is_empty():
+			var cold := ramp[0].b > ramp[0].r and ramp[steps - 1].b > ramp[steps - 1].r * 1.6
+			pieces = [[PuffArt.Piece.SHARD if cold else PuffArt.Piece.STONE, 1.0, ramp]]
+	if art and shape == Shape.PUFF:
+		_draw_cloud()
+		return
 	if shadows:
 		for p in _particles:
 			if p.alt > 1.5:
@@ -145,7 +182,62 @@ func _draw() -> void:
 				draw_line(tail.round(), at, col, -1.0)
 				draw_rect(Rect2(at, Vector2.ONE), col.lightened(0.3))
 			Shape.CHUNK:
-				_draw_chunk(p, at, sz, col)
+				if art:
+					_draw_piece(p, at, sz, k)
+				else:
+					_draw_chunk(p, at, sz, col)
+
+
+## The whole cloud (PuffArt): every puff's body first, then every lit side over them, so that neighbours join into one mass with the light on
+## its upper left; last the glow from below, while the fire under it is fresh. Flames are drawn one by one.
+func _draw_cloud() -> void:
+	var steps := ramp.size()
+	for pass_no in (1 if flame else (3 if underglow.a > 0.0 else 2)):
+		for p in _particles:
+			var k := p.age / p.life
+			if pass_no == 2 and k >= underglow_life:
+				continue
+			var sz := lerpf(p.size, p.size_end, k)
+			var at := (p.pos + Vector2(0, -p.alt)).round()
+			var col := ramp[mini(int(k * steps), steps - 1)]
+			if sz < 1.5:
+				if pass_no == 0:
+					draw_rect(Rect2(at, Vector2.ONE * maxf(1.0, roundf(sz * 1.4))), col)
+				continue
+			if flame:
+				PuffArt.draw_puff(self, at, sz * FLAME_SIZE, p.tint, k, col, PuffArt.Puff.FLAME)
+				continue
+			sz *= CLOUD_SIZE
+			var glow := 1.0 - k / underglow_life if underglow.a > 0.0 and k < underglow_life else 0.0
+			match pass_no:
+				0:
+					PuffArt.draw_puff(self, at, sz, p.tint, k, Color(col.lerp(underglow, 0.3 * glow), col.a))
+				1:
+					PuffArt.draw_puff(self, at, sz, p.tint, k, Color(col.lerp(underglow, 0.3 * glow), col.a), PuffArt.Puff.LIT)
+				2:
+					PuffArt.draw_puff(self, at + Vector2(0, roundf(sz * 0.4)), sz * 0.55, 1.0 - p.tint, k, Color(col.lerp(underglow, 0.85), col.a * glow))
+
+
+## A piece of what broke: a stone, a beam, a tile or a shard, turning as it flies.
+func _draw_piece(p: Particle, at: Vector2, sz: float, k: float) -> void:
+	var pick := fposmod(p.tint * 7.31, 1.0)
+	var kind: Array = pieces[-1]
+	for row: Array in pieces:
+		pick -= float(row[1])
+		if pick < 0.0:
+			kind = row
+			break
+	var colors: Array = kind[2]
+	var col: Color = colors[mini(int(k * colors.size()), colors.size() - 1)]
+	# Many small, few big; one tone apart from the next.
+	var size := sz * lerpf(0.62, 1.12, fposmod(p.tint * 13.7, 1.0))
+	if k > SINKS:
+		size *= 1.0 - (k - SINKS) / (1.0 - SINKS)
+	col = Color(col * lerpf(0.86, 1.08, fposmod(p.tint * 29.3, 1.0)), col.a)
+	if size < 1.4:
+		draw_rect(Rect2(at, Vector2.ONE * (2.0 if size > 1.0 else 1.0)), col)
+		return
+	PuffArt.draw_piece(self, int(kind[0]) as PuffArt.Piece, at, size, p.turn, col)
 
 
 static func _disc_texture(r: int) -> ImageTexture:

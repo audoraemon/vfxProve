@@ -84,7 +84,7 @@ func setup(reg: HouseRegistry, town_: Town) -> HouseDogs:
 		d.s = s
 		d.seed = HouseDayLife.seed_of(s)
 		d.breed = Animal.DOGS[ArtKit.pick(d.seed, 91, Animal.DOGS.size())]
-		d.door = registry.door_point(s)
+		d.door = HouseDoors.step(s, registry)
 		d.pos = d.door
 		d.facing = 1 if ArtKit.hash01(d.seed, 92) < 0.5 else -1
 		d.node = DogNode.new()

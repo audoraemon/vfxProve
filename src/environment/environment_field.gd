@@ -19,6 +19,9 @@ signal structure_unblighted(s: Structure)
 ## A decor piece was taken out of the town (remove_decor()); emitted before the node is freed, so the town can
 ## forget it and its stand-ins (Decor.followers).
 signal decor_removed(d: Decor)
+## Damage landed on the ground round a point, or down a lane, whatever stood there (HouseMarks spoils the yards it reached).
+signal ground_hit(center: Vector2, radius: float, amount: float, kind: StringName)
+signal lane_hit(origin: Vector2, dir: Vector2, half_width: float, along_min: float, along_max: float, kind: StringName)
 
 ## Spatial index cell (ground units) for near() and the other area queries; blocked() uses the finer FINE_CELL
 ## index. Margins up to MAX_MARGIN are covered.
@@ -346,6 +349,7 @@ func damage_radius(center: Vector2, radius: float, amount: float, kind: StringNa
 	for d in _decor:
 		if is_instance_valid(d) and d.at.distance_to(center) <= radius + 0.15:
 			d.hit(amount, kind)
+	ground_hit.emit(center, radius, amount, kind)
 
 
 ## Anything the lane band [along_min, along_max] x [-half_width, half_width] overlaps is cut down.
@@ -369,6 +373,7 @@ func damage_lane(origin: Vector2, dir: Vector2, half_width: float, along_min: fl
 		var along := rel.dot(dir)
 		if along >= along_min - 0.15 and along <= along_max + 0.15 and absf(rel.dot(side)) <= half_width + 0.15:
 			d.hit(99999.0, kind)
+	lane_hit.emit(origin, dir, half_width, along_min, along_max, kind)
 
 
 func shake_radius(center: Vector2, radius: float, amount: float) -> void:

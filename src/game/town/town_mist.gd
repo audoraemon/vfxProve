@@ -131,7 +131,7 @@ static func _minus(r: Rect2, cut: Rect2) -> Array[Rect2]:
 static func mist_colour(look_value) -> Color:
 	if look_value == Town.Look.NIGHT:
 		return Color(0.62, 0.72, 0.90, 0.20)
-	return TownHour.pick(look_value, &"mist", Color(0.96, 0.95, 0.90, 0.42))
+	return TownHour.pick(look_value, &"mist", CleanAir.NOON_MIST if CleanAir.on() else Color(0.96, 0.95, 0.90, 0.42))
 
 
 func setup(look_value) -> TownMist:
@@ -156,7 +156,8 @@ func setup(look_value) -> TownMist:
 		if look_value == Town.Look.DAY:
 			# Thick, soft-edged volumes, dithered (town_mist.gdshader dither), lying lower so more of the ring is in them.
 			mat.set_shader_parameter("dither", 1.0)
-			mat.set_shader_parameter("floor_level", DAY_FLOOR)
+			mat.set_shader_parameter("floor_level", CleanAir.NOON_FLOOR if CleanAir.noon() else DAY_FLOOR)
+		_flatten(mat)
 		if z.kind == &"ring":
 			for i in mini(keeps.size(), 2):
 				var k: Rect2 = keeps[i]
@@ -230,6 +231,12 @@ func lay_banks(rects: Array[Rect2]) -> Array[Node2D]:
 	return out
 
 
+static func _flatten(mat: ShaderMaterial) -> void:
+	if CleanAir.on():
+		for k: String in CleanAir.BANKS:
+			mat.set_shader_parameter(k, CleanAir.BANKS[k])
+
+
 ## Soft drifting mist over a ground rect, thinning toward its edges.
 func _patch(title: String, r: Rect2, col: Color, edge: float, low: float) -> Polygon2D:
 	var poly := Polygon2D.new()
@@ -246,6 +253,7 @@ func _patch(title: String, r: Rect2, col: Color, edge: float, low: float) -> Pol
 	mat.set_shader_parameter("zone", Vector4(r.position.x, r.position.y, r.size.x, r.size.y))
 	mat.set_shader_parameter("edge_fade", edge)
 	mat.set_shader_parameter("real", TownRelief.on())
+	_flatten(mat)
 	poly.material = mat
 	add_child(poly)
 	return poly

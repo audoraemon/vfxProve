@@ -17,6 +17,7 @@ static func run(t) -> void:
 		_doors(t, id)
 		_shrubs(t, id)
 		_lamps(t, id)
+		_quick(t, id)
 	TownLook.active = was
 	City.use(&"aldermere")
 
@@ -79,3 +80,18 @@ static func _lamps(t, id: StringName) -> void:
 	t.check(DecorSprites.decor_set(want).has("glass") and SpriteArt.sprite(want).get("glass", Rect2()).has_area(),
 		"%s: its lamp has a glass, as a prop and as a structure" % id)
 	t.check(TownLookDecor.sprite_of(TownLookDecor.Prop.LAMP) == TownLookDecor.TOWN_LAMP, "%s: and so are the street's own lamps" % id)
+
+
+## The list of props costs about the same by day as in the plain look, the best of two each. (On 2026-12-29 it laid the whole town out again for
+## every prop: 20 times slower, and an Endless night took a minute to begin.)
+static func _quick(t, id: StringName) -> void:
+	var best := {}
+	for look: Town.Look in [Town.Look.CURRENT, DAY, Town.Look.CURRENT, DAY]:
+		TownLook.active = look
+		var from := Time.get_ticks_usec()
+		TownDecor.spots()
+		best[look] = mini(best.get(look, 1 << 60), Time.get_ticks_usec() - from)
+	t.check(best[DAY] < best[Town.Look.CURRENT] * 4, "%s: the props by day take %d ms, in the plain look %d ms" % [id, best[DAY] / 1000, best[Town.Look.CURRENT] / 1000])
+	var mine := City.current().houses()
+	mine.clear()
+	t.check(not City.current().houses().is_empty(), "%s: whoever asks for the houses gets a list of their own" % id)

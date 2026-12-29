@@ -17,6 +17,9 @@ uniform float floor_level = 0.28;
 // DAY's soft mist volumes: 0 = `steps` hard alpha steps; 1 = a soft edge, its alpha stepped through a 4x4 Bayer dither of
 // world pixels (8 levels), so it is thick and soft-edged and still crisp pixel art.
 uniform float dither = 0.0;
+// CleanAir: the alpha steps of the dithered mist, and 1 = long flat banks lying along the ground instead of round clouds.
+uniform float levels = 8.0;
+uniform float flat_banks = 0.0;
 
 float bayer4(vec2 p) {
 	ivec2 i = ivec2(mod(p, 4.0));
@@ -54,6 +57,9 @@ void vertex() {
 void fragment() {
 	vec2 p = floor(wpos / cell) * cell;
 	vec2 q = p + drift * TIME;
+	if (flat_banks > 0.5) {
+		q = vec2(q.x * 0.42, q.y * 1.5) + vec2(0.0, 26.0 * vnoise(q / 170.0));
+	}
 	float n = 0.62 * vnoise(q / scale) + 0.38 * vnoise(q / (scale * 0.37) + vec2(17.0, 5.0));
 	// Ground units from world pixels (Iso: x = (gx - gy) * 32, y = (gx + gy) * 16).
 	float a = p.x / 32.0;
@@ -80,7 +86,7 @@ void fragment() {
 	float level = floor(v * (steps + 1.0)) / steps;
 	if (dither > 0.5) {
 		float soft = smoothstep(0.0, 0.85, v);
-		level = floor(soft * 8.0 + bayer4(floor(wpos))) / 8.0;
+		level = floor(soft * levels + bayer4(floor(wpos))) / levels;
 	}
 	COLOR = vec4(mist_col.rgb, min(level, 1.0) * mist_col.a);
 }

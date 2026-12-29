@@ -35,6 +35,10 @@ const COL_FLAME := [Color("fff0b0"), Color("ffb040"), Color("ff6a1a")]
 ## A torch's flame in its iron holder, six frames side by side (tools/dev/landmarks draws it): a frame's size, where its flame's foot lies,
 ## and how much of it is flame (a torch without a holder of its own shows that part only).
 const WALL_TORCH := preload("res://assets/pixellab/wall_torch.png")
+## The same as it burns at noon, low; and the fire in a street torch's bowl, high and low (tools/dev/fx_sheets/low_torch.py).
+const WALL_TORCH_LOW := preload("res://assets/pixellab/wall_torch_low.png")
+const BOWL_FLAME := preload("res://assets/pixellab/bowl_flame.png")
+const BOWL_FLAME_SIZE := Vector2(13, 20)
 const WALL_TORCH_SIZE := Vector2(15, 24)
 const WALL_TORCH_FOOT := Vector2(7, 14)
 const COL_IRON_CUP := Color("3a3230")
@@ -591,7 +595,7 @@ func _sync_sprite() -> void:
 	var m := -1.0 if sprite.mirror else 1.0
 	_sprite_view.visible = state != &"ruins"
 	var lit_post := kind == Kind.TORCH and state != &"ruins" and TownLook.active == Town.Look.NIGHT and String(sprite.get("name", "")).begins_with("street_lamp")
-	_sprite_view.set_color(self_modulate * GroundSkin.LAMP_WARM if lit_post else self_modulate)
+	_sprite_view.set_color(self_modulate * CleanAir.lamp_post() if lit_post else self_modulate)
 	# The keep's banners came down (the Citadel at 20%): it stands bannerless from then on, and while they fall they
 	# slide down its walls and fade, as the procedural banner does.
 	var fallen: bool = _banner_fall >= 0.0 and sprite.stills.has(&"intact_fallen")
@@ -743,7 +747,7 @@ func _fall_apart(source: Vector2, damage_kind: StringName) -> void:
 	if kind == Kind.TREE and role != CapitalPlots.ROLE:
 		# Felled: a stump among its leaves (the rubble), never sliced or slumped like a building.
 		_spawn_dust(0.4)
-		if not damage_kind in [&"gravity", &"ice", &"water", &"wind", &"stone", &"smite", &"mob", &"magnify", &"tempest", &"shatter"]:
+		if not damage_kind in Breakage.COLD:
 			_spawn_fire(Vector2.ZERO, 2.0)
 	elif damage_kind == &"laser" and max_height > 20.0:
 		# Cut clean through: the top slides off and falls, a molten stump remains.
@@ -759,7 +763,7 @@ func _fall_apart(source: Vector2, damage_kind: StringName) -> void:
 		var toward := damage_kind == &"gravity"
 		_spawn_debris(source, toward)
 		_spawn_dust(1.0)
-		if not damage_kind in [&"gravity", &"ice", &"water", &"wind", &"stone", &"smite", &"mob", &"magnify", &"tempest", &"shatter"]:
+		if not damage_kind in Breakage.COLD:
 			_spawn_fire(Vector2.ZERO, 3.0)
 
 
@@ -1482,6 +1486,10 @@ func _draw_post_flame() -> void:
 		var r := Rect2(tip, glass.size if glass.has_area() else Vector2(6, 9))
 		draw_lamp_glass(_flame, r, lamp_glass_step(_time, rng.seed))
 		return
+	if CleanAir.on():
+		var at := Vector2(int(_time * 8.0 + float(rng.seed % 6)) % 6, 1.0 if CleanAir.noon() else 0.0) * BOWL_FLAME_SIZE
+		_flame.draw_texture_rect_region(BOWL_FLAME, Rect2((tip - Vector2(6, BOWL_FLAME_SIZE.y)).round(), BOWL_FLAME_SIZE), Rect2(at, BOWL_FLAME_SIZE))
+		return
 	var f := int(_time * TORCH_FLICKER_HZ + float(rng.seed % 5)) % 3
 	_flame.draw_rect(Rect2(tip + Vector2(-4, -5), Vector2(8, 5)), COL_FLAME[2])
 	_flame.draw_rect(Rect2(tip + Vector2(-3, -9 - f % 2), Vector2(6, 7)), COL_FLAME[1])
@@ -1514,7 +1522,7 @@ func _draw_flame() -> void:
 		var tip: Vector2 = tips[i]
 		var f := int(_time * 8.0 + float((rng.seed + i * 3) % 6)) % 6
 		var part := Vector2(WALL_TORCH_SIZE.x, WALL_TORCH_SIZE.y if art.get("torch", false) else WALL_TORCH_FOOT.y)
-		_flame.draw_texture_rect_region(WALL_TORCH, Rect2((tip - WALL_TORCH_FOOT).round(), part), Rect2(Vector2(WALL_TORCH_SIZE.x * f, 0.0), part))
+		_flame.draw_texture_rect_region(WALL_TORCH_LOW if CleanAir.noon() else WALL_TORCH, Rect2((tip - WALL_TORCH_FOOT).round(), part), Rect2(Vector2(WALL_TORCH_SIZE.x * f, 0.0), part))
 
 
 func _build_cracks() -> void:
@@ -1584,6 +1592,7 @@ func _spawn_debris(source: Vector2, toward: bool, offset := Vector2.ZERO) -> voi
 	p.bounce = true
 	p.drag = 0.8
 	p.shadows = true
+	p.pieces = Breakage.pieces(self)
 	var count := int(clampf(max_height * 0.5, 10.0, 40.0))
 	for i in count:
 		var v := (away * rng.randf_range(40.0, 170.0) + Vector2(rng.randf_range(-60, 60), rng.randf_range(-30, 30)))
@@ -1594,9 +1603,10 @@ func _spawn_debris(source: Vector2, toward: bool, offset := Vector2.ZERO) -> voi
 func _spawn_dust(amount: float, offset := Vector2.ZERO) -> void:
 	if fx_back == null:
 		return
-	var ramp: Array = FxParts.MIST_LIFE if destroy_kind == &"ice" else FxParts.DUST_LIFE
+	var ramp: Array = FxParts.MIST_LIFE if destroy_kind == &"ice" else Breakage.dust(self)
 	var p := _particles(fx_back, PixelParticles.Shape.PUFF, ramp, offset)
 	p.drag = 1.4
+	p.wind = FxParts.WIND
 	p.burst(int(12.0 * amount * clampf(max_height / 50.0, 0.5, 1.6)), {
 		"radius": _footprint_radius_px() * 1.1, "dir": PixelParticles.Dir.OUTWARD, "speed": Vector2(20, 70),
 		"alt": Vector2(0, maxf(height * 0.4, 4.0)), "alt_speed": Vector2(4, 22), "life": Vector2(0.9, 1.8),
@@ -1626,6 +1636,7 @@ func _spawn_fire(offset: Vector2, seconds: float) -> void:
 	smoke.rate = 6.0
 	smoke.emitting = true
 	smoke.drag = 0.4
+	smoke.wind = FxParts.WIND
 	smoke.spec = {"radius": _footprint_radius_px() * 0.4, "alt": Vector2(4, 10), "alt_speed": Vector2(18, 40),
 		"speed": Vector2(2, 10), "life": Vector2(1.2, 2.2), "size": Vector2(3, 5), "size_end_mul": 1.7}
 	_emitters.append(f)

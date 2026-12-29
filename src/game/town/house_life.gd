@@ -370,15 +370,19 @@ func _draw_mark(c: Node2D, r: Rec) -> void:
 		return
 	var o := c.position
 	if r.door != 0 and not s.destroyed:
-		var g := Vector2(s.center().x, s.footprint.end.y)
+		# Where the door is painted (HouseDoors): in the front, or in the wall that rises to the right.
+		var side := HouseDoors.on() and HouseDoors.in_side(s.footprint)
+		var g := HouseDoors.in_wall(s.footprint, side)
 		var lit := r.door == 3 and not _day
 		if lit:
-			var wedge := PackedVector2Array([Iso.ground_to_screen(g + Vector2(-0.1, 0.0)) - o, Iso.ground_to_screen(g + Vector2(0.1, 0.0)) - o,
-				Iso.ground_to_screen(g + Vector2(0.35, 0.8)) - o, Iso.ground_to_screen(g + Vector2(-0.35, 0.8)) - o])
+			var along := Vector2(0.0, -1.0) if side else Vector2(1.0, 0.0)
+			var out := Vector2(0.8, 0.0) if side else Vector2(0.0, 0.8)
+			var wedge := PackedVector2Array([Iso.ground_to_screen(g - along * 0.1) - o, Iso.ground_to_screen(g + along * 0.1) - o,
+				Iso.ground_to_screen(g + along * 0.35 + out) - o, Iso.ground_to_screen(g - along * 0.35 + out) - o])
 			c.draw_colored_polygon(wedge, Color(ArtKit.GLOW, WEDGE_ALPHA))
 		var moon := not _day and (r.door == 1 or r.door == 2)
 		_draw_door(c, (Iso.ground_to_screen(g) - o).round(), r.door, ArtKit.GLOW_RIM if lit else ArtKit.VOID,
-			r.door == 2, moon)
+			r.door == 2, moon, side)
 	if r.dust.is_empty():
 		return
 	var amb := 1.0
@@ -394,10 +398,10 @@ func _draw_mark(c: Node2D, r: Rec) -> void:
 
 
 ## The door opening of state `door` standing on the wall line through `base` (the front wall, its ground edge 1 px down for every
-## 2 px along): one whole-pixel column per screen px, so the edges step as the art's do. `floor_in`: the bottom DOOR_FLOOR rows
+## 2 px along; the `side` wall 1 px up): one whole-pixel column per screen px, so the edges step as the art's do. `floor_in`: the bottom DOOR_FLOOR rows
 ## inside the side posts show the floor (a fled family's open door), lit by the sun or, with `moon`, the moon. `moon` (NIGHT, a
 ## dead or fled family): a 1 px MOON_RIM frame round the opening, posts one column out and the lintel one row up.
-func _draw_door(c: Node2D, base: Vector2, door: int, col: Color, floor_in: bool, moon := false) -> void:
+func _draw_door(c: Node2D, base: Vector2, door: int, col: Color, floor_in: bool, moon := false, side := false) -> void:
 	var w: int = DOOR_W[door]
 	var h: int = DOOR_H[door]
 	var x0 := -int(w / 2.0)
@@ -405,7 +409,7 @@ func _draw_door(c: Node2D, base: Vector2, door: int, col: Color, floor_in: bool,
 	var edge := 1 if moon else 0
 	for i: int in range(-edge, w + edge):
 		var x: int = x0 + i
-		var foot := base + Vector2(x, floorf(float(x) * 0.5))
+		var foot := base + Vector2(x, -floorf(float(x) * 0.5) if side else floorf(float(x) * 0.5))
 		if i < 0 or i >= w:
 			c.draw_rect(Rect2(foot + Vector2(0.0, -h - 1), Vector2(1.0, h + 1)), MOON_RIM)  # a post
 			continue

@@ -104,6 +104,7 @@ static func spots() -> Array[Dictionary]:
 	# A city that adds its ship last (the capital's): every other piece keeps the seed it had before the ship existed.
 	if City.current().ship_at().is_finite() and City.current().ship_last():
 		_add(out, Decor.Kind.SHIP, City.current().ship_at())
+	HomeView.clear(out, solid)  # (once all are placed and have their seeds)
 	var boxes := _screen_boxes(built)
 	for d in out:
 		d.bake = _bakeable(d, boxes)
@@ -220,6 +221,7 @@ static func _carpenter(out: Array[Dictionary]) -> void:
 static func _houses(out: Array[Dictionary], solid: Array[Rect2]) -> void:
 	var city := City.current()
 	var hosts: Array[Rect2] = city.houses()
+	var homes := hosts.size()
 	hosts.append_array([city.landmark(&"temple"), city.landmark(&"barracks"), city.landmark(&"smithy"),
 		city.landmark(&"workshop")])
 	# Crates, barrels and baskets pile up round the market stalls too.
@@ -262,7 +264,7 @@ static func _houses(out: Array[Dictionary], solid: Array[Rect2]) -> void:
 				else:
 					kind = Decor.Kind.LAMP
 				if tidy:
-					kind = _leaning(kind, city, r, i)
+					kind = _leaning(kind, i < homes, r, i)
 				_add(out, kind, g)
 				placed += 1
 	for g in city.gardens():
@@ -271,8 +273,7 @@ static func _houses(out: Array[Dictionary], solid: Array[Rect2]) -> void:
 
 ## Props in order (GroundSkin.streets()): what leans on a wall belongs there. No street lamp stands in a yard (they line the streets,
 ## TownLookDecor); a house has its firewood instead; and round the stalls, the taverns and the halls, on the paving, no bush grows.
-static func _leaning(kind: Decor.Kind, city: CityDef, r: Rect2, i: int) -> Decor.Kind:
-	var home := i < city.houses().size()
+static func _leaning(kind: Decor.Kind, home: bool, r: Rect2, i: int) -> Decor.Kind:
 	if kind == Decor.Kind.LAMP:
 		return Decor.Kind.LOGS if home and minf(r.size.x, r.size.y) > 0.6 else Decor.Kind.BARREL
 	if kind in [Decor.Kind.BUSH, Decor.Kind.FLOWERS] and not home:

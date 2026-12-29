@@ -1361,7 +1361,8 @@ static func mark_live(baked: Array[Dictionary]) -> void:
 	var live_boxes: Array[Rect2] = []
 	for d in baked:
 		var box := _live_box(d)
-		var live: bool = not d.get("under", false) and DecorSprites.animated(d.kind, d.seed, d.size, d.at, true)
+		var live: bool = not d.get("under", false) and (DecorSprites.animated(d.kind, d.seed, d.size, d.at, true)
+			or (d.kind == Decor.Kind.GARDEN and HouseYards.stands_high(d.at)))
 		if not live:
 			for b in live_boxes:
 				if b.intersects(box):

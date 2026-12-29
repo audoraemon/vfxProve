@@ -43,9 +43,6 @@ const PATH_CELL := 0.14
 const PATH_CLEAR := 0.05
 static var _paths_city: CityDef = null
 static var _plots_city: CityDef = null
-## The houses with their door in the side wall (CityDef.side_doors()).
-static var _side_city: CityDef = null
-static var _side := {}
 static var _plots: Array[Rect2] = []
 static var _paths: Array = []
 
@@ -416,18 +413,13 @@ static func _tread(city: CityDef, open: Array) -> Array:
 
 ## Where a house's way begins: before the middle of its front, or before its garden's when that lies across the door.
 static func _door(h: Rect2) -> Vector2:
-	if _side_city != City.current():
-		_side_city = City.current()
-		_side = {}
-		for r in _side_city.side_doors():
-			_side[r] = true
-	return _before(h, _side.has(h))
+	return _before(h, HouseDoors.in_side(h))
 
 
 ## Before the middle of the front, or before the door in the side wall (`side`: the wall down the x axis, the door a little past its middle).
 static func _before(h: Rect2, side: bool) -> Vector2:
-	var door := Vector2(h.end.x + 0.04, lerpf(h.end.y, h.position.y, 0.56)) if side else Vector2(h.get_center().x, h.end.y + 0.04)
 	var out := Vector2(0.14, 0.0) if side else Vector2(0.0, 0.14)
+	var door := HouseDoors.in_wall(h, side) + out * (0.04 / 0.14)
 	if _plots_city != City.current():  # (a town works its gardens out anew for everyone who asks)
 		_plots_city = City.current()
 		_plots = _plots_city.gardens()
@@ -474,8 +466,8 @@ static func _on_street(p: Vector2, roads: Array[Rect2]) -> bool:
 
 ## The way from house `h`'s door, or from its front when a neighbour stands too near the wall its door is in; [] when it is shut in.
 static func _way_from(h: Rect2, roads: Array[Rect2], open: Array, solid: Array[Rect2], grid: AStarGrid2D, trodden: Dictionary, laid: Array) -> Array:
-	var pts := _way_of(h, _door(h), _side.has(h), roads, open, solid, grid, trodden, laid)
-	return pts if not pts.is_empty() or not _side.has(h) else _way_of(h, _before(h, false), false, roads, open, solid, grid, trodden, laid)
+	var pts := _way_of(h, _door(h), HouseDoors.in_side(h), roads, open, solid, grid, trodden, laid)
+	return pts if not pts.is_empty() or not HouseDoors.in_side(h) else _way_of(h, _before(h, false), false, roads, open, solid, grid, trodden, laid)
 
 
 ## A way from `door`: its bends, door first.

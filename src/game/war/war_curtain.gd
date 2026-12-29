@@ -102,6 +102,11 @@ static func flames(blows_left := WarFieldArt.GATE_BLOWS) -> Array[Vector2]:
 	return out
 
 
+## The ground point the light of the flame at `at` belongs to, on the wall's face.
+static func flame_ground(at: Vector2) -> Vector2:
+	return Vector2(FACE, Iso.screen_to_ground(at).y)
+
+
 ## The plate's letters, one by one along the wall's rise: [text, screen point of each letter's base line] with `font`'s own widths.
 static func draw_plate(ci: CanvasItem, origin: Vector2, town: String, font: Font) -> void:
 	var size := WarFieldArt.PLATE_SIZE

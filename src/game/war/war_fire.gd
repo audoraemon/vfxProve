@@ -15,7 +15,7 @@ const LEAN := Vector2(46.0, 0.0)
 var night := false
 var _t := 0.0
 var _acc := 0.0
-## {at: screen point, size: float, seed: int, embers: bool, gate (only the wall's fires): whether it burns on the gatehouse}
+## {at: screen point, size: float, seed: int, embers: bool, gate (only the wall's fires): whether it burns on the gatehouse, post (only the bridge's): which of its posts, out: it burns no more}
 var _flames: Array[Dictionary] = []
 ## {at: screen point of the column's root, seed: int}
 var _smokes: Array[Dictionary] = []
@@ -37,8 +37,9 @@ func setup(field: WarField, is_night: bool) -> WarFire:
 			_flames.append({"at": foot + off, "size": 2.1, "seed": _seed(s.at) + int(off.x), "embers": true})
 		_smokes.append({"at": foot + WarFarm.SMOKE_ROOT, "seed": _seed(s.at)})
 	if not WarLand.old():  # the bridge's baskets, the wall's beacons, and the brackets by the gate while they hang
-		for at in WarStoneBridge.fires(field):
-			_flames.append({"at": at, "size": 1.0, "seed": _seed(at), "embers": false})
+		var posts := WarStoneBridge.fires(field)
+		for i in posts.size():
+			_flames.append({"at": posts[i], "size": 1.0, "seed": _seed(posts[i]), "embers": false, "post": i})
 		var walls := WarCurtain.flames()
 		for i in walls.size():
 			_flames.append({"at": walls[i], "size": 1.3 if i < WarCurtain.TOWERS.size() else 1.0, "seed": 31 * i + 5, "embers": false, "gate": i >= WarCurtain.TOWERS.size()})
@@ -57,6 +58,14 @@ func set_gate(blows_left: int) -> void:
 			queue_redraw()
 
 
+## The bridge's fires that burn (WarStoneBridge.lit).
+func set_posts(lit: Array[bool]) -> void:
+	for f in _flames:
+		if f.has("post"):
+			f.out = not lit[f.post]
+	queue_redraw()
+
+
 static func _seed(g: Vector2) -> int:
 	return absi(hash([roundi(g.x * 10.0), roundi(g.y * 10.0)]))
 
@@ -71,14 +80,15 @@ func _process(delta: float) -> void:
 
 ## How many flames, smoke columns and embers one frame draws (the budget the tests read).
 func counts() -> Dictionary:
-	return {"flames": _flames.size(), "smokes": _smokes.size(), "puffs": _smokes.size() * PUFFS}
+	return {"flames": _flames.filter(func(f: Dictionary) -> bool: return not f.get("out", false)).size(), "smokes": _smokes.size(), "puffs": _smokes.size() * PUFFS}
 
 
 func _draw() -> void:
 	for s: Dictionary in _smokes:
 		_smoke(s)
 	for f: Dictionary in _flames:
-		_flame(f)
+		if not f.get("out", false):
+			_flame(f)
 	for f: Dictionary in _flames:
 		if f.embers:
 			_embers(f)

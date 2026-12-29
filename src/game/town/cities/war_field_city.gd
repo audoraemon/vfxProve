@@ -80,8 +80,8 @@ func look_grade() -> Dictionary:
 		"cool": Vector3(0.96, 1.0, 1.07), "vignette": 0.5}
 
 
-## NIGHT: a fire among the tents, one more by the road in the camp, the bridge's baskets, the wall's fires (on its towers and beside the gate: these two pools stay when the
-## gate falls, the light map takes none away) and the light out of the town's windows; on the old terrain a torch on the wall at the gate and either side of it.
+## NIGHT: a fire among the tents, one more by the road in the camp, the bridge's baskets, the wall's fires (on its towers and beside the gate, whose two go dark when
+## it falls: WarAir) and the light out of the town's windows; on the old terrain a torch on the wall at the gate and either side of it.
 ## DAY: no light map (TownLook.light_gain).
 func look_lights() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
@@ -95,10 +95,11 @@ func look_lights() -> Array[Dictionary]:
 		out.append({"pos": Iso.ground_to_screen(g) + Vector2(0.0, -WarFieldArt.WALL_H), "g": g, "radius": 54.0,
 			"color": Color(1.0, 0.74, 0.40), "flicker": 0.7, "alpha": 0.6})
 	if not old:
-		for at in WarStoneBridge.fires(field):
-			out.append({"pos": at + Vector2(0.0, 12.0), "g": Iso.screen_to_ground(at + Vector2(0.0, WarStoneBridge.HIGH)), "radius": 92.0, "color": Color(1.0, 0.70, 0.34), "flicker": 0.8, "alpha": 0.9})
+		var posts := WarStoneBridge.fires(field)
+		for i in posts.size():
+			out.append({"pos": posts[i] + Vector2(0.0, 12.0), "g": WarStoneBridge.post_ground(field, i), "radius": 92.0, "color": Color(1.0, 0.70, 0.34), "flicker": 0.8, "alpha": 0.9})
 		for at in WarCurtain.flames():
-			out.append({"pos": at + Vector2(0.0, -2.0), "g": Vector2(WarCurtain.FACE, Iso.screen_to_ground(at).y), "radius": 78.0, "color": Color(1.0, 0.72, 0.38), "flicker": 0.8, "alpha": 0.85})
+			out.append({"pos": at + Vector2(0.0, -2.0), "g": WarCurtain.flame_ground(at), "radius": 78.0, "color": Color(1.0, 0.72, 0.38), "flicker": 0.8, "alpha": 0.85})
 		for l: Array in WarTown.LIGHTS:
 			out.append({"pos": Iso.ground_to_screen(Vector2(l[0], l[1])) + Vector2(0.0, -14.0), "g": Vector2(l[0], l[1]), "radius": l[2], "color": Color(1.0, 0.76, 0.46), "flicker": 0.25, "alpha": 0.75})
 	# the torch posts along both lines, and the two burning farmsteads (a wide flickering glow)

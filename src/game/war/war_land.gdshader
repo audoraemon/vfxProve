@@ -621,7 +621,7 @@ void fragment() {
 		}
 		bool grassy = f.r > 0.5;
 		// Where the armies meet the ground is calm: its marks fade into a few steps of its own plain tone, so the men stand out on it.
-		float calm = floor(smoothstep(0.06, 0.34, map.g) * 3.0 + 0.5) / 3.0;
+		float calm = crop ? smoothstep(0.10, 0.45, map.g) * 0.22 : floor(smoothstep(0.06, 0.34, map.g) * 3.0 + 0.5) / 3.0;  // (a crop stays a crop)
 		if (calm > 0.0) {
 			const vec3 LUMA = vec3(0.299, 0.587, 0.114);
 			vec3 plain = grassy ? mix(grass_pal[2], grass_pal[3], 0.35) : mix(earth_pal[1], earth_pal[2], 0.45);

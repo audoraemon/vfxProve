@@ -59,6 +59,7 @@ var bridge: WarStoneBridge
 ## The battle's scars and the sky to dawn, attached by the director (attach()).
 var scars: WarScars
 var dawn: WarDawn
+var air: WarAir
 
 
 ## A batched layer: one node drawing a list of sprites (what it draws is `kind`).
@@ -162,7 +163,8 @@ func _bulk(kind: StringName, z: int, at: Vector2, idx := -1) -> Bulk:
 	return b
 
 
-## The director's one call at the start: the scars layer (reads the director and the crowd's Remains) and the dawn (moves the town grade). The grade belongs to the
+## The director's one call at the start: the scars layer (reads the director and the crowd's Remains), the air (WarAir: clouds, the
+## fires in the river) and the dawn (moves the town grade). The grade belongs to the
 ## town, which builds it before the art's first frame; a headless run has none and the dawn is inert.
 func attach(town: Town, director: MissionDirector, crowd: Crowd) -> void:
 	scars = WarScars.new().setup(field, director, crowd)
@@ -172,7 +174,10 @@ func attach(town: Town, director: MissionDirector, crowd: Crowd) -> void:
 		if _ground.river != null:
 			_ground.river.watch(director)
 	if not WarLand.old():
-		add_child(WarAir.new().setup(field, town, _ground.river, town_name))
+		air = WarAir.new().setup(field, town, _ground.river, bridge, town_name)
+		add_child(air)
+		air.set_gate(_blows_left)
+		bridge.fires_changed.connect(func() -> void: fire.set_posts(bridge.lit))
 	dawn = WarDawn.new().setup(town, TownLook.active == Town.Look.NIGHT)
 
 
@@ -202,6 +207,8 @@ func set_gate(blows_left: int) -> void:
 	_blows_left = clampi(blows_left, 0, GATE_BLOWS)
 	if fire != null and not WarLand.old():
 		fire.set_gate(_blows_left)
+		if air != null:
+			air.set_gate(_blows_left)
 	if _gate_node != null:
 		_gate_node.queue_redraw()
 

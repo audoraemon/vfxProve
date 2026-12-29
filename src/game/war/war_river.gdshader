@@ -17,6 +17,8 @@ uniform float night = 0.0;
 // The fires over the water at NIGHT (WarAir.lamps()): the flame's place (screen px), how high it burns over the water, how far its light glitters there.
 uniform vec4 lamps[4];
 uniform int lamp_count = 0;
+// How much of their light is left as the dawn comes.
+uniform float lamp_light = 1.0;
 
 const vec3 BED = vec3(0.40, 0.43, 0.30);
 const vec3 SHALLOW = vec3(0.27, 0.47, 0.44);
@@ -50,11 +52,10 @@ float bayer4(vec2 p) {
 void firelight(vec2 p, float crest, inout vec3 col) {
 	for (int i = 0; i < lamp_count; i++) {
 		vec4 l = lamps[i];
-		vec2 d = p - vec2(l.x, l.y + l.z);
-		float near = max(1.0 - length(d * vec2(1.0, 2.0)) / l.w, 0.0);
-		if (near <= 0.0) {
+		if (l.w <= 0.0) {
 			continue;
 		}
+		vec2 d = p - vec2(l.x, l.y + l.z);
 		float burns = 0.86 + 0.14 * sin(TIME * 7.0 + float(i) * 2.3) * sin(TIME * 4.1 + float(i));
 		// The streak begins a little above the image and is longest below it: flat dashes, one to a ripple, shorter and farther apart the farther down.
 		float down = (d.y - l.z + 10.0) / 62.0;
@@ -64,11 +65,11 @@ void firelight(vec2 p, float crest, inout vec3 col) {
 			float wide = (2.6 + 7.0 * down) * (1.0 - 0.55 * down) * smoothstep(0.16 + 0.34 * down, 0.78, swell);
 			float x = abs(d.x + (vnoise(vec2(float(i) * 5.0, row * 0.45 - TIME * 1.3)) - 0.5) * (3.0 + 9.0 * down));
 			if (wide > 0.7 && x < wide) {
-				col = x < wide * 0.55 && down < 0.5 ? vec3(1.0, 0.76, 0.36) * burns : mix(col, vec3(0.92, 0.48, 0.17), 0.85 * (1.0 - 0.7 * down) * burns);
+				col = x < wide * 0.55 && down < 0.5 ? mix(col, vec3(1.0, 0.76, 0.36) * burns, lamp_light) : mix(col, vec3(0.92, 0.48, 0.17), 0.85 * (1.0 - 0.7 * down) * burns * lamp_light);
 				continue;
 			}
 		}
-		near *= burns;
+		float near = max(1.0 - length(d * vec2(1.0, 2.0)) / l.w, 0.0) * burns * lamp_light;
 		col = mix(col, vec3(0.96, 0.58, 0.24), crest > 0.5 ? min(near * 1.3, 0.9) : near * near * 0.22);
 	}
 }

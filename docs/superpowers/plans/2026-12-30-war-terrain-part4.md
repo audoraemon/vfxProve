@@ -21,7 +21,9 @@ clouds' shadows, the light map already lights what lies round a fire, and the ri
 1. **Clouds.** `WarAir`: the grade's `cloud` and `cloud_drift`, with the towns' own strength and wind; one town always has the same sky.
 2. **Fires on the bridge.** `war_bridge.py` paints an iron basket; one stands on each end post (`WarStoneBridge.POSTS`), its flame in `WarFire`.
 3. **Firelight.** `WarFieldCity.look_lights()`: wider, stronger pools round camp fires, torches, burning farms, the bridge and the wall. The light map's light
-   is taken off the open water (`TownPools.damp()`), where `war_river.gdshader` draws each fire's image as a broken streak and its glitter on the ripples.
+   is taken off the open water (`TownPools.damp()`), where `war_river.gdshader` draws the fires' glitter on the ripples, and a fire's image as a broken
+   streak where it falls on open water (the south-west post's; the other three fall on the deck or the bank). A fire goes out with the gate, or when the
+   ground opens under its post, and the river's fires fade with the dawn (`WarAir`).
 4. **Calm ground.** Measured on the ground's own picture (`field_shots.gd --floor`): colours and contrast in the lane against the meadow.
 5. **Tests** (`tests/test_war_land.gd`): every fire stands on its post; the damped water lies between the banks and off the deck; the clouds drift.
 6. **Proof:** field tests, photographs by day and night, contrast, build time, speed by day and night, a fresh review; all 114 crusade references, the

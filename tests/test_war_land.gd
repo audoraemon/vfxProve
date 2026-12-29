@@ -421,14 +421,20 @@ static func _firelight(t) -> void:
 	t.check(held and WarFieldAtlas.has("bridge_basket"), "a fire basket stands on each of the bridge's four posts")
 	var burns := true
 	var open := true
+	var shown := true
 	for f in _fields():
 		var at := WarStoneBridge.fires(f)
 		var lamps := WarAir.lamps(f)
 		burns = burns and lamps.size() == at.size()
 		for i in at.size():
-			burns = burns and Vector2(lamps[i].x, lamps[i].y) == at[i] and absf(Iso.screen_to_ground(at[i] + Vector2(0.0, WarStoneBridge.HIGH)).y - f.ford_y()) < WarStoneBridge.ANCHOR.y + 0.3
+			burns = burns and Vector2(lamps[i].x, lamps[i].y) == at[i] and absf(WarStoneBridge.post_ground(f, i).y - f.ford_y()) < WarStoneBridge.ANCHOR.y + 0.3
 		var strips := WarAir.waters(f)
 		open = open and strips.size() == 2
+		var images := 0
+		for l in lamps:
+			if Geometry2D.is_point_in_polygon(Vector2(l.x, l.y + 2.0 * l.z), strips[1]):
+				images += 1
+		shown = shown and images >= 1
 		for k in 2:
 			var side := -1.0 if k == 0 else 1.0
 			for d: float in [3.2, 5.0, 8.0]:
@@ -438,17 +444,19 @@ static func _firelight(t) -> void:
 				open = open and not Geometry2D.is_point_in_polygon(Iso.ground_to_screen(Vector2(b.y + 0.3, y)), strips[k])
 			open = open and not Geometry2D.is_point_in_polygon(Iso.ground_to_screen(f.ford().get_center()), strips[k])
 	t.check(burns, "each fire over the river has its lamp, on the bridge's edge")
+	t.check(shown, "at either crossing a fire's own image falls on open water")
 	t.check(open, "the water the light map leaves dark lies between the banks and off the deck")
 
 
 ## The clouds' shadows drift over the field with the towns' wind; one town always has the same sky.
 static func _clouds(t) -> void:
 	var f := _fields()[0]
-	var air := WarAir.new().setup(f, null, null, "Aldermere")
-	var same := WarAir.new().setup(f, null, null, "Aldermere")
+	var air := WarAir.new().setup(f, null, null, null, "Aldermere")
+	var same := WarAir.new().setup(f, null, null, null, "Aldermere")
 	t.check(not air.is_processing() and air.drift == same.drift, "without a grade there is no sky, and one town has one sky")
 	air._grade = ShaderMaterial.new()
 	air._grade.shader = preload("res://src/game/town/town_grade.gdshader")
+	air._clouds = true
 	var from := air.drift
 	air._process(2.0)
 	t.check(air.drift.is_equal_approx(from + TownAir.WIND * 2.0) and air._grade.get_shader_parameter("cloud_drift") == air.drift, "the clouds drift with the towns' wind")

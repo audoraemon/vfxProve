@@ -16,13 +16,18 @@ const LANES := [-2.0, -1.0, 0.0, 1.0, 2.0]
 const POST_W := 28.0
 const POST_FOOT := Vector2(-3.5, 0.0)
 ## The middles of the four end posts' caps, off the anchor's place on the screen (px): the far parapet's two, then the near one's. An iron fire basket
-## stands on each (a broken bridge keeps its posts and their fires).
+## stands on each (a broken bridge keeps its posts; a fire goes out when the ground opens under its post).
 const POSTS: Array[Vector2] = [Vector2(7, -145), Vector2(133, -84), Vector2(-127, -78), Vector2(-1, -17)]
 ## A basket's height, and how high its flame burns over the meadow (px).
 const BASKET := 7.0
 const HIGH := 22.0
 
+## A fire went out or burns again (`lit`).
+signal fires_changed
+
 var field: WarField
+## Which of the POSTS' fires burn.
+var lit: Array[bool] = [true, true, true, true]
 var _director: WeakRef
 var _broken := false
 var _wait := 0.0
@@ -89,6 +94,11 @@ static func fires(f: WarField) -> Array[Vector2]:
 	return out
 
 
+## The ground point post `i` stands on.
+static func post_ground(f: WarField, i: int) -> Vector2:
+	return Iso.screen_to_ground(fires(f)[i] + Vector2(0.0, HIGH))
+
+
 func _piece(n: String, at: Vector2, z: int) -> Piece:
 	var p := Piece.new()
 	p.name = n
@@ -137,3 +147,10 @@ func look() -> void:
 	if hole != _broken:
 		_broken = hole
 		_show()
+	var changed := false
+	for i in lit.size():
+		var burns: bool = not d.hazards.hole_at(post_ground(field, i))
+		changed = changed or burns != lit[i]
+		lit[i] = burns
+	if changed:
+		fires_changed.emit()

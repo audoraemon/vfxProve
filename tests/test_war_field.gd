@@ -221,7 +221,8 @@ static func _world(t, look: Town.Look) -> void:
 	var grade := City.current().look_grade()
 	if look == Town.Look.NIGHT:
 		t.check(lights.size() == 17 + WarStoneBridge.POSTS.size() + WarCurtain.flames().size() + WarTown.LIGHTS.size() and not grade.is_empty(),
-			"%s: moonlight, five camp fires, ten torch posts, two burning farmsteads, the wall's fires and the town's windows (%d)" % [tag, lights.size()])
+			"%s: moonlight, five camp fires, ten torch posts, two burning farmsteads, the bridge's and the wall's fires and the town's windows (%d)" % [tag, lights.size()])
+		_air(t, town, art)
 	else:
 		var thinner := grade.size() == 4
 		for k: String in ["haze", "haze_start", "haze_end", "beam"]:
@@ -241,6 +242,57 @@ static func _world(t, look: Town.Look) -> void:
 	town.free()
 	City.unregister(&"crusade_field")
 	City.use(&"aldermere")
+
+
+## NIGHT's air on the built field: clouds in the grade, the light map's light off the water, the bridge's fires in the river; a fire that goes out
+## takes its light along, and the river's fires fade with the dawn.
+static func _air(t, town: Town, art: WarFieldArt) -> void:
+	var pools: TownPools
+	var grade: ShaderMaterial
+	for n in town.look_nodes():
+		if n is TownPools:
+			pools = n
+		elif n is TownGrade:
+			grade = (n as TownGrade).mat
+	var river := WarRiver.new()
+	var water := ShaderMaterial.new()
+	water.shader = preload("res://src/game/war/war_river.gdshader")
+	river.material = water
+	var air := WarAir.new().setup(art.field, town, river, art.bridge, "Aldermere")
+	t.check(float(grade.get_shader_parameter("cloud")) == TownAir.CLOUD_NIGHT and pools._wet != null and int(water.get_shader_parameter("lamp_count")) == WarStoneBridge.POSTS.size(),
+		"NIGHT: clouds drift over the field, the light map leaves the river dark and the bridge's fires show in it")
+	var light := func(g: Vector2) -> float:
+		pools._refresh(true)
+		for p in pools._pools:
+			if (p.g as Vector2).distance_to(g) < 0.01:
+				return pools.pool_alpha(p.i)
+		return -1.0
+	var posts: Array[Vector2] = []
+	for i in WarStoneBridge.POSTS.size():
+		posts.append(WarStoneBridge.post_ground(art.field, i))
+	var lit: float = light.call(posts[2])
+	art.bridge.lit[2] = false
+	art.bridge.fires_changed.emit()
+	art.fire.set_posts(art.bridge.lit)
+	var flames: int = art.fire.counts().flames
+	t.check(lit > 0.5 and light.call(posts[2]) == 0.0 and light.call(posts[3]) > 0.5 and (water.get_shader_parameter("lamps") as PackedVector4Array)[2].w == 0.0,
+		"NIGHT: a fire whose post went down gives no light, the others do")
+	art.bridge.lit[2] = true
+	art.bridge.fires_changed.emit()
+	art.fire.set_posts(art.bridge.lit)
+	t.check(light.call(posts[2]) == lit and art.fire.counts().flames == flames + 1, "NIGHT: it burns again when the ground closes")
+	var bracket := WarCurtain.flame_ground(WarCurtain.flames()[-1])
+	var beacon := WarCurtain.flame_ground(WarCurtain.flames()[0])
+	air.set_gate(0)
+	t.check(light.call(bracket) == 0.0 and light.call(beacon) > 0.5, "NIGHT: the gate's own light goes with it, the towers' stays")
+	var gain: Variant = grade.get_shader_parameter("light_gain")
+	grade.set_shader_parameter("light_gain", float(gain) * 0.5)
+	air._process(0.1)
+	t.check(is_equal_approx(float(water.get_shader_parameter("lamp_light")), 0.5), "NIGHT: the fires in the river fade as the light map does")
+	grade.set_shader_parameter("light_gain", gain)
+	air.free()
+	t.check(light.call(bracket) > 0.5, "NIGHT: nothing stays dark once the field is gone")
+	river.free()
 
 
 ## The farmland (polish lane B): every standing piece is a blocker off every route, in every one of the 72 layouts; the fields keep off the camps and the stream.

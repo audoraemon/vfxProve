@@ -235,7 +235,8 @@ static func draw_animal(c: CanvasItem, breed: Animal.Breed, row: int, col: int, 
 		col = 0
 	col = clampi(col, 0, maxi(int(frames[row]) - 1, 0))
 	c.draw_set_transform(at.round(), 0.0, Vector2(float(facing), 1.0))
-	c.draw_texture_rect_region(sh.tex, Rect2(-foot.x, -foot.y, cell, cell), Rect2(col * cell, row * cell, cell, cell))
+	var k := Animal.sheet_scale(sh)  # (the sharper sheets are drawn smaller, here as in the streets)
+	c.draw_texture_rect_region(sh.tex, Rect2(-foot.x * k, -foot.y * k, cell * k, cell * k), Rect2(col * cell, row * cell, cell, cell))
 	c.draw_set_transform(Vector2.ZERO)
 
 

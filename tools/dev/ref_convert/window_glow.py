@@ -90,6 +90,9 @@ HAND_PANES = {
         (122, 79, 124, 85),  # east face, upper east window: a pale light and a yellow one
         (122, 95, 123, 97),  # east face, ground-floor window
     ],
+    # The thatched homes: small lattice panes of a few warm px between dark leads; the finder took one px or none.
+    "gpt_farmhouse": [(20, 44, 22, 48), (45, 56, 47, 60), (58, 63, 61, 68)],
+    "gpt_hut": [(34, 43, 36, 46)],
 }
 
 

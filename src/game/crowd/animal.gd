@@ -907,7 +907,7 @@ static func sheet_path(b: Breed) -> String:
 
 
 ## How large the sheet is drawn: the sharper animals at the sharper people's size (PeopleArt.hd_scale).
-static func _sheet_scale(sh: Dictionary) -> float:
+static func sheet_scale(sh: Dictionary) -> float:
 	return PeopleArt.hd_scale if sh.get("hd", false) else 1.0
 
 
@@ -1008,7 +1008,7 @@ func _draw() -> void:
 			var c: int = dsh.cell
 			var ft: Vector2 = dsh.foot
 			draw_set_transform(Vector2(0, -2) + _draw_off, PI / 2.0 * facing, Vector2(0.8, 1.0))
-			var dk := _sheet_scale(dsh)
+			var dk := sheet_scale(dsh)
 			draw_texture_rect_region(dsh.tex, Rect2(-ft.x * dk, -ft.y * 0.5 * dk, c * dk, c * dk), Rect2(0, 0, c, c),
 					Color(0.6, 0.55, 0.55))
 			draw_set_transform(_draw_off)
@@ -1043,16 +1043,17 @@ func _draw() -> void:
 		if breed == Breed.BONE_GIANT:
 			_draw_giant_fire()
 		if asleep():
-			_draw_zzz(_sheet_scale(sh))
+			zzz(self, _slept, facing, sheet_scale(sh))
 	else:
 		_draw_rows(_shape(), pal, false, tint)
 	_draw_mark()
 
 
-## Zzz over the sleeper's head, whole pixels: each letter is born small at the nose, drifts away to the side and fades. Never mirrored.
-func _draw_zzz(k: float) -> void:
+## Zzz over the head of one that has slept `slept` seconds, whole pixels: each letter is born small at the nose, drifts away to the side and
+## fades. Never mirrored. (The farm animals' too: Herds.)
+static func zzz(c: CanvasItem, slept: float, turned: int, k: float) -> void:
 	for i in Z_LETTERS:
-		var t := _slept - float(i) * Z_PERIOD / float(Z_LETTERS)
+		var t := slept - float(i) * Z_PERIOD / float(Z_LETTERS)
 		if t < 0.0:
 			continue
 		t = fposmod(t, Z_PERIOD) / Z_PERIOD
@@ -1060,21 +1061,21 @@ func _draw_zzz(k: float) -> void:
 		if fade < 0.2:
 			continue
 		var size := Z_SIZES[mini(int(t * 2.5), 1)]
-		var at := Vector2(float(facing) * (8.0 * k + Z_DRIFT * t + sin(t * 6.0)) - size * 0.5, -11.0 * k - Z_RISE * t - size).round()
-		_draw_z(at, size, fade)
+		var at := Vector2(float(turned) * (8.0 * k + Z_DRIFT * t + sin(t * 6.0)) - size * 0.5, -11.0 * k - Z_RISE * t - size).round()
+		_draw_z(c, at, size, fade)
 
 
-func _draw_z(at: Vector2, size: int, fade: float) -> void:
+static func _draw_z(c: CanvasItem, at: Vector2, size: int, fade: float) -> void:
 	var n := float(size)
 	for edge in [true, false]:
 		var col := Color(Z_EDGE if edge else Z_INK, fade * (0.7 if edge else 1.0))
 		if not edge and TownLook.active == Town.Look.NIGHT:
 			col = Color(col.r * Z_NIGHT, col.g * Z_NIGHT, col.b * Z_NIGHT, col.a)
 		var g := 1.0 if edge else 0.0
-		draw_rect(Rect2(at + Vector2(-g, -g), Vector2(n + 2.0 * g, 1.0 + 2.0 * g)), col)
-		draw_rect(Rect2(at + Vector2(-g, n - 1.0 - g), Vector2(n + 2.0 * g, 1.0 + 2.0 * g)), col)
+		c.draw_rect(Rect2(at + Vector2(-g, -g), Vector2(n + 2.0 * g, 1.0 + 2.0 * g)), col)
+		c.draw_rect(Rect2(at + Vector2(-g, n - 1.0 - g), Vector2(n + 2.0 * g, 1.0 + 2.0 * g)), col)
 		for y in range(1, size - 1):
-			draw_rect(Rect2(at + Vector2(n - 1.0 - y - g, y), Vector2(1.0 + 2.0 * g, 1.0)), col)
+			c.draw_rect(Rect2(at + Vector2(n - 1.0 - y - g, y), Vector2(1.0 + 2.0 * g, 1.0)), col)
 
 
 ## The PixelLab frame, feet on the ground point, mirrored for the west-facing views.
@@ -1084,7 +1085,7 @@ func _draw_sheet(sh: Dictionary, tint: Color, lift := Vector2.ZERO) -> void:
 	var foot: Vector2 = sh.foot
 	var src := Rect2((f % 100) * cell, (f / 100) * cell, cell, cell)
 	draw_set_transform(lift.round() + _draw_off, 0.0, Vector2(float(facing), 1.0))
-	var k := _sheet_scale(sh)
+	var k := sheet_scale(sh)
 	draw_texture_rect_region(sh.tex, Rect2(-foot.x * k, -foot.y * k, cell * k, cell * k), src, tint)
 	draw_set_transform(_draw_off)
 

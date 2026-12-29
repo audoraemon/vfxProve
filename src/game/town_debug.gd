@@ -107,6 +107,13 @@ const TOWN_SHOTS := [
 	["town_windmill.png", Vector2(-10.0, -24.0), 1.0],
 	["town_watermill.png", Vector2(-4.0, 24.5), 1.0],
 	["town_pasture_east.png", Vector2(21.5, 4.0), 1.0],
+	["town_pasture_north.png", Vector2(-7.0, -24.0), 1.0],
+	# The farms and the flocks past the map's edge (FarFarms).
+	["town_country_south.png", Vector2(-4.0, 34.0), 1.0],
+	["town_country_flock.png", Vector2(-19.0, 33.0), 1.0],
+	["town_country_east.png", Vector2(34.0, 6.0), 1.0],
+	["town_country_north.png", Vector2(0.0, -32.0), 1.0],
+	["town_country_wide.png", Vector2(-4.0, 33.0), 0.5],
 	["town_fountain.png", Vector2(0.8, 5.7), 1.6],
 	["town_well.png", Vector2(-13.85, 1.85), 1.6],
 	["town_bell_tower.png", Vector2(7.55, 1.35), 1.3],

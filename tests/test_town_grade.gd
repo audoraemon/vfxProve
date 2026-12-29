@@ -88,8 +88,11 @@ static func _layers_and_counts(t) -> void:
 		t.check(statics > 0 and windows > 0 and lamps > 0, "Aldermere has torches (%d), lit windows (%d) and decor lamps (%d)" % [statics, windows, lamps])
 		# (and the fires painted into the buildings' art, TownRelief)
 		var fires := TownRelief.flames(env).size()
-		t.check(fires > 0 and listed.size() == statics + windows + lamps + props + fires,
-			"pools_for: %d == %d torches + %d windows + %d decor lamps + %d look props + %d painted fires" % [listed.size(), statics, windows, lamps, props, fires])
+		# (and the lanterns of the farms past the map's edge, FarFarms)
+		var farms := FarFarms.lights().size()
+		t.check(farms > 0, "the far farms light %d lanterns by night" % farms)
+		t.check(fires > 0 and listed.size() == statics + windows + lamps + props + fires + farms,
+			"pools_for: %d == %d torches + %d windows + %d decor lamps + %d look props + %d painted fires + %d far farms' lanterns" % [listed.size(), statics, windows, lamps, props, fires, farms])
 		t.check(pools.pool_count() == listed.size(), "one pool per listed light")
 		var ok := true
 		for p in listed:

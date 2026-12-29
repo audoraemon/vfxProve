@@ -192,6 +192,13 @@ func _sync_house() -> void:
 		_mat.set_shader_parameter("day_strength", HouseLife.day_window() if now[5] else 0.0)
 
 
+## A house that is only a picture (FarFarms) has no Structure to say who is in: `slots` of its windows are lit, by day at
+## the hour's share.
+func light_windows(slots: int) -> void:
+	_mat.set_shader_parameter("lit_slots", slots)
+	_mat.set_shader_parameter("day_strength", HouseLife.day_window() if TownLook.active == Town.Look.DAY else 0.0)
+
+
 ## `field` gives up the clock (it left the tree): the next field to tick takes it.
 static func release_clock(field: Object) -> void:
 	if _clock_owner == field:

@@ -295,6 +295,8 @@ static func way_list() -> Array:
 		_add_line(out, tr.points, float(tr.width) * 1.14, Way.ROAD)
 	for e: Array in TownFloor.border_roads():
 		_add_line(out, e[0], float(e[1]) * 1.13, Way.TRAIL if float(e[1]) < 0.4 else Way.ROAD)
+	for e: Array in FarFarms.tracks():
+		_add_line(out, e[0], float(e[1]) * 1.13, Way.TRAIL)
 	_join_trails(out, geo.trails)
 	for p: Dictionary in geo.paths:
 		_add_line(out, p.points, p.width, Way.GRAVEL)

@@ -69,6 +69,8 @@ var tree_count := 0
 var decor_count := 0
 ## The look's lamps and lanterns, cast again on every rebuild (add_look_props()).
 var _look_props: TownLookDecor
+## What stands past the map's edge (add_far()).
+var _far: Array[Dictionary] = []
 ## The rich ground's tree shadows (town_tree_shade.gdshader), one quad a tree: the woods', in the trees' colour, and the town's, in the
 ## buildings'. Null with the plain ground.
 var tree_shade: TreeShade
@@ -489,6 +491,7 @@ func rebuild() -> void:
 	_add_decor_masks()
 	if is_instance_valid(_look_props):
 		add_look_props(_look_props)
+	_add_far()
 	silhouettes.queue_redraw()
 
 
@@ -653,6 +656,24 @@ func add_look_props(ld: TownLookDecor) -> void:
 		decor_count += 1
 	_look_props = ld
 	silhouettes.queue_redraw()
+
+
+## The farms past the map's edge (FarFarms.pieces()), which are no structures, cast their masks as buildings do.
+func add_far(pieces: Array[Dictionary]) -> void:
+	_far = pieces
+	_add_far()
+	silhouettes.queue_redraw()
+
+
+func _add_far() -> void:
+	for p in _far:
+		if p.flat:
+			continue
+		var r: Rect2 = p.rect
+		var mask := mask_for(p.tex, {"footprint": r.size, "anchor": p.anchor, "name": p.set})
+		if not mask.is_empty():
+			var src := Rect2(Vector2.ZERO, mask.size)
+			_add_quad(mask.tex, src, mask_quad(src, p.anchor, Iso.ground_to_screen(r.end).round()))
 
 
 ## The shadow mask of decor set `n` (`d`, DecorSprites.decor_set(); its first frame, flipped when the piece is), baked

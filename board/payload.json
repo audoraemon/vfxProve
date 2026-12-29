@@ -7,12 +7,12 @@
    "embeds": [
     {
      "title": "KAK project board",
-     "description": "**v0.12** is the latest release (`kak-sight-calm`)\n**16** in progress · **44** to do · **251** done\n**336** active branches besides Develop-Main",
+     "description": "**v0.12** is the latest release (`kak-sight-calm`)\n**17** in progress · **44** to do · **251** done\n**336** active branches besides Develop-Main\n\n**Since the last update** (<t:1798535714:f>)\n• New: Crusade War: the battlefield as real land (in progress)",
      "color": 15249483,
      "footer": {
       "text": "Updated"
      },
-     "timestamp": "2026-12-29T15:02:31+07:00"
+     "timestamp": "2026-12-29T16:15:14+07:00"
     },
     {
      "title": "feat/crusade-climax",
@@ -25,23 +25,23 @@
      "color": 5016537
     },
     {
-     "title": "ci/feat-homes-in-use",
-     "description": "7 commits not in Develop-Main · last commit today\n> feat: homes in use: people come and go by the painted door, sweep before it and work in their yards; destruction leaves marks on the ground and spoil…\n\n_No Ledger task points at this branch._",
+     "title": "feat/staging",
+     "description": "9 commits not in Develop-Main · last commit today\n> feat: homes in use: people come and go by the painted door, sweep before it and work in their yards; destruction leaves marks on the ground and spoil…\n\n**To do** (5)\n• Play test the three higher Awaken rites — **needs you**\n• Play test: sharper people in the town — **needs you**\n• Play test: the new UI font — **needs you**\n• Play test: Tarot Mission Cards (oil paintings) — **needs you**\n• Staging: wishes_t1.tsv rows stale (14 bad, 4 flips)",
      "color": 5016537
     },
     {
      "title": "feat/homes-in-use",
-     "description": "7 commits not in Develop-Main · last commit today · local only\n> feat: homes in use: people come and go by the painted door, sweep before it and work in their yards; destruction leaves marks on the ground and spoil…\n\n**In progress** (4)\n• Trees that frame homes\n• Destruction leaves marks\n• Calm loud colours\n• Homes in use",
+     "description": "9 commits not in Develop-Main · last commit today · local only\n> feat: homes in use: people come and go by the painted door, sweep before it and work in their yards; destruction leaves marks on the ground and spoil…\n\n**In progress** (4)\n• Trees that frame homes\n• Destruction leaves marks\n• Calm loud colours\n• Homes in use",
      "color": 5016537
     },
     {
-     "title": "feat/staging",
-     "description": "6 commits not in Develop-Main · last commit today\n> feat: Crusade War, the climax and the ending\n\n**To do** (5)\n• Play test the three higher Awaken rites — **needs you**\n• Play test: sharper people in the town — **needs you**\n• Play test: the new UI font — **needs you**\n• Play test: Tarot Mission Cards (oil paintings) — **needs you**\n• Staging: wishes_t1.tsv rows stale (14 bad, 4 flips)",
+     "title": "feat/war-terrain",
+     "description": "9 commits not in Develop-Main · last commit today · local only\n> docs: plan for part 1 of the War Field as real land\n\n**In progress** (1)\n• Crusade War: the battlefield as real land",
      "color": 5016537
     },
     {
-     "title": "feat/climax-squash",
-     "description": "6 commits not in Develop-Main · last commit today · local only\n> feat: Crusade War, the climax and the ending\n\n_No Ledger task points at this branch._",
+     "title": "ci/war-terrain-lab-steps",
+     "description": "7 commits not in Develop-Main · last commit today\n> ci: battle lab steps\n\n_No Ledger task points at this branch._",
      "color": 5016537
     },
     {

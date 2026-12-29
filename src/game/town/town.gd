@@ -98,6 +98,7 @@ var _houses_crowd: Crowd
 ## The countryside (DAY and NIGHT): the farms past the map's edge, and the animals at grass there and in the pastures.
 var far_farms: FarFarms
 var herds: Herds
+var river_life: RiverLife
 ## The instance id of the town whose look currently owns the statics (Structure.cast_shadows, TownLook.active): a
 ## town freed or torn down puts them back only while it is still the owner, so an older town never undoes a newer one's.
 static var _look_owner := 0
@@ -313,6 +314,7 @@ func _build_look(ground: Node2D) -> void:
 	# The look's extra lights (round 2, visual only): wall-walk torches, house lanterns, street lamps, y-sorted in the
 	# world beside the decor. Before the light map, which takes a pool from each.
 	_add_herds()
+	_add_river()
 	look_decor = TownLookDecor.new().setup(self, look)
 	_add_look_node(look_decor, _env.world_parent if _env.world_parent != null else null)
 	# Its lamp and lantern posts cast shadows too (round 9).
@@ -362,6 +364,18 @@ func _add_herds(crowd: Crowd = null) -> void:
 		far_farms.watch(crowd)
 
 
+## The boats and the ducks of the river (RiverLife), as the herds are.
+func _add_river(crowd: Crowd = null) -> void:
+	if river_life != null:
+		_look_nodes.erase(river_life)
+		_free(river_life)
+		river_life = null
+	if not RiverLife.on() or _env.world_parent == null:
+		return
+	river_life = RiverLife.new().setup(_env, water, crowd)
+	_add_look_node(river_life, _env.world_parent)
+
+
 ## The living air (TownAir): the clouds' shadows and the rain in the grade, the wet on the floor under the water, the leaves over the
 ## town and on its ground.
 func _add_air(grade: TownGrade, ground: Node2D) -> void:
@@ -395,6 +409,7 @@ func attach_houses(crowd: Crowd) -> void:
 	crowd.houses = houses
 	_houses_crowd = crowd
 	_add_herds(crowd)
+	_add_river(crowd)
 	var world: Node = _env.world_parent
 	house_life = HouseLife.new().setup(houses, self)
 	house_life.name = "HouseLife"
@@ -545,6 +560,7 @@ func teardown() -> void:
 	look_decor = null
 	far_farms = null
 	herds = null
+	river_life = null
 	water = null
 	air = null
 	_release_look()

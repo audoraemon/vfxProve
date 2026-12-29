@@ -139,3 +139,16 @@ Parts 2, 3 and 4 get plans of their own after the user has seen part 1.
 - [ ] **Step 3:** speed on screen, Capital, level 7, whole battle, new and old in turns; time to build the field.
 - [ ] **Step 4:** a fresh reviewer reads the branch's change once.
 - [ ] **Step 5:** before and after pictures to the user, day and night; wait for a yes.
+
+## What part 1 found, for parts 2 and 3
+
+- **The full footstep count (102 battles) leaves less untrodden ground than the first six battles did.** Never trodden: 14 % of the map, not 32 %.
+  - The village: a few men crossed rows y 17 and 18. Its houses, chapel and well stand inside `Rect2(-33, 19, 15, 4)`; only lanes, yards and gardens
+    (nothing solid) may lie north of it.
+  - The terraces: the whole strip north of y -16.5 between x -27 and -13 was trodden now and then. A wall there would be a new
+    solid on trodden ground, so the steps are built past the map's edge (y below -24) and only drawn, without a solid, inside it.
+- **Men wade.** The ranks of a wide line step into the river off the bridge in 55 of 96 battles, a few at a time. They are drawn at the water's height
+  (`WarLand.dip()`), and no scorch, body or dropped gear stays on the water.
+- **The atlas is added to, not repacked** (`make_warfield_atlas.py`; `--all` repacks). The town's redrawn wall, gate, trees and reeds come into the field
+  on purpose, in parts 2 and 3, not by the way.
+- **What shows a man is his dark outline**, so darker ground hides him. Measured with the same battle on both grounds, on the men's own pixels.

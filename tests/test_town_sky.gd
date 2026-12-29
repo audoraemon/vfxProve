@@ -37,7 +37,12 @@ static func _picked(t) -> void:
 		mist += int(TownSky.roll(slot, "warning", TownHour.DAWN) != TownSky.FAIR or TownSky.roll(slot, "warning", TownHour.EVENING) != TownSky.FAIR)
 	t.check(randi() == next, "the sky throws none of the game's dice")
 	t.check(steady and mist == 0, "the same sky after a return, and an evening's and a dawn's are fair")
-	t.check(n[TownSky.FAIR] > 2200 and n[TownSky.STORM] > 400 and n[TownSky.SNOW] > 220 and n[TownSky.GREY] > 480, "most skies are fair %s" % [n])
+	t.check(n[TownSky.FAIR] > 2600 and n[TownSky.STORM] > 400 and n[TownSky.SNOW] == 0 and n[TownSky.GREY] > 400, "most skies are fair, and no snow in summer %s" % [n])
+	n = [0, 0, 0, 0]
+	for i in 4000:
+		slot.seed = i * 7919 + 3
+		n[TownSky.roll(slot, "warning", TownHour.NOON, TownSeason.WINTER)] += 1
+	t.check(n[TownSky.SNOW] > 1300 and n[TownSky.STORM] == 0 and n[TownSky.FAIR] > 1200, "a winter has snow and no storm %s" % [n])
 
 
 static func _air(sky: int) -> TownAir:

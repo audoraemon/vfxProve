@@ -36,6 +36,8 @@ var look: Look = Look.CURRENT
 var hour := TownHour.NOON
 ## The weather (TownSky), only a look. Chosen before build() too.
 var sky := TownSky.FAIR
+## The time of the year (TownSeason), only a look. Chosen before build() too.
+var season := TownSeason.SUMMER
 
 var citadel: Citadel
 ## The last bridge built (Aldermere's one bridge; the capital's third bridge).
@@ -110,6 +112,7 @@ func build(env: EnvironmentField, ground: Node2D = null, shake: CameraShake = nu
 	_env = env
 	TownLook.active = look
 	TownHour.active = hour
+	TownSeason.turn(season if look != Look.CURRENT and City.current().fixed_look() < 0 else TownSeason.SUMMER)
 	_look_owner = get_instance_id()
 	Structure.cast_shadows = look == Look.CURRENT
 	Structure.lamp_glow = look != Look.DAY
@@ -628,6 +631,7 @@ func _release_look() -> void:
 		SpriteView.look_params = {}
 		TownLook.active = Look.CURRENT
 		TownHour.active = TownHour.NOON
+		TownSeason.turn(TownSeason.SUMMER)
 	_bf = null
 
 

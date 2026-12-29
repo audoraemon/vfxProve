@@ -5,6 +5,7 @@
 shader_type canvas_item;
 
 uniform vec2 sun = vec2(0.5, 0.24);  // TownHour.sun_fall()
+uniform bool bare = false;  // a winter's broad crowns have no leaves (TownSeason): only their branches cast
 
 float dice(ivec2 p, float salt) {
 	uint x = uint(p.x) * 73856093u ^ uint(p.y) * 19349663u ^ uint(int(salt * 255.0)) * 83492791u;
@@ -50,6 +51,14 @@ void fragment() {
 		if (r > 0.42 && soft_noise(p / vec2(5.0, 3.0) + 17.0, seed) > 0.76) {
 			a = 0.42;
 		}
+	}
+	if (bare && !fir) {
+		// Thin lines that run out from the trunk, in a pale veil of twigs.
+		vec2 way = normalize(sun);
+		float across = dot(p * vec2(1.0, 1.8), vec2(-way.y, way.x));
+		float out_there = max(dot(p * vec2(1.0, 1.8), way), 1.0);
+		float limb = abs(fract(across / max(out_there, 6.0) * 4.0 + soft_noise(p / vec2(9.0, 6.0), seed) * 0.7 + seed) - 0.5);
+		a = rim < 1.0 ? (limb < 0.10 ? 0.62 : 0.20) : 0.0;
 	}
 	// The trunk joins the patch to the tree.
 	float along = clamp(dot(p, normalize(sun)), 0.0, high * 0.45);

@@ -3,7 +3,7 @@ extends Node2D
 ## The farms past the map's edge (docs/superpowers/specs/2026-12-29-living-countryside.md), DAY and NIGHT: huts and farmhouses, orchards in
 ## rows, fields half cut with the sheaves on the stubble and people reaping, tracks from the road, and the ground of the flocks (Herds).
 ## Drawing only: no structures and no citizens, nothing counts, hides behind or stops at them, and like the woods there before them they take
-## no damage. The town's trees and shrubs on their ground are left out of the picture (clears()); none of them moves or changes its seed.
+## no damage. In winter (TownSeason) the corn is in: stubble where it was cut, no sheaves and nobody in the fields. The town's trees and shrubs on their ground are left out of the picture (clears()); none of them moves or changes its seed.
 ## This node holds what stands, in the y-sorted world; the fields lie in a layer of their own on the floor (flat).
 ## `--country=off`: meadow and woods, as before.
 
@@ -50,6 +50,8 @@ const LAND := {
 ## The painted size of what the harvest is made of.
 const CUT_SIZE := Vector2(5.0, 3.45)
 const CUT_ANCHOR := Vector2(163, 147)
+## What lies there in winter, a field of the same size.
+const STUBBLE := "field_0_2"
 const STACK_SIZE := Vector2(0.7, 0.7)
 const SHEAF := Vector2(0.3, 0.3)
 ## Trees before a field with people in it or before a flock's ground stand this far off, ground units: they are drawn under the living.
@@ -104,6 +106,8 @@ static func pieces() -> Array[Dictionary]:
 	for f: Array in _land().get("farms", []):
 		for p: Array in f[0]:
 			var n: String = p[0]
+			if n == "cut" and TownSeason.now == TownSeason.WINTER:
+				n = STUBBLE
 			var at: Vector2 = (f[1] as Vector2) + (p[1] as Vector2)
 			var d := {"set": n, "flat": false}
 			if n == "cut":
@@ -205,7 +209,7 @@ static func without(list: Array[Dictionary], low := false) -> Array[Dictionary]:
 
 
 static func haze(g: Vector2) -> Color:
-	return Color.WHITE.lerp(TownDecor.BORDER_FADE, TownFloor.band_haze(g) / TownFloor.HAZE_MAX)
+	return Color.WHITE.lerp(TownSeason.fade(), TownFloor.band_haze(g) / TownFloor.HAZE_MAX)
 
 
 ## By night a light burns in every other house: pools for TownPools.

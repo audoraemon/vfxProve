@@ -39,6 +39,9 @@ const RUIN_FACTOR := 0.15
 const DECOR_CASTS := [Decor.Kind.BARREL, Decor.Kind.CRATES, Decor.Kind.BENCH, Decor.Kind.TABLE, Decor.Kind.CART,
 	Decor.Kind.LOGS, Decor.Kind.SCARECROW, Decor.Kind.SIGNPOST, Decor.Kind.LAMP, Decor.Kind.SHEEP, Decor.Kind.COW,
 	Decor.Kind.ROCK, Decor.Kind.BUSH]
+## The feet of the four trees in gpt_orchard's winter picture (tools/dev/make_season_trees.py), its pixels, and the size of one.
+const ORCHARD_FEET: Array[Vector2] = [Vector2(50, 48), Vector2(74, 57), Vector2(24, 60), Vector2(50, 71)]
+const ORCHARD_TREE := Vector2(28, 32)
 ## A decor piece's footprint for its bake: a square whose diamond is this share of its sprite's width across.
 const DECOR_FP := 0.7
 ## The rich ground's soft shadows: a mask's lightness is how high above the ground its shadow comes from, SOFT_HIGH px the most: crisp and
@@ -393,6 +396,7 @@ func setup(field: EnvironmentField, look_value, forest_trees: Array[Dictionary] 
 		var leafy := ShaderMaterial.new()
 		leafy.shader = preload("res://src/game/town/town_tree_shade.gdshader")
 		leafy.set_shader_parameter("sun", TownHour.sun_fall())
+		leafy.set_shader_parameter("bare", TownSeason.now == TownSeason.WINTER)
 		tree_shade = TreeShade.new()
 		town_tree_shade = TreeShade.new()
 		for shade: TreeShade in [tree_shade, town_tree_shade]:
@@ -452,6 +456,9 @@ func rebuild() -> void:
 			continue
 		var poly := _foot_shape(s)
 		if poly.is_empty():
+			if tree_shade != null and not s.destroyed and s.sprite is Dictionary and _bare_orchard(String((s.sprite as Dictionary).get("name", ""))):
+				town_leafy.append_array(_orchard_trees(s.sprite.anchor, s.footprint.end))
+				continue
 			if _add_structure_mask(s):
 				continue
 			var h := s.max_height * RUIN_FACTOR if s.destroyed else s.max_height
@@ -670,10 +677,27 @@ func _add_far() -> void:
 		if p.flat:
 			continue
 		var r: Rect2 = p.rect
+		if town_tree_shade != null and _bare_orchard(p.set):
+			town_tree_shade.trees.append_array(_orchard_trees(p.anchor, r.end))
+			town_tree_shade.queue_redraw()
+			continue
 		var mask := mask_for(p.tex, {"footprint": r.size, "anchor": p.anchor, "name": p.set})
 		if not mask.is_empty():
 			var src := Rect2(Vector2.ZERO, mask.size)
 			_add_quad(mask.tex, src, mask_quad(src, p.anchor, Iso.ground_to_screen(r.end).round()))
+
+
+## A winter's orchard (TownSeason) is four bare trees: each has a tree's thin shadow, where a mask would darken the whole plot.
+static func _bare_orchard(n: String) -> bool:
+	return n == "gpt_orchard" and TownSeason.bare(n)
+
+
+static func _orchard_trees(anchor: Vector2, front: Vector2) -> Array:
+	var out: Array = []
+	for i in ORCHARD_FEET.size():
+		var foot := Iso.ground_to_screen(front).round() - anchor + ORCHARD_FEET[i]
+		out.append([foot, ORCHARD_TREE.x * 0.86, ORCHARD_TREE.y * 0.95, false, posmod(int(foot.x) * 7 + int(foot.y) * 13 + i, 1009)])
+	return out
 
 
 ## The shadow mask of decor set `n` (`d`, DecorSprites.decor_set(); its first frame, flipped when the piece is), baked

@@ -150,6 +150,13 @@ func setup(t: Town, look_value: int, sky_value: int = TownSky.FAIR) -> TownAir:
 		elif sky == TownSky.STORM:
 			rain = 1.0
 			wet = 1.0
+	if TownSeason.now == TownSeason.WINTER:
+		lies = 1.0
+		if sky != TownSky.SNOW:
+			_force = "off"  # no rain on snow
+			raining = false
+			rain = 0.0
+			wet = 0.0
 	_bolt = _rng.randf_range(LIGHTNING.x, LIGHTNING.y) * 0.5
 	return self
 
@@ -203,6 +210,8 @@ func make_leaves(lying: bool) -> Leaves:
 ## each by the tree's own place. The town's trees come first, then its street trees and the woods.
 func leaf_spots() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
+	if TownSeason.now == TownSeason.WINTER:
+		return out
 	for s in town._built:
 		if is_instance_valid(s) and s.kind == Structure.Kind.TREE and not s.destroyed:
 			_shed(out, s.footprint.get_center(), str(s.sprite.get("name", "")) if s.sprite is Dictionary else "", 40.0)
@@ -218,7 +227,7 @@ func leaf_spots() -> Array[Dictionary]:
 
 func _shed(out: Array[Dictionary], at: Vector2, set_name: String, tall: float) -> void:
 	var k := int(at.x * 613.0) * 7919 + int(at.y * 421.0)
-	var gold := set_name in AUTUMN
+	var gold := set_name in AUTUMN or (TownSeason.now == TownSeason.AUTUMN and set_name != "" and not "pine" in set_name)
 	if not gold and ArtKit.hash01(k, 501) > 0.5:
 		return
 	for i in GOLD_LEAVES if gold else 1:
@@ -296,7 +305,8 @@ func step(delta: float) -> void:
 
 func _step_snow(delta: float) -> void:
 	snow = move_toward(snow, 1.0 if raining else 0.0, delta / (COME if raining else (FIRE_GO if _burns else GO)))
-	lies = move_toward(lies, 1.0 if snow > 0.35 else 0.0, delta / (LIE if snow > 0.35 else MELT))
+	if TownSeason.now != TownSeason.WINTER:  # a winter's snow lies as long as the winter
+		lies = move_toward(lies, 1.0 if snow > 0.35 else 0.0, delta / (LIE if snow > 0.35 else MELT))
 
 
 ## Lightning far off: the whole sky glows softly, once and fading, never quicker than LIGHTNING.x apart (a flicker hurts some eyes), and

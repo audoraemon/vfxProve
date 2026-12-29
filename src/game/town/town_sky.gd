@@ -7,10 +7,8 @@ extends RefCounted
 enum { FAIR, GREY, STORM, SNOW }
 
 const NAMES := ["fair", "grey", "storm", "snow"]
-## How often a mission's sky is not a fair one (Endless Night); the rest are fair.
-const GREY_CHANCE := 0.16
-const STORM_CHANCE := 0.14
-const SNOW_CHANCE := 0.08
+## How often a mission's sky is not a fair one (Endless Night), by the season (TownSeason): [grey, storm, snow]. It snows in winter only.
+const CHANCES := [[0.14, 0.14, 0.0], [0.24, 0.22, 0.0], [0.22, 0.0, 0.40]]
 
 static var enabled := true
 static var _read := false
@@ -35,15 +33,16 @@ static func from_args(args: PackedStringArray) -> int:
 
 ## The sky of mission `id` on this god's night, at `hour` (TownHour): from a stream of its own, so nothing else's roll moves; the same after
 ## a quit and a return. A dawn has its mist and an evening its low sun, which a closed sky would take away: both stay fair.
-static func roll(slot: GodSlot, id: String, hour: int) -> int:
+static func roll(slot: GodSlot, id: String, hour: int, season := TownSeason.SUMMER) -> int:
 	if hour != TownHour.NOON:
 		return FAIR
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([slot.seed, slot.night, id, "sky"])
 	var r := rng.randf()
-	if r < STORM_CHANCE:
+	var odds: Array = CHANCES[season]
+	if r < odds[1]:
 		return STORM
-	r -= STORM_CHANCE
-	if r < SNOW_CHANCE:
+	r -= odds[1]
+	if r < odds[2]:
 		return SNOW
-	return GREY if r - SNOW_CHANCE < GREY_CHANCE else FAIR
+	return GREY if r - odds[2] < odds[0] else FAIR

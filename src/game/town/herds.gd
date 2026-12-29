@@ -157,6 +157,11 @@ static func on() -> bool:
 	return not _off and TownLook.active != Town.Look.CURRENT and not City.current().pocket() and not FarmStock.sheet("sheep_white").is_empty()
 
 
+## In winter (TownSeason) the cows are in the byre; the sheep stay out in their fleece.
+static func indoors() -> bool:
+	return TownSeason.now == TownSeason.WINTER
+
+
 ## Whether decor piece `d` is one of the old pastures' animals, whose place these have taken.
 static func replaces(d: Dictionary) -> bool:
 	if not d.kind in [Decor.Kind.SHEEP, Decor.Kind.COW]:
@@ -176,8 +181,12 @@ func setup(crowd: Crowd = null) -> Herds:
 	for p: Rect2 in City.current().pastures():
 		# Off the fences, whose near sides stand before them.
 		var cows := p.position.x > 0.0
+		if cows and indoors():
+			continue
 		_add_herd(Rect2(p.position + Vector2(0.55, 0.55), p.size - Vector2(1.15, 1.15)), cows, 7 if cows else 13)
 	for f: Dictionary in FarFarms.flocks():
+		if f.cows and indoors():
+			continue
 		var h := _add_herd(f.area, f.cows, f.count)
 		if not _night:
 			_add_keeper(h, f)

@@ -1,21 +1,9 @@
 {
- "hash": "13d611dfcd7a1aa8",
- "updated": "2026-12-29T16:18:09+07:00",
+ "hash": "70f7574ecf385413",
+ "updated": "2026-12-29T20:11:14+07:00",
  "changes": {
-  "date": "<t:1798535889:f>",
-  "items": [
-   "Done: Calm loud colours",
-   "Done: Destruction leaves marks",
-   "Done: Homes in use",
-   "Done: Trees that frame homes",
-   "New: Clean air and light",
-   "New: Great powers up close",
-   "New: Living countryside",
-   "New: Living river",
-   "New: Seasons",
-   "New: Smoke, dust and debris (in progress)",
-   "New: Weather"
-  ]
+  "date": "<t:1798549874:f>",
+  "items": []
  },
  "snapshot": {
   "project": {
@@ -2992,6 +2980,38 @@
     "pushed": false
    },
    {
+    "name": "feat/war-terrain",
+    "ahead": 13,
+    "behind": 0,
+    "date": "2026-12-29",
+    "subject": "fix: the War Field after its first review: men wade at the water's height, the bridge's layers, straw by moonlight",
+    "pushed": false
+   },
+   {
+    "name": "ci/feat-clean-air",
+    "ahead": 12,
+    "behind": 0,
+    "date": "2026-12-29",
+    "subject": "feat(town): clean air and light",
+    "pushed": true
+   },
+   {
+    "name": "feat/clean-air",
+    "ahead": 12,
+    "behind": 0,
+    "date": "2026-12-29",
+    "subject": "feat(town): clean air and light",
+    "pushed": false
+   },
+   {
+    "name": "feat/great-powers",
+    "ahead": 12,
+    "behind": 0,
+    "date": "2026-12-29",
+    "subject": "feat(town): clean air and light",
+    "pushed": false
+   },
+   {
     "name": "feat/staging",
     "ahead": 9,
     "behind": 0,
@@ -3000,19 +3020,11 @@
     "pushed": true
    },
    {
-    "name": "feat/homes-in-use",
-    "ahead": 9,
+    "name": "feat/smoke-and-debris",
+    "ahead": 8,
     "behind": 0,
     "date": "2026-12-29",
-    "subject": "feat: homes in use: people come and go by the painted door, sweep before it and work in their yards; destruction leaves marks on the ground and spoils the yards; trees that covered homes make way",
-    "pushed": false
-   },
-   {
-    "name": "feat/war-terrain",
-    "ahead": 9,
-    "behind": 0,
-    "date": "2026-12-29",
-    "subject": "docs: plan for part 1 of the War Field as real land",
+    "subject": "feat(fx): smoke, dust and debris drawn as billows and real pieces",
     "pushed": false
    },
    {
@@ -3022,14 +3034,6 @@
     "date": "2026-12-29",
     "subject": "ci: battle lab steps",
     "pushed": true
-   },
-   {
-    "name": "feat/smoke-and-debris",
-    "ahead": 7,
-    "behind": 0,
-    "date": "2026-12-29",
-    "subject": "feat: homes in use: people come and go by the painted door, sweep before it and work in their yards; destruction leaves marks on the ground and spoils the yards; trees that covered homes make way",
-    "pushed": false
    },
    {
     "name": "ci/war-climax-lab-cx-9",

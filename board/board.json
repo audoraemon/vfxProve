@@ -1,10 +1,20 @@
 {
- "hash": "b150dd6b28774ed5",
- "updated": "2026-12-29T16:15:14+07:00",
+ "hash": "13d611dfcd7a1aa8",
+ "updated": "2026-12-29T16:18:09+07:00",
  "changes": {
-  "date": "<t:1798535714:f>",
+  "date": "<t:1798535889:f>",
   "items": [
-   "New: Crusade War: the battlefield as real land (in progress)"
+   "Done: Calm loud colours",
+   "Done: Destruction leaves marks",
+   "Done: Homes in use",
+   "Done: Trees that frame homes",
+   "New: Clean air and light",
+   "New: Great powers up close",
+   "New: Living countryside",
+   "New: Living river",
+   "New: Seasons",
+   "New: Smoke, dust and debris (in progress)",
+   "New: Weather"
   ]
  },
  "snapshot": {
@@ -107,7 +117,7 @@
    },
    "calm-colours": {
     "title": "Calm loud colours",
-    "status": "doing",
+    "status": "done",
     "area": "Art",
     "needs_you": false,
     "branch": "feat/homes-in-use",
@@ -148,6 +158,14 @@
     "branch": "feat/civ-traits (landed on feat/staging 6681e20b)",
     "updated": "2026-12-03",
     "order": 1
+   },
+   "clean-air-and-light": {
+    "title": "Clean air and light",
+    "status": "todo",
+    "area": "Art",
+    "needs_you": false,
+    "updated": "2026-12-29",
+    "order": 970
    },
    "clean-footprints": {
     "title": "Remove dithered contact shadows (black spots round sprites)",
@@ -527,7 +545,7 @@
    },
    "destruction-marks": {
     "title": "Destruction leaves marks",
-    "status": "doing",
+    "status": "done",
     "area": "Town",
     "needs_you": false,
     "branch": "feat/homes-in-use",
@@ -980,6 +998,14 @@
     "updated": "2026-10-29",
     "order": 188
    },
+   "great-powers-up-close": {
+    "title": "Great powers up close",
+    "status": "todo",
+    "area": "Art",
+    "needs_you": false,
+    "updated": "2026-12-29",
+    "order": 971
+   },
    "grief": {
     "title": "Grief: the town mourns its dead",
     "status": "done",
@@ -1018,7 +1044,7 @@
    },
    "homes-in-use": {
     "title": "Homes in use",
-    "status": "doing",
+    "status": "done",
     "area": "Town",
     "needs_you": false,
     "branch": "feat/homes-in-use",
@@ -1061,6 +1087,22 @@
     "branch": "feat/landmarks",
     "updated": "2026-12-29",
     "order": 959
+   },
+   "living-countryside": {
+    "title": "Living countryside",
+    "status": "todo",
+    "area": "Town",
+    "needs_you": false,
+    "updated": "2026-12-29",
+    "order": 972
+   },
+   "living-river": {
+    "title": "Living river",
+    "status": "todo",
+    "area": "Town",
+    "needs_you": false,
+    "updated": "2026-12-29",
+    "order": 973
    },
    "ln-plan": {
     "title": "The Long Night: write the implementation plan",
@@ -1546,6 +1588,14 @@
     "updated": "2026-11-03",
     "order": 204
    },
+   "seasons": {
+    "title": "Seasons",
+    "status": "todo",
+    "area": "Town",
+    "needs_you": false,
+    "updated": "2026-12-29",
+    "order": 975
+   },
    "sermon-b-capital": {
     "title": "Fix Sermon B (Capital) at 0/3 scripted wins",
     "status": "todo",
@@ -1602,6 +1652,15 @@
     "branch": "feat/Develop-Main",
     "updated": "2026-11-28",
     "order": 900
+   },
+   "smoke-and-debris": {
+    "title": "Smoke, dust and debris",
+    "status": "doing",
+    "area": "Art",
+    "needs_you": false,
+    "branch": "feat/smoke-and-debris",
+    "updated": "2026-12-29",
+    "order": 969
    },
    "soldier-duties-bench": {
     "title": "Soldier duties: frame-rate bench on a quiet machine",
@@ -2108,7 +2167,7 @@
    },
    "trees-frame-homes": {
     "title": "Trees that frame homes",
-    "status": "doing",
+    "status": "done",
     "area": "Town",
     "needs_you": false,
     "branch": "feat/homes-in-use",
@@ -2831,6 +2890,14 @@
     "updated": "2026-12-04",
     "order": 925
    },
+   "weather": {
+    "title": "Weather",
+    "status": "todo",
+    "area": "Town",
+    "needs_you": false,
+    "updated": "2026-12-29",
+    "order": 974
+   },
    "wish-clarity": {
     "title": "Wish clarity: how to grant each wish",
     "status": "done",
@@ -2955,6 +3022,14 @@
     "date": "2026-12-29",
     "subject": "ci: battle lab steps",
     "pushed": true
+   },
+   {
+    "name": "feat/smoke-and-debris",
+    "ahead": 7,
+    "behind": 0,
+    "date": "2026-12-29",
+    "subject": "feat: homes in use: people come and go by the painted door, sweep before it and work in their yards; destruction leaves marks on the ground and spoils the yards; trees that covered homes make way",
+    "pushed": false
    },
    {
     "name": "ci/war-climax-lab-cx-9",

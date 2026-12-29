@@ -1,10 +1,13 @@
 class_name WarAir
 extends Node
 ## The War Field's air and firelight on the redesigned land (docs/superpowers/plans/2026-12-30-war-terrain-part4.md): the shadows of clouds drift over
-## the field as they do over the towns (the colour grade draws them, TownAir's own strength and wind), and at NIGHT the fires on the bridge glitter in
+## the field as they do over the towns (the colour grade draws them, on TownAir's wind), and at NIGHT the fires on the bridge glitter in
 ## the river (war_river.gdshader), fade as the dawn comes, and go out with the gate or the ground under them. It hands numbers to shaders that run
 ## anyway and draws nothing itself. Looks only.
 
+## How dark a cloud's shadow is, by day and by moonlight: lighter than a town's (TownAir.CLOUD_DAY), or the men in it would stand out much less.
+const CLOUD_DAY := 0.16
+const CLOUD_NIGHT := 0.14
 ## How far a fire's light glitters on the river round it (px).
 const REACH := 118.0
 ## The river near the bridge, where the light map's light is taken off the water: from the bridge's side to this far from the crossing (ground units).
@@ -43,7 +46,7 @@ func setup(f: WarField, town: Town, river: WarRiver, bridge: WarStoneBridge, tow
 				(n as TownPools).damp(waters(field))
 	if _grade != null and not "--air=off" in OS.get_cmdline_user_args():
 		_clouds = true
-		_grade.set_shader_parameter("cloud", TownAir.CLOUD_NIGHT if night else TownAir.CLOUD_DAY)
+		_grade.set_shader_parameter("cloud", CLOUD_NIGHT if night else CLOUD_DAY)
 		_grade.set_shader_parameter("cloud_drift", drift)
 	if night:
 		_bridge = bridge

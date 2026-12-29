@@ -18,7 +18,7 @@ clouds' shadows, the light map already lights what lies round a fire, and the ri
 
 ## Tasks
 
-1. **Clouds.** `WarAir`: the grade's `cloud` and `cloud_drift`, with the towns' own strength and wind; one town always has the same sky.
+1. **Clouds.** `WarAir`: the grade's `cloud` and `cloud_drift`, on the towns' wind, about half as dark as over a town (the men must stand out in them); one town always has the same sky.
 2. **Fires on the bridge.** `war_bridge.py` paints an iron basket; one stands on each end post (`WarStoneBridge.POSTS`), its flame in `WarFire`.
 3. **Firelight.** `WarFieldCity.look_lights()`: wider, stronger pools round camp fires, torches, burning farms, the bridge and the wall. The light map's light
    is taken off the open water (`TownPools.damp()`), where `war_river.gdshader` draws the fires' glitter on the ripples, and a fire's image as a broken

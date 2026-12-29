@@ -259,7 +259,7 @@ static func _air(t, town: Town, art: WarFieldArt) -> void:
 	water.shader = preload("res://src/game/war/war_river.gdshader")
 	river.material = water
 	var air := WarAir.new().setup(art.field, town, river, art.bridge, "Aldermere")
-	t.check(float(grade.get_shader_parameter("cloud")) == TownAir.CLOUD_NIGHT and pools._wet != null and int(water.get_shader_parameter("lamp_count")) == WarStoneBridge.POSTS.size(),
+	t.check(float(grade.get_shader_parameter("cloud")) == WarAir.CLOUD_NIGHT and pools._wet != null and int(water.get_shader_parameter("lamp_count")) == WarStoneBridge.POSTS.size(),
 		"NIGHT: clouds drift over the field, the light map leaves the river dark and the bridge's fires show in it")
 	var light := func(g: Vector2) -> float:
 		pools._refresh(true)

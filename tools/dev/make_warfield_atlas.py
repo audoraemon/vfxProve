@@ -1,9 +1,12 @@
 """Packs the War Field's sprites into ONE atlas (assets/pixellab/warfield/atlas.png + atlas.json), so the whole field's props draw from one texture.
 Sources: the town's own decor sets (trees, bushes, rocks, fence, reeds: assets/pixellab/decor, anchors from its manifest), the Citadel's wall,
 tower and gate stills (assets/pixellab/buildings, anchors from SpriteArt's manifest) and the war props made for the field (assets/pixellab/warfield/<name>/intact.png).
-usage: python tools/dev/make_warfield_atlas.py      (from the project root)"""
+usage: python tools/dev/make_warfield_atlas.py [--all]      (from the project root)
+Without --all only the sprites the atlas does not hold yet are added, under the ones it has: those stay as they are to the pixel, though their
+sources may have been redrawn since. --all packs everything anew from the sources as they are today: the field's trees, walls and reeds change with them."""
 import json
 import os
+import sys
 from PIL import Image
 
 DECOR = ['forest_oak_1', 'forest_oak_2', 'forest_oak_3', 'forest_pine_1', 'forest_pine_2', 'bush_1', 'bush_2', 'bush_3',
@@ -36,6 +39,10 @@ dm = json.load(open('assets/pixellab/decor/manifest.json', encoding='utf-8'))
 for n in DECOR:
     im = Image.open('assets/pixellab/decor/%s/intact.png' % n).convert('RGBA')
     entries.append((n, im, dm[n]['anchor']))
+# The new river's reeds: the towns' as they are redrawn (reeds_1 and reeds_2 stay the old field's).
+for n in ('reeds_1', 'reeds_2'):
+    im = Image.open('assets/pixellab/decor/%s/intact.png' % n).convert('RGBA')
+    entries.append(('river_' + n, im, dm[n]['anchor']))
 for n in WAR:
     im = Image.open('assets/pixellab/warfield/%s/intact.png' % n).convert('RGBA')
     entries.append((n, im, [round(im.width / 2), im.height - FOOT]))
@@ -86,6 +93,12 @@ for n, d in json.load(open('assets/pixellab/warfield/bridge/bridge.json', encodi
 W = 512
 x = y = row_h = 0
 placed = []
+kept = None
+if '--all' not in sys.argv and os.path.exists('assets/pixellab/warfield/atlas.json'):
+    kept = json.load(open('assets/pixellab/warfield/atlas.json', encoding='utf-8'))
+    kept_im = Image.open('assets/pixellab/warfield/atlas.png').convert('RGBA')
+    entries = [e for e in entries if e[0] not in kept]
+    y = kept_im.height + 1
 for name, im, anchor in sorted(entries, key=lambda e: -e[1].height):
     if x + im.width > W:
         x, y, row_h = 0, y + row_h + 1, 0
@@ -95,6 +108,9 @@ for name, im, anchor in sorted(entries, key=lambda e: -e[1].height):
 H = y + row_h
 atlas = Image.new('RGBA', (W, H), (0, 0, 0, 0))
 out = {}
+if kept is not None:
+    atlas.paste(kept_im, (0, 0))
+    out.update(kept)
 for name, im, anchor, px, py in placed:
     atlas.paste(im, (px, py))
     out[name] = {'rect': [px, py, im.width, im.height], 'anchor': [anchor[0], anchor[1]]}

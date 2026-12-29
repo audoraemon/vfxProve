@@ -12,6 +12,7 @@ static func run(t) -> void:
 	_rises(t)
 	_banks(t)
 	_reeds(t)
+	_wading(t)
 	_litter(t)
 	_pictures(t)
 	_place(t)
@@ -86,7 +87,28 @@ static func _reeds(t) -> void:
 	var far := Iso.screen_to_ground(WarLand.foot(f, {"set": "reeds_a", "at": Vector2(WarField.STREAM_X + 0.2, y)}) - Vector2(0, WarLand.SINK))
 	t.check(absf(far.x - b.x - 0.32) < 0.01, "the far reeds stand in the water under their bank")
 	var at := Vector2(4, 4)
+	for n: String in WarFieldScenery.REEDS:
+		t.check(WarFieldAtlas.has(WarLand.picture(n)) and WarLand.picture(n) != n, "%s has its redrawn picture" % n)
+	t.check(WarLand.picture("rock_1") == "rock_1", "a rock keeps its own")
 	t.check(WarLand.foot(f, {"set": "rock", "at": at}) == Iso.ground_to_screen(at), "a rock stays where it is")
+
+
+## Who wades is drawn down in the water, on the screen only: not on the bridge, not on land, and nothing at all where no field is drawn.
+static func _wading(t) -> void:
+	var f := _fields()[0]
+	var mid := Vector2(-10.5, f.ford_y() + 8.0)
+	t.check(WarLand.here == null and WarLand.dip(mid) == 0.0 and not WarLand.wet(mid), "a headless run has no river to wade")
+	WarLand.here = f
+	t.check(WarLand.dip(mid) == WarLand.SINK and WarLand.wet(mid), "mid-river a man is drawn at the water's height")
+	t.check(WarLand.dip(Vector2(-10.5, f.ford_y() + 1.9)) == 0.0 and not WarLand.wet(Vector2(-10.5, f.ford_y())), "on the bridge he is not")
+	t.check(WarLand.dip(Vector2(-12.1, mid.y)) == 0.0 and WarLand.dip(Vector2(-8.9, mid.y)) == 0.0, "nor on either bank")
+	var b := WarLand.banks(f, mid.y)
+	var over := 0.0
+	for i in 40:
+		var g := Vector2(lerpf(b.x, b.y, float(i) / 39.0), mid.y)
+		over = maxf(over, WarLand.dip(g) - 16.0 * (b.y - g.x))
+	t.check(over <= 0.5, "he never comes out below the near bank's lip (%.1f px)" % over)
+	WarLand.here = null
 
 
 ## No loose piece lies in the river or on the deck.
@@ -134,11 +156,15 @@ static func _order(t) -> void:
 		var br := art.bridge
 		var deck: Node2D = br.get_node("Deck")
 		var rail: Node2D = br.get_node("Rail")
+		var post: Node2D = br.get_node("Post")
 		var on := Iso.ground_to_screen(Vector2(-10.0, f.ford_y() + 1.9)).y
 		var beside := Iso.ground_to_screen(Vector2(-8.0, f.ford_y() + 2.6)).y
-		t.check(deck.z_index < 0 and deck.z_index > WarFieldArt.FLAT_Z and deck.position.y == 0.0, "crossing %d: the deck lies on the ground, over the river" % crossing)
-		t.check(deck.get_parent().get_index() < art.get_node("back").get_index(), "crossing %d: ... and under the field's low things" % crossing)
+		var west_on := Iso.ground_to_screen(Vector2(-12.2, f.ford_y() + 1.9)).y
+		var west_beside := Iso.ground_to_screen(Vector2(-12.2, f.ford_y() + 2.6)).y
+		t.check(deck.z_index == WarFieldArt.FLAT_Z and deck.position.y == 0.0 and br.get_index() == art._ground.get_index() + 1,
+			"crossing %d: the deck lies right on the ground and the river, under all else" % crossing)
 		t.check(rail.z_index == 0 and rail.position.y > on and rail.position.y < beside, "crossing %d: the near parapet hides feet on the deck, not beside it" % crossing)
+		t.check(post.z_index == 0 and post.position.y > west_on and post.position.y < west_beside, "crossing %d: so does its west end" % crossing)
 		art.free()
 
 
@@ -162,7 +188,11 @@ static func _holes(t) -> void:
 	d.hazards.poll()
 	br.look()
 	t.check(not br.is_broken() and br._deck.set_name == "bridge_deck", "it is whole again when the pit has closed")
-	HM._drop(s, [pit, on, br])
+	var edge: SolarisPit = HM._pit(s, Vector2(-10.5, f.ford_y() + 3.9), 2.2)
+	d.hazards.poll()
+	br.look()
+	t.check(br.is_broken() and br._rail.z_index < 0 and br._post.z_index < 0, "a pit that takes only its edge breaks it too, and is drawn over what is left")
+	HM._drop(s, [pit, on, edge, br])
 
 
 ## The old terrain: no bridge, no river of ours, every piece kept.

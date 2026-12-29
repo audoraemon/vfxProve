@@ -99,10 +99,35 @@ static func foot(f: WarField, d: Dictionary) -> Vector2:
 	return Iso.ground_to_screen(Vector2(b.y + 0.02, g.y))
 
 
+## The picture a piece is drawn with: on the new river the reeds are the towns' redrawn ones.
+static func picture(set: String) -> String:
+	return "river_" + set if set in WarFieldScenery.REEDS and not old() else set
+
+
 ## Whether `g` (ground units, at the meadow's height) lies between the banks.
 static func in_bed(f: WarField, g: Vector2) -> bool:
 	var b := banks(f, g.y)
 	return g.x > b.x and g.x < b.y
+
+
+## The field on the screen, while its river is drawn sunk (WarFieldArt sets it; never in a headless run). For drawing only.
+static var here: WarField = null
+## The bridge's deck covers the river this far either side of the crossing's middle.
+const DECK_HALF := 2.3
+
+
+## Whether `g` is water on the field on the screen: between the banks and not on the bridge.
+static func wet(g: Vector2) -> bool:
+	return here != null and g.x > WarField.STREAM_X and g.x < WarField.STREAM_X + WarField.STREAM_W and absf(g.y - here.ford_y()) > DECK_HALF and in_bed(here, g)
+
+
+## How many px lower than the meadow a man at `g` is drawn: SINK in the river, where a wide line's ranks wade, 0 on land. He goes down the far bank
+## in a step and comes up the near one slowly, so he is never drawn on the near meadow.
+static func dip(g: Vector2) -> float:
+	if not wet(g):
+		return 0.0
+	var b := banks(here, g.y)
+	return roundf(SINK * minf(1.0, minf((g.x - b.x) / 0.35, b.y - g.x)))
 
 
 ## The ways men and carts have worn (GroundSkin's list): the road, wide and rutted.

@@ -398,6 +398,7 @@ void vertex() {
 }
 
 void fragment() {
+	bool ripe = false;
 	vec2 px = floor(spot);
 	vec2 s = px + origin + 0.5;
 	vec2 g = to_ground(s);
@@ -408,6 +409,7 @@ void fragment() {
 	bool wet = g.x > stream_x - 0.1 && g.x < stream_x + 3.1 && river(s, g, col);
 	if (!wet) {
 		bool crop = wheat(px, col);
+		ripe = crop;
 		if (!crop) {
 			field_ground(t, s, g, col);
 			crop = t >= PLOW && t <= BURNT;
@@ -436,8 +438,12 @@ void fragment() {
 	}
 	if (night && col != WATER_KEY) {
 		// The night's grade keeps bright warm pixels lit, as windows and flames are (town_grade.gdshader, keep_lit): bare earth and ripe wheat are
-		// neither, so here their light tones are drawn in under the level it keeps.
-		col *= col.r > 0.48 ? (0.48 + (col.r - 0.48) * 0.36) / col.r : 1.0;
+		// neither, so here the earth's light tones are drawn in under the level it keeps, and the wheat is straw in the moonlight.
+		if (ripe) {
+			col = min(dot(col, vec3(0.299, 0.587, 0.114)) * 0.90, 0.60) * vec3(1.13, 1.04, 0.42);
+		} else {
+			col *= col.r > 0.48 ? (0.48 + (col.r - 0.48) * 0.36) / col.r : 1.0;
+		}
 	}
 	COLOR = vec4(col, 1.0);
 }

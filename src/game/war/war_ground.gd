@@ -8,7 +8,7 @@ extends RefCounted
 ## The hazy country starts this far past the map's edge.
 const HAZE_FROM := 1.0
 
-## Set while strips are still being painted (a photograph waits for it).
+## How many grounds are being painted now (tools/dev/field_shots.gd waits until none is).
 static var painting := 0
 
 

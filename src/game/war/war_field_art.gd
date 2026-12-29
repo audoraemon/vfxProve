@@ -80,6 +80,8 @@ func setup(f: WarField, town := "") -> WarFieldArt:
 	if WarLand.old() and _ground.uses_fills() == false and DisplayServer.get_name() != "headless":
 		_ground.add_child(WarFieldWater.new().setup(f))
 	if not WarLand.old():
+		if DisplayServer.get_name() != "headless":
+			WarLand.here = f
 		bridge = WarStoneBridge.new().setup(f)
 		add_child(bridge)
 	_bulk(&"back", BACK_Z, Vector2.ZERO)
@@ -116,6 +118,11 @@ func setup(f: WarField, town := "") -> WarFieldArt:
 	return self
 
 
+func _exit_tree() -> void:
+	if WarLand.here == field:
+		WarLand.here = null
+
+
 func _bulk(kind: StringName, z: int, at: Vector2, idx := -1) -> Bulk:
 	var b := Bulk.new()
 	b.name = String(kind) if idx < 0 else "%s_%d" % [kind, idx]
@@ -135,6 +142,8 @@ func attach(town: Town, director: MissionDirector, crowd: Crowd) -> void:
 	add_child(scars)
 	if bridge != null and director is CrusadeDirector:
 		bridge.watch(director)
+		if _ground.river != null:
+			_ground.river.watch(director)
 	dawn = WarDawn.new().setup(town, TownLook.active == Town.Look.NIGHT)
 
 
@@ -264,7 +273,7 @@ func _draw_bulk(b: Bulk) -> void:
 			WarFieldAtlas.draw(b, dress[b.idx].set, Vector2.ZERO)
 		&"litter":
 			for d: Dictionary in WarFieldDressing.low(field):
-				WarFieldAtlas.draw(b, d.set, WarLand.foot(field, d) - o, d.flip)
+				WarFieldAtlas.draw(b, WarLand.picture(d.set), WarLand.foot(field, d) - o, d.flip)
 		&"wreck":
 			var w: Dictionary = WarFieldDressing.tall(field)[b.idx]
 			WarFieldAtlas.draw(b, w.set, Vector2.ZERO, w.flip)
@@ -292,7 +301,7 @@ func _layer(ci: CanvasItem, items: Array[Dictionary], fences: Array, origin: Vec
 		for d: Dictionary in posts:
 			WarFieldAtlas.draw(ci, d.set, Iso.ground_to_screen(d.at) - origin)
 	for d: Dictionary in list:
-		WarFieldAtlas.draw(ci, d.set, WarLand.foot(field, d) - origin)
+		WarFieldAtlas.draw(ci, WarLand.picture(d.set), WarLand.foot(field, d) - origin)
 	if fences_front:
 		for d: Dictionary in posts:
 			WarFieldAtlas.draw(ci, d.set, Iso.ground_to_screen(d.at) - origin)

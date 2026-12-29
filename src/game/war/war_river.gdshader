@@ -117,5 +117,7 @@ void fragment() {
 	if (hash(cell + vec2(tick * 13.0, tick * 7.0)) > 1.0 - mix(0.0011, 0.0005, night) * (0.4 + gust)) {
 		col = mix(col, vec3(0.94, 0.98, 1.0), 0.85);
 	}
+	// At night the grade turns every dark tone blue: the water goes in greyer, so it comes out as dark as the land round it and no bluer.
+	col = mix(col, vec3(dot(col, vec3(0.299, 0.587, 0.114))) * vec3(1.06, 1.02, 0.92), 0.55 * night);
 	COLOR = vec4(col, 1.0);
 }

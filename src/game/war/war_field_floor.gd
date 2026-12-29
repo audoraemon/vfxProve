@@ -51,6 +51,8 @@ var _crop_plow: Array[Color] = []
 var _crop_stubble: Array[Color] = []
 var _crop_burnt: Array[Color] = []
 var field: WarField
+## The living water in its bed (null on the old terrain and in a headless run).
+var river: WarRiver
 var _texture: Texture2D
 var _origin := Vector2.ZERO
 var _road := PackedVector2Array()
@@ -177,7 +179,8 @@ func _bake() -> void:
 	mat.shader = PIXEL_AA
 	material = mat
 	if not WarLand.old():
-		add_child(WarRiver.new().setup(field, self))
+		river = WarRiver.new().setup(field, self)
+		add_child(river)
 	queue_redraw()
 	last_bake_ms = float(Time.get_ticks_usec() - t0) / 1000.0
 

@@ -10,7 +10,11 @@ const ANCHOR := Vector2(2.1, 2.2)
 ## How often it looks at the holes in the ground (seconds).
 const LOOK := 0.2
 ## The ways over it that are looked at for a hole, off its middle line (ground units).
-const LANES := [-1.4, 0.0, 1.4]
+const LANES := [-2.0, -1.0, 0.0, 1.0, 2.0]
+## The near parapet's west end is a piece of its own, this many columns of the picture wide: whoever stands on the west bank before it is drawn before
+## it, though the parapet's east end is nearer to the viewer than he is.
+const POST_W := 28.0
+const POST_FOOT := Vector2(-3.5, 0.0)
 
 var field: WarField
 var _director: WeakRef
@@ -18,14 +22,22 @@ var _broken := false
 var _wait := 0.0
 var _deck: Piece
 var _rail: Piece
+var _post: Piece
 
 
 class Piece extends Node2D:
 	var set_name := ""
 	var foot := Vector2.ZERO
+	## The columns of the picture it draws, from x to y (y 0: all of it).
+	var cols := Vector2.ZERO
 
 	func _draw() -> void:
-		WarFieldAtlas.draw(self, set_name, foot)
+		if cols.y <= 0.0:
+			WarFieldAtlas.draw(self, set_name, foot)
+			return
+		var r := WarFieldAtlas.rect(set_name)
+		var part := Rect2(r.position + Vector2(cols.x, 0.0), Vector2(minf(cols.y, r.size.x) - cols.x, r.size.y))
+		draw_texture_rect_region(WarFieldAtlas.texture(), Rect2((foot - WarFieldAtlas.anchor(set_name)).round() + Vector2(cols.x, 0.0), part.size), part)
 
 
 func setup(f: WarField) -> WarStoneBridge:
@@ -33,11 +45,16 @@ func setup(f: WarField) -> WarStoneBridge:
 	name = "StoneBridge"
 	y_sort_enabled = true
 	var at := Iso.ground_to_screen(spot(f))
-	# The deck is ground: over the painted ground and the river, under the field's low things, the marks and the dust. Those layers all sort at the
-	# world's middle, in the order they were added, so the deck does too (sorted at its own foot, the northern crossing's lay under the river).
-	_deck = _piece("Deck", Vector2.ZERO, WarFieldArt.BACK_Z)
+	# The deck is ground: over the painted ground and the river, under everything else that lies on the ground, a power's flood and frost too. It sorts
+	# at the world's middle, as the ground does and right after it (sorted at its own foot, the northern crossing's lay under the river).
+	_deck = _piece("Deck", Vector2.ZERO, WarFieldArt.FLAT_Z)
 	_deck.foot = at
 	_rail = _piece("Rail", at, 0)
+	_rail.cols = Vector2(POST_W, 9999.0)
+	var west := Iso.ground_to_screen(spot(f) + POST_FOOT)
+	_post = _piece("Post", west, 0)
+	_post.foot = at - west
+	_post.cols = Vector2(0.0, POST_W)
 	_show()
 	return self
 
@@ -58,9 +75,12 @@ func _piece(n: String, at: Vector2, z: int) -> Piece:
 
 func _show() -> void:
 	_deck.set_name = "bridge_deck_broken" if _broken else "bridge_deck"
-	_rail.set_name = "bridge_rail_broken" if _broken else "bridge_rail"
+	for p: Piece in [_rail, _post]:
+		p.set_name = "bridge_rail_broken" if _broken else "bridge_rail"
+		p.z_index = WarFieldArt.BACK_Z if _broken else 0  # (what is left of it goes down with the ground: a pit is drawn over it)
 	_deck.queue_redraw()
 	_rail.queue_redraw()
+	_post.queue_redraw()
 
 
 ## Keeps an eye on the holes the battle opens in the ground.

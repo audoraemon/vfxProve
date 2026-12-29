@@ -288,7 +288,7 @@ crusade_lv3_none_1	--scenario=crusade --case=none --seed=1 --look=day --dev-tree
 crusade_lv3_ruin_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=ruin:1 --dev-tree --crusade-level=3	-134693618	won=true reason=broken
 crusade_lv3_death_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=death:1 --dev-tree --crusade-level=3	327039699	won=true reason=broken
 crusade_lv3_veil_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=veil:1 --dev-tree --crusade-level=3	187490126	won=true reason=broken
-crusade_lv3_passage_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=passage:1 --dev-tree --crusade-level=3	-581275952	won=true reason=broken
+crusade_lv3_passage_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=passage:1 --dev-tree --crusade-level=3	-606632969	won=true reason=broken
 crusade_lv3_decree_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=decree:1 --dev-tree --crusade-level=3	217021157	won=true reason=broken
 crusade_lv3_dominion_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=dominion:1 --dev-tree --crusade-level=3	910488837	won=true reason=broken
 crusade_lv4_none_1	--scenario=crusade --case=none --seed=1 --look=day --dev-tree --crusade-level=4	821629708	won=false reason=routed
@@ -318,7 +318,7 @@ crusade_lv7_death_play_1	--scenario=crusade --case=play --seed=1 --look=day --go
 crusade_lv7_veil_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=veil:1 --dev-tree --crusade-level=7	804377633	won=true reason=broken
 crusade_lv7_passage_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=passage:1 --dev-tree --crusade-level=7	-731806286	won=true reason=broken
 crusade_lv7_decree_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=decree:1 --dev-tree --crusade-level=7	-998228513	won=true reason=broken
-crusade_lv7_dominion_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=dominion:1 --dev-tree --crusade-level=7	806382957	won=true reason=broken
+crusade_lv7_dominion_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=dominion:1 --dev-tree --crusade-level=7	221120856	won=true reason=broken
 crusade_cmd_zealot_none_1	--scenario=crusade --case=none --seed=1 --look=day --dev-tree --crusade-level=1 --commander=zealot	664329347	won=false reason=routed
 crusade_cmd_zealot_ruin_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=ruin:1 --dev-tree --crusade-level=1 --commander=zealot	-602847916	won=true reason=broken
 crusade_cmd_zealot_death_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=death:1 --dev-tree --crusade-level=1 --commander=zealot	946966823	won=true reason=broken

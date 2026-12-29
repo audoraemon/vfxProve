@@ -162,7 +162,10 @@ static func _world(t, look: Town.Look) -> void:
 		art.set_gate(blows)
 	var grid := WalkGrid.new().setup(env, town)
 	var feet_ok := true
-	for g: Vector2 in WarFieldScenery.all_feet(city.field):
+	var feet := WarFieldScenery.all_feet(city.field)
+	for d: Dictionary in WarCountry.wood() + WarCountry.grove():
+		feet.append(d.at)
+	for g: Vector2 in feet:
 		if WarField.MAP.has_point(g) and grid.walkable(g):
 			feet_ok = false
 			print("scenery on walkable ground: ", g)
@@ -203,6 +206,16 @@ static func _world(t, look: Town.Look) -> void:
 	var crowd := Crowd.new().setup(field, env, town, grid, world, 5)
 	crowd.spawn(0, 0)
 	t.check(crowd.citizens.is_empty() and crowd.soldiers.is_empty() and crowd.suspicion.off, "%s: no citizens, no soldiers, Suspicion off" % tag)
+	# What the high land has to show the player's camera can come to, at the furthest it zooms out by default.
+	var view := Vector2(640.0, 360.0)
+	var seen := true
+	var sights: Array[Vector2] = [Iso.ground_to_screen(WarCountry.MILL) - Vector2(0.0, WarHighLand.high(WarCountry.MILL) + 100.0)]
+	for d: Dictionary in WarHighLand.falls():
+		sights.append(Iso.ground_to_screen(Vector2(WarField.STREAM_X + 1.5, d.y)) - Vector2(0.0, d.top))
+	for p in sights:
+		var off := (Mission.clamp_view(p, Settings.ZOOM_OUT_DEFAULT, view) - p).abs() * Settings.ZOOM_OUT_DEFAULT
+		seen = seen and off.x < view.x * 0.5 - 8.0 and off.y < view.y * 0.5 - 8.0
+	t.check(seen, "%s: the camera reaches the windmill and all three falls" % tag)
 	# The grade and the light the look gives the field.
 	var lights := City.current().look_lights()
 	var grade := City.current().look_grade()

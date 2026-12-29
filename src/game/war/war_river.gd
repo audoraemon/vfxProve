@@ -8,7 +8,7 @@ extends Node2D
 const LOOK := 0.1
 const NEAR := 0.4
 ## How far south the river is drawn, and how far past its highest fall it comes from (ground units).
-const FAR_END := 47.0
+const FAR_END := 31.0
 const SOURCE := 9.0
 
 var field: WarField

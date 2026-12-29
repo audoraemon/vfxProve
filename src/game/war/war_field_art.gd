@@ -4,16 +4,16 @@ extends Node2D
 ## of it from ONE texture (WarFieldAtlas) except the baked ground:
 ##   - ground: one baked texture (WarFieldFloor): meadow, the battle lane's trampled earth, camps, road, stream and ford, the hill, the wood's floor
 ##     and the besieged town's cobbles behind the wall;
-##   - back / front: the trees, bushes, rocks and fences past the map's edge (north and west edge behind everyone, south edge in front of everyone:
-##     nobody walks there), drawn from the decor sets the town uses;
+##   - back / front: what stands past the map's edge, where nobody walks. South of it, in front of everyone, the woods and a fence; north of it a fence:
+##     the woods, stones and windmill of the high land and the west are painted into the ground (WarCountry). The old terrain draws rows of trees in both;
 ##   - camp: Halcyon's white and gold pavilions, standards and armoury racks on the tent blockers, our militia's tents on theirs, and the camp fires;
-##   - wood / reeds: the wood's trees (solid ground) and the stream's reeds;
+##   - wood / grove / reeds: the deep wood in one layer, the grove's few trees at its east end each at its own foot (solid ground), the stream's reeds;
 ##   - wall / gate: the besieged town's wall of the Citadel sprites (the town's own wall, mirrored to run along the east edge) with the gate in a node
 ##     of its own that sorts behind the ram, so the gate blows can be seen: it shows the gate whole, scarred (4 blows left) and a ruin (broken).
 ##   - litter / wreck (CW3): the dressing's low pieces in one flat layer, and each tall piece (broken cart, fence, boulder, tent, tree, graves) a node of its own
 ##     that sorts with the figures; the flat litter is baked into the ground (WarFieldFloor.DecalPaint);
 ##   - farm (polish lane B): the farmland's low flat pieces under everyone (hedge bushes, stone walls, our stakes, the torch posts), a node of its own for each of the four
-##     steadings (two burning) and each haystack so they sort with the figures, the windmill in `back`, the fire (WarFire: flames, smoke columns, embers), the believers
+##     steadings (two burning) and each haystack so they sort with the figures, the fire (WarFire: flames, smoke columns, embers), the believers
 ##     on the wall (WarCheer), and, from attach(), the battle's scars (WarScars) and the sky to dawn (WarDawn).
 ## Never a node per tuft, tree or tent. Every standing piece is on a blocker (WarFieldCity.blockers()) or on ground nobody walks.
 
@@ -82,7 +82,8 @@ func setup(f: WarField, town := "") -> WarFieldArt:
 	if not WarLand.old() and DisplayServer.get_name() != "headless":
 		_front = WarCountry.front()
 		_wood = WarCountry.wood()
-		_ground.standing = _standing()
+		_ground.country = WarCountry.back()
+		_ground.standing = _standing(_ground.country)
 	add_child(_ground)
 	# The stream's flowing water, a child of the ground so it draws just above the bake and below everything else (the rich ground makes its own river).
 	if WarLand.old() and _ground.uses_fills() == false and DisplayServer.get_name() != "headless":
@@ -259,9 +260,9 @@ static func farm_items() -> Array[Dictionary]:
 
 
 ## Everything that stands on the field and casts a shadow, as {set, at, up, flip} (the last two only where they count).
-func _standing() -> Array[Dictionary]:
+func _standing(country: Array[Dictionary]) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	out.append_array(WarCountry.back())
+	out.append_array(country)
 	out.append_array(_front)
 	out.append_array(_wood)
 	out.append_array(WarCountry.grove())
@@ -351,7 +352,7 @@ func _draw_wall(b: Bulk) -> void:
 	var m := WarField.MAP
 	var ys: Array[float] = []
 	var y := -1.5 * SEG
-	while y > m.position.y - SEG:
+	while y > m.position.y - (SEG if WarLand.old() else 0.0):  # (on the new land it ends at the ridge's foot)
 		ys.append(y)
 		y -= SEG
 	y = 2.5 * SEG

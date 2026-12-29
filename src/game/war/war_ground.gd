@@ -14,9 +14,9 @@ const HAZE_DEEP := 26.0
 static var painting := 0
 
 
-## Builds the passes under `vp` (the floor's bake; its first pixel is the screen point `origin`) and paints them; `over` is drawn over the
-## finished ground.
-static func build(floor_node: WarFieldFloor, vp: SubViewport, origin: Vector2, over: Array[Node2D]) -> void:
+## Builds the passes under `vp` (the floor's bake; its first pixel is the screen point `origin`) and paints them; over the finished ground come
+## `over`, then the shadows (`shapes` draws them white), then `top`.
+static func build(floor_node: WarFieldFloor, vp: SubViewport, origin: Vector2, over: Array[Node2D], shapes: Node2D, top: Array[Node2D]) -> void:
 	var f := floor_node.field
 	var size := Vector2(vp.size)
 	var a := WarFieldFloor.area()
@@ -93,10 +93,20 @@ static func build(floor_node: WarFieldFloor, vp: SubViewport, origin: Vector2, o
 	grass.color = TownFloor.GRASS[1]
 	vp.add_child(grass)
 	vp.add_child(skin_vp)
-	_paint(vp, [[map_vp, map], [field_vp, fields], [skin_vp, skin], [vp, land]], grass, skin_vp, over)
+	# The shadows are drawn into a picture that is needed no more by then: a CanvasGroup here would keep a second picture of the whole ground for good.
+	var shade := ColorRect.new()
+	shade.size = size
+	shade.material = _material(preload("res://src/game/war/war_shade_lay.gdshader"))
+	(shade.material as ShaderMaterial).set_shader_parameter("shapes", field_vp.get_texture())
+	(shade.material as ShaderMaterial).set_shader_parameter("colour", TownLook.tree_shadow_colour(TownLook.active))
+	var last: Array[CanvasItem] = []
+	last.append_array(over)
+	last.append(shade)
+	last.append_array(top)
+	_paint(vp, [[map_vp, map], [field_vp, fields], [skin_vp, skin], [vp, land]], grass, skin_vp, field_vp, shapes, last)
 
 
-static func _paint(vp: SubViewport, passes: Array, grass: ColorRect, done_with: SubViewport, over: Array[Node2D]) -> void:
+static func _paint(vp: SubViewport, passes: Array, grass: ColorRect, done_with: SubViewport, spare: SubViewport, shapes: Node2D, last: Array[CanvasItem]) -> void:
 	painting += 1
 	for p: Array in passes:
 		(p[0] as SubViewport).render_target_clear_mode = SubViewport.CLEAR_MODE_ONCE
@@ -110,22 +120,43 @@ static func _paint(vp: SubViewport, passes: Array, grass: ColorRect, done_with: 
 			target.add_child(piece)
 			target.render_target_update_mode = SubViewport.UPDATE_ONCE
 			await RenderingServer.frame_post_draw
-			if not is_instance_valid(vp) or not vp.is_inside_tree():  # the field is gone, or its floor is baked again
-				painting -= 1
-				for n in over:
-					if is_instance_valid(n) and n.get_parent() == null:
-						n.free()
+			if _gone(vp, [shapes] + last):
 				return
 			piece.visible = false
 			grass.visible = false  # it stays in the texture; drawn again it would cover the strips
-	for n in over:
+	var black := ColorRect.new()
+	black.size = Vector2(vp.size)
+	black.color = Color.BLACK
+	spare.add_child(black)
+	spare.add_child(shapes)
+	spare.render_target_update_mode = SubViewport.UPDATE_ONCE
+	await RenderingServer.frame_post_draw
+	if _gone(vp, last):
+		return
+	for n in last:
 		vp.add_child(n)
 	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+	await RenderingServer.frame_post_draw
+	if _gone(vp, []):
+		return
+	for n in last:
+		n.hide()
 	done_with.queue_free()  # the other passes' textures are each as large as the floor's
 	painting -= 1
 	var floor_node := vp.get_parent() as WarFieldFloor
 	if floor_node != null and floor_node.falls != null:
 		floor_node.falls.show()
+
+
+## Whether the field is gone, or its floor is baked again: then `orphans` that hang nowhere yet are freed and the painting is over.
+static func _gone(vp: SubViewport, orphans: Array) -> bool:
+	if is_instance_valid(vp) and vp.is_inside_tree():
+		return false
+	painting -= 1
+	for n: Variant in orphans:
+		if is_instance_valid(n) and n.get_parent() == null:
+			n.free()
+	return true
 
 
 static func _material(shader: Shader) -> ShaderMaterial:

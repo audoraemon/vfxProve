@@ -240,6 +240,11 @@ static func _falls(t) -> void:
 		water = d.top
 		y = d.y
 	t.check(joined, "each fall lands on the water the one below comes from")
+	var straight := 0.0
+	for i in range(2, WarHighLand.STEPS):
+		for k in 13:
+			straight = maxf(straight, absf(WarHighLand.front(i, WarField.STREAM_X + 0.25 * float(k)) - WarHighLand.front(i, WarField.STREAM_X + 1.5)))
+	t.check(straight < 0.35, "each face runs straight across the river, as its fall does (%.2f)" % straight)
 	var f := _fields()[0]
 	var river := WarRiver.new().setup(f, null)
 	t.check(river.stretches.size() == 4, "the river is drawn in four stretches")
@@ -269,7 +274,7 @@ static func _country(t) -> void:
 		out_of_map = out_of_map and not WarField.MAP.grow(0.25).has_point(d.at)
 		dry = dry and (d.at.x < WarField.STREAM_X - 1.0 or d.at.x > WarField.STREAM_X + WarField.STREAM_W + 1.0)
 		bare = bare and (d.set in ["wild_scarecrow", "haystack"] or not WarCountry.ground(d.at) in [WarFieldTerrain.T_WHEAT, WarFieldTerrain.T_PLOW])
-		firm = firm and d.up == WarHighLand.high(d.at) and WarHighLand.lip(d.at) > 0.25
+		firm = firm and WarHighLand.lip(d.at) > 0.25
 		sorted = sorted and d.at.x + d.at.y >= last
 		last = d.at.x + d.at.y
 	for d in front:
@@ -294,7 +299,7 @@ static func _deep_wood(t) -> void:
 	var tall := 0
 	for d in WarCountry.wood():
 		known = known and WarFieldAtlas.has(d.set)
-		inside = inside and WarField.WOOD.grow_individual(0.1, 0.1, 0.0, 1.3).has_point(d.at) and d.at.x < WarCountry.DEEP_END + 2.5
+		inside = inside and WarField.WOOD.has_point(d.at) and d.at.x < WarCountry.DEEP_END + 2.5
 		low = low and WarFieldAtlas.anchor(d.set).y <= maxf(WarCountry.tallest_at(d.at), 16.0)
 		tall += int(WarFieldAtlas.anchor(d.set).y > 50.0)
 	t.check(known and inside, "the deep wood stands in the wood")
@@ -324,6 +329,22 @@ static func _old(t) -> void:
 	var f := _fields()[0]
 	var art := WarFieldArt.new().setup(f, "")
 	t.check(art.bridge == null, "--terrain=old has no stone bridge")
-	t.check(WarLand.picture("forest_oak_1") == "forest_oak_1" and art._front.is_empty() and art._wood.is_empty(), "and none of the new woods")
+	t.check(WarLand.picture("forest_oak_1") == "forest_oak_1" and WarLand.mirrored({"set": "rock_1", "flip": true}), "its trees and stones are the old pictures, mirrored as they were")
+	var grove := art.get_children().filter(func(n: Node) -> bool: return n is WarFieldArt.Bulk and n.kind == &"grove")
+	t.check(grove.is_empty(), "it has no grove")
+	var city := WarFieldCity.new()
+	t.check(WarFieldFloor.area() == WarField.MAP.grow(8.0) and city.drawn() == WarField.MAP.grow(4.0), "its ground and what the camera shows of it reach as far as they did")
+	TownLook.active = Town.Look.DAY
+	t.check(city.look_grade().is_empty(), "by day it has the look's own grade")
+	var floor_node := WarFieldFloor.new().setup(f, WarFieldArt.fires(f))
+	var img := floor_node.zone_map()
+	var woods := true
+	for i in 200:
+		var c := Vector2i((i * 53) % img.get_width(), (i * 7) % 24)  # 6 units deep, north of the map
+		var x := WarFieldFloor.area().position.x + (float(c.x) + 0.5) * WarFieldFloor.CELL
+		if x < WarFieldFloor.COBBLE_X and absf(x - WarField.STREAM_X - 1.5) > 2.0:
+			woods = woods and roundi(img.get_pixelv(c).r * 255.0) == WarFieldTerrain.T_FOREST
+	t.check(woods, "and woods all round it")
+	floor_node.free()
 	art.free()
 	WarLand.forced_old = false

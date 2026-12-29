@@ -846,7 +846,7 @@ static func _cut(a: Vector2, b: Vector2, n: Vector2, water: Array[Rect2]) -> Arr
 
 # --- The border band (polish 3) ---------------------------------------------------------------
 
-## The whole drawn ground: the active city's map grown by its border band (CityDef.border()), or by FILL_MARGIN when
+## The whole drawn ground (CityDef.drawn()): the active city's map grown by its border band (CityDef.border()), or by FILL_MARGIN when
 ## that is deeper. The camera keeps its view on it (Mission.clamp_view()).
 static func drawn_area() -> Rect2:
 	return _geo().outer
@@ -1560,7 +1560,7 @@ static func _geo() -> Dictionary:
 			farm = areas.get(&"farm", []), paved = areas.get(&"paved", []), fill = city.map().grow(FILL_MARGIN),
 			trails = city.trails(), road_trails = city.road_trails(), outcrops = city.outcrops(),
 			rosettes = city.rosettes(), forest_gaps = city.forest_gaps(), lawns = areas.get(&"lawns", []),
-			paths = areas.get(&"paths", []), outer = city.map().grow(maxf(FILL_MARGIN, city.border())),
+			paths = areas.get(&"paths", []), outer = city.drawn(),
 		}
 		var crossings: Array[float] = []
 		for c: Rect2 in areas.get(&"crossings", []):

@@ -28,7 +28,7 @@ uniform bool night = false;
 uniform sampler2D steps : filter_linear, repeat_disable;
 uniform vec2 step_line = vec2(-68.0, 0.125);
 uniform float high_from = -24.0;
-uniform float most_high = 236.0;
+uniform float most_high = 210.0;
 uniform float bed_deep = 6.0;
 uniform sampler2D rock : filter_nearest, repeat_disable;
 uniform vec3 haze;
@@ -312,7 +312,8 @@ int climb(vec2 g, out vec2 at, out float down, out float up, out int i) {
 	up = 0.0;
 	i = -1;
 	float below;
-	for (float k = floor(min(most_high, (high_from - g.y) * 32.0)); k >= 0.0; k -= 3.0) {
+	for (float from = floor(min(most_high, (high_from - g.y) * 32.0)); from > -3.0; from -= 3.0) {
+		float k = max(from, 0.0);
 		float h = high_at(g + k / 32.0, i, below);
 		if (h < k || i < 0) {
 			continue;

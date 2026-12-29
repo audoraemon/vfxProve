@@ -39,6 +39,8 @@ func long_steps() -> bool: return true
 func districts() -> Array: return []
 func structures() -> Array[Dictionary]: return []
 func border() -> float: return 0.0
+## The camera sees the high land north of the field (WarHighLand).
+func drawn() -> Rect2: return super() if WarLand.old() else WarFieldFloor.area()
 ## Not a town: no crickets, birds or far-off bell (the battle's own sounds are the director's).
 func town_ambience() -> bool: return false
 func pocket_art() -> Node2D: return WarFieldArt.new().setup(field, town_name)

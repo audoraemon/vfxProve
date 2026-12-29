@@ -13,6 +13,9 @@ extends Node2D
 const PIXEL_AA := preload("res://src/core/pixel_aa.gdshader")
 ## How far the baked ground reaches past the map (the camera's zoomed-out view past the field's edge); beyond it WarFieldArt lays a dark fill.
 const MARGIN := 8.0
+## The new land's own reach: as far past the map as every town's ground (TownFloor.FILL_MARGIN), and north over the high land. No corner of the
+## camera's view leaves it (WarFieldCity.drawn()), so nothing past it is painted with care.
+const NORTH := 18.0
 const CELL := 0.25
 const DETAIL_COUNT := 76000
 ## The tufts and flowers when the textures carry the grass (tune).
@@ -57,6 +60,8 @@ var river: WarRiver
 var falls: WarFall
 ## Everything that stands on the field ({set, at, up, flip}: WarFieldArt gives it): what casts a shadow.
 var standing: Array[Dictionary] = []
+## Those of them that are painted into the ground (WarCountry.back()).
+var country: Array[Dictionary] = []
 var _texture: Texture2D
 var _origin := Vector2.ZERO
 var _road := PackedVector2Array()
@@ -104,8 +109,15 @@ class DecalPaint extends Node2D:
 class ShadePaint extends Node2D:
 	## How far a shadow reaches along +x (ground units) for each px of the picture's height.
 	const SHADE_REACH := 0.0153
+	## A picture this wide (px) stands on more than one point: its shadow starts along its whole base, not at its foot.
+	const WIDE := 38.0
+	const WALL_SLOPE := 0.6
+	## The first and last column of the base, where the picture reaches further than what it shows does on the ground (the mill's sails).
+	const BASES := {"windmill": Vector2i(57, 106)}
 
 	var pieces: Array[Dictionary] = []
+	var _picture: Image
+	var _known := {}
 
 	func _draw() -> void:
 		var tex := WarFieldAtlas.texture()
@@ -116,15 +128,57 @@ class ShadePaint extends Node2D:
 			if d.at.x + a.y * SHADE_REACH > WarField.STREAM_X - 0.1 and d.at.x < WarField.STREAM_X + WarField.STREAM_W + 0.3:
 				continue
 			var side := -1.0 if d.get("flip", false) else 1.0
-			draw_set_transform_matrix(Transform2D(Vector2(side, 0.0), -TownShadows.SUN, WarCountry.foot(d)))
 			var r := WarFieldAtlas.rect(d.set)
-			draw_texture_rect_region(tex, Rect2(-a, r.size), r)
+			if r.size.x < WIDE or _is_tree(d.set):
+				draw_set_transform_matrix(Transform2D(Vector2(side, 0.0), -TownShadows.SUN, WarCountry.foot(d)))
+				draw_texture_rect_region(tex, Rect2(-a, r.size), r)
+				continue
+			var feet := _feet(d.set)
+			for x in feet.size():
+				var on := WarCountry.foot(d) + Vector2((float(x) - a.x) * side, feet[x] - a.y)
+				var next := feet[mini(x + 1, feet.size() - 1)] - feet[x]  # (each column reaches the next one's foot: no gap between them)
+				draw_set_transform_matrix(Transform2D(Vector2(side, next), -TownShadows.SUN, on))
+				draw_texture_rect_region(tex, Rect2(0.0, -feet[x], 1.3, feet[x]), Rect2(r.position + Vector2(x, 0.0), Vector2(1.0, feet[x])))
+
+	static func _is_tree(n: String) -> bool:
+		return n.begins_with("tree_") or n.begins_with("forest_") or n.begins_with("wild_")
+
+	## Where each column of picture `n` stands on the ground (px below its top): its lowest painted px, but never rising faster than a wall does as
+	## it runs away from the lowest corner (eaves and shafts hang in the air), and level past the ends of its base.
+	func _feet(n: String) -> PackedFloat32Array:
+		if _known.has(n):
+			return _known[n]
+		if _picture == null:
+			_picture = WarFieldAtlas.texture().get_image()
+			if _picture.is_compressed():
+				_picture.decompress()
+		var r := Rect2i(WarFieldAtlas.rect(n))
+		var out := PackedFloat32Array()
+		out.resize(r.size.x)
+		for x in r.size.x:
+			for y in range(r.size.y - 1, -1, -1):
+				if _picture.get_pixel(r.position.x + x, r.position.y + y).a > 0.5:
+					out[x] = float(y + 1)
+					break
+		var base: Vector2i = BASES.get(n.trim_suffix("_damaged"), Vector2i(0, r.size.x - 1))
+		var corner := base.x
+		for x in range(base.x, base.y + 1):
+			if out[x] > out[corner]:
+				corner = x
+		for x in range(corner + 1, r.size.x):
+			out[x] = maxf(out[x], out[x - 1] - WALL_SLOPE) if x <= base.y else out[base.y]
+		for x in range(corner - 1, -1, -1):
+			out[x] = maxf(out[x], out[x + 1] - WALL_SLOPE) if x >= base.x else out[base.x]
+		_known[n] = out
+		return out
 
 
 ## The high land's and the west's trees, stones and windmill (WarCountry.back()).
 class CountryPaint extends Node2D:
+	var pieces: Array[Dictionary] = []
+
 	func _draw() -> void:
-		WarCountry.draw(self, WarCountry.back())
+		WarCountry.draw(self, pieces)
 
 
 ## What the rich ground keeps of the old strokes: the camp fires' scorch and the wall's footing.
@@ -158,7 +212,9 @@ static func _toned(base: Array[Color], k: Color) -> Array[Color]:
 
 
 static func area() -> Rect2:
-	return WarField.MAP.grow(MARGIN)
+	if WarLand.old():
+		return WarField.MAP.grow(MARGIN)
+	return WarField.MAP.grow(TownFloor.FILL_MARGIN).grow_side(SIDE_TOP, NORTH - TownFloor.FILL_MARGIN)
 
 
 func _ready() -> void:
@@ -204,17 +260,15 @@ func _bake() -> void:
 		var kept := KeptPaint.new()
 		kept.floor_node = self
 		kept.transform = iso
-		var shade := CanvasGroup.new()
-		shade.self_modulate = TownLook.tree_shadow_colour(TownLook.active)
 		var shapes := ShadePaint.new()
 		shapes.pieces = standing
 		shapes.position = -bounds.position
 		shapes.material = ShaderMaterial.new()
 		(shapes.material as ShaderMaterial).shader = preload("res://src/game/war/war_shade.gdshader")
-		shade.add_child(shapes)
-		var country := CountryPaint.new()
-		country.position = -bounds.position
-		WarGround.build(self, vp, bounds.position, [kept, decals, shade, country])
+		var wild := CountryPaint.new()
+		wild.pieces = country
+		wild.position = -bounds.position
+		WarGround.build(self, vp, bounds.position, [kept, decals], shapes, [wild])
 	_texture = vp.get_texture()
 	_origin = bounds.position
 	var mat := ShaderMaterial.new()
@@ -451,7 +505,7 @@ func zone_map() -> Image:
 			var wear := 0.0
 			var id := 0
 			var out := maxf(out_x, maxf(m.position.y - cy, cy - m.end.y))
-			if in_cobble:
+			if in_cobble and not (north and cy < m.position.y - 1.0):
 				id = WarFieldTerrain.T_COBBLE
 			elif in_stream and not ford.has_point(c):
 				id = WarFieldTerrain.T_WATER

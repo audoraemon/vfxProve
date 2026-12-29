@@ -58,9 +58,10 @@ void fragment() {
 	vec3 behind = texture(ground, (p - origin + 0.5) / size).rgb;
 	bool open = all(lessThan(abs(behind - FALL_KEY), vec3(0.002))) || (up < 4.0 && all(lessThan(abs(behind - WATER_KEY), vec3(0.002))));
 	if (open && side > 0.0 && up <= tall + 1.0 && up > -3.0) {
-		float speed = 2.4 + 1.1 * (1.0 - up / tall);
-		float a = vnoise(vec2(u / 1.7, up / 13.0 + TIME * speed));
-		float b = vnoise(vec2(u / 5.0 + 31.0, up / 24.0 + TIME * speed * 0.8));
+		// It gathers speed as it falls: the way is bent, never the time (a speed of its own for each row would tear the rows apart as time goes on).
+		float way = sqrt(max(tall - up, 0.0) + 16.0) * 0.75;
+		float a = vnoise(vec2(u / 1.7, way * 1.25 - TIME * 3.2));
+		float b = vnoise(vec2(u / 5.0 + 31.0, way * 0.7 - TIME * 1.8));
 		// Where the strands run, and the gaps between them, which open as the water falls.
 		float sway = u + (vnoise(vec2(up / 6.0, own + from)) - 0.5) * 5.0;
 		float strand = vnoise(vec2(sway / 4.6, floor(from / 7.0) * 3.0)) * 0.72 + vnoise(vec2(sway / 1.9, 5.0 + up / 9.0)) * 0.28;

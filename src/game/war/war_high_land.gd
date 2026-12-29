@@ -25,22 +25,22 @@ const LINES := [
 	[Vector2(-68, -26.8), Vector2(-46, -26.0), Vector2(-39, -25.5), Vector2(-33, -26.6), Vector2(-30.4, -30.6), Vector2(-24, -31.6), Vector2(-17, -31.0),
 		Vector2(-14.6, -28.4), Vector2(-13.0, -27.2), Vector2(-8.0, -27.2), Vector2(-6.4, -26.0), Vector2(-1.5, -26.7), Vector2(2.5, -28.3), Vector2(6.0, -26.3),
 		Vector2(11.5, -25.7), Vector2(15.5, -27.6), Vector2(21, -28.2), Vector2(25.5, -26.2), Vector2(32, -25.7), Vector2(39, -27.0), Vector2(68, -27.0)],
-	[Vector2(-68, -32.0), Vector2(-48, -31.0), Vector2(-40, -33.0), Vector2(-34, -32.4), Vector2(-28, -36.4), Vector2(-19, -35.6), Vector2(-14.0, -32.6),
-		Vector2(-7.4, -32.6), Vector2(-4.0, -31.0), Vector2(1.0, -33.4), Vector2(8.0, -34.4), Vector2(14.0, -31.8), Vector2(20, -33.8), Vector2(28, -31.2),
-		Vector2(36, -33.0), Vector2(68, -32.0)],
-	[Vector2(-68, -38.0), Vector2(-50, -37.0), Vector2(-41, -39.4), Vector2(-33, -38.6), Vector2(-24, -42.4), Vector2(-15.0, -38.8), Vector2(-6.6, -38.8),
-		Vector2(-1.0, -36.6), Vector2(8.0, -40.4), Vector2(17.0, -37.4), Vector2(27, -39.6), Vector2(38, -36.8), Vector2(68, -38.0)],
+	[Vector2(-68, -30.6), Vector2(-48, -29.8), Vector2(-40, -30.6), Vector2(-34, -31.4), Vector2(-30, -34.6), Vector2(-24, -35.2), Vector2(-17.5, -34.2),
+		Vector2(-14.0, -31.2), Vector2(-7.4, -31.2), Vector2(-4.0, -29.8), Vector2(1.0, -31.4), Vector2(5.0, -31.8), Vector2(9.0, -32.4), Vector2(14.0, -30.2),
+		Vector2(20, -31.8), Vector2(28, -29.4), Vector2(36, -30.8), Vector2(68, -30.0)],
+	[Vector2(-68, -34.6), Vector2(-50, -33.8), Vector2(-41, -34.8), Vector2(-33, -36.4), Vector2(-24, -38.8), Vector2(-15.0, -35.2), Vector2(-6.6, -35.2),
+		Vector2(-1.0, -33.8), Vector2(4.0, -35.4), Vector2(9.0, -36.4), Vector2(17.0, -34.0), Vector2(27, -35.2), Vector2(38, -33.8), Vector2(68, -34.0)],
 ]
-const TALLS := [56.0, 50.0, 46.0]
+const TALLS := [52.0, 44.0, 40.0]
 ## The lowest rock face stands this much higher behind the terraces, whose steps cover its foot.
 const OVER_TERRACES := 26.0
 ## How far a rock face's height and line wander, but not at the river.
-const TALL_WANDER := 26.0
+const TALL_WANDER := 22.0
 const LINE_WANDER := 1.1
 ## The river's bed is cut this deep into each step (px).
 const BED := 6.0
 ## The highest any ground stands (px): how far the shader has to look.
-const MOST := 236.0
+const MOST := 210.0
 
 static var _table: PackedVector2Array
 

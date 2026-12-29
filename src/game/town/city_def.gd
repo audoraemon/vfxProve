@@ -229,6 +229,10 @@ func forest_gaps() -> Array[Rect2]:
 func border() -> float: return 0.0
 
 
+## The whole drawn ground (TownFloor.drawn_area()): what the camera may show. A pocket that paints its own country past the map may say more.
+func drawn() -> Rect2: return map().grow(maxf(TownFloor.FILL_MARGIN, border()))
+
+
 ## The floor's meadow shrubs over the house blocks (TownFloor.shrub_spots()): the share of their grid's points that
 ## get one (Aldermere's TownFloor.SHRUB_CHANCE by default), and ground where none grows (none by default). The capital
 ## thins them and keeps them out of its pocket gardens and market corners (polish 3).

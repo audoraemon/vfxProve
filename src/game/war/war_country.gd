@@ -3,7 +3,7 @@ extends RefCounted
 ## What grows and stands on the War Field's land (docs/superpowers/plans/2026-12-29-war-terrain-part2.md): the woods, stones, orchard and windmill of the
 ## high land and the west, painted into the ground's texture (back()); the woods south of the map, in front of everyone (front()); the deep wood on
 ## the map (wood()) and the open grove at its east end, where wide ranks march through (grove()). Pure data by hashes of the place: the same every
-## night, no random draw. Looks only: the map's pieces stand in WarField.WOOD, which is solid as it was.
+## night, no random draw. Looks only: every piece on the map stands in WarField.WOOD, which is solid as it was.
 ##
 ## A piece is {set (WarFieldAtlas), at (its foot, ground units), up (px the ground under it is raised)}; none is mirrored, for all are lit from the
 ## upper left. A tree covers what lies behind it on
@@ -26,10 +26,10 @@ const MILL := Vector2(9.0, -28.2)
 const MILL_CLEAR := 3.0
 ## No tree stands between these x north and south of the map: the river and its falls stay in sight.
 const RIVER_CLEAR := Vector2(-13.7, -6.6)
-## How far a wood reaches: north, west and south of the map (ground units), and the east end of the woods (the wall stands past it).
-const NORTH := -48.0
-const WEST := -66.0
-const SOUTH := 43.0
+## How far a wood reaches north, west and south of the map (ground units): as far as a tree's crown can be seen from.
+const NORTH := -44.0
+const WEST := -50.0
+const SOUTH := 33.0
 ## The deep wood's east end; the grove is the rest of WarField.WOOD.
 const DEEP_END := 7.6
 ## The grove's trees.
@@ -63,7 +63,7 @@ static func ground(g: Vector2) -> int:
 	return WarFieldTerrain.T_FOREST if wooded(g) else WarFieldTerrain.T_MEADOW
 
 
-## The tallest picture (px) that may stand at `g` in the deep wood and hide no ground north or west of it.
+## The tallest picture (px) that may stand at `g` in the deep wood: over the wood's north and west rims it rises no more than 10 px.
 static func tallest_at(g: Vector2) -> float:
 	var w := WarField.WOOD
 	return 10.0 + 32.0 * minf(g.x - w.position.x, g.y - w.position.y)
@@ -77,10 +77,9 @@ static func _piece(set: String, at: Vector2) -> Dictionary:
 	return {"set": set, "at": at, "up": WarHighLand.high(at)}
 
 
-## Whether the painted ground reaches the piece's foot at `g`.
+## Whether any of a piece with its foot at `g` can be seen: how high it is lifted and how tall it is move it north-west on the level.
 static func _painted(g: Vector2) -> bool:
-	var s := Iso.ground_to_screen(g)
-	return WarFieldFloor._iso_bounds(WarFieldFloor.area()).grow(40.0).has_point(s - Vector2(0.0, WarHighLand.high(g)))
+	return WarFieldFloor.area().grow_individual(0.5, 0.5, 4.0, 4.0).has_point(g - Vector2.ONE * WarHighLand.high(g) / 32.0)
 
 
 ## A wood over `r`, a tree every `step` or so: `allow(at) -> int` says what may stand there: 0 nothing, 1 low growth, 2 young trees, 3 any.
@@ -174,7 +173,7 @@ static func wood() -> Array[Dictionary]:
 	for j in ceili(w.size.y / step) + 1:
 		for i in ceili((DEEP_END - w.position.x) / step):
 			var at := w.position + Vector2((float(i) + 0.5 * float(j % 2) + 0.2 + 0.5 * roll(i, j, 41)) * step, (float(j) + 0.25 + 0.5 * roll(i, j, 42)) * step)
-			if at.x > DEEP_END or at.y > w.end.y + 1.2:
+			if at.x > DEEP_END or at.y > w.end.y - 0.3:  # (men walk right south of it)
 				continue
 			var most := tallest_at(at)
 			var which := roll(i, j, 43)

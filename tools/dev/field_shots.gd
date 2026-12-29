@@ -26,10 +26,17 @@ func _crusade(which: String) -> void:
 			await _shoot(s[0], s[1], s[2])
 		print("FIELD done")
 		return
-	for s: Array in ([["n_edge", Vector2(-10, -20), 0.35], ["s_edge", Vector2(-10, 20), 0.35], ["e_edge", Vector2(34, 6), 0.35], ["w_edge", Vector2(-34, 0), 0.35], ["all", Vector2.ZERO, 0.24]] if "--edges" in args else [["whole", Vector2.ZERO, 0.4], ["ford", _dir.field.ford().get_center(), 2.0], ["hill", WarField.HILL.get_center(), 1.6], ["wood", WarField.WOOD.get_center(), 1.6],
+	for s: Array in ([["n_edge", Vector2(-10, -30), 0.5], ["s_edge", Vector2(-10, 20), 0.5], ["e_edge", Vector2(34, -16), 0.5], ["w_edge", Vector2(-34, 0), 0.5], ["all", Vector2.ZERO, 0.35],
+			["far_n", Vector2(6, -30), 0.35]] if "--edges" in args else [["whole", Vector2.ZERO, 0.4], ["ford", _dir.field.ford().get_center(), 2.0], ["hill", WarField.HILL.get_center(), 1.6], ["wood", WarField.WOOD.get_center(), 1.6],
 			["gate", Vector2(30, 0), 1.6], ["camp", Vector2(-34, 0), 1.6], ["mid", Vector2(8, 0), 1.6], ["play", Vector2(18, 0), 1.0]]):
 		await _shoot(s[0], s[1], s[2])
 	print("FIELD done")
+
+
+## Where the player's own camera would come to rest (Mission.clamp_view()): no photograph of what the game never shows.
+func _shoot(what: String, at: Vector2, zoom: float, hud := false, up := 16.0) -> void:
+	var pos := Mission.clamp_view(Iso.ground_to_screen(at) - Vector2(0.0, up), zoom, mission.get_viewport().get_visible_rect().size)
+	await super(what, Iso.screen_to_ground(pos + Vector2(0.0, up)), zoom, hud, up)
 
 
 ## --wade: waits until three men or more stand in the river, and photographs them (three times at most).

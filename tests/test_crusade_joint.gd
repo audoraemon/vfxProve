@@ -312,9 +312,7 @@ static func _champion_stops(t, road: int) -> void:
 	var s := _dev(road)
 	var d: CrusadeDirector = s.d
 	Wrap._hardy(d)
-	d._stage["champion"] = true
-	d._arrive_champion()
-	d._ride_champion()
+	Dir._champion_out(d)
 	var sq := d._champion_squad()
 	var party := [sq]
 	for h in d.halcyon:
@@ -324,7 +322,6 @@ static func _champion_stops(t, road: int) -> void:
 				party.append(h)
 			for p in h.members():
 				p.health = 1.0e6
-	d._routes[sq].i = (d._routes[sq].pts as Array).size()
 	sq.order(WarSquad.Order.MARCH, d._champion_goal)
 	Wrap._ram_near(s)
 	var lg := {"behind": -INF, "man": -INF, "open": 0}

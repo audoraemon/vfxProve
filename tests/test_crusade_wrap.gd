@@ -786,19 +786,16 @@ static func _escort_stops(t) -> void:
 	TD._done(s)
 
 
-## The Champion rides up beside the ram, but no farther than our line while our centre stands; with the ram wrecked he goes for our centre.
+## The Champion charges our centre, the ram or no ram, and comes no farther than our line while it stands; with our centre gone he goes for a company that stands, then for the gate.
 static func _champion_stops(t) -> void:
 	var s := _empty()
 	var d: CrusadeDirector = s.d
 	_hardy(d)
-	d._stage["champion"] = true
-	d._arrive_champion()
-	d._ride_champion()
+	TD._champion_out(d)
 	var sq := d._champion_squad()
 	for h in d.halcyon:
 		if h == sq or String(d._role[h]) == "guard":
 			_stand_at(h, Vector2(10.0, 0.5))
-	d._routes[sq].i = (d._routes[sq].pts as Array).size()  # (past the ford already)
 	sq.order(WarSquad.Order.MARCH, d._champion_goal)
 	d.champion.health = 1.0e6
 	_ram_near(s)

@@ -508,8 +508,8 @@ static func _info(t) -> void:
 	for c: Dictionary in (panel.cards as Array):
 		var rows: int = UiTheme.wrap(String(c.text), InfoPanel.CARD_W, UiTheme.TEXT_S).size()
 		t.check(rows <= InfoPanel.TEXT_LINES or String(c.spot) == "", "the card '%s' wraps to %d lines, within the card's %d" % [c.title, rows, InfoPanel.TEXT_LINES])
-	t.check(String(e.cards[1].text).length() > 0 and "defects" in String(e.cards[2].text) and "cannot break before wave 3" in String(e.cards[5].text),
-		"the cards carry the defection rule and the no-break-before-wave-3 rule")
+	t.check(String(e.cards[1].text).length() > 0 and "defects" in String(e.cards[2].text) and "stops at 20% until the knights strike" in String(e.cards[5].text),
+		"the cards carry the defection rule and the lock's")
 	var priest: Dictionary = CrusadeInfo.spot(d, "priest")
 	t.check(not priest.is_empty() and (priest.people as Array).size() == 1 and priest.people[0] == d.priests[0], "the priest spot is the first living priest")
 	var line: Dictionary = CrusadeInfo.spot(d, "line")

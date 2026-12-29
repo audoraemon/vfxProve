@@ -62,14 +62,14 @@ func _draw() -> void:
 	for b: WarBattalion in _d.battalions:
 		var m := b.members()
 		var p := b.banner_carrier()
-		if p == null or m.is_empty():
-			continue
+		if p == null or m.is_empty() or (_d.rout != null and m[0].side == WarSquad.SIDE_HALCYON):
+			continue  # (a broken host's standards have fallen)
 		drawn += 1
 		_banner(p, b.facing, m[0].side == WarSquad.SIDE_HALCYON, m[0].index, BATTALION_BANNER_SCALE)
 	for list: Array in [_d.halcyon, _d.ours]:
 		for sq: WarSquad in list:
 			var p := sq.banner_carrier()  # (null for a squad in a battalion: its block carries the banner)
-			if p == null:
+			if p == null or (_d.rout != null and sq.side == WarSquad.SIDE_HALCYON):
 				continue
 			drawn += 1
 			_banner(p, sq.facing, sq.side == WarSquad.SIDE_HALCYON, sq.index, BATTALION_BANNER_SCALE if sq.in_company() else 1.0)  # (P19: a company shows one, as a block does)

@@ -98,7 +98,7 @@ static func _telegraph(t) -> void:
 	CrusadeDirectorTest._run(s, 2.0)
 	t.check(horns.size() == 1 and absf(horns[0] - (CrusadeDirector.SECOND_WAVE_AT - CrusadeDirector.TELEGRAPH)) < 0.2, "the second wave's horn sounds 8 s ahead (%s)" % [horns])
 	t.check(d.elapsed < CrusadeDirector.SECOND_WAVE_AT, "and the wave has not left camp yet")
-	CrusadeDirectorTest._run(s, CrusadeDirector.KNIGHTS_AT - CrusadeDirector.TELEGRAPH - d.elapsed + 0.5)
+	CrusadeDirectorTest._run(s, CrusadeDirector.KNIGHTS_AT - CrusadeDirector.TELEGRAPH - d.elapsed + 0.5, func() -> void: d.morale.theirs = 100.0)  # (his spirit high: the clock calls them)
 	t.check(horns.size() == 2 and absf(horns[1] - (CrusadeDirector.KNIGHTS_AT - CrusadeDirector.TELEGRAPH)) < 0.2, "the third wave's horn too (%s)" % [horns])
 	CrusadeDirectorTest._run(s, 20.0)
 	t.check(horns.size() == 2, "no horn twice")
@@ -113,8 +113,8 @@ static func _champion_entrance(t) -> void:
 	d.cue.connect(func(kind: StringName, _at: Vector2) -> void: heard.append(kind))
 	CrusadeDirectorTest._run(s, CrusadeDirector.CHAMPION_AT + 1.0)
 	t.check(heard.has(WarSound.CHAMPION), "the Champion's entrance is a cue")
-	var i := banners.find(CrusadeDirector.BANNER_CHAMPION)
-	t.check(i >= 0 and i + 1 < banners.size() and banners[i + 1] == WarScenes.champion_line(d.field), "his banner names him right after 'the Champion rides' (%s)" % [banners.slice(maxi(i, 0), i + 2)])
+	var i := banners.find(CrusadeDirector.BANNER_KNIGHTS % d.field.flank_name())
+	t.check(i >= 0 and i + 1 < banners.size() and banners[i + 1] == WarScenes.champion_line(d.field) + ", RIDES", "his banner names him right after the knights' (%s)" % [banners.slice(maxi(i, 0), i + 2)])
 	CrusadeDirectorTest._done(s)
 
 

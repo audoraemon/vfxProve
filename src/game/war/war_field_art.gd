@@ -50,6 +50,8 @@ var dress: Array[Dictionary] = []
 var fire: WarFire
 ## The believers on the wall.
 var cheer: WarCheer
+## The stone bridge at the crossing (null on the old terrain).
+var bridge: WarStoneBridge
 ## The battle's scars and the sky to dawn, attached by the director (attach()).
 var scars: WarScars
 var dawn: WarDawn
@@ -74,9 +76,12 @@ func setup(f: WarField, town := "") -> WarFieldArt:
 	_ground = WarFieldFloor.new().setup(f, WarFieldArt.fires(f))
 	_ground.z_index = FLAT_Z
 	add_child(_ground)
-	# The stream's flowing water, a child of the ground so it draws just above the bake and below everything else (textured ground only).
-	if _ground.uses_fills() == false and DisplayServer.get_name() != "headless":
+	# The stream's flowing water, a child of the ground so it draws just above the bake and below everything else (the rich ground makes its own river).
+	if WarLand.old() and _ground.uses_fills() == false and DisplayServer.get_name() != "headless":
 		_ground.add_child(WarFieldWater.new().setup(f))
+	if not WarLand.old():
+		bridge = WarStoneBridge.new().setup(f)
+		add_child(bridge)
 	_bulk(&"back", BACK_Z, Vector2.ZERO)
 	_bulk(&"camp", BACK_Z, Vector2.ZERO)
 	# The wood's trees stand at the wood's north-east corner's depth: people north of it stand behind them, people east of it in front.
@@ -128,6 +133,8 @@ func _bulk(kind: StringName, z: int, at: Vector2, idx := -1) -> Bulk:
 func attach(town: Town, director: MissionDirector, crowd: Crowd) -> void:
 	scars = WarScars.new().setup(field, director, crowd)
 	add_child(scars)
+	if bridge != null and director is CrusadeDirector:
+		bridge.watch(director)
 	dawn = WarDawn.new().setup(town, TownLook.active == Town.Look.NIGHT)
 
 
@@ -257,7 +264,7 @@ func _draw_bulk(b: Bulk) -> void:
 			WarFieldAtlas.draw(b, dress[b.idx].set, Vector2.ZERO)
 		&"litter":
 			for d: Dictionary in WarFieldDressing.low(field):
-				WarFieldAtlas.draw(b, d.set, Iso.ground_to_screen(d.at) - o, d.flip)
+				WarFieldAtlas.draw(b, d.set, WarLand.foot(field, d) - o, d.flip)
 		&"wreck":
 			var w: Dictionary = WarFieldDressing.tall(field)[b.idx]
 			WarFieldAtlas.draw(b, w.set, Vector2.ZERO, w.flip)
@@ -285,7 +292,7 @@ func _layer(ci: CanvasItem, items: Array[Dictionary], fences: Array, origin: Vec
 		for d: Dictionary in posts:
 			WarFieldAtlas.draw(ci, d.set, Iso.ground_to_screen(d.at) - origin)
 	for d: Dictionary in list:
-		WarFieldAtlas.draw(ci, d.set, Iso.ground_to_screen(d.at) - origin)
+		WarFieldAtlas.draw(ci, d.set, WarLand.foot(field, d) - origin)
 	if fences_front:
 		for d: Dictionary in posts:
 			WarFieldAtlas.draw(ci, d.set, Iso.ground_to_screen(d.at) - origin)

@@ -78,6 +78,11 @@ for n, still in BUILD:
     im = Image.open('assets/pixellab/buildings/%s/%s.png' % (n, still)).convert('RGBA')
     entries.append((n if still == 'intact' else '%s_%s' % (n, still), im, bm[n]['anchor']))
 
+# The stone bridge (tools/dev/landmarks/war_bridge.py): its deck and its near parapet, whole and broken.
+for n, d in json.load(open('assets/pixellab/warfield/bridge/bridge.json', encoding='utf-8')).items():
+    im = Image.open('assets/pixellab/warfield/bridge/%s.png' % n).convert('RGBA')
+    entries.append(('bridge_' + n, im, d['anchor']))
+
 W = 512
 x = y = row_h = 0
 placed = []

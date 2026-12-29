@@ -89,7 +89,16 @@ class DecalPaint extends Node2D:
 
 	func _draw() -> void:
 		for d: Dictionary in WarFieldDressing.baked(floor_node.field):
-			WarFieldAtlas.draw(self, d.set, Iso.ground_to_screen(d.at).round(), d.flip)
+			if WarLand.old() or floor_node.keeps(d):
+				WarFieldAtlas.draw(self, d.set, Iso.ground_to_screen(d.at).round(), d.flip)
+
+
+## What the rich ground keeps of the old strokes: the camp fires' scorch and the wall's footing.
+class KeptPaint extends Node2D:
+	var floor_node: WarFieldFloor
+
+	func _draw() -> void:
+		floor_node.paint_kept(self)
 
 
 func setup(f: WarField, fires: Array[Vector2]) -> WarFieldFloor:
@@ -138,27 +147,37 @@ func _bake() -> void:
 	vp.transparent_bg = false
 	vp.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
 	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
-	if _tex:
-		vp.add_child(_terrain_quad(vp.size, bounds.position))
-	var ground := GroundPaint.new()
-	ground.floor_node = self
-	ground.transform = Transform2D.IDENTITY.translated(-bounds.position) * Iso.BASIS
-	vp.add_child(ground)
-	var detail := DetailPaint.new()
-	detail.floor_node = self
-	detail.position = -bounds.position
-	vp.add_child(detail)
+	var iso := Transform2D.IDENTITY.translated(-bounds.position) * Iso.BASIS
+	if WarLand.old():
+		if _tex:
+			vp.add_child(_terrain_quad(vp.size, bounds.position))
+		var ground := GroundPaint.new()
+		ground.floor_node = self
+		ground.transform = iso
+		vp.add_child(ground)
+		var detail := DetailPaint.new()
+		detail.floor_node = self
+		detail.position = -bounds.position
+		vp.add_child(detail)
 	# The flat litter (shields, spears, bones, tufts, puddles) stamped over the ground and its strokes, last (CW3 Task 5).
 	var decals := DecalPaint.new()
 	decals.floor_node = self
 	decals.position = -bounds.position
-	vp.add_child(decals)
 	add_child(vp)
+	if WarLand.old():
+		vp.add_child(decals)
+	else:
+		var kept := KeptPaint.new()
+		kept.floor_node = self
+		kept.transform = iso
+		WarGround.build(self, vp, bounds.position, [kept, decals])
 	_texture = vp.get_texture()
 	_origin = bounds.position
 	var mat := ShaderMaterial.new()
 	mat.shader = PIXEL_AA
 	material = mat
+	if not WarLand.old():
+		add_child(WarRiver.new().setup(field, self))
 	queue_redraw()
 	last_bake_ms = float(Time.get_ticks_usec() - t0) / 1000.0
 
@@ -173,6 +192,20 @@ static func _iso_bounds(r: Rect2) -> Rect2:
 	for c in [Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]:
 		box = box.expand(Iso.ground_to_screen(c))
 	return box
+
+
+## The baked ground and the screen point of its first pixel (null until it is made).
+func texture() -> Texture2D:
+	return _texture
+
+
+func texture_origin() -> Vector2:
+	return _origin
+
+
+## The road from the drawn ground's west edge to the gate.
+func whole_road() -> PackedVector2Array:
+	return _road
 
 
 # --- What is where -----------------------------------------------------------------------------------
@@ -258,6 +291,24 @@ func _camp_centres() -> Array[Vector2]:
 	for i in range(0, tents.size(), 2):
 		out.append((tents[i].get_center() + tents[i + 1].get_center()) * 0.5)
 	return out
+
+
+## Whether baked litter `d` (WarFieldDressing) lies on the rich ground: none in the river or on its bridge, and none of the pieces that stood in for the
+## grass, stones and earth the ground now has of its own.
+func keeps(d: Dictionary) -> bool:
+	var g: Vector2 = d.at
+	if g.x > WarField.STREAM_X - 0.7 and g.x < WarField.STREAM_X + WarField.STREAM_W + 0.7:
+		return false
+	for own: String in ["tuft_", "stones_", "mud_", "puddle_"]:
+		if String(d.set).begins_with(own):
+			return false
+	return true
+
+
+func paint_kept(ci: CanvasItem) -> void:
+	var a := area()
+	ci.draw_rect(Rect2(WALL_X, a.position.y, COBBLE_X - WALL_X, a.size.y), DARK_STONE.darkened(0.25))
+	_scorch(ci)
 
 
 # --- The zone map (the textured ground's CPU half) ---------------------------------------------------
@@ -683,6 +734,11 @@ func _camps(ci: CanvasItem) -> void:
 				if d < 0.55 + n * 0.45 and WarField.MAP.has_point(p):
 					var pal: Array = TownFloor.EARTH
 					ci.draw_rect(Rect2(g, Vector2(CELL, CELL)), pal[int(clampf(n * 1.2, 0.0, 0.999) * pal.size())])
+	_scorch(ci)
+
+
+## The burnt earth and ash under each camp fire.
+func _scorch(ci: CanvasItem) -> void:
 	for f: Vector2 in _fires:
 		ci.draw_circle(f, 0.62, TownFloor.EARTH[3].darkened(0.3))
 		ci.draw_circle(f, 0.42, Color("3c342c"))

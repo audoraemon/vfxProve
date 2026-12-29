@@ -1,10 +1,10 @@
 {
- "hash": "e431892ababbc2ef",
- "updated": "2026-12-30T00:49:36+07:00",
+ "hash": "bf7c8c1b40f230db",
+ "updated": "2026-12-30T03:04:30+07:00",
  "changes": {
-  "date": "<t:1798566576:f>",
+  "date": "<t:1798574670:f>",
   "items": [
-   "Done: Great powers up close"
+   "Done: Living countryside"
   ]
  },
  "snapshot": {
@@ -1083,11 +1083,11 @@
    },
    "living-countryside": {
     "title": "Living countryside",
-    "status": "doing",
+    "status": "done",
     "area": "Town",
     "needs_you": false,
     "branch": "feat/living-countryside",
-    "updated": "2026-12-29",
+    "updated": "2026-12-30",
     "order": 972
    },
    "living-river": {
@@ -2972,19 +2972,75 @@
   "branches": [
    {
     "name": "ci/feat-war-terrain",
-    "ahead": 11,
+    "ahead": 22,
     "behind": 0,
     "date": "2026-12-30",
-    "subject": "feat: the War Field's town behind a new stone wall, and an empty farm village by the river",
+    "subject": "test: two crusade references re-recorded after the War Field's new village",
     "pushed": true
    },
    {
     "name": "feat/war-terrain",
-    "ahead": 11,
+    "ahead": 22,
     "behind": 0,
     "date": "2026-12-30",
-    "subject": "feat: the War Field's town behind a new stone wall, and an empty farm village by the river",
+    "subject": "test: two crusade references re-recorded after the War Field's new village",
     "pushed": false
+   },
+   {
+    "name": "ci/feat-living-countryside",
+    "ahead": 9,
+    "behind": 0,
+    "date": "2026-12-30",
+    "subject": "test: count the far farms' lanterns among the night's lights",
+    "pushed": true
+   },
+   {
+    "name": "feat/staging",
+    "ahead": 9,
+    "behind": 0,
+    "date": "2026-12-30",
+    "subject": "test: count the far farms' lanterns among the night's lights",
+    "pushed": true
+   },
+   {
+    "name": "feat/living-countryside",
+    "ahead": 9,
+    "behind": 0,
+    "date": "2026-12-30",
+    "subject": "test: count the far farms' lanterns among the night's lights",
+    "pushed": false
+   },
+   {
+    "name": "feat/living-river",
+    "ahead": 9,
+    "behind": 0,
+    "date": "2026-12-30",
+    "subject": "test: count the far farms' lanterns among the night's lights",
+    "pushed": false
+   },
+   {
+    "name": "feat/seasons",
+    "ahead": 9,
+    "behind": 0,
+    "date": "2026-12-30",
+    "subject": "test: count the far farms' lanterns among the night's lights",
+    "pushed": false
+   },
+   {
+    "name": "feat/weather",
+    "ahead": 9,
+    "behind": 0,
+    "date": "2026-12-30",
+    "subject": "test: count the far farms' lanterns among the night's lights",
+    "pushed": false
+   },
+   {
+    "name": "ci/war-terrain-lab-terrain-gate",
+    "ahead": 7,
+    "behind": 0,
+    "date": "2026-12-30",
+    "subject": "ci: battle lab terrain-gate",
+    "pushed": true
    },
    {
     "name": "feat/crusade-climax",
@@ -3000,54 +3056,6 @@
     "behind": 17,
     "date": "2026-12-29",
     "subject": "fix: Crusade War, the climax: what the review found (the Champion gets off where he himself is, no blow out of ice, knights who break end their ride, no rank wakes after the win); the knights who wait press round the fight; tools: the scripted Decree and Passage",
-    "pushed": false
-   },
-   {
-    "name": "ci/feat-great-powers",
-    "ahead": 6,
-    "behind": 0,
-    "date": "2026-12-29",
-    "subject": "fix: a house's shape is the same wherever it stands",
-    "pushed": true
-   },
-   {
-    "name": "feat/staging",
-    "ahead": 6,
-    "behind": 0,
-    "date": "2026-12-29",
-    "subject": "fix: a house's shape is the same wherever it stands",
-    "pushed": true
-   },
-   {
-    "name": "feat/great-powers",
-    "ahead": 6,
-    "behind": 0,
-    "date": "2026-12-29",
-    "subject": "fix: a house's shape is the same wherever it stands",
-    "pushed": false
-   },
-   {
-    "name": "feat/living-river",
-    "ahead": 6,
-    "behind": 0,
-    "date": "2026-12-29",
-    "subject": "fix: a house's shape is the same wherever it stands",
-    "pushed": false
-   },
-   {
-    "name": "feat/weather",
-    "ahead": 6,
-    "behind": 0,
-    "date": "2026-12-29",
-    "subject": "fix: a house's shape is the same wherever it stands",
-    "pushed": false
-   },
-   {
-    "name": "feat/living-countryside",
-    "ahead": 3,
-    "behind": 0,
-    "date": "2026-12-29",
-    "subject": "feat: great powers up close: a real sea for the wave, fire for the sun pillar, a drawn body for the Pale Serpent, cloud and dust for the tornado, cut earth in the Gate Below; white light stays white",
     "pushed": false
    },
    {

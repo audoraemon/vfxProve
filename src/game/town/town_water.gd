@@ -247,16 +247,28 @@ func _boat(into: Node2D, kind: int, seed_value: int, bulk: Vector2, at: Vector2,
 		while y > 0 and img.get_pixel(x, y).a < 0.5:
 			y -= 1
 		low.set_pixel(x, 0, Color(float(y) / 255.0, 0, 0))
-	var q := Picture.new()
+	var q := _hull(s.tex, size, s.anchor, ImageTexture.create_from_image(low))
 	q.position = Iso.ground_to_screen(at)
-	q.tex = s.tex
-	q.box = Rect2(-s.anchor.x, -40.0, size.x, size.y + 40.0)
+	_hang(into, q, ref, "boats")
+	return q
+
+
+## The image of a hull `size` px across; `low`: its lowest pixel in each column (R8, one row).
+func _hull(tex: Texture2D, size: Vector2, anchor: Vector2, low: Texture2D) -> Picture:
+	var q := Picture.new()
+	q.tex = tex
+	q.box = Rect2(-anchor.x, -40.0, size.x, size.y + 40.0)
 	var mat := _material(REFLECT)
-	for k: Array in [["mode", 2], ["tex_size", q.tex.get_size()], ["anchor", s.anchor], ["src_size", size], ["hull", ImageTexture.create_from_image(low)],
-			["strength", 0.7]]:
+	for k: Array in [["mode", 2], ["tex_size", tex.get_size()], ["anchor", anchor], ["src_size", size], ["hull", low], ["strength", 0.7]]:
 		mat.set_shader_parameter(k[0], k[1])
 	q.material = mat
-	_hang(into, q, ref, "boats")
+	return q
+
+
+## The image of a boat under way (RiverLife), which moves it along with the boat and frees it.
+func afloat(art: Dictionary) -> Node2D:
+	var q := _hull(art.tex, art.size, art.anchor, art.low)
+	get_node(^"Reflections").add_child(q)
 	return q
 
 

@@ -156,6 +156,31 @@ static func _goes_in(t, w: Dictionary) -> void:
 		doors._process(STEP)
 
 
+## A house's shape is the same wherever it stands, also on a fraction of a pixel (GitHub, 2026-12-29: another order of the suites picked such a
+## house and one pixel of its edge was off).
+static func _edges(t) -> void:
+	var s := Structure.new()
+	s.sprite = {"name": "cottage_red", "mirror": false}
+	var first := {}
+	var off := 0
+	for k in 60:
+		var end := Vector2(-20.0 + k * 0.7, 17.3 - k * 0.3)
+		s.footprint = Rect2(end - Vector2(2, 2), Vector2(2, 2))
+		var foot := Iso.ground_to_screen(s.footprint.end)
+		for turned: bool in [false, true]:
+			s.sprite["mirror"] = turned
+			for px in range(-50, 51, 2):
+				for py in range(-70, 6, 3):
+					var now := HomeView.hides(s, foot + Vector2(-px if turned else px, py))
+					var at := Vector2i(px, py)
+					if not first.has(at):
+						first[at] = now
+					elif first[at] != now:
+						off += 1
+	t.check(off == 0 and first.values().has(true) and first.values().has(false), "a house has the same shape wherever it stands, drawn either way (%d points off)" % off)
+	s.free()
+
+
 # --- The yards ------------------------------------------------------------------
 
 static func _chores(t, w: Dictionary) -> void:
@@ -189,6 +214,7 @@ static func _chores(t, w: Dictionary) -> void:
 		t.check(same and HomeView.hides(plain, plain.base_position() + Vector2(0, -12)), "a house drawn mirrored hides what the other does, mirrored")
 	else:
 		t.check(false, "both ways round of the small house stand in the town")
+	_edges(t)
 	var axe := HouseChores.Bits.new()
 	var poses := []
 	for at: float in [0.0, 0.3, HouseChores.SPLITS, 1.2, -1.0]:

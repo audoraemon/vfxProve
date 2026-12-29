@@ -7,6 +7,8 @@ class_name HomeView
 const SHAPES := "res://assets/pixellab/decor/tree_shapes.json"
 const HOUSE_SHAPES := "res://assets/pixellab/decor/house_shapes.json"
 const STEP := 4.0
+## A house stands on a fraction of a pixel, so a point on a whole-pixel edge of its shape comes out a hair to either side: this much counts as on it.
+const HAIR := 0.01
 ## A tree may cover so much of the doors and yards behind it, summed over them; one that covers more is looked at.
 const ENOUGH := 0.18
 ## Where nothing covers less than this, a bush.
@@ -46,9 +48,9 @@ static func hides(s: Structure, p: Vector2) -> bool:
 	if rows.is_empty():
 		return s.height > 0.0 and Geometry2D.is_point_in_polygon(p, TownDecor._silhouette(s.footprint, s.height))
 	var foot := Iso.ground_to_screen(s.footprint.end)
-	var i := int(floorf((p.y - foot.y - float(rows[0][0])) / STEP))
+	var i := int(floorf((p.y - foot.y - float(rows[0][0]) + HAIR) / STEP))
 	var x := (foot.x - p.x) if s.sprite.get("mirror", false) else (p.x - foot.x)
-	return i >= 0 and i < rows.size() and x >= float(rows[i][1]) and x < float(rows[i][2])
+	return i >= 0 and i < rows.size() and x >= float(rows[i][1]) - HAIR and x < float(rows[i][2]) - HAIR
 
 
 ## The doors, as they are painted, and the yards of the active city.

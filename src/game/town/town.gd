@@ -331,6 +331,7 @@ func _build_look(ground: Node2D) -> void:
 	if TownRelief.on():
 		_add_look_node(TownPowerLight.new().setup(self))
 	var grade := TownGrade.new().setup(look, light)
+	grade.lights = _env.lights
 	_add_look_node(grade)
 	if TownAir.on():
 		_add_air(grade, ground)

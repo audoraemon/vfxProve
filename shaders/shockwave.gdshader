@@ -29,6 +29,7 @@ float reach(vec2 p) {
 // The dust's height (px) over the ground point `p`, 0 with none.
 float height(vec2 p, float wide, float high) {
 	float d = (progress * reach(p) - length(p)) / px;
+	if (d < -0.56 * wide || d > 3.16 * wide) return 0.0;  // no dust here, whatever its edge does
 	d += (vnoise(p / px * 0.055 + 7.0) - 0.5) * wide * 1.1;
 	if (d < 0.0 || d > wide * 2.6) return 0.0;
 	float k = d < wide * 0.5 ? sqrt(d / (wide * 0.5)) : 1.0 - (d - wide * 0.5) / (wide * 2.1);
@@ -43,22 +44,25 @@ void fragment() {
 	float wide = clamp(thickness / px, 3.0, 26.0);
 	float high = clamp(wide * 1.1, 3.0, 13.0) * (0.55 + 0.45 * fade);
 	vec2 down = vec2(0.70711 * px);  // one pixel down the screen, on the ground
-	if (abs(length(p) - progress * reach(p)) > (wide * 3.4 + high * 1.5) * px) {
+	float front = progress * reach(p);
+	if (abs(length(p) - front) > (wide * 3.4 + high * 1.5) * px) {
 		// What it leaves behind: a thin haze in rags.
 		float r0 = length(p);
 		float rag = vnoise(p / px * 0.05 + u_time * 0.3) + 0.35 * vnoise(p / px * 0.16);
-		if (r0 > progress * reach(p) || rag < 0.98 - 0.55 * inner_heat || inner_heat <= 0.0) discard;
+		if (r0 > front || rag < 0.98 - 0.55 * inner_heat || inner_heat <= 0.0) discard;
 		COLOR = vec4(mix(vec3(0.60, 0.53, 0.44), c2.rgb, tint), 0.20 * fade * (1.0 - 0.6 * progress));
 	} else {
 		float h = 0.0;
 		float top = -1.0;
 		float gap = high / 4.0;
-		for (int i = 0; i < 7; i++) {
+		// From the highest down: the first that hides this place is the one that is seen.
+		for (int i = 6; i >= 0; i--) {
 			float up = float(i) * gap;
 			float hq = height(p + down * up, wide, high);
 			if (hq > up + 0.01) {
 				h = hq;
 				top = up;
+				break;
 			}
 		}
 		if (top < 0.0) discard;

@@ -146,11 +146,11 @@ before and after; before / after pictures by day and by night and a film, shown 
 |---|---|
 | Scatter Strike | Real blasts (flash, burning gas, dark smoke torn apart), low rolling dust, soot with embers in the joints of the paving. |
 | Smite | A stroke on whole pixels with branches, twigs and an afterglow; steam and a burnt spot where it struck. |
-| Ember | Its light comes down with it, and a small blast where it catches. |
+| Ember | Its light comes down with it, and a small blast where it catches. People on fire (whoever lit them) and fire that runs along the ground burn with the same painted flames. |
 | Earthshatter | A chasm: torn lips, the far wall in beds of paving, earth and rock, melt in the depth, side cracks, tumbling stones. |
 | Dragonfire Parade | The dragon redrawn at the town's pixel size with a dark hide and the fire under it; slabs of paving heaved up; a rolling breath. |
 | Cinderfall Barrage | A baked volcano that grows out of the square, lava that runs down its gullies, burning boulders, blasts, flames that stay. |
-| Wrath of the Sky | The town's own sky closes (`TownAir`): cloud shadows, hard rain, wet stones, sheet lightning in the cloud. |
+| Wrath of the Sky | The town's own sky closes (`TownAir`): cloud shadows, hard rain, wet stones, sheet lightning in the cloud. By night the cloud is thinner, so people stay visible. |
 
 Where the parts live:
 

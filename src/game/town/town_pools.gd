@@ -423,9 +423,9 @@ func canvas() -> Node2D:
 
 
 ## The living water (TownWater; `polys`, world px) drinks most of the light that falls on it: a lamp shows there as a streak, not as
-## a yellow patch. What stands over it has its own light (TownRelief), laid on top.
+## a yellow patch. What stands over it has its own light (TownRelief), laid on top; the War Field has none, so there a wader is as dark as the water.
 func damp(polys: Array[PackedVector2Array]) -> void:
-	if relief == null:
+	if _wet != null:
 		return
 	_wet = Node2D.new()
 	_wet.name = "Wet"
@@ -441,7 +441,7 @@ func damp(polys: Array[PackedVector2Array]) -> void:
 
 func art_changed() -> void:
 	if _wet != null:
-		_wet.visible = SpriteArt.on()
+		_wet.visible = SpriteArt.on() or relief == null  # (the War Field's river is the same with the drawn art)
 	touch()
 
 

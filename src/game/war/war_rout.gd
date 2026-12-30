@@ -297,7 +297,7 @@ func step(delta: float) -> void:
 		if m.does == Do.CHEER and _t >= m.wait:
 			_cheer(m)
 			cheering.append(m)
-		m.px = Iso.ground_to_screen(m.at) + m.off
+		m.px = Iso.ground_to_screen(m.at) + m.off + Vector2(0.0, WarLand.dip(m.at))
 		m.seen = not _view.has_area() or _view.has_point(m.px)
 		if m.figure:
 			if not m.drawn:
@@ -786,7 +786,7 @@ func _stride_at(m: Man) -> float:
 
 ## A figure shows the man's clip.
 func _pose(m: Man, p: Person) -> void:
-	p.draw_shift = Vector2(0.0, m.hop)
+	p.draw_shift = Vector2(0.0, m.hop + WarLand.dip(m.at))
 	if m.does == Do.CHEER and _t >= m.wait:
 		p._facing = 1 if m.face == PeopleArt.Facing.SE or m.face == PeopleArt.Facing.NE else -1
 		p._back = m.face == PeopleArt.Facing.NE or m.face == PeopleArt.Facing.NW

@@ -38,6 +38,7 @@ const SUITES := [
 	"res://tests/test_war_field.gd",
 	"res://tests/test_war_field_terrain.gd",
 	"res://tests/test_war_field_dressing.gd",
+	"res://tests/test_war_land.gd",
 	"res://tests/test_mission_needs.gd",
 	"res://tests/test_town_overrides.gd",
 	"res://tests/test_town_vars.gd",

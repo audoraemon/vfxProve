@@ -13,6 +13,11 @@ extends Node2D
 const PIXEL_AA := preload("res://src/core/pixel_aa.gdshader")
 ## How far the baked ground reaches past the map (the camera's zoomed-out view past the field's edge); beyond it WarFieldArt lays a dark fill.
 const MARGIN := 8.0
+## The new land's own reach: as far past the map as every town's ground (TownFloor.FILL_MARGIN), and north over the high land. No corner of the
+## camera's view leaves it (WarFieldCity.drawn()), so nothing past it is painted with care.
+const NORTH := 18.0
+## ... and east over the besieged town (WarTown).
+const EAST := 12.0
 const CELL := 0.25
 const DETAIL_COUNT := 76000
 ## The tufts and flowers when the textures carry the grass (tune).
@@ -51,6 +56,14 @@ var _crop_plow: Array[Color] = []
 var _crop_stubble: Array[Color] = []
 var _crop_burnt: Array[Color] = []
 var field: WarField
+## The living water in its bed (null on the old terrain and in a headless run).
+var river: WarRiver
+## The falls on the high land north of the field (as the river).
+var falls: WarFall
+## Everything that stands on the field ({set, at, up, flip}: WarFieldArt gives it): what casts a shadow.
+var standing: Array[Dictionary] = []
+## Those of them that are painted into the ground (WarCountry.back()).
+var country: Array[Dictionary] = []
 var _texture: Texture2D
 var _origin := Vector2.ZERO
 var _road := PackedVector2Array()
@@ -89,7 +102,98 @@ class DecalPaint extends Node2D:
 
 	func _draw() -> void:
 		for d: Dictionary in WarFieldDressing.baked(floor_node.field):
-			WarFieldAtlas.draw(self, d.set, Iso.ground_to_screen(d.at).round(), d.flip)
+			if WarLand.old() or floor_node.keeps(d):
+				WarFieldAtlas.draw(self, d.set, Iso.ground_to_screen(d.at).round(), d.flip)
+
+
+## The shadows of all that stands on the field, painted once: each picture laid down away from the sun, as the towns' are (TownShadows.SUN), all of them
+## one flat shade however many overlap. None falls into the river: its water is drawn only where the ground's picture says so.
+class ShadePaint extends Node2D:
+	## How far a shadow reaches along +x (ground units) for each px of the picture's height.
+	const SHADE_REACH := 0.0153
+	## A picture this wide (px) stands on more than one point: its shadow starts along its whole base, not at its foot.
+	const WIDE := 38.0
+	const WALL_SLOPE := 0.6
+	## The first and last column of the base, where the picture reaches further than what it shows does on the ground (the mill's sails).
+	const BASES := {"windmill": Vector2i(57, 106)}
+
+	var pieces: Array[Dictionary] = []
+	## Shade that is no picture's: the town wall's, on the ground behind it (ground units).
+	var plain: Array[Rect2] = []
+	var _picture: Image
+	var _known := {}
+
+	func _draw() -> void:
+		var tex := WarFieldAtlas.texture()
+		draw_set_transform_matrix(Iso.BASIS)
+		for r in plain:
+			draw_rect(r, Color.WHITE)
+		for d in pieces:
+			if not WarFieldAtlas.has(d.set):
+				continue
+			var a := WarFieldAtlas.anchor(d.set)
+			if d.at.x + a.y * SHADE_REACH > WarField.STREAM_X - 0.1 and d.at.x < WarField.STREAM_X + WarField.STREAM_W + 0.3:
+				continue
+			var side := -1.0 if d.get("flip", false) else 1.0
+			var r := WarFieldAtlas.rect(d.set)
+			if r.size.x < WIDE or _is_tree(d.set):
+				draw_set_transform_matrix(Transform2D(Vector2(side, 0.0), -TownShadows.SUN, WarCountry.foot(d)))
+				draw_texture_rect_region(tex, Rect2(-a, r.size), r)
+				continue
+			var feet := _feet(d.set)
+			for x in feet.size():
+				var on := WarCountry.foot(d) + Vector2((float(x) - a.x) * side, feet[x] - a.y)
+				var next := feet[mini(x + 1, feet.size() - 1)] - feet[x]  # (each column reaches the next one's foot: no gap between them)
+				draw_set_transform_matrix(Transform2D(Vector2(side, next), -TownShadows.SUN, on))
+				draw_texture_rect_region(tex, Rect2(0.0, -feet[x], 1.3, feet[x]), Rect2(r.position + Vector2(x, 0.0), Vector2(1.0, feet[x])))
+
+	static func _is_tree(n: String) -> bool:
+		return n.begins_with("tree_") or n.begins_with("forest_") or n.begins_with("wild_")
+
+	## Where each column of picture `n` stands on the ground (px below its top): its lowest painted px, but never rising faster than a wall does as
+	## it runs away from the lowest corner (eaves and shafts hang in the air), and level past the ends of its base.
+	func _feet(n: String) -> PackedFloat32Array:
+		if _known.has(n):
+			return _known[n]
+		if _picture == null:
+			_picture = WarFieldAtlas.texture().get_image()
+			if _picture.is_compressed():
+				_picture.decompress()
+		var r := Rect2i(WarFieldAtlas.rect(n))
+		var out := PackedFloat32Array()
+		out.resize(r.size.x)
+		for x in r.size.x:
+			for y in range(r.size.y - 1, -1, -1):
+				if _picture.get_pixel(r.position.x + x, r.position.y + y).a > 0.5:
+					out[x] = float(y + 1)
+					break
+		var base: Vector2i = BASES.get(n.trim_suffix("_damaged"), Vector2i(0, r.size.x - 1))
+		var corner := base.x
+		for x in range(base.x, base.y + 1):
+			if out[x] > out[corner]:
+				corner = x
+		for x in range(corner + 1, r.size.x):
+			out[x] = maxf(out[x], out[x - 1] - WALL_SLOPE) if x <= base.y else out[base.y]
+		for x in range(corner - 1, -1, -1):
+			out[x] = maxf(out[x], out[x + 1] - WALL_SLOPE) if x >= base.x else out[base.x]
+		_known[n] = out
+		return out
+
+
+## The high land's and the west's trees, stones and windmill (WarCountry.back()).
+class CountryPaint extends Node2D:
+	var pieces: Array[Dictionary] = []
+
+	func _draw() -> void:
+		WarCountry.draw(self, pieces)
+
+
+## What the rich ground keeps of the old strokes: the camp fires' scorch.
+class KeptPaint extends Node2D:
+	var floor_node: WarFieldFloor
+
+	func _draw() -> void:
+		floor_node.paint_kept(self)
 
 
 func setup(f: WarField, fires: Array[Vector2]) -> WarFieldFloor:
@@ -115,7 +219,9 @@ static func _toned(base: Array[Color], k: Color) -> Array[Color]:
 
 
 static func area() -> Rect2:
-	return WarField.MAP.grow(MARGIN)
+	if WarLand.old():
+		return WarField.MAP.grow(MARGIN)
+	return WarField.MAP.grow(TownFloor.FILL_MARGIN).grow_side(SIDE_TOP, NORTH - TownFloor.FILL_MARGIN).grow_side(SIDE_RIGHT, EAST - TownFloor.FILL_MARGIN)
 
 
 func _ready() -> void:
@@ -138,27 +244,50 @@ func _bake() -> void:
 	vp.transparent_bg = false
 	vp.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
 	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
-	if _tex:
-		vp.add_child(_terrain_quad(vp.size, bounds.position))
-	var ground := GroundPaint.new()
-	ground.floor_node = self
-	ground.transform = Transform2D.IDENTITY.translated(-bounds.position) * Iso.BASIS
-	vp.add_child(ground)
-	var detail := DetailPaint.new()
-	detail.floor_node = self
-	detail.position = -bounds.position
-	vp.add_child(detail)
+	var iso := Transform2D.IDENTITY.translated(-bounds.position) * Iso.BASIS
+	if WarLand.old():
+		if _tex:
+			vp.add_child(_terrain_quad(vp.size, bounds.position))
+		var ground := GroundPaint.new()
+		ground.floor_node = self
+		ground.transform = iso
+		vp.add_child(ground)
+		var detail := DetailPaint.new()
+		detail.floor_node = self
+		detail.position = -bounds.position
+		vp.add_child(detail)
 	# The flat litter (shields, spears, bones, tufts, puddles) stamped over the ground and its strokes, last (CW3 Task 5).
 	var decals := DecalPaint.new()
 	decals.floor_node = self
 	decals.position = -bounds.position
-	vp.add_child(decals)
 	add_child(vp)
+	if WarLand.old():
+		vp.add_child(decals)
+	else:
+		var kept := KeptPaint.new()
+		kept.floor_node = self
+		kept.transform = iso
+		var shapes := ShadePaint.new()
+		shapes.pieces = standing
+		shapes.plain = WarTown.shades()
+		shapes.position = -bounds.position
+		shapes.material = ShaderMaterial.new()
+		(shapes.material as ShaderMaterial).shader = preload("res://src/game/war/war_shade.gdshader")
+		var wild := CountryPaint.new()
+		wild.pieces = country
+		wild.position = -bounds.position
+		WarGround.build(self, vp, bounds.position, [kept, decals], shapes, [wild])
 	_texture = vp.get_texture()
 	_origin = bounds.position
 	var mat := ShaderMaterial.new()
 	mat.shader = PIXEL_AA
 	material = mat
+	if not WarLand.old():
+		river = WarRiver.new().setup(field, self)
+		add_child(river)
+		falls = WarFall.new().setup(field, self)
+		falls.hide()  # until the rock behind them is painted (WarGround)
+		add_child(falls)
 	queue_redraw()
 	last_bake_ms = float(Time.get_ticks_usec() - t0) / 1000.0
 
@@ -173,6 +302,20 @@ static func _iso_bounds(r: Rect2) -> Rect2:
 	for c in [Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]:
 		box = box.expand(Iso.ground_to_screen(c))
 	return box
+
+
+## The baked ground and the screen point of its first pixel (null until it is made).
+func texture() -> Texture2D:
+	return _texture
+
+
+func texture_origin() -> Vector2:
+	return _origin
+
+
+## The road from the drawn ground's west edge to the gate.
+func whole_road() -> PackedVector2Array:
+	return _road
 
 
 # --- What is where -----------------------------------------------------------------------------------
@@ -260,6 +403,25 @@ func _camp_centres() -> Array[Vector2]:
 	return out
 
 
+## Whether baked litter `d` (WarFieldDressing) lies on the rich ground: none in the river or on its bridge, and none of the pieces that stood in for the
+## grass, stones and earth the ground now has of its own.
+func keeps(d: Dictionary) -> bool:
+	var g: Vector2 = d.at
+	if g.x > WarField.STREAM_X - 0.7 and g.x < WarField.STREAM_X + WarField.STREAM_W + 0.7:
+		return false
+	for own: String in ["tuft_", "stones_", "mud_", "puddle_"]:
+		if String(d.set).begins_with(own):
+			return false
+	for r in WarVillage.solids():
+		if r.grow(0.3).has_point(g):
+			return false
+	return true
+
+
+func paint_kept(ci: CanvasItem) -> void:
+	_scorch(ci)
+
+
 # --- The zone map (the textured ground's CPU half) ---------------------------------------------------
 
 ## Whether the CW2 palette fills run (no texture file): the fallback look, byte for byte.
@@ -317,6 +479,8 @@ func zone_map() -> Image:
 	var wood_near := wood.grow(1.1)
 	var sx := WarField.STREAM_X
 	var sw := WarField.STREAM_W
+	var rich := not WarLand.old()
+	var fields := WarFarm.fields()
 	for i in nx:
 		var cx := a.position.x + (float(i) + 0.5) * CELL
 		var ry := road_y(cx)
@@ -332,7 +496,7 @@ func zone_map() -> Image:
 		var wood_near_col := cx >= wood_near.position.x and cx <= wood_near.end.x
 		var out_x := maxf(m.position.x - cx, cx - m.end.x)
 		var fields_here: Array[Dictionary] = []
-		for f: Dictionary in WarFarm.FIELDS:
+		for f: Dictionary in fields:
 			var fr: Rect2 = f.rect
 			if cx >= fr.position.x and cx <= fr.end.x:
 				fields_here.append(f)
@@ -344,6 +508,7 @@ func zone_map() -> Image:
 		for cc: Vector2 in camps:
 			if absf(cx - cc.x) < 2.6:
 				camps_here.append(cc)
+		var village := rich and cx < -13.0
 		var camp_col := cx < -29.0 and cx >= WarField.CAMP.position.x and cx <= WarField.CAMP.end.x
 		for j in ny:
 			var cy := a.position.y + (float(j) + 0.5) * CELL
@@ -351,7 +516,9 @@ func zone_map() -> Image:
 			var wear := 0.0
 			var id := 0
 			var out := maxf(out_x, maxf(m.position.y - cy, cy - m.end.y))
-			if in_cobble:
+			if in_cobble and rich and cy >= m.position.y:
+				id = WarTown.ground(c)
+			elif in_cobble and not rich:
 				id = WarFieldTerrain.T_COBBLE
 			elif in_stream and not ford.has_point(c):
 				id = WarFieldTerrain.T_WATER
@@ -361,13 +528,15 @@ func zone_map() -> Image:
 				id = WarFieldTerrain.T_BANK
 			elif road_mask[j * nx + i] != 0:
 				id = WarFieldTerrain.T_ROAD
-			elif out >= 1.26:
-				id = WarFieldTerrain.T_FOREST
+			elif out >= 1.26 or (rich and cy < m.position.y - 0.4):
+				id = (WarCountry.ground(c) if cy < m.position.y else _far_ground(c)) if rich else WarFieldTerrain.T_FOREST
 			else:
 				if lane_on and not (hill_lane_col and hill_lane.has_point(c)) and not (wood_col and wood.has_point(c)):
 					wear = clampf((1.0 - absf(cy - ry) / half) * ends * 1.15, 0.0, 1.0)
 				if wear > 0.55:
 					id = WarFieldTerrain.T_TRAMPLED
+				if id == 0 and village and cy > 0.0:
+					id = WarVillage.ground(c)
 				if id == 0 and wear < 0.3:
 					for f: Dictionary in fields_here:
 						if (f.rect as Rect2).has_point(c):
@@ -404,6 +573,14 @@ func zone_map() -> Image:
 				data[o + 1] = clampi(int(wear * 255.0 + 0.5), 0, 255)
 			data[o + 2] = ((i * 73856093) ^ (j * 19349663)) & 255
 	return Image.create_from_data(nx, ny, false, Image.FORMAT_RGB8, data)
+
+
+## The ground west and south of the map: the village's yards, woods and clearings.
+func _far_ground(c: Vector2) -> int:
+	var own := WarVillage.ground(c) if c.y > 0.0 else 0
+	if own != 0:
+		return own
+	return WarFieldTerrain.T_FOREST if WarCountry.wooded(c) else WarFieldTerrain.T_MEADOW
 
 
 ## Forest or meadow at `c` (what _forest_floor lays: the wood and a ragged ring round the map's edge; noise only where it can decide).
@@ -683,6 +860,11 @@ func _camps(ci: CanvasItem) -> void:
 				if d < 0.55 + n * 0.45 and WarField.MAP.has_point(p):
 					var pal: Array = TownFloor.EARTH
 					ci.draw_rect(Rect2(g, Vector2(CELL, CELL)), pal[int(clampf(n * 1.2, 0.0, 0.999) * pal.size())])
+	_scorch(ci)
+
+
+## The burnt earth and ash under each camp fire.
+func _scorch(ci: CanvasItem) -> void:
 	for f: Vector2 in _fires:
 		ci.draw_circle(f, 0.62, TownFloor.EARTH[3].darkened(0.3))
 		ci.draw_circle(f, 0.42, Color("3c342c"))

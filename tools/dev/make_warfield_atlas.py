@@ -1,10 +1,13 @@
 """Packs the War Field's sprites into ONE atlas (assets/pixellab/warfield/atlas.png + atlas.json), so the whole field's props draw from one texture.
 Sources: the town's own decor sets (trees, bushes, rocks, fence, reeds: assets/pixellab/decor, anchors from its manifest), the Citadel's wall,
 tower and gate stills (assets/pixellab/buildings, anchors from SpriteArt's manifest) and the war props made for the field (assets/pixellab/warfield/<name>/intact.png).
-usage: python tools/dev/make_warfield_atlas.py      (from the project root)"""
+usage: python tools/dev/make_warfield_atlas.py [--all]      (from the project root)
+Without --all only the sprites the atlas does not hold yet are added, under the ones it has: those stay as they are to the pixel, though their
+sources may have been redrawn since. --all packs everything anew from the sources as they are today: the field's trees, walls and reeds change with them."""
 import json
 import os
-from PIL import Image
+import sys
+from PIL import Image, ImageOps
 
 DECOR = ['forest_oak_1', 'forest_oak_2', 'forest_oak_3', 'forest_pine_1', 'forest_pine_2', 'bush_1', 'bush_2', 'bush_3',
          'rock_1', 'rock_2', 'rock_3', 'fence_x', 'reeds_1', 'reeds_2', 'flowers_1', 'flowers_2', 'flowers_3', 'flowerbed_1',
@@ -36,6 +39,10 @@ dm = json.load(open('assets/pixellab/decor/manifest.json', encoding='utf-8'))
 for n in DECOR:
     im = Image.open('assets/pixellab/decor/%s/intact.png' % n).convert('RGBA')
     entries.append((n, im, dm[n]['anchor']))
+# The new river's reeds: the towns' as they are redrawn (reeds_1 and reeds_2 stay the old field's).
+for n in ('reeds_1', 'reeds_2'):
+    im = Image.open('assets/pixellab/decor/%s/intact.png' % n).convert('RGBA')
+    entries.append(('river_' + n, im, dm[n]['anchor']))
 for n in WAR:
     im = Image.open('assets/pixellab/warfield/%s/intact.png' % n).convert('RGBA')
     entries.append((n, im, [round(im.width / 2), im.height - FOOT]))
@@ -78,9 +85,120 @@ for n, still in BUILD:
     im = Image.open('assets/pixellab/buildings/%s/%s.png' % (n, still)).convert('RGBA')
     entries.append((n if still == 'intact' else '%s_%s' % (n, still), im, bm[n]['anchor']))
 
+# The stone bridge (tools/dev/landmarks/war_bridge.py): its deck and its near parapet, whole and broken.
+for n, d in json.load(open('assets/pixellab/warfield/bridge/bridge.json', encoding='utf-8')).items():
+    im = Image.open('assets/pixellab/warfield/bridge/%s.png' % n).convert('RGBA')
+    entries.append(('bridge_' + n, im, d['anchor']))
+
+# The field's own trees and stones (tools/dev/small_decor/make_war_trees.py, make_war_stones.py), and the towns' undergrowth as it is redrawn.
+for n, d in json.load(open('assets/pixellab/warfield/trees/trees.json', encoding='utf-8')).items():
+    entries.append(('wild_' + n, Image.open('assets/pixellab/warfield/trees/%s.png' % n).convert('RGBA'), d['anchor']))
+for n, d in json.load(open('assets/pixellab/warfield/stones/stones.json', encoding='utf-8')).items():
+    entries.append(('wild_' + n, Image.open('assets/pixellab/warfield/stones/%s.png' % n).convert('RGBA'), d['anchor']))
+for n in ['bush_%d' % i for i in range(1, 6)] + ['shrub_1', 'shrub_2', 'shrub_3', 'scarecrow', 'logs_1', 'fence_x', 'fence_y']:
+    im = Image.open('assets/pixellab/decor/%s/intact.png' % n).convert('RGBA')
+    entries.append(('wild_' + n, im.crop((0, 0, dm[n]['size'][0], im.height)), dm[n]['anchor']))  # the first picture of a set that sways
+
+# The besieged town behind the wall (WarTown) and the empty village (WarVillage): the towns' own houses as they are today, the village's with dark windows.
+TOWN = ['townhouse_a', 'townhouse_b', 'gpt_patrician', 'gpt_patrician_3', 'gpt_patrician_4', 'gpt_rowhouses', 'gpt_rowhouses_2',
+        'gpt_rowhouses_3', 'gpt_shophouse', 'gpt_shophouse_2', 'gpt_shophouse_3', 'gpt_tenement', 'cottage_red', 'cottage_blue', 'gpt_bakery', 'gpt_butcher',
+        'gpt_potter', 'gpt_shacks', 'cathedral', 'gpt_well_shrine']
+VILLAGE = ['gpt_farmhouse', 'cottage_red', 'cottage_blue', 'gpt_chapel', 'gpt_hut', 'gpt_granary', 'barn', 'well', 'gpt_beehives', 'gpt_orchard']
+YARDS = ['barrel_1', 'barrel_3', 'crates_1', 'crates_2', 'crates_4', 'garden_1', 'garden_2', 'garden_3', 'garden_4']
+
+
+def building(n):
+    d = bm[n]
+    return Image.open('assets/pixellab/buildings/%s/intact.png' % n).convert('RGBA').crop((0, 0, d['size'][0], d['size'][1]))
+
+
+# Windows no mask names: boxes (px) in the picture.
+PANES = {'gpt_hut': [(16, 34, 25, 44), (32, 42, 41, 49)], 'barn': [(58, 71, 67, 84)], 'gpt_chapel': [(0, 44, 124, 123), (78, 30, 92, 46)],
+         'gpt_farmhouse': [(17, 41, 27, 53), (42, 53, 53, 65), (56, 60, 66, 72)]}
+
+
+def put_out(im, n):
+    """The windows of building `n` without a light in them: every warm pixel at a lit pane (its glow mask marks some of them) becomes dark glass."""
+    near = {(xx, yy) for x0, y0, x1, y1 in PANES.get(n, []) for yy in range(y0, y1) for xx in range(x0, x1)}
+    for f in ('glow_mask', 'glow_mask_look'):
+        path = 'assets/pixellab/buildings/%s/%s.png' % (n, f)
+        if os.path.exists(path):
+            m = Image.open(path).convert('RGBA')
+            lit = m.load()
+            for yy in range(m.height):
+                for xx in range(m.width):
+                    if lit[xx, yy][3] > 127:
+                        near |= {(xx + i, yy + j) for i in range(-3, 4) for j in range(-4, 5)}
+    px = im.load()
+    for xx, yy in near:
+        if 0 <= xx < im.width and 0 <= yy < im.height:
+            r, g, b, al = px[xx, yy]
+            if al > 127 and r > 140 and r - b > 75 and g > 75:
+                px[xx, yy] = (58, 62, 78, 255) if r > 225 else (44, 46, 60, 255)
+    return im
+
+
+def river_mill():
+    """The watermill for the river's west bank: turned about so that its wheel stands in the river, its walls and roof lit anew from the upper left,
+    its own strip of water taken out (the wheel dips into the living river)."""
+    im = ImageOps.mirror(put_out(building('watermill'), 'watermill'))
+    px = im.load()
+    for yy in range(im.height):
+        for xx in range(im.width):
+            r, g, b, a = px[xx, yy]
+            if a < 128:
+                continue
+            stone = xx > 70 and abs(r - g) < 14 and abs(g - b) < 22 and r < 175 and yy > 60  # the strip's kerb
+            if b > r + 20 or (stone and xx > 84 and yy > 62):
+                px[xx, yy] = (0, 0, 0, 0)
+            elif r > 90 and r > 1.9 * g:  # tiles: the great slope now looks away from the sun
+                px[xx, yy] = (int(r * 0.76), int(g * 0.76), int(b * 0.86), a)
+            elif r > 130 and abs(r - g) < 30 and xx <= 68:  # the gable, now to the sun
+                px[xx, yy] = (min(int(r * 1.32), 236), min(int(g * 1.30), 220), min(int(b * 1.22), 180), a)
+            elif r > 170 and abs(r - g) < 40 and xx > 68:  # the long wall, now in shade
+                px[xx, yy] = (int(r * 0.74), int(g * 0.74), int(b * 0.80), a)
+            elif xx > 84:
+                px[xx, yy] = (int(r * 0.86), int(g * 0.86), int(b * 0.92), a)
+    return im
+
+
+points = {}  # name -> named points in its picture (px): where a town house's smoke leaves it, the wall's flames and name plate
+for n in TOWN:
+    entries.append(('home_' + n, building(n), bm[n]['anchor']))
+    if 'chimney' in bm[n]:
+        points['home_' + n] = {'chimney': bm[n]['chimney']}
+for n in VILLAGE:
+    entries.append(('empty_' + n, put_out(building(n), n), bm[n]['anchor']))
+entries.append(('empty_watermill', river_mill(), [bm['watermill']['size'][0] - 1 - bm['watermill']['anchor'][0], bm['watermill']['anchor'][1]]))
+for n in YARDS:
+    im = Image.open('assets/pixellab/decor/%s/intact.png' % n).convert('RGBA')
+    entries.append(('yard_' + n, im.crop((0, 0, dm[n]['size'][0], im.height)), dm[n]['anchor']))
+if os.path.exists('assets/pixellab/warfield/wall/wall.json'):
+    for n, d in json.load(open('assets/pixellab/warfield/wall/wall.json', encoding='utf-8')).items():
+        entries.append(('curtain_' + n, Image.open('assets/pixellab/warfield/wall/%s.png' % n).convert('RGBA'), d['anchor']))
+        points['curtain_' + n] = {k: v for k, v in d.items() if k in ('flame', 'flame_s', 'flame_n', 'plate')}
+
+# The river is drawn wherever the ground holds one of these two colours (war_land.gdshader): no picture may hold them.
+KEYS = [(38, 66, 74), (34, 39, 41)]
+for name, im, anchor in entries:
+    if not name.startswith(('home_', 'empty_', 'yard_', 'curtain_')):
+        continue
+    px = im.load()
+    for yy in range(im.height):
+        for xx in range(im.width):
+            r, g, b, a = px[xx, yy]
+            if any(abs(r - k[0]) <= 2 and abs(g - k[1]) <= 2 and abs(b - k[2]) <= 2 for k in KEYS):
+                px[xx, yy] = (r + 5, g, b, a)
+
 W = 512
 x = y = row_h = 0
 placed = []
+kept = None
+if '--all' not in sys.argv and os.path.exists('assets/pixellab/warfield/atlas.json'):
+    kept = json.load(open('assets/pixellab/warfield/atlas.json', encoding='utf-8'))
+    kept_im = Image.open('assets/pixellab/warfield/atlas.png').convert('RGBA')
+    entries = [e for e in entries if e[0] not in kept]
+    y = kept_im.height + 1
 for name, im, anchor in sorted(entries, key=lambda e: -e[1].height):
     if x + im.width > W:
         x, y, row_h = 0, y + row_h + 1, 0
@@ -90,9 +208,13 @@ for name, im, anchor in sorted(entries, key=lambda e: -e[1].height):
 H = y + row_h
 atlas = Image.new('RGBA', (W, H), (0, 0, 0, 0))
 out = {}
+if kept is not None:
+    atlas.paste(kept_im, (0, 0))
+    out.update(kept)
 for name, im, anchor, px, py in placed:
     atlas.paste(im, (px, py))
     out[name] = {'rect': [px, py, im.width, im.height], 'anchor': [anchor[0], anchor[1]]}
+    out[name].update(points.get(name, {}))
 atlas.save('assets/pixellab/warfield/atlas.png')
 json.dump(out, open('assets/pixellab/warfield/atlas.json', 'w', encoding='utf-8', newline='\n'), indent=1)
 print('atlas', atlas.size, len(out), 'sprites')

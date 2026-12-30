@@ -95,14 +95,15 @@ static func _map(t) -> void:
 			bad_hill += 1
 		if _id(img, WarField.WOOD.get_center()) != WarFieldTerrain.T_FOREST:
 			bad_wood += 1
-		if _id(img, Vector2(WarFieldFloor.COBBLE_X + 2.0, 0.0)) != WarFieldTerrain.T_COBBLE or _id(img, Vector2(WarFieldFloor.COBBLE_X + 2.0, -18.0)) != WarFieldTerrain.T_COBBLE:
-			bad_cobble += 1
+		for p: Vector2 in [Vector2(37.0, 0.0), Vector2(46.0, 0.0), WarWallWalk.RESERVE, Vector2(40.0, 13.4), Vector2(44.6, -17.0)]:
+			if _id(img, p) != WarTown.ground(p) or WarTown.ground(p) == 0:
+				bad_cobble += 1
 		# Every id in the map is one the swatch table names (or the cobbles).
 		var data := img.get_data()
 		for o in range(0, data.size(), 3):
 			var id := data[o]
 			seen[id] = true
-			if id < 1 or id > WarFieldTerrain.T_COBBLE:
+			if id < 1 or id > WarFieldTerrain.T_COBBLE and (id < WarFieldTerrain.T_SQUARE or id > WarFieldTerrain.T_LAWN):
 				bad_ids += 1
 		if k % 24 == 0 and fl.zone_map().get_data() != data:
 			bad_still += 1
@@ -112,12 +113,12 @@ static func _map(t) -> void:
 	t.check(bad_road == 0, "road cells (0.85 from the polyline) are T_ROAD (%d off)" % bad_road)
 	t.check(bad_hill == 0, "the hill is T_HILL (%d off)" % bad_hill)
 	t.check(bad_wood == 0, "the wood is T_FOREST (%d off)" % bad_wood)
-	t.check(bad_cobble == 0, "east of COBBLE_X is T_COBBLE (%d off)" % bad_cobble)
-	t.check(bad_ids == 0, "no id outside 1..T_COBBLE (%d)" % bad_ids)
+	t.check(bad_cobble == 0, "behind the wall lies the town's ground (%d off)" % bad_cobble)
+	t.check(bad_ids == 0, "no id but the field's and the town's (%d)" % bad_ids)
 	t.check(bad_still == 0, "a layout's zone map is the same on a second call (%d differ)" % bad_still)
 	for id in [WarFieldTerrain.T_MEADOW, WarFieldTerrain.T_TRAMPLED, WarFieldTerrain.T_FOREST, WarFieldTerrain.T_BANK, WarFieldTerrain.T_WATER,
 			WarFieldTerrain.T_FORD, WarFieldTerrain.T_ROAD, WarFieldTerrain.T_HILL, WarFieldTerrain.T_WHEAT, WarFieldTerrain.T_PLOW,
-			WarFieldTerrain.T_STUBBLE, WarFieldTerrain.T_BURNT, WarFieldTerrain.T_CAMP, WarFieldTerrain.T_COBBLE]:
+			WarFieldTerrain.T_STUBBLE, WarFieldTerrain.T_BURNT, WarFieldTerrain.T_CAMP, WarFieldTerrain.T_COBBLE, WarFieldTerrain.T_SQUARE, WarFieldTerrain.T_PLOT, WarFieldTerrain.T_LAWN]:
 		t.check(seen.has(id), "terrain id %d appears somewhere in the 72 maps" % id)
 	t.check(first != null and worst_ms < 2500.0, "the zone map is cheap enough (worst %.0f ms)" % worst_ms)
 	print("zone_map worst %.0f ms over 72 layouts" % worst_ms)

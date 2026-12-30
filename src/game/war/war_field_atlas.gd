@@ -64,6 +64,28 @@ static func anchor(n: String) -> Vector2:
 	return Vector2(a[0], a[1])
 
 
+## Where a house's smoke leaves it, in its own pixels (INF: it has no chimney).
+static func chimney(n: String) -> Vector2:
+	_load()
+	if not _map.has(n) or not (_map[n] as Dictionary).has("chimney"):
+		return Vector2.INF
+	var c: Array = _map[n].chimney
+	return Vector2(c[0], c[1])
+
+
+## A named point of sprite `n` ("flame", "plate"), from its foot (px).
+static func has_point(n: String, what: String) -> bool:
+	_load()
+	return _map.has(n) and (_map[n] as Dictionary).has(what)
+
+
+static func point(n: String, what: String) -> Vector2:
+	if not has_point(n, what):
+		return Vector2.ZERO
+	var p: Array = _map[n][what]
+	return Vector2(p[0], p[1]) - anchor(n)
+
+
 ## Draws sprite `n` with its foot at screen point `at` on `ci`; `flip` mirrors it about the foot (a negative width flips the picture and draws it from
 ## its position to the right, so the rect starts at the mirrored left edge).
 static func draw(ci: CanvasItem, n: String, at: Vector2, flip := false, mod := Color.WHITE) -> void:

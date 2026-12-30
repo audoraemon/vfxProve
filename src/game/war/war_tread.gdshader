@@ -119,7 +119,9 @@ vec3 ground(sampler2D painted, ivec2 texel) {
 	}
 	col *= shade;
 	if (night) {
-		// (war_land.gdshader: the night's grade keeps bright warm pixels lit, and earth is no lamp)
+		// (war_land.gdshader: the night's grade keeps bright warm pixels lit, and earth is no lamp; a little lighter than by day, so the men's dark
+		// outlines stand out on mud as they do on grass)
+		col *= 1.16;
 		col = crop && x < CHAFF ? min(dot(col, LUMA) * 0.90, 0.55) * vec3(1.13, 1.04, 0.42) : col * (col.r > 0.48 ? (0.48 + (col.r - 0.48) * 0.36) / col.r : 1.0);
 	}
 	return col;

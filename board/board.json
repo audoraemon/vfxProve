@@ -1,8 +1,8 @@
 {
- "hash": "a0dbb5729604d3bc",
- "updated": "2026-12-31T02:10:32+07:00",
+ "hash": "b8cf0849a89b79c1",
+ "updated": "2026-12-31T02:42:15+07:00",
  "changes": {
-  "date": "<t:1798657832:f>",
+  "date": "<t:1798659735:f>",
   "items": []
  },
  "snapshot": {
@@ -1094,7 +1094,7 @@
     "area": "Town",
     "needs_you": false,
     "branch": "feat/living-river",
-    "updated": "2026-12-30",
+    "updated": "2026-12-31",
     "order": 973
    },
    "ln-plan": {
@@ -1587,7 +1587,7 @@
     "area": "Town",
     "needs_you": false,
     "branch": "feat/seasons",
-    "updated": "2026-12-30",
+    "updated": "2026-12-31",
     "order": 975
    },
    "sermon-b-capital": {
@@ -2901,7 +2901,7 @@
     "area": "Town",
     "needs_you": false,
     "branch": "feat/weather",
-    "updated": "2026-12-30",
+    "updated": "2026-12-31",
     "order": 974
    },
    "wish-clarity": {
@@ -3007,10 +3007,10 @@
    },
    {
     "name": "claude/power-visuals-65ace4",
-    "ahead": 2,
+    "ahead": 3,
     "behind": 0,
     "date": "2026-12-31",
-    "subject": "feat: Ruin's powers with real fire, lightning, dust, soot and a chasm (batch 1, not yet reviewed)",
+    "subject": "fix: the god's storm rains in a town built anew; people on fire and trail fire burn with the new flames",
     "pushed": false
    },
    {

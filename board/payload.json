@@ -12,7 +12,7 @@
      "footer": {
       "text": "Updated"
      },
-     "timestamp": "2026-12-31T02:10:32+07:00"
+     "timestamp": "2026-12-31T02:42:15+07:00"
     },
     {
      "title": "ci/feat-war-marks",
@@ -31,7 +31,7 @@
     },
     {
      "title": "claude/power-visuals-65ace4",
-     "description": "2 commits not in Develop-Main · last commit today · local only\n> feat: Ruin's powers with real fire, lightning, dust, soot and a chasm (batch 1, not yet reviewed)\n\n_No Ledger task points at this branch._",
+     "description": "3 commits not in Develop-Main · last commit today · local only\n> fix: the god's storm rains in a town built anew; people on fire and trail fire burn with the new flames\n\n_No Ledger task points at this branch._",
      "color": 5016537
     },
     {
@@ -1949,7 +1949,7 @@
    "embeds": [
     {
      "title": "Recently done",
-     "description": "• Crusade War: the battlefield as real land _(12-31)_\n• Seasons _(12-30)_\n• Weather _(12-30)_\n• Living river _(12-30)_\n• Living countryside _(12-30)_\n• Great powers up close _(12-30)_\n• Crusade War: a real last charge, and a beaten host that runs _(12-30)_\n• Clean air and light _(12-29)_",
+     "description": "• Seasons _(12-31)_\n• Weather _(12-31)_\n• Living river _(12-31)_\n• Crusade War: the battlefield as real land _(12-31)_\n• Living countryside _(12-30)_\n• Great powers up close _(12-30)_\n• Crusade War: a real last charge, and a beaten host that runs _(12-30)_\n• Clean air and light _(12-29)_",
      "color": 10185686
     }
    ]

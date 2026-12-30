@@ -109,6 +109,7 @@ func setup(p: GroundFire, c: FxContext) -> GroundFireSprite:
 	_light.set_param("color", FIRE_LIGHT)
 	_light.set_param("intensity", 0.0)
 	_light.set_param("flicker", 1.0)
+	_light.set_param("soft", true)
 	ground.add_child(_light)
 	if ctx.lights != null:
 		ctx.lights.register_quad_at(_light, p.at, LIGHT_RADIUS * 1.15, FIRE_LIGHT)

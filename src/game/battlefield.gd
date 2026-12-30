@@ -219,6 +219,9 @@ func clear_effects() -> void:
 		for c in layer.get_children():
 			if c.is_in_group(SolarisPit.GROUP):
 				c.queue_free()  # the Light of Solaris's pit, Earthshatter's crack
+	var marks := ctx.ground.get_node_or_null(GroundMarks.NAME) as GroundMarks
+	if marks != null:
+		marks.clear()  # soot and embers on the paving
 	if ctx.crowd != null and ctx.crowd.fires != null:
 		ctx.crowd.fires.clear_patches()  # Dragonfire's ground fire: no unseen fire is left
 	if ctx.crowd != null and ctx.crowd.trail_fire != null:

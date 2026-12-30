@@ -1,5 +1,5 @@
 extends FxTimeline
-## Cinderfall Barrage: magma sigil, quake and glowing ground cracks -> a colossal volcano (PixelLab sprite) thrusts
+## Cinderfall Barrage: a quake and glowing cracks in the ground -> a colossal volcano (tools/dev/fx_sheets/volcano.py) thrusts
 ## out of the ground -> the crater launches giant fire stones -> they rain across the area, bursting into fire ->
 ## the volcano sinks back into a smoking crater, leaving burning lava pools, glowing cracks, smoke and embers.
 
@@ -31,29 +31,20 @@ const ASH_SMOKE := [Color(0.42, 0.37, 0.36, 0.85), Color(0.36, 0.33, 0.33, 0.85)
 	Color(0.27, 0.26, 0.28, 0.55), Color(0.24, 0.23, 0.26, 0.3)]
 
 
-## Volcano: PixelLab-drawn mountain of dark rock slabs with glowing lava between them (`volcano_sprite.gdshader`),
-## animated with two PixelLab clips. Rising, a low mound slides up out of the ground (clipped at the ground line)
-## and the rise clip grows it into the peak; standing, the idle clip keeps lava flowing and the crater bubbling;
-## sinking plays the rise backwards and drops it underground. `erupting` fans flames out of the crater and `heat`
-## cools the lava.
+## Volcano: a mountain of dark rock with lava running down its gullies, baked from land of its own (tools/dev/fx_sheets/volcano.py): pictures of
+## it growing, then a loop of the lava while it stands; sinking plays the growing backwards. The lava is a picture apart, so it keeps its own light
+## while the rock dims with the scene, and `heat` cools it. `erupting` lets fire out of the crater.
 class Volcano:
 	extends Node2D
 
-	const RISE_STRIP := preload("res://assets/pixellab/volcano/volcano_rise.png")
-	const IDLE_STRIP := preload("res://assets/pixellab/volcano/volcano_idle.png")
-	const SH := preload("res://shaders/volcano_sprite.gdshader")
-	const FRAME := 168
-	const SCALE := 1.4
-	const IDLE_FPS := 8.0
-	## Share of the rise spent sliding the mound up out of the ground before the peak starts growing.
-	const EMERGE := 0.25
-	## Sprite rows (px from the top): where the middle of the mountain's base meets the ground, its lowest pixel, and
-	## the top of the mound in the first rise frame.
-	const BASE_Y := 118.0
-	const BOTTOM_Y := 160.0
-	const MOUND_TOP := 96.0
-	## Crater mouth in sprite px.
-	const CRATER := Vector2(82, 37)
+	const SHEET := "res://assets/fx/volcano.png"
+	const PLACES := "res://assets/fx/volcano.json"
+	const FLOW_FPS := 7.0
+	const FLAME_FPS := 11.0
+	const CRUST := Color(0.34, 0.20, 0.17)
+
+	static var sheet: Texture2D
+	static var places := {}
 
 	var rise := 0.0
 	var heat := 1.0
@@ -61,72 +52,61 @@ class Volcano:
 	var erupting := 0.0
 	var lights: LightField
 	var ground_pos := Vector2.ZERO
-	var _mat: ShaderMaterial
 	var _time := 0.0
-	var _rise_frames := 1
-	var _idle_frames := 1
+
+	static func ready() -> void:
+		if sheet == null:
+			places = JSON.parse_string(FileAccess.get_file_as_string(PLACES))
+			sheet = load(SHEET)
 
 	func _ready() -> void:
-		_rise_frames = int(RISE_STRIP.get_width() / float(FRAME))
-		_idle_frames = int(IDLE_STRIP.get_width() / float(FRAME))
-		_mat = ShaderMaterial.new()
-		_mat.shader = SH
-		_mat.set_shader_parameter(&"clip_y", (BOTTOM_Y - BASE_Y) * SCALE)
-		material = _mat
+		ready()
+		position = position.round()
 
 	func _process(delta: float) -> void:
 		_time += delta
-		_mat.set_shader_parameter(&"u_time", _time)
-		_mat.set_shader_parameter(&"heat", heat)
-		# The dark rock only dims a little with the scene, so its slabs still read against the lava.
-		_mat.set_shader_parameter(&"ambient", lerpf(0.8, 1.0, lights.ambient) if lights else 1.0)
 		queue_redraw()
 
 	## How grown the volcano is: 0 underground, 1 standing. Rising grows it, sinking shrinks it again.
 	func _grown() -> float:
 		return clampf(rise, 0.0, 1.0) * (1.0 - clampf(sink, 0.0, 1.0))
 
-	## How far below its resting place the sprite is drawn while the mound slides up out of (or back into) the ground.
-	func _drop() -> float:
-		var g := _grown()
-		return 0.0 if g >= EMERGE else (1.0 - g / EMERGE) * (BOTTOM_Y - MOUND_TOP + 4.0) * SCALE
-
 	func _draw() -> void:
 		var g := _grown()
 		if g <= 0.001:
 			return
-		var tex: Texture2D = RISE_STRIP
-		var frame := 0
-		if rise >= 1.0 and sink <= 0.0:
-			tex = IDLE_STRIP
-			frame = int(_time * IDLE_FPS) % maxi(_idle_frames - 1, 1)
-		elif g > EMERGE:
-			frame = int(round((g - EMERGE) / (1.0 - EMERGE) * (_rise_frames - 1)))
-		var size := Vector2(FRAME, FRAME) * SCALE
+		var rises: int = places.rises
+		var frame := clampi(ceili(g * rises) - 1, 0, rises - 1)
 		var moving := rise < 1.0 or sink > 0.0
-		var shake := Vector2(sin(_time * 53.0), cos(_time * 41.0)) * 1.5 if moving else Vector2.ZERO
-		var dest := Rect2((Vector2(-size.x * 0.5, -BASE_Y * SCALE + _drop()) + shake).round(), size)
-		draw_texture_rect_region(tex, dest, Rect2(frame * FRAME, 0, FRAME, FRAME))
-		_draw_flames()
+		if not moving:
+			frame = rises - 1 + int(_time * FLOW_FPS) % int(places.flows)
+		var cell := Vector2(places.cell[0], places.cell[1])
+		var from := Vector2(frame % int(places.across), frame / int(places.across)) * cell
+		var shake := (Vector2(sin(_time * 53.0), cos(_time * 41.0)) * 1.5).round() if moving else Vector2.ZERO
+		var dest := Rect2(shake - Vector2(places.foot[0], places.foot[1]), cell)
+		if erupting > 0.01:
+			_draw_flames(false)
+		# The dark rock only dims a little with the scene, so it still reads against the lava.
+		var day := lerpf(0.72, 1.0, lights.ambient) if lights else 1.0
+		draw_texture_rect_region(sheet, dest, Rect2(from, cell), Color(day, day, day))
+		draw_texture_rect_region(sheet, dest, Rect2(from + Vector2(0, places.lava_down), cell), CRUST.lerp(Color.WHITE, smoothstep(0.2, 1.0, heat)))
+		if erupting > 0.01:
+			_draw_flames(true)
 
-	## Flames licking up out of the crater while it erupts.
-	func _draw_flames() -> void:
-		if erupting <= 0.01:
-			return
+	## Fire standing in the crater while it erupts: tall behind the broken rim, low in front.
+	func _draw_flames(front: bool) -> void:
 		var top := crater_top() - position
-		for k in 7:
-			var x := (k / 6.0 - 0.5) * 26.0
-			var f := 0.6 + 0.4 * sin(_time * 17.0 + k * 2.1)
-			var tall := (20.0 + 30.0 * f) * erupting * (1.0 - absf(x) / 26.0)
-			var base := top + Vector2(x, 0)
-			var lean := sin(_time * 5.0 + k) * 4.0
-			draw_colored_polygon(PackedVector2Array([base + Vector2(-5, 0), base + Vector2(lean, -tall), base + Vector2(5, 0)]),
-				Color(1.0, 0.45, 0.1, 0.9))
-			draw_colored_polygon(PackedVector2Array([base + Vector2(-2.5, 0), base + Vector2(lean * 0.6, -tall * 0.6),
-				base + Vector2(2.5, 0)]), Color(1.0, 0.86, 0.45))
+		for k in 3 if front else 4:
+			var tall := (20.0 if front else 44.0) * erupting * (0.8 + 0.2 * sin(_time * 3.1 + k * 2.1))
+			if tall < 6.0:
+				continue
+			var frames := FireArt.frames_of("flames", tall, k * 0.27)
+			var x := (k - (1.0 if front else 1.5)) * (13.0 if front else 11.0)
+			FireArt.draw(self, frames[(int(_time * FLAME_FPS) + k * 3) % frames.size()], (top + Vector2(x, 12.0 if front else 6.0)).round())
 
 	func crater_top() -> Vector2:
-		return position + Vector2((CRATER.x - FRAME * 0.5) * SCALE, (CRATER.y - BASE_Y) * SCALE + _drop())
+		ready()
+		return position + Vector2(0, float(places.mouth) * clampf(_grown(), 0.1, 1.0))
 
 
 ## The molten pool of the level 5 twist: the decal and the light it keeps burning on the ground at the cast point. Flickers
@@ -144,76 +124,50 @@ class LavaPool:
 			light.set_param("intensity", fade * (0.8 + 0.2 * sin(_time * 9.0)))
 
 
-## Flaming boulder: dark cracked rock glowing through molten seams, wrapped in fire that streams into a long tail.
+## Flaming boulder: a tumbling rock with molten seams (volcano.png), wrapped in fire that it drags behind it (flame_tail.gdshader).
 class FireStone:
 	extends Node2D
+
+	const SH_TAIL := preload("res://shaders/flame_tail.gdshader")
+	const TUMBLE_FPS := 10.0
 
 	var size := 20.0
 	var dir := Vector2(0, 1)
 	var seed := 0.0
 	var _time := 0.0
-	var _rock := PackedVector2Array()
+	var _row := 0
 
 	func _ready() -> void:
-		for k in 9:
-			var a := seed + TAU * k / 9.0
-			_rock.append(Vector2(cos(a), sin(a) * 0.85) * size * (0.75 + 0.25 * fposmod(sin(seed * 7.0 + k * 1.3) * 91.7, 1.0)))
+		Volcano.ready()
+		var sizes: Array = Volcano.places.sizes
+		for i in sizes.size():
+			if absf(float(sizes[i]) - size * 0.55) < absf(float(sizes[_row]) - size * 0.55):
+				_row = i
+		var r := float(sizes[_row])
+		var tail := QuadFx.new().setup(SH_TAIL, Vector2(r * 8.0, r * 3.0), Vector2(1.5 / 8.0, 0.5))
+		tail.show_behind_parent = true
+		tail.rotation = (-dir).angle()
+		tail.set_param("length_px", tail.size.x)
+		tail.set_param("width_px", tail.size.y)
+		tail.set_param("seed", seed)
+		add_child(tail)
 
 	func _process(delta: float) -> void:
 		_time += delta
 		queue_redraw()
 
 	func _draw() -> void:
-		var fwd := dir.normalized()
-		var back := -fwd
-		var side := back.orthogonal()
-		# Flame tail: outer red, orange body, yellow core; long, tapering and flickering.
-		for layer in 3:
-			var width: float = size * [1.35, 1.0, 0.6][layer]
-			var length: float = minf(size * 7.0, 140.0) * [1.0, 0.76, 0.47][layer]
-			var col: Color = [Color(0.85, 0.18, 0.05, 0.75), Color(1.0, 0.45, 0.1, 0.9), Color(1.0, 0.85, 0.4, 1.0)][layer]
-			var steps := 8
-			var left := PackedVector2Array()
-			var right := PackedVector2Array()
-			for k in steps + 1:
-				var f := float(k) / steps
-				var wob := sin(_time * 35.0 + k * 1.9 + layer) * size * 0.2 * f
-				var mid := back * length * f + side * wob
-				left.append(mid + side * width * (1.0 - f))
-				right.append(mid - side * width * (1.0 - f))
-			# Quad strip: never self-intersects even while the tail wobbles.
-			for k in steps:
-				draw_primitive(PackedVector2Array([left[k], left[k + 1], right[k + 1], right[k]]),
-					PackedColorArray([col, col, col, col]), PackedVector2Array())
-		# Fire wrapping the rock, swelling behind it.
-		for layer in 2:
-			var col: Color = [Color(1.0, 0.42, 0.1, 0.9), Color(1.0, 0.78, 0.32)][layer]
-			for k in 4:
-				var r: float = size * [1.3, 1.1, 0.85, 0.6][k] * (1.0 if layer == 0 else 0.72)
-				r *= 1.0 + 0.1 * sin(_time * 28.0 + k * 1.7 + layer)
-				draw_circle(back * size * 0.45 * k, r, col)
-		# Rock with a face lit by the fire, and glowing seams.
-		var rock := PackedVector2Array()
-		for p in _rock:
-			rock.append(p.rotated(_time * 2.5))
-		draw_colored_polygon(rock, Color("2a1e1c"))
-		var lit := PackedVector2Array()
-		for p in rock:
-			lit.append(p * 0.62 + fwd * size * 0.18)
-		draw_colored_polygon(lit, Color("4c3830"))
-		# Glowing seams: two bent cracks running in from the edge, off to either side of the middle.
-		for k in [1, 5]:
-			var a: Vector2 = rock[k] * 0.92
-			var m: Vector2 = rock[k] * 0.5 + rock[(k + 3) % 9] * 0.15
-			var e: Vector2 = rock[(k + 2) % 9] * 0.45
-			draw_polyline(PackedVector2Array([a, m, e]), Color("ff8a2a"), 2.0 if size >= 18.0 else -1.0)
-			draw_polyline(PackedVector2Array([a, m, e]), Color("ffd070"), -1.0)
+		var cell: Array = Volcano.places.boulders[_row]
+		var n := float(cell[2])
+		var turn := int(_time * TUMBLE_FPS + seed * 8.0) % int(Volcano.places.turns)
+		draw_texture_rect_region(Volcano.sheet, Rect2(Vector2(-n, -n) * 0.5, Vector2(n, n)).abs(), Rect2(float(cell[0]) + turn * n, float(cell[1]), n, n))
 
 
 var _center_px := Vector2.ZERO
-var _sigil: SigilRune
 var _volcano: Volcano
 var _cracks: CrackNet
+## The fires the stones light where they fall.
+var _fires: FlameField
 var _glow: QuadFx
 ## Drawn just behind the volcano (its child, positioned from the volcano's foot): what the crater throws out rises
 ## from behind its rim instead of covering the mountain, while still drawing above buildings.
@@ -241,7 +195,6 @@ func _build() -> void:
 		busy = T_END
 	_center_px = Iso.ground_to_screen(origin)
 
-	_sigil = Set2Parts.sigil(self, origin, 3.2, Color("ff5a22"), "magma")
 	var outer := FxParts.rings(self, origin, lv_radius, Color("ff5a2a"), 2, 22.0)
 	outer.z_index = 8
 	outer.set_param("crosshair", 0.0)
@@ -255,7 +208,7 @@ func _build() -> void:
 	ctx.impact.dim(0.5, 1.0)
 	ctx.play(&"cf_rumble", origin)
 	_quake = 0.25
-	# The earth warns: glowing cracks spread out under the sigil.
+	# The earth warns: glowing cracks spread out.
 	_cracks = CrackNet.new()
 	_cracks.place(origin)
 	_cracks.z_index = 7
@@ -290,7 +243,6 @@ func _fx_process(delta: float) -> void:
 func _rise() -> void:
 	ctx.play(&"cf_rise", origin)
 	_quake = 1.0
-	create_tween().tween_property(_sigil, "alpha", 0.0, 0.6)
 	create_tween().tween_property(_cracks, "heat", 1.0, 0.4)
 	_volcano = Volcano.new()
 	_volcano.lights = ctx.lights
@@ -303,14 +255,11 @@ func _rise() -> void:
 	_glow = FxParts.ground_light(self, origin, VOLCANO_RADIUS * 1.8, LAVA_LIGHT, 0.0)
 	_glow.tween_param("intensity", 0.0, 0.9, RISE_TIME)
 	var ring := FxParts.shockwave(self, origin, 3.4, FxParts.DUST_RING)
-	ring.set_param("thickness", 0.14)
-	ring.tween_param("progress", 0.1, 1.0, 0.8, 0.0, Tween.TRANS_QUAD, Tween.EASE_OUT)
-	ring.tween_param("fade", 1.0, 0.0, 0.4, 0.5)
-	ring.life = 0.95
-	var crater := FxParts.decal(self, origin, VOLCANO_RADIUS * 1.5, Color("ff6a1a"), Color("ffd27a"))
-	crater.z_index = 1
-	crater.tween_param("heat", 1.0, 0.3, 6.0)
-	crater.tween_param("fade", 1.0, 0.0, 1.2, duration - t - 1.3)
+	ring.set_param("thickness", 0.16)
+	ring.tween_param("progress", 0.2, 1.0, 1.2, 0.0, Tween.TRANS_QUAD, Tween.EASE_OUT)
+	ring.tween_param("fade", 1.0, 0.0, 0.9, 0.6)
+	ring.life = 1.55
+	FxParts.soot(self, origin, VOLCANO_RADIUS * 1.35)
 	_behind = Node2D.new()
 	_behind.show_behind_parent = true
 	_volcano.add_child(_behind)
@@ -325,25 +274,29 @@ func _rise() -> void:
 ## fiery shockwave racing out across the footprint, fireballs, flying rock and sparks. Every enemy inside the
 ## footprint dies, every structure it touches is smashed, and the ones just outside are thrown back.
 func _break_through() -> void:
-	ctx.impact.impact_frame(0.05, ctx.impact.focus_of(_center_px), Color(1.0, 0.85, 0.6), Color(0.15, 0.03, 0.0))
 	ctx.impact.hitstop(0.08)
 	ctx.impact.aberration(3.0, 0.4)
-	ctx.flash.call(Color(1.0, 0.6, 0.3, 0.35), 0.3)
+	ctx.flash.call(Color(1.0, 0.6, 0.3, 0.16), 0.3)
 	ctx.shake.add_trauma(1.0)
 	ctx.shake.kick(Vector2(0, -8))
 	var blast := FxParts.bloom(self, _center_px + Vector2(0, -16), 110.0, LAVA_LIGHT, 1.5, 0.8)
 	blast.tween_param("intensity", 1.5, 0.0, 0.6, 0.0, Tween.TRANS_QUAD, Tween.EASE_OUT)
 	blast.life = 0.62
-	var spikes := FxParts.screen_rays(self, _center_px + Vector2(0, -10), 170.0, Color(1.0, 0.62, 0.25), 32.0, 0.8)
-	spikes.set_param("inner", 0.08)
-	spikes.tween_param("intensity", 2.0, 0.0, 0.5, 0.0, Tween.TRANS_QUAD, Tween.EASE_OUT)
-	spikes.life = 0.52
+	# Fire breaks out all round the edge of the hole, then the mountain comes through it.
+	for k in 7:
+		var way := Vector2.from_angle(TAU * k / 7.0 + 0.4)
+		var b := FireBlast.new()
+		b.size = [38.0, 27.0, 52.0, 27.0, 38.0, 27.0, 38.0][k]
+		b.pick = k / 7.0
+		b.speed = 0.85 + 0.06 * k
+		b.position = Iso.ground_to_screen(origin + way * VOLCANO_RADIUS * 0.72)
+		track(b, ctx.overhead)
 	var fire_ring := FxParts.shockwave(self, origin, VOLCANO_RADIUS + 1.2, FxParts.FIRE)
 	fire_ring.z_index = 9
-	fire_ring.set_param("thickness", 0.18)
-	fire_ring.tween_param("progress", 0.05, 1.0, 0.45, 0.0, Tween.TRANS_EXPO, Tween.EASE_OUT)
-	fire_ring.tween_param("fade", 1.0, 0.0, 0.3, 0.2)
-	fire_ring.life = 0.55
+	fire_ring.set_param("thickness", 0.16)
+	fire_ring.tween_param("progress", 0.3, 1.0, 0.7, 0.0, Tween.TRANS_EXPO, Tween.EASE_OUT)
+	fire_ring.tween_param("fade", 1.0, 0.0, 0.7, 0.3)
+	fire_ring.life = 1.05
 	var fireball := FxParts.particles(self, ctx.overhead, _center_px, PixelParticles.Shape.PUFF, FxParts.FIRE_LIFE)
 	fireball.drag = 1.8
 	fireball.burst(34, {
@@ -389,10 +342,9 @@ func _rise_burst() -> void:
 
 func _erupt() -> void:
 	ctx.play(&"cf_erupt", origin)
-	ctx.impact.impact_frame(0.05, ctx.impact.focus_of(_volcano.crater_top()), Color(1.0, 0.9, 0.7), Color(0.12, 0.02, 0.0))
 	ctx.impact.hitstop(0.07)
 	ctx.impact.aberration(3.0, 0.4)
-	ctx.flash.call(Color(1.0, 0.7, 0.35, 0.4), 0.3)
+	ctx.flash.call(Color(1.0, 0.7, 0.35, 0.16), 0.3)
 	ctx.shake.add_trauma(0.9)
 	ctx.shake.kick(Vector2(0, -7))
 	var tw := create_tween()
@@ -403,10 +355,13 @@ func _erupt() -> void:
 	var bloom := FxParts.bloom(self, top, 55.0, LAVA_LIGHT, 0.8, 0.9)
 	bloom.tween_param("intensity", 0.8, 0.0, 0.5, 0.0, Tween.TRANS_QUAD, Tween.EASE_OUT)
 	bloom.life = 0.52
-	var rays := FxParts.screen_rays(self, top + Vector2(0, -20), 120.0, Color(1.0, 0.72, 0.38), 30.0, 1.0)
-	rays.set_param("inner", 0.2)
-	rays.tween_param("intensity", 1.0, 0.0, 0.5)
-	rays.life = 0.55
+	for k in 3:  # the crater's own blast, from behind its rim
+		var b := FireBlast.new()
+		b.size = [52.0, 38.0, 38.0][k]
+		b.pick = k * 0.4
+		b.speed = 0.75 + 0.1 * k
+		b.position = top - _volcano.position + Vector2([0, -16, 17][k], [4, 8, 8][k])
+		track(b, _behind)
 	# Behind the volcano, so it all rises out of the crater instead of covering the mountain: a lava fountain, a
 	# spray of hot rock and giant fire stones hurled into the sky.
 	var local_top := top - _volcano.position
@@ -507,39 +462,32 @@ func _stone_impact(g: Vector2) -> void:
 	var sp := Iso.ground_to_screen(g)
 	ctx.play(&"cf_impact", g, -2.0)
 	ctx.shake.add_trauma(0.25)
-	# Spiky burst of fire: flame spikes, a flash, fireball puffs rolling out and flaming shrapnel.
-	var burst := FxParts.screen_rays(self, sp + Vector2(0, -6), 72.0, Color(1.0, 0.6, 0.22), 22.0, 0.75)
-	burst.set_param("inner", 0.05)
-	burst.tween_param("intensity", 1.9, 0.0, 0.4, 0.0, Tween.TRANS_QUAD, Tween.EASE_OUT)
-	burst.life = 0.42
+	# Burning gas thrown out of the ground, its light, and flaming shrapnel.
 	var flash := FxParts.bloom(self, sp + Vector2(0, -10), 50.0, LAVA_LIGHT, 1.4, 0.8)
 	flash.tween_param("intensity", 1.4, 0.0, 0.4)
 	flash.life = 0.42
-	var fire := FxParts.particles(self, ctx.overhead, sp, PixelParticles.Shape.PUFF, FxParts.FIRE_LIFE)
-	fire.drag = 2.2
-	fire.burst(16, {
-		"radius": 8.0, "dir": PixelParticles.Dir.OUTWARD, "speed": Vector2(40, 130), "alt": Vector2(0, 8),
-		"alt_speed": Vector2(30, 110), "life": Vector2(0.3, 0.6), "size": Vector2(3, 6), "size_end_mul": 1.5,
-	})
+	ctx.rng.randi()  # (the number the old fireball's puffs took)
 	FxParts.sparks(self, ctx.overhead, sp, 26, FxParts.FIRE_LIFE, Vector2(70, 240), Vector2(60, 280))
 	FxParts.debris(self, sp, 12, 5.0, Vector2(50, 180), FxParts.HOT_ROCK, Vector2(2.0, 5.0), true)
-	var ring := FxParts.shockwave(self, g, 1.5, FxParts.FIRE)
-	ring.set_param("thickness", 0.16)
-	ring.tween_param("progress", 0.05, 1.0, 0.3, 0.0, Tween.TRANS_EXPO, Tween.EASE_OUT)
-	ring.tween_param("fade", 1.0, 0.0, 0.2, 0.15)
-	ring.life = 0.4
+	var ring := FxParts.shockwave(self, g, 1.7, FxParts.FIRE)
+	ring.set_param("thickness", 0.15)
+	ring.tween_param("progress", 0.12, 1.0, 0.5, 0.0, Tween.TRANS_EXPO, Tween.EASE_OUT)
+	ring.tween_param("fade", 1.0, 0.0, 0.5, 0.2)
+	ring.life = 0.75
 	var light := FxParts.ground_light(self, g, 1.8, LAVA_LIGHT)
 	# Short-lived: every live light is sampled by each enemy and building per frame.
 	light.tween_param("intensity", 1.3, 0.0, 1.0, 0.0, Tween.TRANS_QUAD, Tween.EASE_OUT)
 	light.life = 1.05
-	# Scorched crater with a glowing lava pool and cracks, flames licking up and a thin smoke column.
-	var scorch := FxParts.decal(self, g, 1.05, Color("ff6a1a"), Color("ffd27a"), Color(0.08, 0.05, 0.04, 0.75))
-	scorch.tween_param("heat", 1.0, 0.25, 2.0)
-	scorch.tween_param("fade", 1.0, 0.0, 1.2, duration - t - 1.3)
-	var pool := FxParts.decal(self, g, 0.42, Color("ffb040"), Color("fff0b8"), Color(1.0, 0.52, 0.12, 0.95))
-	pool.z_index = 2
-	pool.tween_param("heat", 1.0, 0.6, 3.0)
-	pool.tween_param("fade", 1.0, 0.0, 1.2, duration - t - 1.3)
+	# The blast, the soot it leaves with embers in the paving's joints, cracks, and small fires that burn on.
+	FxParts.soot(self, g, 1.15)
+	FxParts.blast(self, sp, 42.0)
+	if _fires == null:
+		_fires = FlameField.new()
+		track(_fires, stand_layer())
+	var lasts := maxf(duration - t - 1.0, 1.5)
+	_fires.add(sp + Vector2(-9, -3), 17.0, lasts * 0.7)
+	_fires.add(sp + Vector2(10, 1), 12.0, lasts * 0.55)
+	_fires.add(sp + Vector2(0, 5), 21.0, lasts)
 	var cracks := CrackNet.new()
 	cracks.place(g)
 	cracks.z_index = 7
@@ -549,12 +497,11 @@ func _stone_impact(g: Vector2) -> void:
 	cracks.create_tween().tween_property(cracks, "progress", 1.0, 0.25).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	var cool := cracks.create_tween()
 	cool.tween_property(cracks, "hot", 0.0, 0.5)
-	cool.parallel().tween_property(cracks, "heat", 0.75, 2.5)
-	cool.tween_interval(maxf(duration - t - 4.3, 0.1))
+	cool.parallel().tween_property(cracks, "heat", 0.12, 3.0)
+	cool.tween_interval(maxf(duration - t - 4.6, 0.1))
 	cool.tween_property(cracks, "fade", 0.0, 1.0)
-	FxParts.emitter(self, ctx.overhead, sp, PixelParticles.Shape.PUFF, FxParts.FIRE_LIFE, 12.0, maxf(duration - t - 1.0, 1.5), {
-		"radius": 6.0, "speed": Vector2(0, 6), "alt_speed": Vector2(16, 44), "life": Vector2(0.3, 0.6),
-		"size": Vector2(1.5, 3.5), "size_end_mul": 0.3,
+	FxParts.emitter(self, ctx.overhead, sp, PixelParticles.Shape.SQUARE, FxParts.EMBER_LIFE, 5.0, lasts, {
+		"radius": 8.0, "speed": Vector2(0, 8), "alt_speed": Vector2(18, 50), "life": Vector2(0.5, 1.1), "size": Vector2(1, 1),
 	})
 	FxParts.smoke(self, sp, 6.0, 5.0, duration - t - 2.5, Vector2(14, 32), Vector2(3, 6), Vector2(1.4, 2.2), Color(0, 0, 0, 0),
 		ASH_SMOKE, stand_layer())

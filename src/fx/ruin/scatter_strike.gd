@@ -80,17 +80,13 @@ func _compress(i: int) -> void:
 	if not DominionParts.staged(self):
 		return
 	var sp := Iso.ground_to_screen(p)
-	var pinch := FxParts.singularity(self, p, KNOCK_R, FxParts.FIRE)
-	pinch.set_param("strength", 0.0)
-	pinch.set_param("pinch", 0.0)
-	pinch.tween_param("strength", 0.0, 1.4, COMPRESS, 0.0, Tween.TRANS_QUAD, Tween.EASE_IN)
-	pinch.tween_param("pinch", 0.0, 0.8, COMPRESS, 0.0, Tween.TRANS_QUAD, Tween.EASE_IN)
-	pinch.tween_param("alpha", 1.0, 0.0, 0.08, COMPRESS)
-	pinch.life = COMPRESS + 0.1
-	var ring := FxParts.shockwave(self, p, KNOCK_R + 0.4, FxParts.FIRE)
+	var pinch := FxParts.refract_ring(self, p, KNOCK_R, Color(1.0, 0.9, 0.75))
+	pinch.tween_param("progress", 1.0, 0.05, COMPRESS, 0.0, Tween.TRANS_QUAD, Tween.EASE_IN)
+	pinch.life = COMPRESS
+	var ring := FxParts.shockwave(self, p, KNOCK_R + 0.2, FxParts.FIRE)
 	ring.set_param("thickness", 0.08)
-	ring.tween_param("progress", 1.0, 0.06, COMPRESS, 0.0, Tween.TRANS_CUBIC, Tween.EASE_IN)
-	ring.tween_param("fade", 0.5, 1.0, COMPRESS)
+	ring.tween_param("progress", 1.0, 0.10, COMPRESS, 0.0, Tween.TRANS_CUBIC, Tween.EASE_IN)
+	ring.tween_param("fade", 0.15, 0.5, COMPRESS)
 	ring.life = COMPRESS
 	var light := FxParts.ground_light(self, p, 1.2, HOT, 0.0)
 	light.tween_param("intensity", 0.0, 1.2, COMPRESS, 0.0, Tween.TRANS_QUAD, Tween.EASE_IN)
@@ -127,13 +123,8 @@ func _blast(i: int) -> void:
 	if i % 3 == 0:
 		ctx.impact.hitstop(0.025)
 		ctx.impact.aberration(1.0, 0.15)
-	# The fireball out of the ground, the ring, the air thrown back, and what it leaves.
-	var ball := FxParts.dome(self, sp, FxParts.PX_PER_UNIT_MAJOR * 0.75)
-	ball.set_param("grow", 0.1)
-	ball.tween_param("grow", 0.1, 1.0, 0.45, 0.0, Tween.TRANS_CUBIC, Tween.EASE_OUT)
-	ball.tween_param("heat", 1.0, 0.2, 0.7)
-	ball.tween_param("dissolve", 0.0, 1.0, 0.5, 0.35)
-	ball.life = 0.9
+	# Burning gas out of the ground, the dust it drives over the paving, the air thrown back, and the soot it leaves.
+	FxParts.blast(self, sp, FxParts.PX_PER_UNIT_MAJOR * 0.85)
 	var halo := FxParts.bloom(self, sp + Vector2(0, -10), 34.0, FIRE_LIGHT, 1.2, 0.8)
 	halo.tween_param("intensity", 1.2, 0.0, 0.4, 0.0, Tween.TRANS_QUAD, Tween.EASE_OUT)
 	halo.life = 0.42
@@ -142,15 +133,13 @@ func _blast(i: int) -> void:
 	light.life = 0.62
 	var ring := FxParts.shockwave(self, p, KNOCK_R + 0.3, FxParts.FIRE)
 	ring.set_param("thickness", 0.16)
-	ring.tween_param("progress", 0.05, 1.0, 0.32, 0.0, Tween.TRANS_EXPO, Tween.EASE_OUT)
-	ring.tween_param("fade", 1.0, 0.0, 0.18, 0.18)
-	ring.life = 0.38
+	ring.tween_param("progress", 0.12, 1.0, 0.55, 0.0, Tween.TRANS_EXPO, Tween.EASE_OUT)
+	ring.tween_param("fade", 1.0, 0.0, 0.55, 0.25)
+	ring.life = 0.82
 	var air := FxParts.refract_ring(self, p, KNOCK_R + 0.6, Color(1.0, 0.85, 0.6))
 	air.tween_param("progress", 0.05, 1.0, 0.4, 0.0, Tween.TRANS_CUBIC, Tween.EASE_OUT)
 	air.life = 0.42
-	var crater := FxParts.decal(self, p, 0.85)
-	crater.tween_param("heat", 1.0, 0.0, 1.8)
-	crater.tween_param("fade", 1.0, 0.0, 0.8, 1.8)
+	FxParts.soot(self, p, 0.95)
 	FxParts.debris(self, sp, 12, 6.0, Vector2(50, 190), FxParts.HOT_ROCK, Vector2(1.5, 3.5), true)
 	FxParts.sparks(self, ctx.overhead, sp, 16, FxParts.FIRE_LIFE, Vector2(70, 240), Vector2(40, 220))
 	FxParts.smoke(self, sp, 7.0, 16.0, 0.7, Vector2(20, 55), Vector2(3, 5), Vector2(1.0, 1.8), Color("ff7a2a"))

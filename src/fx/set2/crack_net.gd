@@ -1,9 +1,8 @@
 class_name CrackNet
 extends Node2D
-## Jagged glowing crack network on the ground: zig-zag cracks with side forks and splinters, drawn in screen pixels
-## on the ground layer (see `place`): an additive orange glow bleeding onto the ground, a dark scorched rift, a
-## molten fill and a white-hot core. The growth front runs white-hot while `progress` spreads it out; `heat` cools
-## it to flickering embers and `charge` flickers blue lightning through it.
+## A network of cracks in the paving: jagged, with side forks and splinters, drawn in whole art pixels on the ground layer (see `place`). The far
+## lip's broken stone, the glow of the deep between, its light on the lips. `progress` spreads it out from the centre; `heat` cools it to dark
+## cracks and `charge` flickers blue lightning through it.
 
 ## Polylines: {pts: screen px from the centre, d: ground units from the centre along the cracks, w: width 0..1}.
 var lines: Array[Dictionary] = []
@@ -15,233 +14,73 @@ var heat := 1.0
 var hot := 1.0
 var charge := 0.0
 var fade := 1.0
-## Draw the bright star where the cracks meet.
+## Kept for the effects that set them: no star is drawn where cracks meet, and nothing is drawn again once the mask is made.
 var star := true
-## Once fully grown, redraw only every this many seconds (0 = every frame); for many small nets at once.
 var redraw_every := 0.0
+## The mask's margin round the cracks, for their light on the paving (px).
+const MARGIN := 8
+const SH := preload("res://shaders/crack.gdshader")
 var _time := 0.0
-var _redraw_in := 0.0
-var _glow: Node2D
-var _vis: Array[Dictionary] = []
-var _vis_front := -1.0
-## Strips for the current growth front (rift, molten fill, two glow bands) with each vertex's (distance, width),
-## so colours refresh without rebuilding the geometry; rebuilt only when the front moves.
-var _geo_front := -1.0
-var _rift_v := PackedVector2Array()
-var _rift_i := PackedInt32Array()
-var _melt_v := PackedVector2Array()
-var _melt_i := PackedInt32Array()
-var _melt_dw := PackedVector2Array()
-var _glow_v := PackedVector2Array()
-var _glow_i := PackedInt32Array()
-## (distance, width, band brightness) per glow vertex.
-var _glow_dw := PackedVector3Array()
-var _cores: Array[PackedVector2Array] = []
-
-
-func _ready() -> void:
-	_glow = Node2D.new()
-	_glow.show_behind_parent = true
-	var mat := CanvasItemMaterial.new()
-	mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
-	_glow.material = mat
-	_glow.draw.connect(_draw_glow)
-	add_child(_glow)
+var _mask: ImageTexture
+var _corner := Vector2.ZERO
+var _mat: ShaderMaterial
 
 
 func _process(delta: float) -> void:
 	_time += delta
-	if redraw_every > 0.0 and progress >= 1.0:
-		_redraw_in -= delta
-		if _redraw_in > 0.0:
+	if _mask == null:
+		if lines.is_empty():
 			return
-		_redraw_in = redraw_every
-	queue_redraw()
-	_glow.queue_redraw()
+		_make_mask()
+	visible = progress > 0.0 and fade > 0.0
+	_mat.set_shader_parameter(&"u_time", _time)
+	_mat.set_shader_parameter(&"front", progress)
+	_mat.set_shader_parameter(&"heat", heat)
+	_mat.set_shader_parameter(&"hot", hot)
+	_mat.set_shader_parameter(&"charge", charge)
+	_mat.set_shader_parameter(&"fade", fade)
 
 
-## The parts of every polyline the growth front has reached (cached while the front stands still).
-func _visible() -> Array[Dictionary]:
-	var front := progress * reach
-	if is_equal_approx(front, _vis_front):
-		return _vis
-	_vis_front = front
-	_vis.clear()
+## Draws the cracks once into a mask of whole pixels (crack.gdshader reads it): widest where they start, the narrow ones first, so a wide crack
+## lies over its forks.
+func _make_mask() -> void:
+	var box := Rect2(Vector2.ZERO, Vector2.ZERO)
 	for line in lines:
-		var pts: PackedVector2Array = line.pts
-		var ds: PackedFloat32Array = line.d
-		var ws: PackedFloat32Array = line.w
-		var vp := PackedVector2Array()
-		var vd := PackedFloat32Array()
-		var vw := PackedFloat32Array()
-		for i in pts.size():
-			if ds[i] <= front:
-				vp.append(pts[i])
-				vd.append(ds[i])
-				vw.append(ws[i])
-				continue
-			if i > 0:
-				var k := (front - ds[i - 1]) / maxf(ds[i] - ds[i - 1], 0.0001)
-				vp.append(pts[i - 1].lerp(pts[i], k))
-				vd.append(front)
-				vw.append(lerpf(ws[i - 1], ws[i], k))
-			break
-		if vp.size() >= 2:
-			_vis.append({"pts": vp, "d": vd, "w": vw})
-	return _vis
-
-
-## Appends a mitred triangle strip with per-point widths (px) along a polyline: two vertices per point.
-func _strip(pts: PackedVector2Array, widths: PackedFloat32Array, verts: PackedVector2Array, idx: PackedInt32Array) -> void:
-	var n := pts.size()
-	var base := verts.size()
-	for i in n:
-		var d1 := (pts[mini(i + 1, n - 1)] - pts[i]).normalized() if i < n - 1 else (pts[i] - pts[i - 1]).normalized()
-		var d0 := (pts[i] - pts[i - 1]).normalized() if i > 0 else d1
-		var tangent := d0 + d1
-		tangent = tangent.normalized() if tangent.length_squared() > 0.0001 else d1
-		var nrm := tangent.orthogonal()
-		var miter := 1.0 / maxf(nrm.dot(d1.orthogonal()), 0.55)
-		var off := nrm * widths[i] * 0.5 * miter
-		verts.append(pts[i] + off)
-		verts.append(pts[i] - off)
-	for i in n - 1:
-		var a := base + i * 2
-		idx.append_array(PackedInt32Array([a, a + 1, a + 2, a + 1, a + 3, a + 2]))
-
-
-func _build_geometry(front: float) -> void:
-	if is_equal_approx(front, _geo_front):
-		return
-	_geo_front = front
-	_rift_v = PackedVector2Array()
-	_rift_i = PackedInt32Array()
-	_melt_v = PackedVector2Array()
-	_melt_i = PackedInt32Array()
-	_melt_dw = PackedVector2Array()
-	_glow_v = PackedVector2Array()
-	_glow_i = PackedInt32Array()
-	_glow_dw = PackedVector3Array()
-	_cores.clear()
-	for vis in _visible():
-		var pts: PackedVector2Array = vis.pts
-		var ds: PackedFloat32Array = vis.d
-		var ws: PackedFloat32Array = vis.w
-		var rw := PackedFloat32Array()
-		var mw := PackedFloat32Array()
-		var wide := PackedFloat32Array()
-		var narrow := PackedFloat32Array()
-		for i in pts.size():
-			rw.append(1.8 + 3.4 * ws[i])
-			mw.append(0.9 + 2.3 * ws[i])
-			wide.append(5.0 + 12.0 * ws[i])
-			narrow.append(3.0 + 6.0 * ws[i])
-		_strip(pts, rw, _rift_v, _rift_i)
-		_strip(pts, mw, _melt_v, _melt_i)
-		_strip(pts, wide, _glow_v, _glow_i)
-		_strip(pts, narrow, _glow_v, _glow_i)
-		for i in pts.size():
-			var dw := Vector2(ds[i], ws[i])
-			_melt_dw.append_array(PackedVector2Array([dw, dw]))
-		for band in [0.5, 0.6]:
-			for i in pts.size():
-				var g := Vector3(ds[i], ws[i], band)
-				_glow_dw.append_array(PackedVector3Array([g, g]))
-		# White-hot core line down the wide part of the crack.
-		var n := 0
-		while n < pts.size() and ws[n] > 0.32:
-			n += 1
-		if n >= 2:
-			_cores.append(pts.slice(0, n))
-
-
-func _fresh(d: float, front: float) -> float:
-	return clampf(1.0 - (front - d) / 0.9, 0.0, 1.0) * hot
-
-
-func _molten(d: float, front: float, w: float) -> Color:
-	var flick := 0.84 + 0.16 * sin(_time * 19.0 + d * 11.0) * sin(_time * 6.3 + d * 2.7)
-	var h := heat * flick
-	var c := Color(0.42, 0.08, 0.04).lerp(Color(1.0, 0.5, 0.1), clampf(h * 1.5 - 0.25, 0.0, 1.0))
-	c = c.lerp(Color(1.0, 0.84, 0.42), clampf((h - 0.5) * 2.0, 0.0, 1.0) * clampf(w * 1.4, 0.0, 1.0))
-	c = c.lerp(Color(1.0, 0.97, 0.88), _fresh(d, front))
-	if charge > 0.0:
-		var zap := 1.0 if fposmod(sin(floorf(_time * 24.0) * 12.9898 + d * 3.1) * 43758.5453, 1.0) > 0.5 else 0.0
-		c = c.lerp(Color(0.72, 0.86, 1.0), charge * (0.1 + 0.35 * zap))
-	c.a = fade * clampf(0.35 + heat * 1.5, 0.0, 1.0)
-	return c
+		for p: Vector2 in line.pts:
+			box = box.expand(p)
+	_corner = box.position.floor() - Vector2.ONE * MARGIN
+	var size := Vector2i((box.end - _corner).ceil()) + Vector2i.ONE * MARGIN
+	var img := Image.create(size.x, size.y, false, Image.FORMAT_RGBA8)
+	for n in range(lines.size() - 1, -1, -1):
+		var pts: PackedVector2Array = lines[n].pts
+		var ds: PackedFloat32Array = lines[n].d
+		var ws: PackedFloat32Array = lines[n].w
+		for i in pts.size() - 1:
+			var steps := maxi(ceili(maxf(absf(pts[i + 1].x - pts[i].x), absf(pts[i + 1].y - pts[i].y))), 1)
+			for k in steps + 1:
+				var f := float(k) / steps
+				var w := lerpf(ws[i], ws[i + 1], f)
+				var across := 1.0 + 5.5 * w
+				var tall := 1.0 + 3.6 * w
+				var p := pts[i].lerp(pts[i + 1], f) - _corner
+				img.fill_rect(Rect2i(roundi(p.x - across * 0.5), roundi(p.y - tall * 0.5), maxi(roundi(across), 1), maxi(roundi(tall), 1)),
+					Color(minf(lerpf(ds[i], ds[i + 1], f) / reach, 1.0), minf(w, 1.0), 0.0))
+	_mask = ImageTexture.create_from_image(img)
+	_mat = ShaderMaterial.new()
+	_mat.shader = SH
+	material = _mat
+	queue_redraw()
 
 
 func _draw() -> void:
-	if progress <= 0.0 or fade <= 0.0:
-		return
-	var front := progress * reach
-	_build_geometry(front)
-	var ci := get_canvas_item()
-	if not _rift_i.is_empty():
-		var rift_c := PackedColorArray()
-		rift_c.resize(_rift_v.size())
-		rift_c.fill(Color(0.07, 0.035, 0.03, 0.95 * fade))
-		RenderingServer.canvas_item_add_triangle_array(ci, _rift_i, _rift_v, rift_c)
-	if not _melt_i.is_empty():
-		var melt_c := PackedColorArray()
-		melt_c.resize(_melt_v.size())
-		var k := 0
-		while k < _melt_dw.size():
-			var c := _molten(_melt_dw[k].x, front, _melt_dw[k].y)
-			melt_c[k] = c
-			melt_c[k + 1] = c
-			k += 2
-		RenderingServer.canvas_item_add_triangle_array(ci, _melt_i, _melt_v, melt_c)
-	var core_a := clampf(heat * 1.5 - 0.45, 0.0, 1.0) * fade
-	if core_a > 0.0:
-		for core in _cores:
-			draw_polyline(core, Color(1.0, 0.95, 0.74, core_a), -1.0)
-	if star:
-		_draw_star(front)
-
-
-## Bright star where the cracks meet.
-func _draw_star(front: float) -> void:
-	var k := clampf(front / 0.6, 0.0, 1.0) * clampf(heat * 1.4 - 0.3, 0.0, 1.0) * fade
-	if k <= 0.0:
-		return
-	for layer in 2:
-		var s := 21.0 if layer == 0 else 9.0
-		var pts := PackedVector2Array()
-		for i in 16:
-			var a := TAU * i / 16.0
-			var r := s * (1.0 if i % 4 == 0 else 0.55) if i % 2 == 0 else s * 0.2
-			pts.append(Vector2(cos(a) * r, sin(a) * r * 0.55))
-		var col := Color(1.0, 0.72, 0.3, 0.9 * k) if layer == 0 else Color(1.0, 0.97, 0.85, k)
-		draw_colored_polygon(pts, col)
-
-
-func _draw_glow() -> void:
-	if progress <= 0.0 or fade <= 0.0:
-		return
-	var front := progress * reach
-	_build_geometry(front)
-	if _glow_i.is_empty():
-		return
-	var cols := PackedColorArray()
-	cols.resize(_glow_v.size())
-	var k := 0
-	while k < _glow_dw.size():
-		var g := _glow_dw[k]
-		var b := ((0.24 + 0.3 * g.y) * heat + 0.3 * _fresh(g.x, front)) * fade
-		var col := Color(b, 0.42 * b, 0.1 * b) + Color(0.3, 0.5, 1.0) * (0.3 * charge * g.y * fade)
-		col = Color(col.r * g.z, col.g * g.z, col.b * g.z)
-		cols[k] = col
-		cols[k + 1] = col
-		k += 2
-	RenderingServer.canvas_item_add_triangle_array(_glow.get_canvas_item(), _glow_i, _glow_v, cols)
+	if _mask != null:
+		draw_texture(_mask, _corner)
 
 
 ## Puts the net on the ground layer centred on ground point `at`, drawing in screen pixels from there.
 func place(at: Vector2) -> void:
 	transform = Iso.BASIS.affine_inverse()
-	position = at
+	position = Iso.BASIS.affine_inverse() * Iso.ground_to_screen(at).round()  # on whole pixels
 
 
 ## Builds `count` long cracks radiating from the centre (starting at `base_angle`), each with side forks that

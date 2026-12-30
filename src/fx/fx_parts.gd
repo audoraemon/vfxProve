@@ -55,7 +55,7 @@ const LASER_LIFE := [Color("fff0e8"), Color("ff9a6a"), Color("ff3a2a"), Color("c
 ## Draw every VFX shader once, nearly invisible, so the renderer compiles them up front
 ## instead of hitching on an effect's first impact frame.
 static func prewarm(parent: Node2D, frames := 3) -> void:
-	for shader in [SH_RINGS, SH_SHOCK, SH_DOME, SH_BEAM, SH_DECAL, SH_FOG, SH_SING, SH_LIGHT, SH_RAYS, SH_HAZE, SH_REFRACT, SH_BEAM_ADD, SH_MOLTEN, SH_MUSHROOM, SH_FROST, preload("res://shaders/tsunami_wall.gdshader"), preload("res://shaders/tsunami_body.gdshader"), preload("res://shaders/flood_water.gdshader"), preload("res://shaders/flame_stream.gdshader"), preload("res://shaders/tornado_funnel.gdshader"), preload("res://shaders/fire_cone.gdshader"), preload("res://shaders/storm_column.gdshader"), preload("res://shaders/solar_beam.gdshader"), preload("res://shaders/solaris_pit.gdshader"), preload("res://shaders/mirror_fold.gdshader"), preload("res://shaders/divine_sigil.gdshader"), preload("res://shaders/schism_sigil.gdshader")]:
+	for shader in [SH_RINGS, SH_SHOCK, SH_DOME, SH_BEAM, SH_DECAL, SH_FOG, SH_SING, SH_LIGHT, SH_RAYS, SH_HAZE, SH_REFRACT, SH_BEAM_ADD, SH_MOLTEN, SH_MUSHROOM, SH_FROST, preload("res://shaders/tsunami_wall.gdshader"), preload("res://shaders/tsunami_body.gdshader"), preload("res://shaders/flood_water.gdshader"), preload("res://shaders/flame_stream.gdshader"), preload("res://shaders/tornado_funnel.gdshader"), preload("res://shaders/fire_cone.gdshader"), preload("res://shaders/flame_tail.gdshader"), preload("res://shaders/crack.gdshader"), preload("res://shaders/chasm.gdshader"), preload("res://shaders/storm_clouds.gdshader"), preload("res://shaders/storm_column.gdshader"), preload("res://shaders/solar_beam.gdshader"), preload("res://shaders/solaris_pit.gdshader"), preload("res://shaders/mirror_fold.gdshader"), preload("res://shaders/divine_sigil.gdshader"), preload("res://shaders/schism_sigil.gdshader")]:
 		var q := QuadFx.new().setup(shader, Vector2(4, 4))
 		q.modulate.a = 0.02
 		parent.add_child(q)
@@ -135,6 +135,7 @@ static func ground_light(fx: FxTimeline, center: Vector2, radius: float, color: 
 	q.z_index = 6
 	q.set_param("color", color)
 	q.set_param("intensity", intensity)
+	q.set_param("soft", true)
 	# Every light pool also lights structures and enemies.
 	if fx.ctx.lights != null:
 		fx.ctx.lights.register_quad(q, center, radius * 1.15, color, getter)
@@ -162,6 +163,7 @@ static func bloom(fx: FxTimeline, screen_pos: Vector2, radius_px: float, color: 
 	q.z_index = 5
 	q.set_param("color", color)
 	q.set_param("intensity", intensity)
+	q.set_param("soft", true)
 	return q
 
 
@@ -247,6 +249,25 @@ static func dome(fx: FxTimeline, screen_pos: Vector2, semi_x: float, ramp: Array
 	q.set_param("base_ratio", BASE)
 	set_ramp(q, ramp)
 	return q
+
+
+## A blast of burning gas over screen_pos, `semi_x` px half wide at its largest (FireBlast); `speed` 1.0 burns for about a second. It draws one
+## number from the god's rng, as dome() does.
+static func blast(fx: FxTimeline, screen_pos: Vector2, semi_x: float, speed := 1.0) -> FireBlast:
+	var b := FireBlast.new()
+	b.size = semi_x
+	b.speed = speed
+	b.pick = fx.ctx.rng.randf()
+	b.position = screen_pos
+	b.z_index = 1
+	fx.track(b, fx.ctx.overhead)
+	return b
+
+
+## The mark a blow leaves on the paving (GroundMarks): it outlasts the cast. It draws one number from the god's rng, as decal() does.
+static func soot(fx: FxTimeline, center: Vector2, radius: float, heat := 1.0, alpha := 1.0) -> void:
+	fx.ctx.rng.randf()
+	GroundMarks.of(fx.ctx).add(center, radius, heat, alpha)
 
 
 ## Screen-distorting singularity over a ground point, covering a ground radius.

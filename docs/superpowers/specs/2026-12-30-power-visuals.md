@@ -139,3 +139,26 @@ before and after; before / after pictures by day and by night and a film, shown 
 - **Ruin first**, with the shared materials.
 - **One look per god for the sign.** Dominion: sunlight falling on the ground as through a church window, with shafts in the dusty air. Decree:
   the sign is cut into the paving stones and glows from below, like a law carved in stone. Built in batch 2.
+
+## Batch 1 as built
+
+| Power | What it is now |
+|---|---|
+| Scatter Strike | Real blasts (flash, burning gas, dark smoke torn apart), low rolling dust, soot with embers in the joints of the paving. |
+| Smite | A stroke on whole pixels with branches, twigs and an afterglow; steam and a burnt spot where it struck. |
+| Ember | Its light comes down with it, and a small blast where it catches. |
+| Earthshatter | A chasm: torn lips, the far wall in beds of paving, earth and rock, melt in the depth, side cracks, tumbling stones. |
+| Dragonfire Parade | The dragon redrawn at the town's pixel size with a dark hide and the fire under it; slabs of paving heaved up; a rolling breath. |
+| Cinderfall Barrage | A baked volcano that grows out of the square, lava that runs down its gullies, burning boulders, blasts, flames that stay. |
+| Wrath of the Sky | The town's own sky closes (`TownAir`): cloud shadows, hard rain, wet stones, sheet lightning in the cloud. |
+
+Where the parts live:
+
+- `tools/dev/fx_sheets/fire.py` bakes `assets/fx/fire.png` (blasts, flames, soot); `volcano.py` bakes the volcano, its boulders and the slabs;
+  `dragon.py` redraws the dragon's clips. `src/fx/fire_art.gd` reads the fire sheet.
+- `src/fx/fire_blast.gd` (one blast), `ground_marks.gd` (every mark of soot, one draw call), `flame_field.gd` (flames that stay).
+- `shaders/crack.gdshader`, `chasm.gdshader`, `flame_tail.gdshader`; `ART_UV` and `fire_tone` in `common.gdshaderinc`.
+- `FxParts.blast` and `FxParts.soot` take the place of `dome` and `decal` and take the same numbers from the god's dice.
+
+Fire and volcano are made by code from noise and shapes; the dragon is redrawn from the clips already in the game. Nothing new was generated or
+downloaded.

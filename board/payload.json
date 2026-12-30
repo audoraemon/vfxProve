@@ -7,12 +7,12 @@
    "embeds": [
     {
      "title": "KAK project board",
-     "description": "**v0.12** is the latest release (`kak-sight-calm`)\n**16** in progress · **44** to do · **259** done\n**340** active branches besides Develop-Main\n\n**Since the last update** (<t:1798642613:f>)\n• Started: Living river\n• Started: Seasons\n• Started: Weather",
+     "description": "**v0.12** is the latest release (`kak-sight-calm`)\n**13** in progress · **44** to do · **263** done\n**340** active branches besides Develop-Main\n\n**Since the last update** (<t:1798648490:f>)\n• Done: Crusade War: a real last charge, and a beaten host that runs\n• Done: Living river\n• Done: Seasons\n• Done: Weather\n• New: Crusade War: the army marks the land (in progress)",
      "color": 15249483,
      "footer": {
       "text": "Updated"
      },
-     "timestamp": "2026-12-30T21:56:53+07:00"
+     "timestamp": "2026-12-30T23:34:50+07:00"
     },
     {
      "title": "ci/feat-seasons",
@@ -20,33 +20,33 @@
      "color": 5016537
     },
     {
-     "title": "feat/seasons",
-     "description": "23 commits not in Develop-Main · last commit today · local only\n> fix: one script for each thunder take, and the tests know the new sounds and the snow in the building shader\n\n**In progress** (1)\n• Seasons",
+     "title": "feat/staging",
+     "description": "23 commits not in Develop-Main · last commit today\n> fix: one script for each thunder take, and the tests know the new sounds and the snow in the building shader\n\n**To do** (5)\n• Play test the three higher Awaken rites — **needs you**\n• Play test: sharper people in the town — **needs you**\n• Play test: the new UI font — **needs you**\n• Play test: Tarot Mission Cards (oil paintings) — **needs you**\n• Staging: wishes_t1.tsv rows stale (14 bad, 4 flips)",
      "color": 5016537
     },
     {
-     "title": "feat/staging",
-     "description": "17 commits not in Develop-Main · last commit today\n> test: two crusade references re-recorded after the War Field's new village\n\n**To do** (5)\n• Play test the three higher Awaken rites — **needs you**\n• Play test: sharper people in the town — **needs you**\n• Play test: the new UI font — **needs you**\n• Play test: Tarot Mission Cards (oil paintings) — **needs you**\n• Staging: wishes_t1.tsv rows stale (14 bad, 4 flips)",
+     "title": "claude/power-visuals-65ace4",
+     "description": "23 commits not in Develop-Main · last commit today · local only\n> fix: one script for each thunder take, and the tests know the new sounds and the snow in the building shader\n\n_No Ledger task points at this branch._",
+     "color": 5016537
+    },
+    {
+     "title": "feat/seasons",
+     "description": "23 commits not in Develop-Main · last commit today · local only\n> fix: one script for each thunder take, and the tests know the new sounds and the snow in the building shader\n\n_No Ledger task points at this branch._",
+     "color": 5016537
+    },
+    {
+     "title": "feat/war-marks",
+     "description": "21 commits not in Develop-Main · last commit today · local only\n> fix: worn ground is a little lighter at night, so the men stand out on it\n\n**In progress** (1)\n• Crusade War: the army marks the land",
      "color": 5016537
     },
     {
      "title": "feat/war-terrain",
-     "description": "17 commits not in Develop-Main · last commit today · local only\n> test: two crusade references re-recorded after the War Field's new village\n\n**In progress** (1)\n• Crusade War: the battlefield as real land — **needs you**",
+     "description": "19 commits not in Develop-Main · last commit today · local only\n> docs: design for the marks an army leaves on the land\n\n**In progress** (1)\n• Crusade War: the battlefield as real land",
      "color": 5016537
     },
     {
      "title": "ci/war-terrain-lab-terrain-gate",
      "description": "1 commit not in Develop-Main · last commit today\n> ci: battle lab terrain-gate\n\n_No Ledger task points at this branch._",
-     "color": 5016537
-    },
-    {
-     "title": "feat/living-river",
-     "description": "1 commit not in Develop-Main · last commit today · local only\n> feat: living river: skiffs and barges under way in convoys, a fisher at anchor, families of ducks\n\n**In progress** (1)\n• Living river",
-     "color": 5016537
-    },
-    {
-     "title": "feat/weather",
-     "description": "1 commit not in Develop-Main · last commit today · local only\n> feat: weather: grey skies, storms with far lightning and thunder, snow that settles\n\n**In progress** (1)\n• Weather",
      "color": 5016537
     },
     {
@@ -1954,12 +1954,12 @@
     },
     {
      "title": "feat/Develop-Main",
-     "description": "Main line · last commit 2026-12-30\n> test: count the far farms' lanterns among the night's lights\n\n**In progress** (10)\n• Walkers stuck in alleys (hounds, pets, people) — **needs you** _(quiet since 11-10)_\n• Dominion Tier III and IV (seven powers) — **needs you** _(quiet since 10-04)_\n• Voice of God and Divine Schism (Tier 5 Dominion) — **needs you** _(quiet since 10-03)_\n• Madness Bloom (new power) — **needs you** _(quiet since 10-03)_\n• Divine Congregation (new power) — **needs you** _(quiet since 10-03)_\n• Mirrorfold Passage (new power) — **needs you** _(quiet since 10-03)_\n• Crusade War: a real last charge, and a beaten host that runs — **needs you**\n• Light of Solaris (new power) — **needs you** _(quiet since 10-03)_\n• Move work to the new laptop (BURIN_NITRO) — **needs you** _(quiet since 10-03)_\n• Death's Path: winnable Tier 1 (Spoiled Harvest, The Warning) + Death Mark tune _(quiet since 11-20)_\n\n**To do** (33)\n• Play test the Tier 2 review: Mask, Usurper, Trial — **needs you**\n• Play test: Endless Night with Tier 3-5 hidden — **needs you**\n• Play test Mission Cards + Tier 2 families — **needs you**\n• Play test Tier 2: Feud, Mask, Usurper, Trial — **needs you**\n• Playtest v0.12: Tier 1 in the Capital — **needs you**\n• Playtest v0.11.2 (and listen) — **needs you**\n• Playtest v0.11.1 — **needs you**\n• Natural sound: listen, and the steps only you can do — **needs you**\n• v0.10 decisions for you (a)-(i) — **needs you**\n• Judge the ComfyUI cottage drafts; decide local drafts vs PixelLab generate — **needs you**\n• Playtest v0.07.1: Pestilence and Silent Doom — **needs you**\n• VFX branch conflicts with Develop-Main (person.gd) — **needs you**\n• Playtest the v0.08 loadout model (M2) — **needs you**\n• Playtest v0.08: The Warning and the loadout — **needs you**\n• Playtest v0.09: The Long Night — **needs you**\n• Decide: v0.09.1 follow-ups — **needs you**\n• Marching: small leftovers\n• Battle Line: small leftovers\n• Mission Cards follow-ups\n• Capital hosts the new Tier 2 five\n• Gaze banner understates rise from multi-death strikes\n• Soldier duties: frame-rate bench on a quiet machine\n• Fix Sermon B (Capital) at 0/3 scripted wins\n• Covered-outline: win back the 12-17% fps\n• Bake the whole UI font into one bitmap atlas (win back ~3-6% fps)\n• Re-roll people clips (after PixelLab refill)\n• Enemy heroes and defenses that fight back\n• Elemental combos and building materials\n• More maps and civilization ages\n• World map, progression and upgrades\n• More town responses\n• More abilities: Dread, Mire, Veil of Silence, False Omen, Gorgon's Gaze, Soul Harvest\n• Profile and cache the HUD keepout (v0.11 frame cost)",
+     "description": "Main line · last commit 2026-12-30\n> test: count the far farms' lanterns among the night's lights\n\n**In progress** (9)\n• Walkers stuck in alleys (hounds, pets, people) — **needs you** _(quiet since 11-10)_\n• Dominion Tier III and IV (seven powers) — **needs you** _(quiet since 10-04)_\n• Voice of God and Divine Schism (Tier 5 Dominion) — **needs you** _(quiet since 10-03)_\n• Madness Bloom (new power) — **needs you** _(quiet since 10-03)_\n• Divine Congregation (new power) — **needs you** _(quiet since 10-03)_\n• Mirrorfold Passage (new power) — **needs you** _(quiet since 10-03)_\n• Light of Solaris (new power) — **needs you** _(quiet since 10-03)_\n• Move work to the new laptop (BURIN_NITRO) — **needs you** _(quiet since 10-03)_\n• Death's Path: winnable Tier 1 (Spoiled Harvest, The Warning) + Death Mark tune _(quiet since 11-20)_\n\n**To do** (33)\n• Play test the Tier 2 review: Mask, Usurper, Trial — **needs you**\n• Play test: Endless Night with Tier 3-5 hidden — **needs you**\n• Play test Mission Cards + Tier 2 families — **needs you**\n• Play test Tier 2: Feud, Mask, Usurper, Trial — **needs you**\n• Playtest v0.12: Tier 1 in the Capital — **needs you**\n• Playtest v0.11.2 (and listen) — **needs you**\n• Playtest v0.11.1 — **needs you**\n• Natural sound: listen, and the steps only you can do — **needs you**\n• v0.10 decisions for you (a)-(i) — **needs you**\n• Judge the ComfyUI cottage drafts; decide local drafts vs PixelLab generate — **needs you**\n• Playtest v0.07.1: Pestilence and Silent Doom — **needs you**\n• VFX branch conflicts with Develop-Main (person.gd) — **needs you**\n• Playtest the v0.08 loadout model (M2) — **needs you**\n• Playtest v0.08: The Warning and the loadout — **needs you**\n• Playtest v0.09: The Long Night — **needs you**\n• Decide: v0.09.1 follow-ups — **needs you**\n• Marching: small leftovers\n• Battle Line: small leftovers\n• Mission Cards follow-ups\n• Capital hosts the new Tier 2 five\n• Gaze banner understates rise from multi-death strikes\n• Soldier duties: frame-rate bench on a quiet machine\n• Fix Sermon B (Capital) at 0/3 scripted wins\n• Covered-outline: win back the 12-17% fps\n• Bake the whole UI font into one bitmap atlas (win back ~3-6% fps)\n• Re-roll people clips (after PixelLab refill)\n• Enemy heroes and defenses that fight back\n• Elemental combos and building materials\n• More maps and civilization ages\n• World map, progression and upgrades\n• More town responses\n• More abilities: Dread, Mire, Veil of Silence, False Omen, Gorgon's Gaze, Soul Harvest\n• Profile and cache the HUD keepout (v0.11 frame cost)",
      "color": 3908956
     },
     {
      "title": "Recently done",
-     "description": "• Living countryside _(12-30)_\n• Great powers up close _(12-30)_\n• Clean air and light _(12-29)_\n• Smoke, dust and debris _(12-29)_\n• Trees that frame homes _(12-29)_\n• Destruction leaves marks _(12-29)_\n• Calm loud colours _(12-29)_\n• Homes in use _(12-29)_",
+     "description": "• Seasons _(12-30)_\n• Weather _(12-30)_\n• Living river _(12-30)_\n• Living countryside _(12-30)_\n• Great powers up close _(12-30)_\n• Crusade War: a real last charge, and a beaten host that runs _(12-30)_\n• Clean air and light _(12-29)_\n• Smoke, dust and debris _(12-29)_",
      "color": 10185686
     }
    ]

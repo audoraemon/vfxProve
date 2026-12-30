@@ -1,12 +1,14 @@
 {
- "hash": "d84346420fc35e63",
- "updated": "2026-12-30T21:56:53+07:00",
+ "hash": "0056d3b72d1dd398",
+ "updated": "2026-12-30T23:34:50+07:00",
  "changes": {
-  "date": "<t:1798642613:f>",
+  "date": "<t:1798648490:f>",
   "items": [
-   "Started: Living river",
-   "Started: Seasons",
-   "Started: Weather"
+   "Done: Crusade War: a real last charge, and a beaten host that runs",
+   "Done: Living river",
+   "Done: Seasons",
+   "Done: Weather",
+   "New: Crusade War: the army marks the land (in progress)"
   ]
  },
  "snapshot": {
@@ -217,10 +219,10 @@
    },
    "crusade-climax": {
     "title": "Crusade War: a real last charge, and a beaten host that runs",
-    "status": "doing",
+    "status": "done",
     "area": "Soldiers",
-    "needs_you": true,
-    "updated": "2026-12-29",
+    "needs_you": false,
+    "updated": "2026-12-30",
     "order": 1
    },
    "crusade-march-leftovers": {
@@ -1094,7 +1096,7 @@
    },
    "living-river": {
     "title": "Living river",
-    "status": "doing",
+    "status": "done",
     "area": "Town",
     "needs_you": false,
     "branch": "feat/living-river",
@@ -1587,7 +1589,7 @@
    },
    "seasons": {
     "title": "Seasons",
-    "status": "doing",
+    "status": "done",
     "area": "Town",
     "needs_you": false,
     "branch": "feat/seasons",
@@ -2850,12 +2852,22 @@
     "updated": "2026-11-05",
     "order": 200
    },
+   "war-marks": {
+    "title": "Crusade War: the army marks the land",
+    "status": "doing",
+    "area": "Soldiers",
+    "version": "CW4",
+    "needs_you": false,
+    "branch": "feat/war-marks",
+    "updated": "2026-12-30",
+    "order": 1
+   },
    "war-terrain": {
     "title": "Crusade War: the battlefield as real land",
     "status": "doing",
     "area": "Town",
     "version": "CW4",
-    "needs_you": true,
+    "needs_you": false,
     "branch": "feat/war-terrain",
     "updated": "2026-12-30",
     "order": 1
@@ -2891,7 +2903,7 @@
    },
    "weather": {
     "title": "Weather",
-    "status": "doing",
+    "status": "done",
     "area": "Town",
     "needs_you": false,
     "branch": "feat/weather",
@@ -2984,6 +2996,22 @@
     "pushed": true
    },
    {
+    "name": "feat/staging",
+    "ahead": 23,
+    "behind": 0,
+    "date": "2026-12-30",
+    "subject": "fix: one script for each thunder take, and the tests know the new sounds and the snow in the building shader",
+    "pushed": true
+   },
+   {
+    "name": "claude/power-visuals-65ace4",
+    "ahead": 23,
+    "behind": 0,
+    "date": "2026-12-30",
+    "subject": "fix: one script for each thunder take, and the tests know the new sounds and the snow in the building shader",
+    "pushed": false
+   },
+   {
     "name": "feat/seasons",
     "ahead": 23,
     "behind": 0,
@@ -2992,19 +3020,19 @@
     "pushed": false
    },
    {
-    "name": "feat/staging",
-    "ahead": 17,
+    "name": "feat/war-marks",
+    "ahead": 21,
     "behind": 0,
     "date": "2026-12-30",
-    "subject": "test: two crusade references re-recorded after the War Field's new village",
-    "pushed": true
+    "subject": "fix: worn ground is a little lighter at night, so the men stand out on it",
+    "pushed": false
    },
    {
     "name": "feat/war-terrain",
-    "ahead": 17,
+    "ahead": 19,
     "behind": 0,
     "date": "2026-12-30",
-    "subject": "test: two crusade references re-recorded after the War Field's new village",
+    "subject": "docs: design for the marks an army leaves on the land",
     "pushed": false
    },
    {
@@ -3014,22 +3042,6 @@
     "date": "2026-12-30",
     "subject": "ci: battle lab terrain-gate",
     "pushed": true
-   },
-   {
-    "name": "feat/living-river",
-    "ahead": 1,
-    "behind": 0,
-    "date": "2026-12-30",
-    "subject": "feat: living river: skiffs and barges under way in convoys, a fisher at anchor, families of ducks",
-    "pushed": false
-   },
-   {
-    "name": "feat/weather",
-    "ahead": 1,
-    "behind": 0,
-    "date": "2026-12-30",
-    "subject": "feat: weather: grey skies, storms with far lightning and thunder, snow that settles",
-    "pushed": false
    },
    {
     "name": "feat/crusade-climax",

@@ -17,7 +17,8 @@ extends Node
 ## The town's children (Children) are heard too: a frightened child's cry is its own (cry_cue()), and by day one at play
 ## near the camera laughs or shrieks now and then (_child_call()).
 ##
-## A light rain (TownAir) has a bed of its own that comes and goes with it; the birds keep quiet meanwhile.
+## A light rain (TownAir) has a bed of its own that comes and goes with it; the birds keep quiet meanwhile. A storm's is louder (HARD_RAIN),
+## and its thunder rolls far off (amb_thunder), seconds after the sky lit up.
 ##
 ## It only listens: it reads the town's look (TownLook.active), the fires (Crowd.fires), who is running (Crowd.citizens)
 ## and how much the town panics (Crowd.panic_level()), and never touches the world; its numbers come from its own rng.
@@ -69,6 +70,8 @@ const CHILD_PICKS := 3
 const CHILD_REACH := 1.3
 ## No bird calls while it rains harder than this (TownAir.falling, 0-1).
 const BIRDS_HUSH := 0.3
+## How much louder a storm's rain is (dB).
+const HARD_RAIN := 4.0
 
 var _crowd: Crowd
 var _players := {}
@@ -78,6 +81,7 @@ var _next_call := 3.0
 var _next_cry := 0.0
 var _next_animal := 4.0
 var _next_child := 6.0
+var _thunders := 0
 var _stopped := false
 ## Fire where it burns (pass 6): the nearest burning buildings' own crackle, catching, cracking and dousing.
 var _fire: FireSounds
@@ -166,12 +170,15 @@ func _process(delta: float) -> void:
 		if not p.playing and not p.stream_paused:
 			# Start somewhere in the loop, so a fresh mission does not always open on the same second of it.
 			p.play(_rng.randf() * p.stream.get_length())
-		p.volume_db = float(Sfx.CATALOG[cue].get("db", 0.0)) + linear_to_db(_gain[cue])
+		p.volume_db = float(Sfx.CATALOG[cue].get("db", 0.0)) + linear_to_db(_gain[cue]) + (HARD_RAIN * TownAir.hard if cue == &"amb_rain" else 0.0)
 	_cries(delta, _crowd.panic_level())
 	if _fire != null:
 		_fire.step(delta)
 	if not town:
 		return
+	if TownAir.thunders > _thunders and _crowd.sfx != null:
+		_call(&"amb_thunder")
+	_thunders = TownAir.thunders
 	_animal_call(delta, night)
 	_child_call(delta, night)
 	_next_call -= delta

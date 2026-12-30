@@ -65,6 +65,16 @@ static func reload() -> void:
 	_atlases.clear()
 
 
+## The year turned (TownSeason): the sets are built again. What the last town drew with is kept until the next turn.
+static var _was: Array = []
+
+
+static func turn() -> void:
+	_was = [_sets, _atlases]
+	_sets = {}
+	_atlases = {}
+
+
 ## The set named `n`: {name, tex, stump, size, anchor, segment, glow, end_post}, and for a tree set (ATLASES) "src", its
 ## still's rect in "tex", its family's atlas (else tex is its intact.png, drawn whole).
 ## - glow: the optional "glow" (sprite px from the anchor: where a lamp's light pool sits), else zero.
@@ -80,14 +90,16 @@ static func reload() -> void:
 static func decor_set(n: String) -> Dictionary:
 	if _sets.has(n):
 		return _sets[n]
-	var m: Dictionary = manifest().get(n, {})
-	var path := DIR + n + "/intact.png"
+	var plain := n.trim_suffix(TownSeason.SECOND)
+	var m: Dictionary = manifest().get(plain, {})
+	var path := DIR + plain + "/intact.png"
 	if m.is_empty() or not ResourceLoader.exists(path):
 		if not m.is_empty():
 			push_warning("DecorSprites: missing " + path)
 		_sets[n] = {}
 		return {}
-	var built := _build(n, m, load(path))
+	var worn := TownSeason.picture(n, "intact.png")
+	var built := _build(plain, m, worn if worn != null else load(path))
 	var packed := _atlas_rect(n)
 	if packed.has("tex"):
 		built.tex = packed.tex
@@ -133,10 +145,14 @@ static func _atlas(a: String) -> Dictionary:
 	var images := []
 	for base: String in ATLASES.get(a, PLANT_ATLASES.get(a, [])):
 		for v: int in variants(base):
-			var n := "%s_%d" % [base, v]
-			var path := DIR + n + "/intact.png"
-			if ResourceLoader.exists(path):
-				var im: Image = (load(path) as Texture2D).get_image()
+			var plain := "%s_%d" % [base, v]
+			for n: String in [plain, plain + TownSeason.SECOND]:
+				var tex := TownSeason.picture(n, "intact.png")
+				if tex == null and n == plain and ResourceLoader.exists(DIR + n + "/intact.png"):
+					tex = load(DIR + n + "/intact.png")
+				if tex == null or (n != plain and TownSeason.now != TownSeason.AUTUMN):
+					continue
+				var im: Image = tex.get_image()
 				if im != null:
 					im.convert(Image.FORMAT_RGBA8)
 					images.append([n, im])
@@ -293,7 +309,7 @@ static func tree_set(kind: int, seed_value: int, tall := 0.0, force := false) ->
 	var v := variants(base)
 	if v.is_empty():
 		return {}
-	return decor_set("%s_%d" % [base, v[ArtKit.pick(seed_value, SALT_TREE, v.size())]])
+	return decor_set(TownSeason.dyed("%s_%d" % [base, v[ArtKit.pick(seed_value, SALT_TREE, v.size())]], seed_value))
 
 
 ## Draw a "<base>_<n>" set that belongs to no decor kind (the floor's baked meadow shrubs: "shrub", "flowerbed"), its

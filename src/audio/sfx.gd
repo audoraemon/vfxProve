@@ -556,6 +556,7 @@ const CATALOG := {
 	&"amb_night": {"path": "res://assets/audio/ambience/amb_night.wav", "db": -8.0, "loop": true},
 	&"amb_fire": {"path": "res://assets/audio/ambience/amb_fire.wav", "db": -3.0, "loop": true},
 	&"amb_rain": {"path": "res://assets/audio/ambience/amb_rain.wav", "db": -17.1, "loop": true},
+	&"amb_thunder": {"path": "res://assets/audio/ambience/amb_thunder_%d.wav", "variants": 3, "db": -15.0, "voices": 2, "jitter": 0.06},
 	&"amb_bird": {"path": "res://assets/audio/ambience/amb_bird_%d.wav", "variants": 4, "db": -16.0, "voices": 2, "jitter": 0.08},
 	&"amb_night_call": {"path": "res://assets/audio/ambience/amb_night_call_%d.wav", "variants": 3, "db": -16.0, "voices": 1, "jitter": 0.05},
 	# The descend transition's dive (art-direction pass A, rounds 2-3: natural sounds; DescendTransition plays them on the SFX bus;

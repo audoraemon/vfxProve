@@ -1567,6 +1567,8 @@ func _build_mission() -> Mission:
 		mission.wish_seed = GodNight.wish_seed(god, mission_id)
 		mission.look_override = GodNight.look_for(god, mission_id)  # the night's roll: DAY or NIGHT (NightRules)
 		mission.hour_override = GodNight.hour_for(god, mission_id)  # and a day's hour (TownHour)
+		mission.sky_override = GodNight.sky_for(god, mission_id)  # and the weather (TownSky)
+		mission.season_override = GodNight.season_for(god, mission_id)  # and the time of the year (TownSeason)
 		mission.mist_seed = GodNight.mist_seed(god, mission_id)
 		mission.god_night = true
 		mission.traits_mode = "none"  # no Civilization Traits on a God Night

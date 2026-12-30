@@ -82,6 +82,13 @@ static func reload() -> void:
 	_slot_counts.clear()
 
 
+## The year turned (TownSeason): the trees' sets are read again.
+static func turn() -> void:
+	for n: String in _sets.keys():
+		if TownSeason.has_family(n):
+			_sets.erase(n)
+
+
 ## The design numbers n of manifest entries "<prefix>_<n>" (digits only, so "stall_1_red" is not a design), ascending.
 ## Cached per manifest load.
 static func variants(prefix: String) -> Array:
@@ -273,6 +280,8 @@ static func default_anchor(size: Vector2, fp: Vector2) -> Vector2:
 static func sprite(n: String) -> Dictionary:
 	if _sets.has(n):
 		return _sets[n]
+	var key := n
+	n = key.trim_suffix(TownSeason.SECOND)
 	var m: Dictionary = manifest().get(n, {})
 	if m.is_empty():
 		return {}
@@ -281,9 +290,10 @@ static func sprite(n: String) -> Dictionary:
 		var path := DIR + n + "/" + String(st) + ".png"
 		if not ResourceLoader.exists(path):
 			push_warning("SpriteArt: missing " + path)
-			_sets[n] = {}
+			_sets[key] = {}
 			return {}
-		stills[st] = load(path)
+		var worn := TownSeason.picture(key, String(st) + ".png")
+		stills[st] = worn if worn != null else load(path)
 	# The Citadel keep's banner drop (Citadel.BANNER_AT): its stills without the banners, and the banners on their own
 	# to slide down and fade (tools/dev/banner_mask.py). Missing files: the keep's banners never fall.
 	if m.get("banner_drop", false):
@@ -304,6 +314,8 @@ static func sprite(n: String) -> Dictionary:
 	var idle_path := DIR + n + "/idle.png"
 	var frames := int(m.get("frames", 1))
 	var idle: Texture2D = load(idle_path) if frames > 1 and ResourceLoader.exists(idle_path) else null
+	if idle != null and TownSeason.picture(key, "idle.png") != null:
+		idle = TownSeason.picture(key, "idle.png")
 	var collapse_path := DIR + n + "/collapse.png"
 	var collapse_frames := int(m.get("collapse_frames", 0))
 	var collapse: Texture2D = null
@@ -339,7 +351,7 @@ static func sprite(n: String) -> Dictionary:
 		"glass": Rect2(m.glass[0], m.glass[1], m.glass[2], m.glass[3]) if m.has("glass") else Rect2(),
 		"damaged_shift": Vector2(m.damaged_shift[0], m.damaged_shift[1]) if m.has("damaged_shift") else Vector2.ZERO,
 	}
-	_sets[n] = built
+	_sets[key] = built
 	return built
 
 
@@ -411,6 +423,8 @@ static func _set_for(s: Structure) -> Dictionary:
 	var n := name_for(s)
 	if n == "":
 		return {}
+	if s.kind == Structure.Kind.TREE:
+		n = TownSeason.dyed(n, int(s.footprint.position.x * 613.0) * 7919 + int(s.footprint.position.y * 421.0))
 	var base := sprite(n)
 	if base.is_empty():
 		return {}

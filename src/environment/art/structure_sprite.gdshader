@@ -92,6 +92,7 @@ const vec3 MOLTEN = vec3(1.0, 0.690196, 0.25098);
 // units toward it) falls on the walls turned to it. use_face false: one even facing, as before.
 uniform sampler2D face_map : filter_nearest, repeat_disable;
 uniform bool use_face = false;
+uniform bool plot = false;  // a field of a farm: how snow lies on it
 uniform vec2 light_dir = vec2(0.0);
 uniform bool face_mirror = false;
 // The lights of powers near it (TownPowerLight), each stone by its own place and turn: xyz from the front corner (ground units, then up),
@@ -114,6 +115,9 @@ uniform vec3 sun_cool = vec3(0.73, 0.86, 1.03);
 const float SUN_PALE = 0.4;  // pale stone takes a tint far more than wood or tile does: this much of the sun's and the sky's colour
 
 #include "res://src/game/town/face_light.gdshaderinc"
+#include "res://src/core/snow.gdshaderinc"
+// 0-1: how closed the sky is (TownAir). Under cloud no wall stands in the sun.
+global uniform float sky_shut;
 
 
 // The procedural art's facing is 0.35 away from a light and up to 1.25 toward it; a sprite takes the middle.
@@ -342,9 +346,47 @@ void fragment() {
 			}
 		}
 	}
+	bool white = false;
+	if (snow_lies > 0.0 && !glow && px.a > 0.5) {
+		// It lies on roofs and flat tops (the face map knows them) and along the upper edge of all that has none.
+		vec2 local = floor(UV / TEXTURE_PIXEL_SIZE) - frame_origin;
+		float up = 0.0;
+		float side = 0.0;
+		if (coat == 3) {
+			// A stall: only on the cloth, and only near its top. What is sold under it stays bare.
+			if (cloth_at(px.rgb) > 0) {
+				float deep = 9.0 + 8.0 * snow_noise(vec2(p.x / 5.0, 7.0));
+				for (int k = 1; k <= 17 && up <= 0.0; k++) {
+					up = texture(TEXTURE, uv - vec2(0.0, float(k)) * TEXTURE_PIXEL_SIZE).a < 0.5 && float(k) <= deep ? 0.95 : 0.0;
+				}
+			}
+		} else if (use_face) {
+			vec2 wide = 1.0 / vec2(textureSize(face_map, 0));
+			vec4 f = texture(face_map, (local + 0.5) * wide);
+			// A ledge one pixel deep holds none: it would only draw a white line along the wall.
+			float near = max(texture(face_map, (local + vec2(0.5, 1.5)) * wide).z, texture(face_map, (local + vec2(0.5, -0.5)) * wide).z);
+			up = f.a > 0.5 ? smoothstep(0.25, 0.60, min(f.z, near)) : 0.0;
+			side = (f.y - f.x) * (face_mirror ? -1.0 : 1.0);
+			if (plot) {
+				// A field: the snow lies between what stands on it. Its fence, its stubble and the ridges of its furrows show.
+				up *= smoothstep(0.36, 0.28, dot(px.rgb, vec3(0.299, 0.587, 0.114)));
+			}
+		} else {
+			// (what is thinner than three pixels, a twig, holds none)
+			bool thick = min(texture(TEXTURE, uv + vec2(0.0, TEXTURE_PIXEL_SIZE.y)).a, texture(TEXTURE, uv + vec2(0.0, 2.0 * TEXTURE_PIXEL_SIZE.y)).a) > 0.5;
+			for (int k = 1; k <= 2 && up <= 0.0 && thick; k++) {
+				up = texture(TEXTURE, uv - vec2(0.0, float(k + 1)) * TEXTURE_PIXEL_SIZE).a < 0.5 ? 0.85 : 0.0;
+			}
+		}
+		vec3 was = c;
+		c = snow_over(c, up, p);
+		white = c != was;
+		// The slope away from the light lies a tone darker.
+		c *= white && side < -0.15 ? vec3(0.83, 0.87, 0.93) : vec3(1.0);
+	}
 	if (!glow) {
-		if (sun_amt > 0.0 && use_face) {
-			c = sun_light(c, floor(UV / TEXTURE_PIXEL_SIZE) - frame_origin);
+		if (sun_amt > 0.0 && use_face && !white) {
+			c = mix(sun_light(c, floor(UV / TEXTURE_PIXEL_SIZE) - frame_origin), c, 0.75 * sky_shut);
 		}
 		vec3 lit = light_col;
 		if (max(lit.r, max(lit.g, lit.b)) > 0.0) {

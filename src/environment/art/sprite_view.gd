@@ -102,10 +102,11 @@ func setup(sprite_set: Dictionary, left: Vector2, right: Vector2) -> SpriteView:
 	# DAY and NIGHT: the walls turned to a power's light take it (a set worn at another size has no such map).
 	if not look_params.is_empty() and not sprite.has("fit") and TownRelief.on():
 		var face := TownRelief.face_of(sprite.name)
-		if face != null:
+		if face != null and not TownSeason.bare(sprite.name):  # the map is of the crown, and that is gone
 			_mat.set_shader_parameter("face_map", face)
 			_mat.set_shader_parameter("face_mirror", bool(sprite.mirror))
 			_mat.set_shader_parameter("use_face", true)
+			_mat.set_shader_parameter("plot", String(sprite.name).begins_with("field_"))
 			_mat.set_shader_parameter("face_run", (sprite.get("region", Rect2()) as Rect2).has_area())
 			_mat.set_shader_parameter("face_deck", TownRelief.deck_of(sprite.name))
 			has_face = true

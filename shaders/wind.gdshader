@@ -13,6 +13,8 @@ shader_type canvas_item;
 // frozen; the phase is from where the node stands, so a herd does not step in time. It shifts UV.x only, so the sway
 // weight (1 - UV.y) and a mirrored quad (its u's swapped within frame 0) hold.
 
+#include "res://src/core/snow.gdshaderinc"
+
 global uniform float idle_time;
 uniform float wind = 1.0;
 uniform float sprite_sway = 1.5;
@@ -21,7 +23,10 @@ uniform int anim_frames = 1;
 uniform float anim_fps = 0.0;
 uniform float frame_u = 0.0;
 
+varying vec4 own;
+
 void vertex() {
+	own = COLOR;
 	vec2 at = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xy;
 	// The forest is one node: there its trees' own positions set their phases.
 	float ph = at.x * 0.013 + at.y * 0.021 + VERTEX.x * 0.011 + VERTEX.y * 0.017;
@@ -49,5 +54,26 @@ void vertex() {
 			off = w * vec2(0.4 * sin(TIME * 2.1 + ph), sin(TIME * 6.0 + VERTEX.x * 0.45 + ph));
 		}
 		VERTEX += round(off * wind);
+	}
+}
+
+void fragment() {
+	// Snow on a painted tree or plant: on the leaves the light finds, and thick along its upper edge. A twig or a stalk is too thin to hold any.
+	if (snow_lies > 0.0 && TEXTURE_PIXEL_SIZE.x < 1.0 && COLOR.a > 0.5) {
+		vec3 c = texture(TEXTURE, UV).rgb;
+		vec2 px = TEXTURE_PIXEL_SIZE;
+		float round_it = texture(TEXTURE, UV + vec2(3.0 * px.x, 0.0)).a + texture(TEXTURE, UV - vec2(3.0 * px.x, 0.0)).a
+			+ texture(TEXTURE, UV + vec2(0.0, 3.0 * px.y)).a + texture(TEXTURE, UV - vec2(0.0, 3.0 * px.y)).a;
+		float lum = dot(c, vec3(0.299, 0.587, 0.114));
+		float up = round_it > 2.5 ? smoothstep(0.20, 0.46, lum) * 0.92 : 0.0;
+		bool thick = min(texture(TEXTURE, UV + vec2(0.0, px.y)).a, texture(TEXTURE, UV + vec2(0.0, 2.0 * px.y)).a) > 0.5
+			&& max(min(texture(TEXTURE, UV + vec2(px.x, 0.0)).a, texture(TEXTURE, UV + vec2(2.0 * px.x, 0.0)).a),
+			min(texture(TEXTURE, UV - vec2(px.x, 0.0)).a, texture(TEXTURE, UV - vec2(2.0 * px.x, 0.0)).a)) > 0.5;
+		for (int k = 1; k <= 3 && thick && up < 0.95; k++) {
+			up = texture(TEXTURE, UV - vec2(0.0, float(k) * px.y)).a < 0.5 ? 1.0 : up;
+		}
+		vec3 s = snow_over(c, up, floor(UV / px));
+		// Snow takes the light of the plant's own colour, not the colour.
+		COLOR.rgb = s != c ? s * dot(own.rgb, vec3(0.333)) : c * own.rgb;
 	}
 }

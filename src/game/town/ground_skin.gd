@@ -160,7 +160,7 @@ static func build(floor_node: TownFloor, vp: SubViewport, origin: Vector2, detai
 			["earth_pal", TownFloor.EARTH], ["road_pal", TownFloor.DIRT], ["sand_pal", TownFloor.SAND], ["cobble_pal", COBBLE_GREY if grey else TownFloor.COBBLE],
 			["flag_pal", FLAG_PALE if grey else TownFloor.FLAG], ["pebble_pal", TownFloor.PEBBLE], ["flower_pal", TownFloor.FLOWERS]]:
 		var cols := PackedVector3Array()
-		for c: Color in e[1]:
+		for c: Color in TownSeason.ground(e[0], e[1]):
 			cols.append(_rgb(c))
 		m.set_shader_parameter(e[0], cols)
 	var circles := PackedVector3Array()
@@ -174,7 +174,7 @@ static func build(floor_node: TownFloor, vp: SubViewport, origin: Vector2, detai
 	m.set_shader_parameter("rosettes", circles)
 	var grass := ColorRect.new()
 	grass.size = size
-	grass.color = TownFloor.GRASS[1]
+	grass.color = TownSeason.ground("grass_pal", TownFloor.GRASS)[1]
 	vp.add_child(grass)
 	vp.add_child(field_vp)
 	var kept := KeptPaint.new()

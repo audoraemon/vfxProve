@@ -107,6 +107,12 @@ uniform float cloud = 0.0;
 uniform vec2 cloud_drift = vec2(0.0);
 uniform float overcast = 0.0;
 uniform float rain = 0.0;
+// A mission's sky (TownSky). storm 0-1: the sky darker, the rain harder and on a slant. snow 0-1: flakes falling. glow 0-1: a far lightning's
+// light on everything.
+uniform float storm = 0.0;
+uniform float snow = 0.0;
+uniform float glow = 0.0;
+global uniform float snow_lies;
 // 1 at NIGHT: the rain and the closed sky are the night's (an evening's and a dawn's lamps are lit under a day's sky).
 uniform float night_sky = 0.0;
 
@@ -204,16 +210,16 @@ vec3 rain_on(vec3 o, vec2 screen_uv, float dark) {
 	float a = 0.0;
 	for (int i = 0; i < 2; i++) {
 		float far = float(i);
-		float u = floor(c.x + c.y * 0.22);
+		float u = floor(c.x + c.y * (storm > 0.0 ? 0.46 : 0.22));
 		float col = floor(u / 3.0) + far * 517.0;
 		if (mod(u, 3.0) < 1.0) {
 			float own = ihash(vec2(col, 7.0));
 			float gap = mix(74.0, 52.0, far);
 			float y = c.y - idle_time * mix(330.0, 240.0, far) * (0.9 + 0.2 * own) + own * 900.0;
 			float n = floor(y / gap);
-			float tail = mix(11.0, 7.0, far);
+			float tail = mix(11.0, 7.0, far) * (1.0 + 0.55 * storm);
 			float at = mod(y, gap);
-			if (at < tail && ihash(vec2(col, n)) < 0.34 * rain) {
+			if (at < tail && ihash(vec2(col, n)) < 0.34 * rain * (1.0 + 0.9 * storm)) {
 				a = max(a, mix(0.30, 0.17, far) * (0.35 + 0.65 * at / tail));
 			}
 		}
@@ -221,7 +227,7 @@ vec3 rain_on(vec3 o, vec2 screen_uv, float dark) {
 	vec2 cell = floor(c / vec2(13.0, 9.0));
 	float t = idle_time * 5.0 + ihash(cell) * 9.0;
 	float turn = floor(t);
-	if (ihash(cell + turn * 3.0) < 0.10 * rain) {
+	if (ihash(cell + turn * 3.0) < 0.10 * rain * (1.0 + 1.6 * storm)) {
 		vec2 at = floor(vec2(2.0 + 9.0 * ihash(cell + turn), 2.0 + 5.0 * ihash(cell + turn * 7.0)));
 		vec2 d = c - cell * vec2(13.0, 9.0) - at;
 		float open = floor(fract(t) * 2.0);
@@ -230,6 +236,29 @@ vec3 rain_on(vec3 o, vec2 screen_uv, float dark) {
 		}
 	}
 	return mix(o, mix(vec3(0.86, 0.91, 0.94), vec3(0.48, 0.57, 0.76), dark), a);
+}
+
+// Snow falling through the picture: single pixels, the near ones two wide, each column of cells swaying as it comes down.
+vec3 snow_on(vec3 o, vec2 screen_uv, float dark) {
+	float k;
+	vec2 c = world_cell(screen_uv, k);
+	float a = 0.0;
+	for (int i = 0; i < 3; i++) {
+		float far = float(i);
+		vec2 size = mix(vec2(26.0, 30.0), vec2(13.0, 15.0), far * 0.5);
+		vec2 p = c + vec2(-idle_time * mix(16.0, 7.0, far * 0.5), -idle_time * mix(38.0, 19.0, far * 0.5)) + far * 71.0;
+		p.x += floor(sin(idle_time * 0.9 + floor(p.y / size.y) * 1.7 + far * 2.0) * 4.0);
+		vec2 cell = floor(p / size);
+		if (ihash(cell + far * 131.0) < 0.62 * snow) {
+			vec2 at = floor(size * (0.15 + 0.7 * vec2(ihash(cell + 5.0 + far), ihash(cell + 9.0 + far))));
+			vec2 d = floor(p - cell * size) - at;
+			float wide = i == 0 ? 1.0 : 0.0;
+			if (d.x >= 0.0 && d.x <= wide && d.y >= 0.0 && d.y <= wide) {
+				a = max(a, mix(0.90, 0.50, far * 0.5));
+			}
+		}
+	}
+	return mix(o, mix(vec3(0.95, 0.97, 1.0), vec3(0.66, 0.73, 0.88), dark), a);
 }
 
 // Ground units outside a ground rect (Chebyshev; 0 inside), or a large number for no rect.
@@ -323,6 +352,10 @@ void fragment() {
 		if (overcast > 0.0) {
 			float y = dot(g, vec3(0.299, 0.587, 0.114));
 			g = mix(g, mix(vec3(y), g, 0.80) * mix(vec3(0.87, 0.91, 0.97), vec3(0.84, 0.88, 0.93), night_sky), overcast);
+			g *= 1.0 - storm * overcast * mix(vec3(0.17, 0.14, 0.09), vec3(0.08, 0.07, 0.04), night_sky);
+			g += g * vec3(0.40, 0.48, 0.62) * glow * mix(0.55, 1.0, night_sky);
+			// Snow throws the grey sky's light back up: a brighter, colder day.
+			g *= 1.0 + vec3(0.03, 0.09, 0.17) * min(snow_lies * 1.7, 1.0) * overcast * (1.0 - night_sky);
 		}
 	}
 	// The light map (round 4, NIGHT): each pixel crossfades from its moonlit grade to its lamplit colour by how much light
@@ -355,9 +388,21 @@ void fragment() {
 	}
 	// Clamped as TownGrade.grade_pixel() is (the framebuffer would clamp it anyway).
 	vec3 o = clamp(mix(g, c, ember), 0.0, 1.0);
+	if (snow_lies > 0.0) {
+		// Snow in the sun is the brightest thing there is, and still not a white hole: it keeps its own light and dark.
+		float by_day = snow_lies * (1.0 - night_sky) * (1.0 - ember);
+		o = mix(o, min(o, vec3(0.78)) + max(o - 0.78, vec3(0.0)) * 0.55, by_day);
+		// The day's warm light turns it to cream: what is pale and has no colour of its own is taken back to white.
+		float low = min(o.r, min(o.g, o.b));
+		float pale = smoothstep(0.42, 0.66, low) * (1.0 - smoothstep(0.16, 0.30, max(o.r, max(o.g, o.b)) - low));
+		o = mix(o, dot(o, vec3(0.299, 0.587, 0.114)) * vec3(0.985, 1.0, 1.045), 0.62 * pale * by_day * (1.0 - overcast));
+	}
 	o = atmosphere(o, SCREEN_UV);
 	if (rain > 0.0) {
 		o = rain_on(o, SCREEN_UV, night_sky);
+	}
+	if (snow > 0.0) {
+		o = snow_on(o, SCREEN_UV, night_sky);
 	}
 	COLOR = vec4(clamp(o, 0.0, 1.0), 1.0);
 }

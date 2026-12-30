@@ -16,6 +16,7 @@ uniform float strength = 0.6;
 uniform float use_lum = 0.0;
 uniform vec3 tint = vec3(1.0, 0.8, 0.55);
 uniform vec2 view_size = vec2(640.0, 360.0);
+global uniform float snow_lies;  // snow is no light: by day only what is brighter still blooms over it
 
 // A source: bright, and (as warm_only asks) warm and saturated as a flame or a lit window is, so lamplit paving, pale
 // stone and white canvas do not bloom.
@@ -24,7 +25,8 @@ vec3 bright(vec3 c) {
 	float b = mix(m, dot(c, vec3(0.299, 0.587, 0.114)), use_lum);
 	float sat = (m - min(c.r, min(c.g, c.b))) / max(m, 0.001);
 	float w = smoothstep(0.04, 0.25, c.r - c.b) * smoothstep(0.45, 0.7, sat);
-	return c * smoothstep(threshold, threshold + knee, b) * mix(1.0 - warm_only, 1.0, w);
+	float from = threshold + 0.12 * use_lum * snow_lies;
+	return c * smoothstep(from, from + knee, b) * mix(1.0 - warm_only, 1.0, w);
 }
 
 vec3 level(vec2 uv, float lod, float r) {

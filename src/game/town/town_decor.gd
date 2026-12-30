@@ -471,7 +471,7 @@ static func border_trees() -> Array[Dictionary]:
 			var pine := _h(n, BORDER_SALT + 3) < (FOREST_PINES if forest else 0.25)
 			_border_trees.append({"kind": Decor.Kind.PINE if pine else Decor.Kind.OAK, "at": g, "size": Vector2.ZERO,
 				"seed": BORDER_SALT + n * 7919, "bake": true,
-				"tint": Color.WHITE.lerp(BORDER_FADE, TownFloor.band_haze(g) / TownFloor.HAZE_MAX)})
+				"tint": Color.WHITE.lerp(TownSeason.fade(), TownFloor.band_haze(g) / TownFloor.HAZE_MAX)})
 	return _border_trees.duplicate(true)
 
 

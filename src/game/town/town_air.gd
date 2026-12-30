@@ -66,6 +66,8 @@ static var wrath_rain := 0.0
 static var wrath_glow := 0.0
 ## Whether a town's air is there to show it.
 static var shown := false
+## Whose air that is: a town built anew comes in before the old one leaves, and the old one must not switch the new one's air off.
+static var _whose := 0
 ## Seconds for a god's rain to soak the ground.
 const WRATH_SOAK := 5.0
 
@@ -250,12 +252,16 @@ func _shed(out: Array[Dictionary], at: Vector2, set_name: String, tall: float) -
 
 func _enter_tree() -> void:
 	shown = true
+	_whose = get_instance_id()
 	wrath_cloud = 0.0
 	wrath_rain = 0.0
 	wrath_glow = 0.0
 
 
 func _exit_tree() -> void:
+	if _whose != get_instance_id() and _whose != 0:
+		return
+	_whose = 0
 	shown = false
 	RenderingServer.global_shader_parameter_set(SNOW_LIES, 0.0)
 	RenderingServer.global_shader_parameter_set(SKY_SHUT, 0.0)

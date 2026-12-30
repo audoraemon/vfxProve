@@ -51,7 +51,7 @@ func _process(delta: float) -> void:
 func _build() -> void:
 	_beads = rng.randi_range(0, 1023)
 	var dist := from.distance_to(to)
-	var main := _jag(from, to, dist * 0.085)
+	var main := _jag(from, to, dist * (0.085 if thickness > 0.0 else 0.045))
 	_strokes.append(main)
 	_widths.append(Vector2(thickness, thickness) * 0.5 + Vector2(0.4, 0.8))
 	for i in branches:
@@ -93,7 +93,10 @@ func _draw() -> void:
 	var layers := []  # [grown by px, colour, main channel only]
 	match _stage:
 		0:
-			layers = [[5.0, Color(skin, 0.10), false], [2.6, Color(skin, 0.20), false], [1.0, Color(skin.lightened(0.12), 1.0), false], [0.0, Color(1, 1, 1), false]]
+			if thickness <= 0.0:  # a faint stroke beside the main one: no white heart
+				layers = [[1.4, Color(skin, 0.14), false], [0.0, Color(skin.lightened(0.35), 0.75), false]]
+			else:
+				layers = [[5.0, Color(skin, 0.10), false], [2.6, Color(skin, 0.20), false], [1.0, Color(skin.lightened(0.12), 1.0), false], [0.0, Color(1, 1, 1), false]]
 		1:
 			layers = [[2.6, Color(skin, 0.10), false], [0.7, Color(skin.darkened(0.25), 0.8), false], [-0.5, Color(0.86, 0.90, 1.0), true]]
 		_:

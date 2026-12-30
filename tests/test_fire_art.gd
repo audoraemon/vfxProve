@@ -200,6 +200,17 @@ static func _storm(t) -> void:
 	if is_instance_valid(fx) and fx.is_inside_tree():
 		fx.get_parent().remove_child(fx)
 	t.check(TownAir.wrath_cloud == 0.0 and TownAir.wrath_rain == 0.0 and TownAir.wrath_glow == 0.0, "cut short, it gives the sky back")
+	var old := TownAir.new()
+	var new := TownAir.new()
+	for air: TownAir in [old, new]:
+		air.set_process(false)
+		t.root.add_child(air)
+	t.root.remove_child(old)
+	t.check(TownAir.shown, "a town built anew keeps its air when the old one leaves after it")
+	t.root.remove_child(new)
+	t.check(not TownAir.shown, "and with the last town the air is gone")
+	old.free()
+	new.free()
 	TownAir.shown = was
 	FxStage.drop(bf)
 	if is_instance_valid(fx):

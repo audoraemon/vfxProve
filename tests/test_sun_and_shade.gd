@@ -38,7 +38,7 @@ static func _day(t) -> void:
 		t.check(c.r - c.b < 0.5 * (was.r - was.b), "cobble %d is grey, not tan" % i)
 	var src := FileAccess.get_file_as_string("res://src/environment/art/structure_sprite.gdshader")
 	t.check(src.contains("const float SUN_PALE = 0.4;"), "pale stone takes less of the tint than wood and tile")
-	t.check(src.contains("uniform float sun_amt = 0.0;") and src.contains("if (sun_amt > 0.0 && use_face)"), "off by default in the building shader")
+	t.check(src.contains("uniform float sun_amt = 0.0;") and src.contains("if (sun_amt > 0.0 && use_face && !white)"), "off by default in the building shader, and never on snow")
 
 
 static func _night(t) -> void:

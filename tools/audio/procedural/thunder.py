@@ -1,23 +1,17 @@
-"""amb_thunder: thunder far off, for a storm over the town (TownAir, TownSky.STORM), three takes.
+"""Thunder far off, for a storm over the town (TownAir, TownSky.STORM): what ambience/amb_thunder_1..3.py share.
 
 A far thunder has no crack: the air has eaten its highs. It is a string of soft low blows, one after another as the sound arrives from along
 the bolt, over a roll that swells, wanders and dies away in the distance. Noise and filters only, no recording.
 """
 from __future__ import annotations
 
-import sys
-from pathlib import Path
-
 import numpy as np
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from procedural import SR, brown, fade, highpass, lowpass, rng_for, smooth_noise, write  # noqa: E402
-
-TAKES = [(6.5, 5, 1.0), (8.0, 7, 0.85), (5.0, 3, 0.7)]  # seconds, blows, how near
+from procedural import SR, brown, fade, highpass, lowpass, smooth_noise
 
 
-def take(name: str, seconds: float, blows: int, near: float) -> np.ndarray:
-    rng = rng_for(name)
+def far_thunder(rng: np.random.Generator, seconds: float, blows: int, near: float) -> np.ndarray:
+    """One take, n x 2: `seconds` long, of `blows` blows; `near` 0-1: how much of its highs is left."""
     n = int(seconds * SR)
     t = np.arange(n) / SR
     out = np.zeros((n, 2))
@@ -45,8 +39,3 @@ def take(name: str, seconds: float, blows: int, near: float) -> np.ndarray:
         at += rng.uniform(0.18, 0.75)
     out = np.tanh(out / 0.8) * 0.8
     return np.stack([fade(out[:, s], 8.0, 900.0) for s in range(2)], axis=1)
-
-
-for i, (seconds, blows, near) in enumerate(TAKES):
-    cue = "amb_thunder_%d" % (i + 1)
-    write("ambience", cue, take(cue, seconds, blows, near), peak_db=-3.0)

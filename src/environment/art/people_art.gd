@@ -16,18 +16,19 @@ const WAR_DIR := "res://assets/pixellab/war/"
 ## designs its manifest holds: everyone else keeps the people atlas.
 const HD_DIR := "res://assets/pixellab/people_hd/"
 const ANIMS := [&"idle", &"walk", &"run", &"stumble", &"death", &"scream", &"lurch", &"swing", &"getup", &"pray",
-	&"point", &"lookup", &"cower", &"talk", &"work", &"dig", &"douse", &"push", &"haul", &"load"]
+	&"point", &"lookup", &"cower", &"talk", &"work", &"dig", &"douse", &"push", &"haul", &"load", &"trade",
+	&"chop", &"sweep", &"crook", &"lean"]
 ## Frames a second per animation.
 const FPS := {&"idle": 4.0, &"walk": 8.0, &"run": 12.0, &"stumble": 10.0, &"death": 12.0, &"scream": 8.0,
 	&"lurch": 8.0, &"swing": 12.0, &"getup": 10.0, &"pray": 8.0, &"point": 10.0, &"lookup": 6.0, &"cower": 10.0,
-	&"talk": 8.0, &"work": 8.0, &"dig": 10.0, &"douse": 10.0, &"push": 8.0, &"haul": 8.0, &"load": 8.0}
+	&"talk": 8.0, &"work": 8.0, &"dig": 10.0, &"douse": 10.0, &"push": 8.0, &"haul": 8.0, &"load": 8.0, &"trade": 7.0, &"chop": 8.0, &"sweep": 7.0, &"crook": 8.0, &"lean": 4.0}
 ## FPS by ANIMS index.
-const FPS_AT: Array[float] = [4.0, 8.0, 12.0, 10.0, 12.0, 8.0, 8.0, 12.0, 10.0, 8.0, 10.0, 6.0, 10.0, 8.0, 8.0, 10.0, 10.0, 8.0, 8.0, 8.0]
+const FPS_AT: Array[float] = [4.0, 8.0, 12.0, 10.0, 12.0, 8.0, 8.0, 12.0, 10.0, 8.0, 10.0, 6.0, 10.0, 8.0, 8.0, 10.0, 10.0, 8.0, 8.0, 8.0, 7.0, 8.0, 7.0, 8.0, 4.0]
 ## The animations that play once and hold their last frame.
 const ONCE: Array[StringName] = [&"stumble", &"death", &"scream", &"swing", &"getup", &"pray", &"point", &"lookup",
-	&"cower", &"douse", &"load"]
+	&"cower", &"douse", &"load", &"chop"]
 ## ONCE by ANIMS index, for the per-frame pose code.
-const ONCE_AT: Array[bool] = [false, false, false, true, true, true, false, true, true, true, true, true, true, false, false, false, true, false, false, true]
+const ONCE_AT: Array[bool] = [false, false, false, true, true, true, false, true, true, true, true, true, true, false, false, false, true, false, false, true, false, true, false, false, false]
 ## The diagonals, in atlas order: front-right, front-left, back-right, back-left.
 enum Facing { SE, SW, NE, NW }
 const DIR_NAMES := ["south-east", "south-west", "north-east", "north-west"]
@@ -410,10 +411,25 @@ static func draw_cloth(on: CanvasItem, design_info: Array, row: int, frame: int,
 static func rows_of(design: String) -> PackedInt32Array:
 	var rows := PackedInt32Array()
 	var held := PackedStringArray(_hd_designs[plain(design)].rows) if is_big(design) else PackedStringArray(ANIMS)
+	# A townsman's own trade lies in the row of a move only soldiers have ("moved": move -> row), so that the atlas is no larger for it.
+	var moved: Dictionary = _entry(design).get("moved", {})
+	# And a few designs have moves under the atlas ("annex": move -> [its row, counted on from the block's, how many facings it is drawn in]): one drawn
+	# only from the front shows that whichever way he is turned.
+	var annex: Dictionary = _entry(design).get("annex", {})
 	for anim in ANIMS:
 		for f in DIR_NAMES.size():
-			rows.append(maxi(held.find(String(anim)), 0) * 4 + f)
+			if annex.has(String(anim)):
+				rows.append(int(annex[String(anim)][0]) + f % int(annex[String(anim)][1]))
+				continue
+			rows.append(int(moved.get(String(anim), maxi(held.find(String(anim)), 0))) * 4 + f)
 	return rows
+
+
+## A reaper's own moves with his scythe ({} when the design has none): {at, cloth (the same frames' clothes, in greys), cell, foot, frames (how many a
+## row)}, its rows Reap (tools/dev/make_people_hd.py's REAP). Only the far fields draw them (FarFolk).
+enum Reap { MOW, CARRY_SE, CARRY_NE }
+static func reap_of(design: String) -> Dictionary:
+	return _hd_designs[plain(design)].get("reap", {}) if in_hd(design) else {}
 
 
 static func _cell_offset(design: String, anim: StringName, facing: int, frame: int, n: int) -> Vector2:

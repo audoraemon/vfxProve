@@ -94,14 +94,23 @@ class Keeper extends Node2D:
 	var sig := -1
 
 	func anim() -> int:
+		if with_crook():
+			return PeopleArt.ANIMS.find(&"crook" if state == GOING else &"lean")
 		match state:
 			GOING: return 1
 			FLEEING: return 2
 			FALLEN: return 4
 		return 0
 
+	## Whether he is drawn with the crook in his hand (else it is painted beside him, over the older art).
+	func with_crook() -> bool:
+		return state in [WAITING, GOING] and PeopleArt.has_anim(design, PeopleArt.ANIMS.find(&"crook"))
+
 	func _draw() -> void:
 		var up := facing >= PeopleArt.Facing.NE
+		if with_crook():
+			FarFolk.paint(self, design, anim(), facing, t)
+			return
 		if up and state != FALLEN:
 			FarFolk.crook(self, facing)
 		FarFolk.paint(self, design, anim(), facing, t)
@@ -247,7 +256,7 @@ func _add_herd(area: Rect2, cows: bool, many: int) -> Herd:
 
 func _add_keeper(h: Herd, f: Dictionary) -> void:
 	var k := Keeper.new()
-	k.design = f.get("keeper", "laborer#moss")
+	k.design = f.get("keeper", "farmer#moss")
 	k.home = f.get("home", Vector2.INF)
 	k.at = _keeper_spot(h)
 	k.goal = k.at

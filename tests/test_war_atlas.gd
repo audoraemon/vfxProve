@@ -118,7 +118,7 @@ static func _crew(t) -> void:
 	var designs: Dictionary = m.designs
 	var d: Dictionary = designs["crusader_footman"]
 	var cell := int(m.cell[0])
-	var rows := PeopleArt.ANIMS.size() * 4
+	var rows := 20 * 4  # (the moves up to the crews' own: what came later is in the sharper art only)
 	t.check(int(d.sil[1]) >= int(d.block[1]) + rows * cell and int(d.sil[0]) == int(d.block[0]), "the footman's silhouettes start below his %d rows (y %d)" % [rows, int(d.sil[1])])
 	var frames: Dictionary = d.frames
 	var counts := {"push": 6, "haul": 6, "load": 5}

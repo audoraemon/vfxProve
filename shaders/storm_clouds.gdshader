@@ -7,6 +7,8 @@ shader_type canvas_item;
 uniform vec4 dark : source_color = vec4(0.035, 0.045, 0.10, 1.0);
 uniform float cover = 0.0;
 uniform float flicker = 0.0;
+// How dark the shadows are; less by night, so people can still be seen.
+uniform float deep = 0.38;
 // The storm's own hard rain, in front of the town's.
 uniform float rain = 0.0;
 varying vec2 v_world;
@@ -34,7 +36,7 @@ void fragment() {
 		+ vnoise(q * 6.0 - vec2(u_time * 0.5, 0.0) + 3.0) * 0.15;
 	float v = smoothstep(0.86 - cover * 0.62, 1.06 - cover * 0.40, cloud) * rim * cover;
 	v = floor(v * 9.0 + 0.35 * vnoise(floor(v_world) * 0.35)) / 9.0;
-	vec4 col = vec4(dark.rgb, v * 0.44 * (1.0 - 0.75 * flicker));
+	vec4 col = vec4(dark.rgb, v * deep * (1.0 - 0.75 * flicker));
 	if (rain > 0.0) {
 		vec2 s = floor(v_world);
 		float near = curtain(s, 23.0, 19.0, 760.0, 1.0);

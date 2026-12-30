@@ -69,6 +69,8 @@ var _rain_in := 0.0
 var _clouds: QuadFx
 ## Whether the town's own air shows the storm (TownAir.wrath_*).
 var _in_town := false
+## By night the storm darkens far less: the town is dark already, and the player must still see who is who.
+var _by_night := false
 var _rain: PixelParticles
 ## The rain heard while the storm lasts (sky_rain, looped); faded out as the storm breaks.
 var _rain_voice: Node
@@ -136,6 +138,9 @@ func _build() -> void:
 	_clouds.tween_param("cover", 1.0, 0.0, T_BREAK, T_GATHER + lv_storm_time, Tween.TRANS_SINE, Tween.EASE_IN_OUT)
 	_clouds.life = duration + 0.1
 	_in_town = TownAir.shown
+	_by_night = _in_town and TownLook.active == Town.Look.NIGHT
+	if _by_night:
+		_clouds.set_param("deep", 0.14)
 	# The wind rises: dust blown across the town, low.
 	var dust := FxParts.emitter(self, ctx.overhead_back, centre, PixelParticles.Shape.STREAK, Set2Parts.SAND_LIFE, 60.0, T_GATHER + lv_storm_time,
 		{"radius": 900.0, "velocity": Vector2(90, 0), "life": Vector2(0.6, 1.4), "size": Vector2(1, 1), "alt": Vector2(0, 8)})
@@ -197,7 +202,7 @@ func _fx_process(delta: float) -> void:
 			_flicker = ctx.rng.randf_range(0.4, 0.9)
 		_clouds.set_param("flicker", _flicker)
 	if _in_town:
-		TownAir.wrath_cloud = darkness()
+		TownAir.wrath_cloud = darkness() * (0.55 if _by_night else 1.0)
 		TownAir.wrath_glow = _flicker * _flicker * 0.7
 		TownAir.wrath_rain = clampf(minf((t - T_GATHER + 1.0) / 2.0, (T_GATHER + lv_storm_time + T_BREAK * 0.6 - t) / T_BREAK), 0.0, 1.0)
 		if _clouds != null and is_instance_valid(_clouds):
@@ -377,5 +382,5 @@ class Dim extends Node2D:
 		var a := fx.darkness()
 		if a <= 0.0:
 			return
-		draw_rect(Rect2(-6000, -6000, 12000, 12000), TempestFx.dim_color(a * (0.45 if fx._in_town else 1.0), fx._flicker))
+		draw_rect(Rect2(-6000, -6000, 12000, 12000), TempestFx.dim_color(a * (0.0 if fx._by_night else 0.45 if fx._in_town else 1.0), fx._flicker))
 

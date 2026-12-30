@@ -51,17 +51,27 @@ void fragment() {
 		COLOR = vec4(mix(vec3(0.60, 0.53, 0.44), c2.rgb, tint), 0.20 * fade * (1.0 - 0.6 * progress));
 	} else {
 		float h = 0.0;
-		vec2 at = p;
+		float top = -1.0;
+		float gap = high / 4.0;
 		for (int i = 0; i < 7; i++) {
-			float up = float(i) * high / 6.0 * 1.5;
-			vec2 q = p + down * up;
-			float hq = height(q, wide, high);
+			float up = float(i) * gap;
+			float hq = height(p + down * up, wide, high);
 			if (hq > up + 0.01) {
 				h = hq;
-				at = q;
+				top = up;
 			}
 		}
-		if (h <= 0.0) discard;
+		if (top < 0.0) discard;
+		// To the pixel: between the last height that hides this place and the next that does not (whole steps alone showed as terraces).
+		for (int i = 0; i < 3; i++) {
+			gap *= 0.5;
+			float hq = height(p + down * (top + gap), wide, high);
+			if (hq > top + gap) {
+				h = hq;
+				top += gap;
+			}
+		}
+		vec2 at = p + down * top;
 		// The side that faces the upper left is lit; the far side of a billow lies in its own shade.
 		float lit = 0.5 + 0.20 * (h - height(at + vec2(-px * 2.2, 0.0), wide, high)) + 0.05 * (h - high * 0.5);
 		float tone = floor(clamp(lit, 0.0, 0.99) * 4.0) / 3.0;

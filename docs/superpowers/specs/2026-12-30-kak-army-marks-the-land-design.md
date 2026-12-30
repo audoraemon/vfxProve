@@ -19,8 +19,8 @@ on stays green, arrows vanish when they land, and a marching host raises one sma
 4. **Mud that flies.** Where men fight on mud, and where horses gallop, small dark clods jump up and fall back.
 5. **Arrows left standing.** Some of the arrows that land stay in the ground, leaning the way they flew. Where feet pass over them they break and lie flat.
 6. **Ruts.** The wheels of the ram, the catapults and the tower leave two lines in soft ground.
-
-One thing differs from the proposal: there are no splashes at the ford. The new land has a stone bridge there, and nobody wades through the river.
+7. **Splashes in the river.** Most men cross by the stone bridge, but the outer men of a wide line wade beside it. Water jumps up round their legs,
+   and rings spread from them. (The first version of this page said that nobody wades. That was wrong.)
 
 ## What does not change
 
@@ -64,5 +64,5 @@ and in the slowest 1 %, on the whole battle on screen. If it is over, the clods 
 ## Order of work
 
 1. Worn ground and wheat. Pictures to the user, and a yes.
-2. Dust, clods, arrows and ruts. Pictures to the user, and a yes.
+2. Dust, clods, splashes, arrows and ruts. Pictures to the user, and a yes.
 3. Speed, full checks, landing, and a launcher for the play test.

@@ -1,7 +1,7 @@
 class_name WarScars
 extends Node2D
-## The battle's scars (Crusade War polish, lane B): a decal layer that builds up through the battle and stays, so the field at 3:00 is not the field at 0:00.
-##   - trampled ground: the march paths and the fighting grounds churn to dark mud, cell by cell (CELL), the more feet the darker;
+## The battle's scars (Crusade War polish, lane B): a decal layer that builds up through the battle and stays, so the field at 3:00 is not the field at 0:00
+## (what feet do to the ground is WarTread's).
 ##   - bodies: every fallen figure lies on after the town's Remains lets it go (Remains keeps one LIFE seconds; here it is kept for good, as its last death pose);
 ##   - broken spears and shields, scattered where the dead fell, in each side's own colours (half-size sprites);
 ##   - a dropped standard where a bearer fell and where a squad broke and ran;
@@ -12,8 +12,6 @@ extends Node2D
 ## It reads the director (squads, phase, bearers) and the crowd's Remains; the one thing it is told is a cast (cast(), from CrusadeDirector.cast_begin).
 
 const TICK := 0.5
-const CELL := 0.5
-const CAP_CELLS := 1600
 const CAP_SCORCH := 48
 const CAP_CRATERS := 16
 const CAP_BLIGHT := 16
@@ -41,8 +39,6 @@ const CROWD_MAX := 2
 ## The persistent bodies and gear sit in the ground's values, never brighter than it.
 const BODY_TINT := Color(0.50, 0.45, 0.42)
 const FLAT_TINT := Color(0.62, 0.58, 0.55)
-## Feet wear only the road and its shoulders (a march path).
-const PATH_REACH := 4.2
 
 var director: MissionDirector
 var crowd: Crowd
@@ -54,14 +50,12 @@ var _chunks := {}
 var _dirty_chunks := {}
 var _dirty_flat := true
 var _dirty_bodies := true
-var _cells := {}
 var _scorch: Array[Dictionary] = []
 var _craters: Array[Dictionary] = []
 var _blight: Array[Dictionary] = []
 var _debris: Array[Dictionary] = []
 var _banners: Array[Dictionary] = []
 var _bodies: Array[Dictionary] = []
-var _prev := {}
 var _tracked := {}
 var _fled_squads := {}
 var _deaths := 0
@@ -72,7 +66,6 @@ var _flat: Layer
 var _body_layer: Layer
 var _crow_layer: Layer
 var _tex_ok := false
-var _road := PackedVector2Array()
 
 
 class Layer extends Node2D:
@@ -96,10 +89,9 @@ func setup(f: WarField, d: MissionDirector, c: Crowd) -> WarScars:
 	_body_layer = _layer(&"bodies")
 	_crow_layer = _layer(&"crows")
 	_crow_layer.z_index = 1
-	_body_layer.material = WarPalette.material()
+	_body_layer.material = WarPalette.material()  # a militia body keeps the key-green swap
 	_body_layer.modulate = BODY_TINT
 	_flat.modulate = FLAT_TINT
-	_road = f.road()  # a militia body keeps the key-green swap
 	if is_instance_valid(crowd) and is_instance_valid(crowd._field):
 		crowd._field.enemy_killed.connect(_on_killed)
 	return self
@@ -201,7 +193,6 @@ func _process(delta: float) -> void:
 	if _acc < TICK:
 		return
 	_acc = 0.0
-	_trample()
 	_remains()
 	_routs()
 	_sink()
@@ -218,31 +209,6 @@ func _process(delta: float) -> void:
 	if _dirty_bodies:
 		_dirty_bodies = false
 		_body_layer.queue_redraw()
-
-
-## Feet churn the ground: every figure that moved since the last tick wears its cell down.
-func _trample() -> void:
-	if not director is CrusadeDirector:
-		return
-	var d := director as CrusadeDirector
-	for list: Array in [d.halcyon, d.ours]:
-		for sq: WarSquad in list:
-			for p: Person in sq.roster():
-				if not is_instance_valid(p) or not p.is_alive():
-					continue
-				var id := p.get_instance_id()
-				var now := p.ground_pos
-				var was: Vector2 = _prev.get(id, now)
-				_prev[id] = now
-				if now.distance_to(was) < 0.12 or not WarField.MAP.has_point(now) or WarLand.wet(now) or WarFarm.road_dist(_road, now) > PATH_REACH:
-					continue
-				var key := Vector2i(floori(now.x / CELL), floori(now.y / CELL))
-				if not _cells.has(key) and _cells.size() >= CAP_CELLS:
-					continue
-				var worn := int(_cells.get(key, 0))
-				_cells[key] = mini(worn + 1, 8)
-				if worn < 8:
-					_paint_cell(key, worn + 1)
 
 
 ## The Remains the town lets go of stay lying: a body that lapsed (not one taken up) becomes a decal.
@@ -313,7 +279,7 @@ func has_ended() -> bool:
 # --- numbers for the tests and the report -----------------------------------------------------------------------------------------------
 
 func counts() -> Dictionary:
-	return {"cells": _cells.size(), "scorch": _scorch.size(), "craters": _craters.size(), "blight": _blight.size(), "debris": _debris.size(),
+	return {"scorch": _scorch.size(), "craters": _craters.size(), "blight": _blight.size(), "debris": _debris.size(),
 		"banners": _banners.size(), "bodies": _bodies.size(), "crows": _crows.size()}
 
 
@@ -410,22 +376,6 @@ func _blob(at: Vector2, r: float, seed_: int, col: Color, squash := 1.0) -> void
 		var rr := r * (0.82 + float(TownFloor._hash(seed_ + k * 5, k * 3 + 1) % 36) / 100.0)
 		pts.append(Iso.ground_to_screen(at + Vector2(cos(a), sin(a) * squash) * rr).round())
 	_fill(pts, col)
-
-
-## One more pair of feet on a cell: fine grit at the art's pixel scale (single pixels of mud and boot-scuff), and under the second and fifth a faint damp tint.
-func _paint_cell(key: Vector2i, n: int) -> void:
-	var h := TownFloor._hash(key.x * 7 + 3, key.y * 13 + 5)
-	var c := (Vector2(key) + Vector2(0.5, 0.5)) * CELL
-	if n == 2 or n == 5:  # soft mud tint: scattered faint pixels over the cell's neighbourhood
-		for k in 16:
-			var hh := TownFloor._hash(h + k * 29 + n * 101, k * 7 + 3)
-			var g := c + Vector2(float(hh % 21) - 10.0, float((hh / 21) % 21) - 10.0) * 0.036
-			_r(Rect2(Iso.ground_to_screen(g).round(), Vector2.ONE), Color(0.30, 0.21, 0.12, 0.10 + float(hh % 5) * 0.02))
-	for k in 5:  # grit: this step's pixels
-		var hh := TownFloor._hash(h + (n * 5 + k) * 17, k * 5 + n)
-		var g := c + Vector2(float(hh % 17) - 8.0, float((hh / 17) % 17) - 8.0) * 0.03
-		var dark := hh % 3 == 0
-		_r(Rect2(Iso.ground_to_screen(g).round(), Vector2.ONE), Color(0.17, 0.11, 0.07, 0.34) if dark else Color(0.33, 0.24, 0.15, 0.30))
 
 
 func _paint_scorch(s: Dictionary) -> void:

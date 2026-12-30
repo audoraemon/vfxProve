@@ -24,6 +24,8 @@ const ROAD_HALF := 0.85
 const OWN: Array[String] = ["tuft_", "stones_", "mud_", "puddle_"]
 
 
+## Ground an army has cut up: lit clods, their sides, the hollows.
+const MUD: Array[Color] = [Color("8a6d4c"), Color("73593d"), Color("5e4831")]
 ## The crops' colours (the town's own field sprites' golds and browns).
 const WHEAT_DAY: Array[Color] = [Color("d2b152"), Color("c29a3c"), Color("dec066"), Color("ad8532")]
 const PLOW_DAY: Array[Color] = [Color("6e4f35"), Color("5a3f2a"), Color("7c5a3d"), Color("4a3322")]
@@ -222,6 +224,25 @@ func _bake() -> void:
 func _draw() -> void:
 	if _texture != null:
 		draw_texture(_texture, _origin)
+
+
+## From now on the ground wears where `tread` counts feet.
+func wear(tread: WarTread) -> void:
+	if _texture == null:
+		return
+	var a := WarTread.area()
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://src/game/war/war_tread.gdshader")
+	mat.set_shader_parameter("size", Vector2(_texture.get_size()))
+	mat.set_shader_parameter("origin", _origin)
+	mat.set_shader_parameter("worn", tread.texture())
+	mat.set_shader_parameter("worn_rect", Vector4(a.position.x, a.position.y, a.size.x, a.size.y))
+	mat.set_shader_parameter("grass_pal", WarGround._colours(TownFloor.GRASS))
+	mat.set_shader_parameter("earth_pal", WarGround._colours(TownFloor.EARTH))
+	mat.set_shader_parameter("wheat_pal", WarGround._colours(WHEAT_DAY))
+	mat.set_shader_parameter("mud_pal", WarGround._colours(MUD))
+	mat.set_shader_parameter("night", TownLook.active == Town.Look.NIGHT)
+	material = mat
 
 
 static func _iso_bounds(r: Rect2) -> Rect2:

@@ -48,6 +48,7 @@ var cheer: WarCheer
 var bridge: WarStoneBridge
 ## The battle's scars and the sky to dawn, attached by the director (attach()).
 var scars: WarScars
+var tread: WarTread
 var dawn: WarDawn
 var air: WarAir
 
@@ -154,6 +155,10 @@ func attach(town: Town, director: MissionDirector, crowd: Crowd) -> void:
 	scars = WarScars.new().setup(field, director, crowd)
 	add_child(scars)
 	if director is CrusadeDirector:
+		if WarTread.on:
+			tread = WarTread.new().watch(director)
+			add_child(tread)
+			_ground.wear(tread)
 		bridge.watch(director)
 		if _ground.river != null:
 			_ground.river.watch(director)

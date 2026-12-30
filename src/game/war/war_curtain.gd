@@ -79,7 +79,7 @@ static func gate_at() -> Vector2:
 	return _at(FACE, LONG * 0.5)
 
 
-## Which picture the gate wears with `blows_left` blows to break, as WarFieldArt.gate_sprite().
+## Which picture the gate wears with `blows_left` blows to break: whole above 4, scarred from 4 to 1, a ruin once it is broken.
 static func gate_picture(blows_left: int) -> String:
 	if blows_left <= 0:
 		return "curtain_gate_ruins"

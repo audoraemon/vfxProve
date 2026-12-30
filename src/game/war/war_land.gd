@@ -2,7 +2,7 @@ class_name WarLand
 extends RefCounted
 ## The shape of the War Field's land (docs/superpowers/specs/2026-12-29-kak-war-terrain-design.md): where its river's banks run, how far the water
 ## lies below the meadow, how the ground swells, where men have trodden it. Pure data in ground units, a function of the night's layout only;
-## looks only: WarField alone says where anyone may walk. `--terrain=old` keeps the ground as it was (WarFieldFloor's own bake).
+## looks only: WarField alone says where anyone may walk.
 
 ## The water lies this many px below the meadow.
 const SINK := 15.0
@@ -20,17 +20,6 @@ const BRIDGE_EASE := 2.5
 ## The ground's swells lie on a grid this wide (ground units); between its points the shader draws a smooth curve.
 const RISE_CELL := 1.0
 
-static var forced_old := false
-static var _read := false
-static var _old := false
-
-
-## The field as it was before the redesign (`--terrain=old`): for comparing the two.
-static func old() -> bool:
-	if not _read:
-		_read = true
-		_old = "--terrain=old" in OS.get_cmdline_user_args()
-	return forced_old or _old
 
 
 ## The water's west and east edge (ground x) at `y`.
@@ -91,7 +80,7 @@ static func on_water(g: Vector2) -> Vector2:
 ## whatever the banks do there; everything else where it is.
 static func foot(f: WarField, d: Dictionary) -> Vector2:
 	var g: Vector2 = d.at
-	if old() or not String(d.set).begins_with("reeds_"):
+	if not String(d.set).begins_with("reeds_"):
 		return Iso.ground_to_screen(g)
 	var b := banks(f, g.y)
 	if g.x < WarField.STREAM_X + WarField.STREAM_W * 0.5:
@@ -99,7 +88,7 @@ static func foot(f: WarField, d: Dictionary) -> Vector2:
 	return Iso.ground_to_screen(Vector2(b.y + 0.02, g.y))
 
 
-## The pictures the field's trees and bushes are drawn with now (WarCountry's), of the old ones' size.
+## The picture that draws each tree, bush, stone and reed the dressing deals: WarCountry's own.
 const REDRAWN := {"forest_oak_1": "wild_beech_3", "forest_oak_2": "wild_oak_2", "forest_oak_3": "wild_lime_3", "forest_pine_1": "wild_spruce_2",
 	"forest_pine_2": "wild_fir_2", "tree_lone_oak": "wild_young_oak_1", "tree_birch": "wild_birch_2", "tree_lone_pine": "wild_fir_2",
 	"rock_1": "wild_stone_1", "rock_2": "wild_stone_2", "rock_3": "wild_stone_3", "boulder_1": "wild_stone_1", "boulder_2": "wild_stone_3",
@@ -107,14 +96,14 @@ const REDRAWN := {"forest_oak_1": "wild_beech_3", "forest_oak_2": "wild_oak_2", 
 	"bush_1": "wild_bush_1", "bush_2": "wild_bush_2", "bush_3": "wild_bush_3", "reeds_1": "river_reeds_1", "reeds_2": "river_reeds_2"}
 
 
-## The picture a piece is drawn with: on the new land the trees, bushes and reeds are the redrawn ones.
+## The picture a piece is drawn with.
 static func picture(set: String) -> String:
-	return set if old() else String(REDRAWN.get(set, set))
+	return String(REDRAWN.get(set, set))
 
 
 ## Whether a piece is drawn mirrored: never a redrawn one, whose light comes from the upper left.
 static func mirrored(d: Dictionary) -> bool:
-	return d.get("flip", false) and (old() or not REDRAWN.has(d.set))
+	return d.get("flip", false) and not REDRAWN.has(d.set)
 
 
 ## Whether `g` (ground units, at the meadow's height) lies between the banks.

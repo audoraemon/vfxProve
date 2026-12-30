@@ -108,7 +108,7 @@ Measured as for the climax: the Capital's battle at level 7, whole length, new a
 mean and in the slowest 1 %. The field may take at most half a second longer to build. If it is over, the living parts go first (cloud
 shadows, then reflections), never the bridge or the high land.
 
-`--terrain=old` draws the old field, for these comparisons. It is removed with the old pictures once the user has passed the play test.
+`--terrain=old` drew the old field for these comparisons. It was removed with the old pictures on 2026-12-30, after the user passed the play test.
 
 ## Order of work
 

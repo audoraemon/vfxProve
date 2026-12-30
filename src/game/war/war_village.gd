@@ -59,7 +59,7 @@ static func solid_of(d: Dictionary) -> Rect2:
 	return Rect2((d.at as Vector2) - (d.foot as Vector2), d.foot)
 
 
-## What the village closes to walkers (both looks, so that the old and the new field are one battle).
+## What the village closes to walkers.
 static func solids() -> Array[Rect2]:
 	var out: Array[Rect2] = []
 	for d: Dictionary in HOUSES:

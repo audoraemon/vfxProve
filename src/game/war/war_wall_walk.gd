@@ -2,7 +2,7 @@ class_name WarWallWalk
 extends RefCounted
 ## The wall walk (Crusade War 3 spec 5.1, CW3-17): the strip of the curtain beside and above the gate where every archer of ours stands. A pure table of slots: two ranks
 ## (FRONT_X, BACK_X: the siege tower's load numbers, WarTower.SLOT_XS) at y +-3 to +-11 in steps of one on both sides of the gate, clear of the wall towers' front corners
-## (WarFieldArt.TOWER_Y). The figures on it are set down and never pathed (the wall is solid in the WalkGrid); a move along it is the director's glide at DECK_PACE. The walk is
+## (TOWER_Y). The figures on it are set down and never pathed (the wall is solid in the WalkGrid); a move along it is the director's glide at DECK_PACE. The walk is
 ## drawn `deck_h(y)` pixels up, above the wall's single sprite.
 
 const FRONT_X := 36.2
@@ -24,6 +24,9 @@ const PRESSED := 0.45
 const LOAD_CLEAR := 1.0
 ## A slot this close to a wall tower's front corner is not used (a tower's footing is no place to stand).
 const TOWER_CLEAR := 0.6
+## Where along the walk (y) a place is left free: the towers' front corners of the wall the walk was made for. The walk of today's wall is paved there too
+## (WarCurtain), but the men stand as the battle was proven.
+const TOWER_Y: Array[float] = [-4.4, 6.8, -14.0, 14.0, -22.6, 24.6]
 ## Where our reserve archers stand (Crusade War 4, ranks only): open ground behind the gate, off its lane (the gate's opening is y -2 to 2).
 const RESERVE := Vector2(41.0, 7.0)
 ## Crusade War 4 (A4): where an archer of the reserve comes up onto the walk, behind the curtain: two stairs on each side of the gate, one at the gatehouse (between the gate's opening and the first slot)
@@ -74,7 +77,7 @@ static func stairs_for(slot: Vector2) -> Vector2:
 
 
 static func _near_tower(y: float) -> bool:
-	for ty: float in WarFieldArt.TOWER_Y:
+	for ty: float in TOWER_Y:
 		if absf(y - ty) < TOWER_CLEAR - 0.001:
 			return true
 	return false

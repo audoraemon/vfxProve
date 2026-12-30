@@ -26,7 +26,7 @@ static func _slots(t) -> void:
 		back += 1 if is_equal_approx(s.x, WarWallWalk.BACK_X) else 0
 		on = on and WarWallWalk.on_walk(s)
 		distinct[s] = true
-		for ty: float in WarFieldArt.TOWER_Y:
+		for ty: float in WarWallWalk.TOWER_Y:
 			clear = clear and absf(s.y - ty) >= 0.6 - 0.002
 	t.check(front == 16 and back == 16 and distinct.size() == 32, "sixteen on each rank, all distinct")
 	t.check(clear, "no slot within 0.6 of a wall tower's front corner")

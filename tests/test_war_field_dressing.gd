@@ -1,6 +1,6 @@
 extends RefCounted
 ## WarFieldDressing (Crusade War 3, Task 5): the field's litter, low pieces and tall wrecks in all 72 layouts: the budgets and that they are used (the field is not plain), every
-## clearance of spec 4.2, the blockers, the stand-ins, and the draw counts. How it looks is judged in a windowed capture.
+## clearance of spec 4.2, the blockers, the pictures, and the draw counts. How it looks is judged in a windowed capture.
 
 
 static func run(t) -> void:
@@ -154,24 +154,24 @@ static func _lane_litter(t) -> void:
 	t.check(worst >= WarFieldDressing.LANE_LITTER, "the lane's litter is >= %.1f x the meadow's density in every road and ford layout (worst %.2f)" % [WarFieldDressing.LANE_LITTER, worst])
 
 
-## Every name has a stand-in that is in the atlas; the real names of the art report all belong to a layer.
+## Every name the dressing deals has its picture (but the litter the painted ground has of its own), and every piece the layouts use.
 static func _names(t) -> void:
 	var missing: Array[String] = []
 	for n: String in WarFieldDressing.BAKED_SETS + WarFieldDressing.LOW_SETS + WarFieldDressing.FOOT.keys():
-		if not WarFieldDressing.STAND_IN.has(n) or not WarFieldAtlas.has(String(WarFieldDressing.STAND_IN[n])):
+		var own := WarFieldFloor.OWN.any(func(o: String) -> bool: return n.begins_with(o))
+		if WarFieldAtlas.has(WarLand.picture(n)) == own:
 			missing.append(n)
-	t.check(missing.is_empty(), "every dressing name has a stand-in from the existing atlas: %s" % str(missing))
+	t.check(missing.is_empty(), "every dressing name has its picture, and only the ground's own litter has none: %s" % str(missing))
 	var used_ok := true
 	for picks: Array in WarField.combinations():
 		var f := WarField.fixed(picks)
-		for list: Array[Dictionary] in [WarFieldDressing.baked(f), WarFieldDressing.low(f), WarFieldDressing.tall(f)]:
-			for d: Dictionary in list:
-				used_ok = used_ok and WarFieldAtlas.can_draw(d.set)
-	t.check(used_ok, "every piece the layouts use can draw (its own art or its stand-in)")
-	t.check(WarFieldAtlas.can_draw("tent_ruined_ours") and not WarFieldAtlas.can_draw("no_such_sprite"), "can_draw knows a stand-in and an unknown name")
-	for n: String in WarFieldScenery.NEW_TREES + WarFieldScenery.NEW_ROCKS:
-		used_ok = used_ok and WarFieldAtlas.can_draw(n)
-	t.check(used_ok, "the edge's new trees and rocks can draw too")
+		var ground := WarFieldFloor.new().setup(f, [] as Array[Vector2])
+		for d: Dictionary in WarFieldDressing.baked(f):
+			used_ok = used_ok and (WarFieldAtlas.has(d.set) or not ground.keeps(d))
+		ground.free()
+		for d: Dictionary in WarFieldDressing.low(f) + WarFieldDressing.tall(f):
+			used_ok = used_ok and WarFieldAtlas.has(WarLand.picture(d.set))
+	t.check(used_ok, "every piece the layouts use is drawn")
 	var east := 0
 	var fy_ok := true
 	for picks: Array in WarField.combinations():

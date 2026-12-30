@@ -162,8 +162,8 @@ static func _world(t, look: Town.Look) -> void:
 		art.set_gate(blows)
 	var grid := WalkGrid.new().setup(env, town)
 	var feet_ok := true
-	var feet := WarFieldScenery.all_feet(city.field)
-	for d: Dictionary in WarCountry.wood() + WarCountry.grove():
+	var feet: Array[Vector2] = []
+	for d: Dictionary in WarFieldScenery.reeds(city.field) + WarCountry.wood() + WarCountry.grove():
 		feet.append(d.at)
 	for g: Vector2 in feet:
 		if WarField.MAP.has_point(g) and grid.walkable(g):
@@ -182,21 +182,17 @@ static func _world(t, look: Town.Look) -> void:
 			camp_ok = false
 	t.check(camp_ok, "%s: every pavilion and tent stands on a blocker" % tag)
 	var tex_ok := WarFieldAtlas.texture() != null
-	for d: Dictionary in WarFieldArt.farm_items():
-		tex_ok = tex_ok and WarFieldAtlas.has(d.set)
+	for d: Dictionary in WarFieldArt.farm_items() + WarFieldScenery.reeds(city.field):
+		tex_ok = tex_ok and WarFieldAtlas.has(WarLand.picture(d.set))
 	for st: Dictionary in WarFarm.STEADS:
 		tex_ok = tex_ok and WarFieldAtlas.has(WarFarm.stead_sprite(st))
 	for n in ["haystack", "windmill", "dropped_banner_halcyon", "dropped_banner_ours", "debris_halcyon", "debris_ours"]:
 		tex_ok = tex_ok and WarFieldAtlas.has(n)
 	for d: Dictionary in art.camp_items():
 		tex_ok = tex_ok and WarFieldAtlas.has(d.set)
-	for d: Dictionary in WarFieldScenery.back() + WarFieldScenery.front() + WarFieldScenery.wood() + WarFieldScenery.reeds(city.field):
-		tex_ok = tex_ok and WarFieldAtlas.can_draw(d.set)
-	for n in ["citadel_wall", "citadel_tower", "citadel_gate", "citadel_gate_damaged", "citadel_gate_ruins"]:
-		tex_ok = tex_ok and WarFieldAtlas.has(n)
 	t.check(tex_ok, "%s: every sprite the field draws is in the one atlas" % tag)
-	t.check(WarFieldArt.gate_sprite(8) == "citadel_gate" and WarFieldArt.gate_sprite(5) == "citadel_gate" and WarFieldArt.gate_sprite(4) == "citadel_gate_damaged" \
-			and WarFieldArt.gate_sprite(1) == "citadel_gate_damaged" and WarFieldArt.gate_sprite(0) == "citadel_gate_ruins", "%s: the gate shows whole, scarred, then ruined as the blows land" % tag)
+	t.check(WarCurtain.gate_picture(8) == "curtain_gate" and WarCurtain.gate_picture(5) == "curtain_gate" and WarCurtain.gate_picture(4) == "curtain_gate_damaged" \
+			and WarCurtain.gate_picture(1) == "curtain_gate_damaged" and WarCurtain.gate_picture(0) == "curtain_gate_ruins", "%s: the gate shows whole, scarred, then ruined as the blows land" % tag)
 	var fl := WarFieldFloor.new().setup(city.field, WarFieldArt.fires(city.field))
 	t.check(fl.lane(WarField.HILL.get_center()) == 0.0 and fl.lane(WarField.WOOD.get_center()) == 0.0, "%s: the battle lane's trampled earth stops at the hill and the wood" % tag)
 	fl.free()
@@ -339,12 +335,7 @@ static func _farm(t) -> void:
 		for tent: Rect2 in WarField.OUR_TENTS + WarField.TENTS:
 			off = off and not r.intersects(tent)
 	t.check(off, "every field lies on open meadow: off the camp, the stream, the wood, the wall and the tents")
-	t.check(WarFarm.WINDMILL.y < WarField.MAP.position.y, "the windmill stands past the map's north edge, where nobody walks")
-	var trees_near := 0
-	for d: Dictionary in WarFieldScenery.back():
-		if d.set != "windmill" and (d.at as Vector2).distance_to(WarFarm.WINDMILL) <= WarFarm.WINDMILL_CLEAR:
-			trees_near += 1
-	t.check(trees_near == 0, "the trees at the windmill's foot are cleared")
+	t.check(WarCountry.MILL.y < WarField.MAP.position.y, "the windmill stands past the map's north edge, where nobody walks")
 	t.check(WarFarm.burning().size() == 2 and WarFarm.stead_sprite(WarFarm.STEADS[1]) == "barn_damaged" and WarFarm.stead_sprite(WarFarm.STEADS[0]) == "gpt_farmhouse", "two steadings burn and wear their damaged sprite")
 	t.check(not WarFarm.field_at(Vector2(-20.0, -18.0)).is_empty() and WarFarm.field_at(Vector2(0.0, 0.0)).is_empty(), "the field lookup: wheat north-west, nothing on the lane")
 
@@ -368,7 +359,7 @@ static func _dressing(t) -> void:
 				bad_near += 1
 			if d.set != "gpt_watchtower_ruins" and not WarFarm.ok(f, road, g):
 				bad_place += 1
-			if not WarFieldAtlas.has(d.set):
+			if not WarFieldAtlas.has(WarLand.picture(d.set)):
 				bad_place += 1
 		tall_max = maxi(tall_max, tall)
 		# along the road, in every 10-unit window, at least 5 pieces of dressing within 14 of the road

@@ -49,6 +49,7 @@ var bridge: WarStoneBridge
 ## The battle's scars and the sky to dawn, attached by the director (attach()).
 var scars: WarScars
 var tread: WarTread
+var arrows: WarArrows
 var dawn: WarDawn
 var air: WarAir
 
@@ -159,6 +160,9 @@ func attach(town: Town, director: MissionDirector, crowd: Crowd) -> void:
 			tread = WarTread.new().watch(director)
 			add_child(tread)
 			_ground.wear(tread)
+			scars.dry = _ground.dry
+			arrows = WarArrows.new().setup(_ground, tread)
+			add_child(arrows)
 		bridge.watch(director)
 		if _ground.river != null:
 			_ground.river.watch(director)
@@ -167,6 +171,13 @@ func attach(town: Town, director: MissionDirector, crowd: Crowd) -> void:
 	air.set_gate(_blows_left)
 	bridge.fires_changed.connect(func() -> void: fire.set_posts(bridge.lit))
 	dawn = WarDawn.new().setup(town, TownLook.active == Town.Look.NIGHT)
+
+
+## The feet that wear the ground raise `dust` as well.
+func feet_raise(dust: WarDust) -> void:
+	if tread != null and DisplayServer.get_name() != "headless":
+		tread.dust = dust
+		dust.fed = true
 
 
 ## The battle clock's progress to dawn, 0 at the start to 1 at the end (the sky brightens through the town grade).

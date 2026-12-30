@@ -27,6 +27,8 @@ var _tex: ImageTexture
 var _changed := false
 var _since := 0.0
 var _director: WeakRef
+## Told of every man who walks or fights: the dust, the clods and the water he throws up.
+var dust: WarDust
 ## Whose turn it is, and the share of a squad's turn left over from the last frame.
 var _turn := 0
 var _due := 0.0
@@ -140,7 +142,13 @@ func _go(was: Vector2, now: Vector2, weight: int, fights: bool) -> void:
 	var way := was.distance_squared_to(now)
 	if way > CARRIED * CARRIED:
 		return
-	if way > 0.0025:
+	if is_instance_valid(dust) and WarLand.wet(now):
+		dust.splash(now, way > 0.0025)
+	elif way > 0.0025:
 		walk(was, now, weight)
+		if is_instance_valid(dust):
+			dust.walked(now, now - was, weight == HORSE, at(now))
 	elif fights:
 		walk(now, now, BLOWS)
+		if is_instance_valid(dust):
+			dust.fought(now, at(now))

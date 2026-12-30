@@ -66,6 +66,14 @@ static func _nearest(have: Array[int]) -> PackedInt32Array:
 	return out
 
 
+## Where the whole puffs lie, for a shader that picks its own (WarDust): for each radius its first cell's corner, the cell's side and the radius.
+static func cells() -> PackedVector4Array:
+	var out := PackedVector4Array()
+	for i in _radii.size():
+		out.append(Vector4(_puffs[i].x, _puffs[i].y, _puffs[i].z, _radii[i]))
+	return out
+
+
 ## A puff of radius `r` px at `at` on `ci`: `pick` (0-1) chooses its shape, `k` (0-1) is how far through its life it is.
 static func draw_puff(ci: CanvasItem, at: Vector2, r: float, pick: float, k: float, col: Color, what := Puff.WHOLE) -> void:
 	var i := _near_radius[clampi(roundi(r), 0, _near_radius.size() - 1)]

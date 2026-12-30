@@ -347,10 +347,11 @@ func _begin() -> void:
 		shots.name = "WarShots"
 		shots.z_index = 1
 		_art.add_child(shots)
-		dust = WarDust.new().setup(self, town.look != Town.Look.DAY)
+		dust = WarDust.new().setup(self, town.look != Town.Look.DAY, _art._ground)
 		dust.name = "WarDust"
 		dust.z_index = WarFieldArt.FLAT_Z + 1  # on the ground, under every figure
 		_art.add_child(dust)
+		_art.feet_raise(dust)
 		banners = WarBanners.new().setup(self)
 		banners.name = "WarBanners"
 		banners.z_index = 1  # above the figures: the colours lead the column

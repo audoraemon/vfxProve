@@ -6,6 +6,7 @@ extends Node2D
 ##   - broken spears and shields, scattered where the dead fell, in each side's own colours (half-size sprites);
 ##   - a dropped standard where a bearer fell and where a squad broke and ran;
 ##   - scorch (fire, lightning), craters (blows that tear the ground) and blight stains from the powers, at the cast's spot;
+##   - ruts: the engines' wheels cut two lines into soft ground;
 ##   - at the end (win or loss), crows: a few circle, land among the dead and peck, over the quiet field and its smoke.
 ## Every list is capped (the oldest decal lapses first), the ground decals are polygons in one canvas item and redrawn only when something changed (twice a second at
 ## most), the sprites are one atlas batch and the bodies one batch of the people atlas: three canvas items however many decals. The crows are a fourth, redrawn ten times a second.
@@ -36,12 +37,19 @@ const DEBRIS_EVERY := 5
 ## A body or a piece of gear is not laid where this many already lie within this reach (the density per area is capped).
 const CROWD_REACH := 1.1
 const CROWD_MAX := 2
+## Half the way between an engine's wheels (ground units), and how far it rolls between two looks at least.
+const WHEELS := 0.36
+const ROLLED := 0.12
+const RUT := Color(0.16, 0.11, 0.07, 0.50)
+const RUT_LIP := Color(0.72, 0.58, 0.42, 0.22)
 ## The persistent bodies and gear sit in the ground's values, never brighter than it.
 const BODY_TINT := Color(0.50, 0.45, 0.42)
 const FLAT_TINT := Color(0.62, 0.58, 0.55)
 
 var director: MissionDirector
 var crowd: Crowd
+## Callable(ground point) -> float: over 0 where the ground is soft enough for ruts (WarFieldFloor.dry). Empty: no ruts.
+var dry := Callable()
 var field: WarField
 
 var _clock := 0.0
@@ -59,6 +67,8 @@ var _bodies: Array[Dictionary] = []
 var _tracked := {}
 var _fled_squads := {}
 var _deaths := 0
+## An engine's instance id -> where it stood when it last cut a rut.
+var _rolled := {}
 var _ended := false
 var _crows: Array[Dictionary] = []
 var _ground: Node2D
@@ -193,6 +203,8 @@ func _process(delta: float) -> void:
 	if _acc < TICK:
 		return
 	_acc = 0.0
+	if dry.is_valid():
+		_ruts()
 	_remains()
 	_routs()
 	_sink()
@@ -209,6 +221,40 @@ func _process(delta: float) -> void:
 	if _dirty_bodies:
 		_dirty_bodies = false
 		_body_layer.queue_redraw()
+
+
+## Every engine that rolled on since the last look draws its two wheels' lines.
+func _ruts() -> void:
+	var d := director as CrusadeDirector
+	if d == null:
+		return
+	for e: Variant in [d.ram, d.tower, d.catapult]:
+		if not is_instance_valid(e):
+			continue
+		var id: int = e.get_instance_id()
+		var now: Vector2 = e.ground_pos
+		var was: Vector2 = _rolled.get(id, now)
+		if not _rolled.has(id) or was.distance_to(now) > 3.0:
+			_rolled[id] = now
+		elif was.distance_to(now) >= ROLLED:
+			_rolled[id] = now
+			rut(was, now)
+
+
+## The two lines of wheels that rolled from `was` to `now`, broken where the ground is hard or wet.
+func rut(was: Vector2, now: Vector2) -> void:
+	var out := (now - was).normalized().orthogonal() * WHEELS
+	for side: Vector2 in [out, -out]:
+		var a := Iso.ground_to_screen(was + side)
+		var b := Iso.ground_to_screen(now + side)
+		var n := maxi(ceili(maxf(absf(b.x - a.x), absf(b.y - a.y))), 1)
+		for i in n:
+			var g := (was + side).lerp(now + side, float(i) / float(n))
+			if WarLand.wet(g) or dry.call(g) <= 0.0:
+				continue
+			var p := a.lerp(b, float(i) / float(n)).round()
+			_r(Rect2(p, Vector2(1.0, 2.0)), RUT)
+			_r(Rect2(p + Vector2(0.0, 2.0), Vector2.ONE), RUT_LIP)
 
 
 ## The Remains the town lets go of stay lying: a body that lapsed (not one taken up) becomes a decal.

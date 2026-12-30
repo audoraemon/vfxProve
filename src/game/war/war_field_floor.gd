@@ -33,6 +33,8 @@ const STUBBLE_DAY: Array[Color] = [Color("a89a58"), Color("95894c"), Color("b5a8
 const BURNT_DAY: Array[Color] = [Color("2f2a25"), Color("3d352c"), Color("25211d"), Color("4a4036")]
 
 var field: WarField
+## zone_map() as the ground was painted by it (null in a headless run).
+var zones: Image
 ## The living water in its bed (null in a headless run).
 var river: WarRiver
 ## The falls on the high land north of the field (as the river).
@@ -224,6 +226,22 @@ func _bake() -> void:
 func _draw() -> void:
 	if _texture != null:
 		draw_texture(_texture, _origin)
+
+
+## How much dust a foot raises at `g`, by the ground as it was painted: 1 on dry earth, less in grass and crops, none on stone and water.
+func dry(g: Vector2) -> float:
+	var a := area()
+	if zones == null or not a.has_point(g):
+		return 0.0
+	var c := zones.get_pixel(int((g.x - a.position.x) / CELL), int((g.y - a.position.y) / CELL))
+	match c.r8:
+		WarFieldTerrain.T_WATER, WarFieldTerrain.T_FORD, WarFieldTerrain.T_COBBLE, WarFieldTerrain.T_SQUARE:
+			return 0.0
+		WarFieldTerrain.T_WHEAT:
+			return 0.35
+		WarFieldTerrain.T_MEADOW, WarFieldTerrain.T_FOREST, WarFieldTerrain.T_HILL, WarFieldTerrain.T_BANK, WarFieldTerrain.T_LAWN:
+			return lerpf(0.10, 1.0, smoothstep(0.15, 0.6, c.g))
+	return 1.0
 
 
 ## From now on the ground wears where `tread` counts feet.

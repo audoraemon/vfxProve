@@ -22,6 +22,7 @@ static func build(floor_node: WarFieldFloor, vp: SubViewport, origin: Vector2, o
 	var a := WarFieldFloor.area()
 	var area := Vector4(a.position.x, a.position.y, a.size.x, a.size.y)
 	var zones := floor_node.zone_map()
+	floor_node.zones = zones
 	var zone_tex := ImageTexture.create_from_image(zones)
 	var ways := WarLand.ways(floor_node.whole_road())
 	var way_tex := GroundSkin._way_texture(ways)

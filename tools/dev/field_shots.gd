@@ -26,6 +26,7 @@ func _crusade(which: String) -> void:
 		print("FLOOR origin %s" % str(town_art()._ground.texture_origin()))
 	if town_art().tread != null:  # what the feet have left so far, white where it is mud
 		town_art().tread.texture().get_image().save_png(_out.path_join(_prefix + "tread.png"))
+		print("FIELD marks: %d in the air, arrows %s" % [_dir.dust.live() if _dir.dust != null else -1, town_art().arrows.counts()])
 	if "--homes" in args:  # the village, the town behind the wall, and the wall with the men on it
 		for s: Array in [["village", Vector2(-24.0, 21.0), 1.5], ["river_mill", Vector2(-12.0, 24.0), 1.5], ["town", Vector2(43.0, 2.0), 0.7], ["town_all", Vector2(40.0, 0.0), 0.5], ["church", Vector2(45.0, -8.0), 1.0], ["village_all", Vector2(-24.0, 20.0), 0.8], ["street", Vector2(43.0, 0.0), 1.4],
 				["square", Vector2(40.0, 9.0), 1.5], ["corner", Vector2(38.0, -18.0), 1.2], ["wall", Vector2(35.5, 7.0), 2.0], ["gatehouse", Vector2(35.5, 0.0), 2.4], ["town_s", Vector2(42.0, 20.0), 1.0]]:
@@ -57,9 +58,9 @@ func _shoot(what: String, at: Vector2, zoom: float, hud := false, up := 16.0) ->
 	await super(what, Iso.screen_to_ground(pos + Vector2(0.0, up)), zoom, hud, up)
 
 
-## --wade: waits until three men or more stand in the river, and photographs them (three times at most).
+## --wade: waits until three men or more stand together in the river clear of the bridge, and photographs them.
 func _wade() -> void:
-	for k in 3:
+	for k in 1:
 		var at := [Vector2.ZERO]
 		var many := func() -> bool:
 			var sum := Vector2.ZERO
@@ -73,7 +74,7 @@ func _wade() -> void:
 					if sq.ranks != null:
 						all.append_array(sq.ranks.pos)
 					for g in all:
-						if WarLand.wet(g):
+						if WarLand.wet(g) and absf(g.y - WarLand.here.ford_y()) > WarLand.DECK_HALF + 1.0 and (n == 0 or g.distance_to(sum / float(n)) < 4.0):
 							sum += g
 							n += 1
 			at[0] = sum / maxf(n, 1.0)
@@ -81,6 +82,8 @@ func _wade() -> void:
 		if not await _await_battle(many, 260.0):
 			print("FIELD nobody waded any more")
 			return
+		await _shoot("wade_%d" % k, at[0], 2.6)
+		await _seconds(1.0)  # (off the screen the ranks' places are not kept up: their rings are right once the camera has been here a while)
 		await _shoot("wade_%d" % k, at[0], 2.6)
 		await _seconds(4.0)
 	print("FIELD done")

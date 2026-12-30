@@ -1,14 +1,10 @@
 {
- "hash": "0056d3b72d1dd398",
- "updated": "2026-12-30T23:34:50+07:00",
+ "hash": "a37b683868e1ff98",
+ "updated": "2026-12-31T01:28:38+07:00",
  "changes": {
-  "date": "<t:1798648490:f>",
+  "date": "<t:1798655318:f>",
   "items": [
-   "Done: Crusade War: a real last charge, and a beaten host that runs",
-   "Done: Living river",
-   "Done: Seasons",
-   "Done: Weather",
-   "New: Crusade War: the army marks the land (in progress)"
+   "Done: Crusade War: the battlefield as real land"
   ]
  },
  "snapshot": {
@@ -2857,19 +2853,19 @@
     "status": "doing",
     "area": "Soldiers",
     "version": "CW4",
-    "needs_you": false,
+    "needs_you": true,
     "branch": "feat/war-marks",
-    "updated": "2026-12-30",
+    "updated": "2026-12-31",
     "order": 1
    },
    "war-terrain": {
     "title": "Crusade War: the battlefield as real land",
-    "status": "doing",
+    "status": "done",
     "area": "Town",
     "version": "CW4",
     "needs_you": false,
     "branch": "feat/war-terrain",
-    "updated": "2026-12-30",
+    "updated": "2026-12-31",
     "order": 1
    },
    "warning-rework-playtest": {
@@ -2988,51 +2984,35 @@
   },
   "branches": [
    {
-    "name": "ci/feat-seasons",
-    "ahead": 23,
+    "name": "ci/feat-war-marks",
+    "ahead": 29,
     "behind": 0,
-    "date": "2026-12-30",
-    "subject": "fix: one script for each thunder take, and the tests know the new sounds and the snow in the building shader",
+    "date": "2026-12-31",
+    "subject": "feat: feet raise dust, mud flies, missed arrows stand, wheels cut ruts, and waders ring the water",
     "pushed": true
    },
    {
     "name": "feat/staging",
-    "ahead": 23,
+    "ahead": 29,
     "behind": 0,
-    "date": "2026-12-30",
-    "subject": "fix: one script for each thunder take, and the tests know the new sounds and the snow in the building shader",
+    "date": "2026-12-31",
+    "subject": "feat: feet raise dust, mud flies, missed arrows stand, wheels cut ruts, and waders ring the water",
     "pushed": true
    },
    {
-    "name": "claude/power-visuals-65ace4",
-    "ahead": 23,
-    "behind": 0,
-    "date": "2026-12-30",
-    "subject": "fix: one script for each thunder take, and the tests know the new sounds and the snow in the building shader",
-    "pushed": false
-   },
-   {
-    "name": "feat/seasons",
-    "ahead": 23,
-    "behind": 0,
-    "date": "2026-12-30",
-    "subject": "fix: one script for each thunder take, and the tests know the new sounds and the snow in the building shader",
-    "pushed": false
-   },
-   {
     "name": "feat/war-marks",
-    "ahead": 21,
+    "ahead": 29,
     "behind": 0,
-    "date": "2026-12-30",
-    "subject": "fix: worn ground is a little lighter at night, so the men stand out on it",
+    "date": "2026-12-31",
+    "subject": "feat: feet raise dust, mud flies, missed arrows stand, wheels cut ruts, and waders ring the water",
     "pushed": false
    },
    {
-    "name": "feat/war-terrain",
-    "ahead": 19,
+    "name": "claude/power-visuals-65ace4",
+    "ahead": 25,
     "behind": 0,
-    "date": "2026-12-30",
-    "subject": "docs: design for the marks an army leaves on the land",
+    "date": "2026-12-31",
+    "subject": "feat: Ruin's powers with real fire, lightning, dust, soot and a chasm (batch 1, not yet reviewed)",
     "pushed": false
    },
    {

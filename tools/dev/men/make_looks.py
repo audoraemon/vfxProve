@@ -23,12 +23,12 @@ ROWS = ["idle", "walk", "under", "swing", "death", "getup"]
 LOOKS = {
     "crusader_footman": [("", "", "", 0), ("kettle", "gold", "cream", 0), ("nasal", "", "grey", 1), ("great", "half", "", 1), ("coif", "steel", "mud", -1), ("kettle", "worn", "mud", 0),
                          ("nasal", "half", "cream", -1), ("", "steel", "cream", 1), ("great", "", "grey", 0), ("coif", "gold", "", 0)],
-    "militia_spear": [("", "", "", 0), ("cap", "", "brown", 0), ("hood", "", "grey", 1), ("iron", "", "", 0), ("bare", "", "dark", -1), ("", "", "pale", 1), ("cap", "", "grey", 0),
-                      ("hood", "", "dark", 0), ("iron", "", "brown", 1), ("bare", "", "", 0)],
+    "militia_spear": [("", "", "", 0), ("cap", "", "brown", 0), ("hood", "", "grey", 1), ("iron", "", "pale", 0), ("bare", "", "dark", -1), ("", "", "pale", 1), ("cap", "", "", -1),
+                      ("hood", "", "pale", 0), ("iron", "", "brown", 1), ("bare", "", "", 0)],
     "pikeman": [("", "", "", 0), ("steel", "", "cream", 1), ("felt", "", "grey", 0), ("steel", "", "mud", -1), ("", "", "cream", 0)],
     "crossbowman": [("", "", "", 0), ("kettle", "", "cream", 1), ("leather", "", "grey", 0), ("round", "", "mud", 0), ("mail", "", "", -1)],
     "flagellant": [("", "", "", 0), ("", "", "sack", 1), ("", "", "grey", -1), ("", "", "cream", 0)],
-    "militia_archer": [("", "", "", 0), ("brownhood", "", "grey", 1), ("iron", "", "brown", 0), ("straw", "", "", 0), ("greyhood", "", "pale", -1)],
+    "militia_archer": [("", "", "", 0), ("brownhood", "", "grey", 1), ("iron", "", "pale", 0), ("straw", "", "", 0), ("greyhood", "", "pale", -1)],
     "zealot_brawler": [("", "", "", 0), ("black", "", "brown", 1), ("ginger", "", "grey", 0), ("band", "", "dark", 0), ("cap", "", "", -1)],
     "shield_veteran": [("", "", "", 0), ("iron", "god", "", 1), ("hood", "dark", "", 0), ("band", "pale", "", 0), ("iron", "cross", "", -1)],
 }
@@ -141,8 +141,8 @@ CLOTH_HEADS = {  # headgear in other colours: which pixels, and their new shades
     "steel": (lambda p: hsv(p)[2] > 0.6 and hsv(p)[1] < 0.3, tones("7c7a74", "a4a099", "b6b2a9", "d1cdc3", "e8e3d9")),
     "felt": (lambda p: hsv(p)[2] > 0.6 and hsv(p)[1] < 0.3, tones("7d4a2a", "8a5a34", "a06a3a", "b58248", "c89a5c")),
     "mail": (lambda p: hsv(p)[2] > 0.5 and hsv(p)[1] < 0.2, tones("6a6862", "7c7a74", "8e8b84", "a4a099", "b6b2a9")),
-    "brownhood": (lambda p: 0.06 < hsv(p)[0] < 0.12 and 0.33 < hsv(p)[1] < 0.62 and hsv(p)[2] > 0.4, lambda p: (p[0] * 0.62, p[1] * 0.55, p[2] * 0.52)),
-    "greyhood": (lambda p: 0.06 < hsv(p)[0] < 0.12 and 0.33 < hsv(p)[1] < 0.62 and hsv(p)[2] > 0.4, lambda p: (p[0] * 0.72, p[1] * 0.84, p[2] * 1.06)),
+    "brownhood": (lambda p: 0.06 < hsv(p)[0] < 0.12 and 0.33 < hsv(p)[1] < 0.62 and hsv(p)[2] > 0.4, lambda p: (p[0] * 0.74, p[1] * 0.67, p[2] * 0.63)),
+    "greyhood": (lambda p: 0.06 < hsv(p)[0] < 0.12 and 0.33 < hsv(p)[1] < 0.62 and hsv(p)[2] > 0.4, lambda p: (p[0] * 0.80, p[1] * 0.93, p[2] * 1.15)),
     "black": (lambda p: hsv(p)[2] < 0.52 and hsv(p)[0] < 0.1, lambda p: (p[0] * 0.5, p[1] * 0.62, p[2] * 0.86)),
     "ginger": (lambda p: hsv(p)[2] < 0.52 and hsv(p)[0] < 0.1, lambda p: (p[0] * 1.5, p[1] * 1.36, p[2] * 1.0)),
 }
@@ -235,7 +235,7 @@ def shield(m, im):
     return im
 
 
-COATS = {"cream": (0.98, 0.92, 0.78), "grey": (0.83, 0.84, 0.86), "sack": (0.86, 0.78, 0.62), "brown": (0.72, 0.62, 0.60), "dark": (0.58, 0.54, 0.50), "pale": (1.12, 1.16, 1.35)}
+COATS = {"cream": (0.98, 0.92, 0.78), "grey": (0.90, 0.91, 0.94), "sack": (0.93, 0.86, 0.72), "brown": (0.88, 0.79, 0.76), "dark": (0.80, 0.76, 0.72), "pale": (1.12, 1.16, 1.35)}
 
 
 def tan(p):

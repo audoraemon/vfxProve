@@ -1206,12 +1206,16 @@ func _draw_rows(ci: CanvasItem, order: PackedInt32Array, off: Vector2) -> void:
 	var looks := _ranks.look
 	var look_at := _look_at
 	var many := look_at.size()
-	var covered := not _covers.is_empty()
+	var held := _ranks.detached()  # (under a god's word they stand, or kneel, as they were bidden: nothing but their breath)
+	var covered := not _covers.is_empty() and not held
+	if covered and _covers.size() < looks.size():  # (men of another body have joined them since)
+		_covers.resize(looks.size())
+	var turns := 4 if held and many > 0 and _anim == ANIM_IDLE else n
 	if not tinted and not walk_step and not covered and not loose.has(1) and faces.count(0) == faces.size():  # (every man in step and to the front, in the world's own light: most blocks, most of the time)
 		if many == 0:
 			for i in order:
 				ci.draw_texture_rect_region(atlas, Rect2(rel[i] + at, body), cells[int(floorf((t + phase[i]) * fps)) % n], Color.WHITE, false, false)
-		elif _anim == ANIM_IDLE:
+		elif _anim == ANIM_IDLE and not held:
 			var stand := PeopleArt.stand_table()
 			for i in order:  # (PeopleArt.stand_frame(), without the call)
 				var l := looks[i]
@@ -1220,7 +1224,7 @@ func _draw_rows(ci: CanvasItem, order: PackedInt32Array, off: Vector2) -> void:
 				ci.draw_texture_rect_region(atlas, Rect2(rel[i] + at, body), src, Color.WHITE, false, false)
 		else:
 			for i in order:
-				var src := cells[int(floorf((t + phase[i]) * fps)) % n]
+				var src := cells[int(floorf((t + phase[i]) * fps)) % turns]
 				src.position += look_at[looks[i] % many]
 				ci.draw_texture_rect_region(atlas, Rect2(rel[i] + at, body), src, Color.WHITE, false, false)
 		return
@@ -1256,7 +1260,7 @@ func _draw_rows(ci: CanvasItem, order: PackedInt32Array, off: Vector2) -> void:
 				else:
 					a = PeopleArt.UNDER_ARROWS
 			elif a == ANIM_IDLE:
-				beat = PeopleArt.stand_frame(looks[i], beat)
+				beat = beat & 3 if held else PeopleArt.stand_frame(looks[i], beat)
 		var list := cells if a == _anim and face == _face_idx else _clip(clips, a * 4 + face, size)
 		var src := list[beat % list.size()]
 		if many > 0:
@@ -1316,7 +1320,7 @@ func src_of(i: int) -> Rect2:
 			frame = PeopleArt.Alive.COVER if a == ANIM_IDLE else frame
 			a = PeopleArt.UNDER_ARROWS if a != ANIM_IDLE else a
 		elif a == ANIM_IDLE:
-			frame = PeopleArt.stand_frame(_ranks.look[i], frame)
+			frame = frame & 3 if _ranks.detached() else PeopleArt.stand_frame(_ranks.look[i], frame)
 	var row := a * 4 + face_of(i)
 	var cell: Vector2 = _info[3]
 	return Rect2(block + Vector2((frame % int(_info[4][row])) * cell.x, _info[9][row] * cell.y), cell)
@@ -1347,7 +1351,7 @@ func cover_at(g: Vector2, reach: float, seconds: float) -> void:
 
 ## Whether rank `i` covers himself now.
 func covers(i: int) -> bool:
-	return i < _covers.size() and _covers[i] > _clock
+	return i < _covers.size() and _covers[i] > _clock and not _ranks.detached()
 
 
 ## Whoever has covered himself long enough stands as he stood.

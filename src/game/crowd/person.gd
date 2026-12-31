@@ -4423,13 +4423,13 @@ func _sprite_pose_code() -> int:
 	return frame << 7 | anim << 2 | facing
 
 
-## A soldier of the war with a look of his own, who stands or walks: standing he is never quite still (PeopleArt.stand_frame), and under arrows he covers himself; at the blade he does neither.
+## A soldier of the war with a look of his own, who stands or walks: standing he is never quite still (PeopleArt.stand_frame), and under arrows he covers himself; at the blade, or under a god's word, he does neither.
 func _soldier_frame(frame: int, anim: int, facing: int) -> int:
-	var fights := mind == Mind.FIGHT
-	if not fights and _life_t < cover_until:
+	var held := mind == Mind.FIGHT or mind == Mind.COMPELLED
+	if not held and _life_t < cover_until:
 		return PeopleArt.Alive.COVER << 7 | facing if anim == 0 else frame << 7 | PeopleArt.UNDER_ARROWS << 2 | facing
 	if anim == 0:
-		frame = frame & 3 if fights else PeopleArt.stand_frame(war_look, frame)
+		frame = frame & 3 if held else PeopleArt.stand_frame(war_look, frame)
 	return frame << 7 | anim << 2 | facing
 
 

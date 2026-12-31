@@ -5377,6 +5377,10 @@ func _host_begin() -> void:
 	_stage_later_waves()
 	_make_columns()
 	_bar_cache = _build_bar()  # (the bar of _begin was made before the reserve and the columns were)
+	var stood := {}
+	for list: Array[WarSquad] in [halcyon, ours, host_reserve]:
+		for sq in list:
+			sq.dress_apart(stood)
 	var ranked: Array[WarSquad] = []
 	for list: Array[WarSquad] in [halcyon, ours, host_reserve]:
 		for sq in list:

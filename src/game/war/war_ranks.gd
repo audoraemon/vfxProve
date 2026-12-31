@@ -348,6 +348,35 @@ static func look_for(salt: int, k: int, before := -1) -> int:
 	return h
 
 
+## How near a man must stand for his double to be seen beside him.
+const BESIDE := 1.1
+
+
+## look_for(), for the man who stands at `at` among those of `stood` (cell -> [place, look] of each who has his look already; he joins them): the headgear is another than his neighbours'.
+static func look_beside(salt: int, k: int, at: Vector2, heads: int, stood: Dictionary) -> int:
+	var h := look_for(salt, k)
+	var cell := Vector2i((at / BESIDE).floor())
+	var worn := PackedFloat32Array()  # (how much each headgear is about him: the nearer its man, the more)
+	worn.resize(heads)
+	for x in range(-1, 2):
+		for y in range(-1, 2):
+			for one: Array in stood.get(cell + Vector2i(x, y), []):
+				var d := at.distance_squared_to(one[0])
+				if d < BESIDE * BESIDE:
+					worn[int(one[1]) % heads] += 1.0 / maxf(d * d, 0.01)
+	var best := h
+	var least := INF
+	for j in heads:
+		var c := (h + 7 * j) % 240
+		if worn[c % heads] < least:
+			least = worn[c % heads]
+			best = c
+	if not stood.has(cell):
+		stood[cell] = []
+	(stood[cell] as Array).append([at, best])
+	return best
+
+
 ## Every man gets his look (`salt`: the squad's number, so that no two companies stand alike).
 func dress(salt: int) -> void:
 	for i in look.size():

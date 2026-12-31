@@ -11,6 +11,7 @@ static func run(t) -> void:
 	_sheet(t)
 	_names(t)
 	_dealt(t)
+	_apart(t)
 	_stands(t)
 	_keeps(t)
 	_lies(t)
@@ -106,6 +107,47 @@ static func _cell(p: Person) -> Rect2:
 	return Person.sprite_src(p._design(), code >> 2 & 31, code & 3, code >> 7)
 
 
+## Both armies as they stand at the start: hardly a man has the headgear of the man at his elbow, and every kind is seen in all its looks.
+static func _apart(t) -> void:
+	for key: String in ["dev", "cap7"]:
+		var s := Dir._world(1, [], preload("res://tests/test_crusade_great_host.gd").muster_of(key))
+		var d: CrusadeDirector = s.d
+		var kinds := {}
+		var pairs := 0
+		var twins := 0
+		var elbows := 0
+		var near := 0
+		var t0 := Time.get_ticks_usec()
+		var stood := {}
+		for sq: WarSquad in d.halcyon + d.ours + d.host_reserve:
+			sq.dress_apart(stood)
+		var ms := float(Time.get_ticks_usec() - t0) / 1000.0
+		for sq: WarSquad in d.halcyon + d.ours:
+			var design := WarUnits.design(sq.unit())
+			var many := PeopleArt.looks_of(design)
+			if many == 1 or sq.ranks == null:
+				continue
+			var heads := mini(many, 5)
+			var seen: Dictionary = kinds.get_or_add(design, {})
+			for i in sq.ranks.size():
+				seen[sq.ranks.look[i] % many] = true
+				for j in i:
+					var apart := sq.ranks.local[i].distance_to(sq.ranks.local[j])
+					if apart < 0.95:
+						var same := 1 if sq.ranks.look[i] % heads == sq.ranks.look[j] % heads else 0
+						pairs += 1
+						twins += same
+						elbows += 1 if apart < 0.5 else 0
+						near += same if apart < 0.5 else 0
+		var all := true
+		for design: String in kinds:
+			all = all and (kinds[design].size() == PeopleArt.looks_of(design) or kinds[design].size() >= 4)
+		t.check(elbows > 40 and near * 20 <= elbows and twins * 8 <= pairs and all, "%s: %d of %d men at each other's elbows, %d of %d near ones wear the same on their heads; looks seen %s" % [
+			key, near, elbows, twins, pairs, kinds.keys().map(func(k: String) -> int: return kinds[k].size())])
+		print("  %s: %d of %d elbows, %d of %d near, %.1f ms" % [key, near, elbows, twins, pairs, ms])
+		Dir._done(s)
+
+
 ## In a real battle: every company's men and fighters are dressed, a man struck down in the ranks or at the blade lies there in his own look, and the horsemen have the one they always had.
 static func _lies(t) -> void:
 	var s := Dir._world(1)
@@ -198,6 +240,15 @@ static func _covers(t) -> void:
 	var held := p._sprite_pose_code() >> 7
 	p.mind = Person.Mind.FIGHT
 	t.check(held == PeopleArt.Alive.COVER and p._sprite_pose_code() >> 7 < 4, "a fighter covers himself, but not at the blade")
+	(s.field as EnemyField).compel_ranks(&"kneel", 6.0, sq.lead() + Vector2(4.0, 0.0), 0.0)
+	layer.cover_at(sq.ranks.pos[7], 1.5, 1.5)
+	var idle := 0
+	for k in 40:
+		Rig.run_for(s, 0.1)
+		for i in sq.ranks.size():
+			if sq.ranks.is_living(i) and sq.ranks.detached() and layer.src_of(i).position.x - PeopleArt.info(PeopleArt.look_name(sq.ranks.design, sq.ranks.look[i]))[0].x >= 4 * 32.0:
+				idle += 1
+	t.check(sq.ranks.detached() and idle == 0, "men on their knees by a god's word neither lift a weapon nor a shield (%d)" % idle)
 	Rig.done(s)
 
 

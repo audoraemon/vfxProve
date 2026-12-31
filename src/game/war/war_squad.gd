@@ -3186,6 +3186,20 @@ func attach_ranks(r: WarRanks, layer: WarRankLayer) -> void:
 	ranks_resync()
 
 
+## Everybody's look once the squad stands among the others (WarRanks.look_beside, `stood`: those dressed before). His place is reckoned here: nothing the battle reads is made for it.
+func dress_apart(stood: Dictionary) -> void:
+	var heads := 4 if PeopleArt.looks_of(_fig_spec.get("design", "")) == 4 else 5
+	var across := Vector2(-facing.y, facing.x)
+	for p in _members:
+		if is_instance_valid(p) and _slot_of.has(p) and int(_slot_of[p]) < _tmpl.size():
+			var l := _tmpl[_slot_of[p]]
+			p.war_look = WarRanks.look_beside(index + 500, _slot_of[p], _lead + across * l.x - facing * l.y, heads, stood)
+	if ranks != null:
+		for i in ranks.size():
+			var l := ranks.local[i]
+			ranks.look[i] = WarRanks.look_beside(index, i, _lead + across * l.x - facing * l.y, heads, stood)
+
+
 ## The ranks' points are made for the squad as it stands now: asked for before its shape, its files or its lead is changed, so that each man walks to his new place from where he stands.
 func ranks_stand() -> void:
 	if ranks != null:

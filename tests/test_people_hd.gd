@@ -106,7 +106,7 @@ static func _unclipped(t) -> void:
 	for path: String in ["res://src/environment/art/people_art.gd", "res://src/fx/veil/shadow_play.gd", "res://src/fx/veil/veil_cast_looks.gd", "res://src/game/crowd/person.gd",
 			"res://src/game/crowd/remains.gd", "res://src/game/crowd/corpse_duty.gd", "res://src/game/ui/tag_outlines.gd", "res://src/game/war/war_rank_layer.gd",
 			"res://src/game/war/war_cheer.gd", "res://src/game/war/war_scars.gd", "res://src/game/war/war_ram.gd", "res://src/game/war/war_tower.gd", "res://src/game/war/war_catapult.gd",
-			"res://src/game/war/war_shots.gd"]:
+			"res://src/game/war/war_shots.gd", "res://src/game/town/far_folk.gd"]:
 		var text := FileAccess.get_file_as_string(path)
 		var found := 0
 		var at := text.find("draw_texture_rect_region(")
@@ -128,7 +128,7 @@ static func _unclipped(t) -> void:
 
 
 ## The moves in which a foot is always on the ground (make_people_hd.py's own list); the others may leave it for a moment, not all along.
-const GROUNDED := [&"idle", &"walk", &"lurch", &"talk", &"work", &"pray", &"point", &"lookup", &"cower", &"stumble"]
+const GROUNDED := [&"idle", &"walk", &"lurch", &"talk", &"work", &"trade", &"chop", &"sweep", &"crook", &"lean", &"pray", &"point", &"lookup", &"cower", &"stumble"]
 
 
 static func _design(t, d: String, plain: Array, img: Image) -> void:

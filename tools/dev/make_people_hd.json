@@ -10,10 +10,10 @@
   "point": [["point", null]],
   "lookup": [["lookup", null]],
   "talk": [["talk", null]],
-  "work": [["work", null]],
+  "work": [["work4", null], ["work3", null], ["work", null]],
   "lurch": [["lurch2", [2, 3, 4, 5, 6, 7, 8]], ["lurch", null]],
   "swing": [["swing2", null], ["swing", null]],
-  "douse": [["douse2", null], ["douse", null]]
+  "douse": [["douse3", null], ["douse2", null], ["douse", null]]
  },
  "_spearman": {
   "walk": [["walk", null]],
@@ -25,7 +25,7 @@
   "cower": [["afraid", null]],
   "talk": [["talk", null]],
   "dig": [["sdig2", null], ["sdig", null]],
-  "douse": [["sdouse2", null], ["sdouse", null]]
+  "douse": [["sdouse4", null], ["douse3", null], ["sdouse2", null], ["sdouse", null]]
  },
  "_child": {
   "walk": [["walk", null]],
@@ -58,10 +58,12 @@
   "point": [["point", null]],
   "lookup": [["lookup", null]],
   "talk": [["talk", null]],
-  "work": [["work", null]],
+  "work": [["work4", null], ["work3", null], ["work", null]],
   "lurch": [["lurch2", [2, 3, 4, 5, 6, 7, 8]], ["lurch", null]],
   "swing": [["swing2", null], ["swing", null]],
-  "douse": [["douse2", null], ["douse", null]]
+  "chop": [["chop", [1, 2, 3, 4, 5, 6, 7]]],
+  "sweep": [["sweep", null]],
+  "douse": [["douse3", null], ["douse2", null], ["douse", null]]
  },
  "guard": {
   "walk": [["run", null]],
@@ -73,7 +75,7 @@
   "cower": [["afraid", null]],
   "talk": [["talk", null]],
   "dig": [["sdig2", null], ["sdig", null]],
-  "douse": [["sdouse2", null], ["sdouse", null]]
+  "douse": [["sdouse4", null], ["douse3", null], ["sdouse2", null], ["sdouse", null]]
  },
  "clergy": {
   "walk": [["walking", null]],
@@ -84,10 +86,11 @@
   "scream": [["accuse", null]],
   "lurch": [["lurch2", [2, 3, 4, 5, 6, 7, 8]], ["lurch", null]],
   "swing": [["swing2", null], ["swing", null]],
-  "douse": [["douse2", null], ["douse", null]],
+  "douse": [["douse3", null], ["douse2", null], ["douse", null]],
   "lookup": [["lookup", null]],
   "talk": [["talk", null]],
-  "work": [["work", null]],
+  "work": [["work4", null], ["work3", null], ["work", null]],
+  "trade": [["trade2", [2, 3, 4, 5, 6, 7, 8]], ["trade", [2, 3, 4, 5, 6, 7, 8]]],
   "cower": [["cower", null]],
   "stumble": [["cower", [1, 2, 3, 4]]]
  },
@@ -133,7 +136,51 @@
   "cower": [["cower", null]],
   "talk": [["talk", null]],
   "dig": [["dig", null]],
-  "douse": [["douse2", null], ["douse", null]]
+  "douse": [["douse3", null], ["douse2", null], ["douse", null]]
+ },
+ "+resident_b": {
+  "sweep": [["sweep", null]]
+ },
+ "+caregiver_a": {
+  "sweep": [["sweep", null]]
+ },
+ "+caregiver_b": {
+  "sweep": [["sweep", null]]
+ },
+ "+farmer": {
+  "chop": [["chop", null]],
+  "trade": [["work2", null, [2, 3, 4, 5, 6, 7]]],
+  "reap": [["reap", null]],
+  "carry": [["carry", null]],
+  "crook": [["crook", [1, 2, 3, 4, 5, 6, 7, 8]]],
+  "lean": [["crook", [0]]]
+ },
+ "+craft_a": {
+  "chop": [["chop", [1, 2, 3, 4, 5, 6, 7]]],
+  "trade": [["work2", null]]
+ },
+ "+merchant_a": {
+  "chop": [["chop", [1, 1, 2, 3, 4, 5, 6, 7]]],
+  "trade": [["work2", null, [1, 2, 3, 4, 5, 6, 7]]]
+ },
+ "+merchant_b": {
+  "sweep": [["sweep", null]],
+  "trade": [["trade", null]]
+ },
+ "+craft_b": {
+  "sweep": [["sweep", null]],
+  "trade": [["trade3", null], ["trade2", null]]
+ },
+ "+laborer": {
+  "chop": [["chop", [1, 1, 2, 3, 4, 5, 6, 8]]],
+  "trade": [["trade", [1, 2, 3, 4, 5, 6, 7]]]
+ },
+ "+bellkeeper": {
+  "trade": [["trade", null, [1, 2, 3, 4, 5, 6, 7]]]
+ },
+ "+engineer": {
+  "chop": [["chop", [2, 2, 3, 4, 5, 6, 7, 8]]],
+  "trade": [["trade", null]]
  },
  "child_b": "child",
  "child_c": "child",
@@ -244,16 +291,16 @@
   "death": [["fall_ne", [1, 2, 3, 4, 5, 6, 7]], ["fall", null]]
  },
  "cloth": {
-  "resident_a": {"sure": "bc8539 cd9640 ddb15a e3ab52", "shade": "8f5834 a56d37 835133 9b6435", "bright": "ddb15a"},
+  "resident_a": {"sure": "bc8539 cd9640 ddb15a e3ab52", "shade": "8f5834 a56d37 835133 9b6435", "bright": "ddb15a", "tool": "5c6470 929aa6 ccd3da be842a e6b842 fae074 945a2c"},
   "resident_b": {"sure": "469f4d 207f4e", "shade": "205e4e 162e32", "bright": "469f4d"},
-  "merchant_a": {"sure": "a22a26", "shade": "6b1a34 5a2428", "bright": "a22a26"},
-  "merchant_b": {"sure": "e4b136 b78128 ce881f", "shade": "aa7627 916220 9d6a23", "bright": "e4b136"},
-  "craft_a": {"sure": "5b5d60 525057 6e6c75 a7a8b1", "shade": "362f39 262330", "bright": "6e6c75"},
+  "merchant_a": {"sure": "a22a26", "shade": "6b1a34 5a2428", "bright": "a22a26", "tool": "5c6470 929aa6 ccd3da"},
+  "merchant_b": {"sure": "e4b136 b78128 ce881f", "shade": "aa7627 916220 9d6a23", "bright": "e4b136", "tool": "60181e 862424 b2342c be842a e6b842 fae074"},
+  "craft_a": {"sure": "5b5d60 525057 6e6c75 a7a8b1", "shade": "362f39 262330", "bright": "6e6c75", "tool": "5c6470 929aa6 ccd3da"},
   "craft_b": {"sure": "5e70a3 7490c8 485283 4f5c8e 677bad 8ca4c5 92abd1 7d8dad", "shade": "323057 3c3e6a c1d7ed", "bright": "8ca4c5"},
-  "laborer": {"sure": "c7b984 f5f3c8 d2c897", "shade": "897348 77613a 695434", "bright": "e8e2ae"},
+  "laborer": {"sure": "c7b984 f5f3c8 d2c897", "shade": "897348 77613a 695434", "bright": "e8e2ae", "tool": "7a5a34 9c7646 b8905a"},
   "caregiver_a": {"sure": "461e2f", "shade": "4f2330 441a3e 694140", "bright": "694140"},
   "caregiver_b": {"sure": "505880 41486e 393e61", "shade": "191b30 2f3355 1f223c", "bright": "505880"},
-  "farmer": {"sure": "e3d9ad", "shade": "b4a370", "bright": "e3d9ad"},
+  "farmer": {"sure": "e3d9ad", "shade": "b4a370", "bright": "e3d9ad", "warm": true, "tool": "5c6470 929aa6 ccd3da"},
   "child_a": {"sure": "467397 6da3c5 507a99", "shade": "1c3e62", "bright": "6da3c5"},
   "child_b": {"sure": "f4dfa4 eacb86 e5c27e", "shade": "e3b672", "bright": "f4dfa4"},
   "child_c": {"sure": "4dba3d 4eab3a 62d148 62b843", "shade": "3d6876 355f6f", "bright": "62d148"},

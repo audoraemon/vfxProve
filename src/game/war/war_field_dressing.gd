@@ -9,7 +9,8 @@ extends RefCounted
 ##     under every figure (WarFieldArt &"litter"); walked over; at most LOW_MAX;
 ##   - tall: broken carts, standing fences, boulders, big bushes, ruined tents, haystacks, lone and dead trees, grave clusters, siege debris, burnt stumps,
 ##     each its own sorted node; WALKGRID BLOCKERS (solids(), appended to WarFieldCity.blockers()); at most TALL_MAX.
-## A piece that fails a clearance is dropped, never a road or a layout moved (CW3-13). Until the art lands every name draws through STAND_IN (CW3-14).
+## A piece that fails a clearance is dropped, never a road or a layout moved (CW3-13).
+## Trees, boulders, bushes and small rocks are drawn with the land's own pictures (WarLand.picture()).
 
 const BAKED_MAX := 600
 const LOW_MAX := 160
@@ -33,26 +34,6 @@ const OLD_STRIPS: Array[Dictionary] = [
 	{"line": Vector2(9.0, -12.6), "facing": Vector2(0.0, 1.0), "span": 6.0, "back_span": 4.0, "stakes_ahead": 2.5, "stakes_len": 6.0, "barricade_x": 10.0, "oil_x": [7.0, 13.0]},
 ]
 
-## The names the dressing uses and the existing atlas sprite each draws through until its art lands (spec 4.2).
-const STAND_IN := {
-	"tuft_1": "shrub_1", "tuft_2": "shrub_2", "tuft_3": "flowerbed_1", "tuft_4": "flowerbed_2",
-	"stones_1": "flowerbed_1", "stones_2": "flowerbed_2", "stones_3": "flowerbed_1",
-	"shield_halcyon_1": "debris_halcyon", "shield_halcyon_2": "debris_halcyon", "shield_ours_1": "debris_ours", "shield_ours_2": "debris_ours",
-	"spears_1": "debris_halcyon", "spears_2": "debris_ours", "spears_3": "debris_halcyon",
-	"helm_1": "debris_ours", "helm_2": "debris_ours", "bones_1": "debris_halcyon", "bones_2": "debris_halcyon",
-	"puddle_1": "flowerbed_2", "puddle_2": "flowerbed_2", "mud_1": "flowerbed_1", "ash_pile": "debris_ours",
-	"stump_1": "logs_1", "stump_2": "logs_1", "rock_small_1": "shrub_1", "rock_small_2": "shrub_2",
-	"reeds_bank_1": "reeds_1", "reeds_bank_2": "reeds_2", "reeds_bank_3": "reeds_1",
-	"grave_mound_1": "flowerbed_1", "grave_mound_2": "flowerbed_2", "fence_down_1": "logs_1", "fence_down_2": "logs_1",
-	"standard_pole_down": "dropped_banner_ours", "logs_pile": "logs_1",
-	"cart_broken": "cart_1", "cart_overturned": "cart_1", "fence_broken_1": "fence_x", "fence_broken_2": "fence_x", "fence_broken_3": "fence_x",
-	"boulder_1": "rock_3", "boulder_2": "rock_3", "boulder_3": "rock_3", "bush_big_1": "bush_1", "bush_big_2": "bush_2", "bush_big_3": "bush_3",
-	"tent_ruined_ours": "militia_tent_b", "tent_torn_halcyon": "halcyon_pavilion_a", "haystack_2": "haystack", "haystack_3": "haystack",
-	"tree_lone_oak": "forest_oak_1", "tree_dead": "forest_pine_2", "tree_birch": "forest_oak_3", "tree_lone_pine": "forest_pine_1",
-	"graves_1": "signpost", "graves_2": "signpost", "graves_3": "signpost",
-	"siege_debris_1": "barricade_broken", "siege_debris_2": "barricade_broken", "siege_debris_3": "barricade_broken", "siege_debris_4": "barricade_broken",
-	"stump_burnt_1": "logs_1", "stump_burnt_2": "logs_1",
-}
 
 ## A tall piece's foot (half width, half depth in ground units): its WalkGrid blocker. Small, so a figure never has to go far round one.
 const FOOT := {

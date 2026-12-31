@@ -54,9 +54,6 @@ const WALLS: Array[Dictionary] = [
 ]
 const WALL_STEP := 1.75
 const WALL_W := 0.5
-## The windmill, past the map's north edge behind the hill, and its piece of the tree rows to clear.
-const WINDMILL := Vector2(9.0, -25.4)
-const WINDMILL_CLEAR := 3.6
 
 ## Stakes and barricades in front of our line (x), clear of the road (the gap in the middle): {at}. Visual only, on the ground under every figure.
 const STAKE_X := 22.0
@@ -70,10 +67,8 @@ const POST_FLAME := Vector2(0.0, -21.0)
 const WALL_CHEER_Y: Array[float] = [-19.4, -17.2, -9.8, -8.0, 5.0, 9.2, 11.2, 18.8, 21.0]
 
 
-## The fields as they lie: on the redesigned land the village (WarVillage) keeps only the north strip of the wheat it stands in.
+## The fields as they lie: the village (WarVillage) keeps only the north strip of the wheat it stands in.
 static func fields() -> Array[Dictionary]:
-	if WarLand.old():
-		return FIELDS
 	var out: Array[Dictionary] = []
 	for f: Dictionary in FIELDS:
 		out.append({"rect": WarVillage.WHEAT, "kind": f.kind, "along": f.along} if (f.rect as Rect2).encloses(WarVillage.WHEAT) else f)

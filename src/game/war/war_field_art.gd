@@ -2,14 +2,14 @@ class_name WarFieldArt
 extends Node2D
 ## The War Field's art (Crusade War §9, §10, the dressing pass): the town's own look on a battlefield. A handful of nodes, each a batched layer, all
 ## of it from ONE texture (WarFieldAtlas) except the baked ground:
-##   - ground: one baked texture (WarFieldFloor): meadow, the battle lane's trampled earth, camps, road, stream and ford, the hill, the wood's floor
-##     and the besieged town behind the wall, its houses painted in (WarTown), with the village's yards (WarVillage); the old terrain has bare cobbles there;
+##   - ground: one baked texture (WarFieldFloor): meadow, the battle lane's trampled earth, camps, road, the river's bed, the hill, the wood's floor
+##     and the besieged town behind the wall, its houses painted in (WarTown), with the village's yards (WarVillage);
 ##   - back / front: what stands past the map's edge, where nobody walks. South of it, in front of everyone, the woods and a fence; north of it a fence:
-##     the woods, stones and windmill of the high land and the west are painted into the ground (WarCountry). The old terrain draws rows of trees in both;
+##     the woods, stones and windmill of the high land and the west are painted into the ground (WarCountry);
 ##   - camp: Halcyon's white and gold pavilions, standards and armoury racks on the tent blockers, our militia's tents on theirs, and the camp fires;
 ##   - wood / grove / reeds: the deep wood in one layer, the grove's few trees at its east end each at its own foot (solid ground), the stream's reeds;
 ##   - house: each of the empty village's six houses on the map, a node of its own that sorts with the figures (the rest of the village stands in `front`);
-##   - wall / gate: the besieged town's wall (WarCurtain; the old terrain's is the Citadel's, mirrored to run along the east edge) with the gate in a node
+##   - wall / gate: the besieged town's wall (WarCurtain) with the gate in a node
 ##     of its own that sorts behind the ram, so the gate blows can be seen: it shows the gate whole, scarred (4 blows left) and a ruin (broken).
 ##   - litter / wreck (CW3): the dressing's low pieces in one flat layer, and each tall piece (broken cart, fence, boulder, tent, tree, graves) a node of its own
 ##     that sorts with the figures; the flat litter is baked into the ground (WarFieldFloor.DecalPaint);
@@ -18,22 +18,12 @@ extends Node2D
 ##     on the wall (WarCheer), and, from attach(), the battle's scars (WarScars) and the sky to dawn (WarDawn).
 ## Never a node per tuft, tree or tent. Every standing piece is on a blocker (WarFieldCity.blockers()) or on ground nobody walks.
 
-const WALL_H := 44.0
 const FLAT_Z := -9
 ## North and west edge trees and the camps stand above the ground and under every figure.
 const BACK_Z := -8
 const GATE_BLOWS := 8
-## The wall's sprites: their front corner x (the wall's west face is WarField.WALL.position.x = 35), the segment length and the towers' front x.
-const WALL_FRONT_X := 35.6
-const TOWER_FRONT_X := 36.3
-const SEG := 2.8
-## The towers' front-corner y: off the gate bay, so the ram's sight line stays clear (north / south of the gate), then the mid and corner towers.
-const TOWER_Y := [-4.4, 6.8, -14.0, 14.0, -22.6, 24.6]
-## The town's name plate (Crusade War 3 §4.3): on the gatehouse's front face just over the arch, under the crenellations (a carved lintel sign), `PLATE_LIFT` px above the gate's middle at its foot, PLATE_SIZE big, in the gate's own node (it sorts with the gate).
-const PLATE_LIFT := 21.0
+## The town's name plate over the gate, in screen px before it is slanted along the wall.
 const PLATE_SIZE := Vector2(53.0, 10.0)
-## The arch stands this many px east (screen) of the gate's middle ground point; the plate is centred on the arch (measured in a capture).
-const PLATE_SHIFT := 10.0
 ## Which sprite stands on each of Halcyon's five tent blockers, and on each of ours.
 const PAVILIONS := ["halcyon_pavilion_b", "halcyon_pavilion_a", "halcyon_pavilion_large", "halcyon_pavilion_a", "halcyon_pavilion_b"]
 const MILITIA := ["militia_tent_a", "militia_tent_b", "militia_tent_b", "militia_tent_a"]
@@ -49,15 +39,17 @@ var _gate_node: Bulk
 ## The field's fire (flames, smoke columns, embers): one node.
 var dress: Array[Dictionary] = []
 var fire: WarFire
-## The woods drawn over the ground (WarCountry): south of the map, and the deep wood on it. Empty on the old terrain and in a headless run.
+## The woods drawn over the ground (WarCountry): south of the map, and the deep wood on it. Empty in a headless run.
 var _front: Array[Dictionary] = []
 var _wood: Array[Dictionary] = []
 ## The believers on the wall.
 var cheer: WarCheer
-## The stone bridge at the crossing (null on the old terrain).
+## The stone bridge at the crossing.
 var bridge: WarStoneBridge
 ## The battle's scars and the sky to dawn, attached by the director (attach()).
 var scars: WarScars
+var tread: WarTread
+var arrows: WarArrows
 var dawn: WarDawn
 var air: WarAir
 
@@ -81,27 +73,22 @@ func setup(f: WarField, town := "") -> WarFieldArt:
 	_ground = WarFieldFloor.new().setup(f, WarFieldArt.fires(f))
 	_ground.z_index = FLAT_Z
 	dress = WarFarm.dressing(f)
-	if not WarLand.old() and DisplayServer.get_name() != "headless":
+	if DisplayServer.get_name() != "headless":
 		_front = WarCountry.front()
 		_wood = WarCountry.wood()
 		_ground.country = _painted()
 		_ground.standing = _standing(_ground.country)
 	add_child(_ground)
-	# The stream's flowing water, a child of the ground so it draws just above the bake and below everything else (the rich ground makes its own river).
-	if WarLand.old() and _ground.uses_fills() == false and DisplayServer.get_name() != "headless":
-		_ground.add_child(WarFieldWater.new().setup(f))
-	if not WarLand.old():
-		if DisplayServer.get_name() != "headless":
-			WarLand.here = f
-		bridge = WarStoneBridge.new().setup(f)
-		add_child(bridge)
+	if DisplayServer.get_name() != "headless":
+		WarLand.here = f
+	bridge = WarStoneBridge.new().setup(f)
+	add_child(bridge)
 	_bulk(&"back", BACK_Z, Vector2.ZERO)
 	_bulk(&"camp", BACK_Z, Vector2.ZERO)
 	# The wood's trees stand at the wood's north-east corner's depth: people north of it stand behind them, people east of it in front.
 	_bulk(&"wood", 0, Iso.ground_to_screen(Vector2(WarField.WOOD.end.x, WarField.WOOD.position.y)))
-	if not WarLand.old():
-		for i in WarCountry.GROVE.size():
-			_bulk(&"grove", 0, Iso.ground_to_screen(WarCountry.GROVE[i]), i)
+	for i in WarCountry.GROVE.size():
+		_bulk(&"grove", 0, Iso.ground_to_screen(WarCountry.GROVE[i]), i)
 	_bulk(&"reeds", 0, Iso.ground_to_screen(Vector2(WarField.STREAM_X, 24.0)))
 	# The wall stands at the far south-east: nobody stands east of it.
 	_bulk(&"wall", 0, Iso.ground_to_screen(Vector2(40.0, 27.0)))
@@ -122,11 +109,10 @@ func setup(f: WarField, town := "") -> WarFieldArt:
 		_bulk(&"wreck", 0, Iso.ground_to_screen(wrecks[i].at), i)
 	for i in WarFarm.STEADS.size():
 		_bulk(&"stead", 0, Iso.ground_to_screen(WarFarm.STEADS[i].at), i)
-	if not WarLand.old():
-		for i in WarVillage.HOUSES.size():
-			_bulk(&"house", 0, Iso.ground_to_screen(WarVillage.HOUSES[i].at), i)
-		if DisplayServer.get_name() != "headless":
-			add_child(WarTown.Smoke.new().setup(TownLook.active == Town.Look.NIGHT))
+	for i in WarVillage.HOUSES.size():
+		_bulk(&"house", 0, Iso.ground_to_screen(WarVillage.HOUSES[i].at), i)
+	if DisplayServer.get_name() != "headless":
+		add_child(WarTown.Smoke.new().setup(TownLook.active == Town.Look.NIGHT))
 	for i in WarFarm.HAYSTACKS.size():
 		_bulk(&"hay", 0, Iso.ground_to_screen(WarFarm.HAYSTACKS[i] + Vector2(0.0, 0.3)), i)
 	fire = WarFire.new().setup(f, TownLook.active == Town.Look.NIGHT)
@@ -136,7 +122,7 @@ func setup(f: WarField, town := "") -> WarFieldArt:
 	return self
 
 
-## What is painted into the ground (the new land): the high land's and the west's country, the besieged town and the village's yards, back to front.
+## What is painted into the ground: the high land's and the west's country, the besieged town and the village's yards, back to front.
 static func _painted() -> Array[Dictionary]:
 	var out := WarCountry.back()
 	out.append_array(WarTown.pieces())
@@ -169,16 +155,29 @@ func _bulk(kind: StringName, z: int, at: Vector2, idx := -1) -> Bulk:
 func attach(town: Town, director: MissionDirector, crowd: Crowd) -> void:
 	scars = WarScars.new().setup(field, director, crowd)
 	add_child(scars)
-	if bridge != null and director is CrusadeDirector:
+	if director is CrusadeDirector:
+		if WarTread.on:
+			tread = WarTread.new().watch(director)
+			add_child(tread)
+			_ground.wear(tread)
+			scars.dry = _ground.dry
+			arrows = WarArrows.new().setup(_ground, tread)
+			add_child(arrows)
 		bridge.watch(director)
 		if _ground.river != null:
 			_ground.river.watch(director)
-	if not WarLand.old():
-		air = WarAir.new().setup(field, town, _ground.river, bridge, town_name)
-		add_child(air)
-		air.set_gate(_blows_left)
-		bridge.fires_changed.connect(func() -> void: fire.set_posts(bridge.lit))
+	air = WarAir.new().setup(field, town, _ground.river, bridge, town_name)
+	add_child(air)
+	air.set_gate(_blows_left)
+	bridge.fires_changed.connect(func() -> void: fire.set_posts(bridge.lit))
 	dawn = WarDawn.new().setup(town, TownLook.active == Town.Look.NIGHT)
+
+
+## The feet that wear the ground raise `dust` as well.
+func feet_raise(dust: WarDust) -> void:
+	if tread != null and DisplayServer.get_name() != "headless":
+		tread.dust = dust
+		dust.fed = true
 
 
 ## The battle clock's progress to dawn, 0 at the start to 1 at the end (the sky brightens through the town grade).
@@ -205,7 +204,7 @@ func set_town(town: String) -> void:
 ## The gate by how many blows it has left: whole, scarred, a ruin.
 func set_gate(blows_left: int) -> void:
 	_blows_left = clampi(blows_left, 0, GATE_BLOWS)
-	if fire != null and not WarLand.old():
+	if fire != null:
 		fire.set_gate(_blows_left)
 		if air != null:
 			air.set_gate(_blows_left)
@@ -216,17 +215,8 @@ func set_gate(blows_left: int) -> void:
 ## The plate's rectangle in screen pixels, relative to the gate node (where `_draw_gate` draws it).
 static func plate_rect() -> Rect2:
 	var node := Iso.ground_to_screen(Vector2(WarField.WALL.position.x, -3.0))
-	if not WarLand.old():  # (it rises with the wall by half a px each px)
-		return Rect2(WarCurtain.plate_at() - node, Vector2.ZERO).grow_individual(PLATE_SIZE.x * 0.5, PLATE_SIZE.y * 0.5 + PLATE_SIZE.x * 0.25, PLATE_SIZE.x * 0.5, PLATE_SIZE.y * 0.5 + PLATE_SIZE.x * 0.25)
-	var mid := Iso.ground_to_screen(Vector2(WALL_FRONT_X - 0.3, 0.0)) - node
-	return Rect2(mid + Vector2(PLATE_SHIFT - PLATE_SIZE.x * 0.5, -PLATE_LIFT - PLATE_SIZE.y), PLATE_SIZE)
-
-
-## Which still the gate wears with `blows_left` blows to break: whole above 4, scarred from 4 to 1, a ruin once it is broken.
-static func gate_sprite(blows_left: int) -> String:
-	if blows_left <= 0:
-		return "citadel_gate_ruins"
-	return "citadel_gate_damaged" if blows_left <= GATE_BLOWS / 2 else "citadel_gate"
+	var half := Vector2(PLATE_SIZE.x * 0.5, PLATE_SIZE.y * 0.5 + PLATE_SIZE.x * 0.25)  # (it rises with the wall by half a px each px)
+	return Rect2(WarCurtain.plate_at() - node - half, half * 2.0)
 
 
 func gate_blows_left() -> int:
@@ -245,11 +235,6 @@ static func fires(_f: WarField) -> Array[Vector2]:
 	for i in range(0, tents.size(), 2):
 		out.append((tents[i].get_center() + tents[i + 1].get_center()) * 0.5)
 	return out
-
-
-## The wall's torches: the gate and either side.
-static func torches() -> Array[Vector2]:
-	return [Vector2(34.8, -8.0), Vector2(34.8, 0.0), Vector2(34.8, 8.0)]
 
 
 ## Every sprite the camp node draws: {set, at} (ground feet). Pavilions on the tent blockers, ours on theirs, the standards, racks and fires.
@@ -311,16 +296,13 @@ func _draw_bulk(b: Bulk) -> void:
 	var o := b.position
 	match b.kind:
 		&"back":
-			if WarLand.old():
-				_layer(b, WarFieldScenery.back(), WarFieldScenery.fences().filter(func(d: Dictionary) -> bool: return d.y < 0.0), o, true)
-			else:  # (the woods there are painted into the ground)
-				_layer(b, [], WarCountry.fences().filter(func(d: Dictionary) -> bool: return d.y < 0.0), o, true)
+			_layer(b, [], WarCountry.fences().filter(func(d: Dictionary) -> bool: return d.y < 0.0), o, true)  # (the woods there are painted into the ground)
 		&"front":
-			_layer(b, WarFieldScenery.front() if WarLand.old() else _front, WarFieldScenery.fences().filter(func(d: Dictionary) -> bool: return d.y > 0.0), o, false)
+			_layer(b, _front, WarFieldScenery.fences().filter(func(d: Dictionary) -> bool: return d.y > 0.0), o, false)
 		&"camp":
 			_layer(b, camp_items(), [], o, true)
 		&"wood":
-			_layer(b, WarFieldScenery.wood() if WarLand.old() else _wood, [], o, true)
+			_layer(b, _wood, [], o, true)
 		&"grove":
 			var g: Dictionary = WarCountry.grove()[b.idx]
 			WarFieldAtlas.draw(b, g.set, Vector2.ZERO)
@@ -374,54 +356,18 @@ func _layer(ci: CanvasItem, items: Array[Dictionary], fences: Array, origin: Vec
 			WarFieldAtlas.draw(ci, d.set, Iso.ground_to_screen(d.at) - origin)
 
 
-func _wall_piece(ci: CanvasItem, sprite: String, front: Vector2, origin: Vector2, flip: bool) -> void:
-	WarFieldAtlas.draw(ci, sprite, Iso.ground_to_screen(front) - origin, flip)
-
-
-## The wall between the field and the town: on the old terrain the Citadel's wall piece every SEG along the east edge but the gate's, then the towers over it.
+## The wall between the field and the town, but for the gate and the runs beside it.
 func _draw_wall(b: Bulk) -> void:
 	var o := b.position
-	if not WarLand.old():
-		for p in WarCurtain.pieces():
-			WarFieldAtlas.draw(b, p[0], (p[1] as Vector2) - o)
-		return
-	var m := WarField.MAP
-	var ys: Array[float] = []
-	var y := -1.5 * SEG
-	while y > m.position.y - SEG:
-		ys.append(y)
-		y -= SEG
-	y = 2.5 * SEG
-	while y < m.end.y + SEG * 1.5:
-		ys.append(y)
-		y += SEG
-	ys.sort()
-	for yy: float in ys:
-		_wall_piece(b, "citadel_wall", Vector2(WALL_FRONT_X, yy), o, true)
-	# the towers stand a little east of the wall's line (their front corner), so they stand over the pieces beside them
-	var towers: Array[float] = []
-	towers.assign(TOWER_Y)
-	towers.sort()
-	for ty: float in towers:
-		_wall_piece(b, "citadel_tower", Vector2(TOWER_FRONT_X, ty), o, false)
+	for p in WarCurtain.pieces():
+		WarFieldAtlas.draw(b, p[0], (p[1] as Vector2) - o)
 
 
 ## The gate and its two flanking pieces: whole, scarred, or ruined by the blows, with the town's name on a plate above it.
 func _draw_gate(b: Bulk) -> void:
 	var o := b.position
-	if not WarLand.old():
-		for p in WarCurtain.beside_gate():
-			WarFieldAtlas.draw(b, p[0], (p[1] as Vector2) - o)
-		WarFieldAtlas.draw(b, WarCurtain.gate_picture(_blows_left), WarCurtain.gate_at() - o)
-		if town_name != "" and _blows_left > 0:  # (it fell with the arch it hung on)
-			WarCurtain.draw_plate(b, o, town_name, ThemeDB.fallback_font)
-		return
-	_wall_piece(b, "citadel_wall", Vector2(WALL_FRONT_X, -SEG * 0.5), o, true)
-	_wall_piece(b, "citadel_wall", Vector2(WALL_FRONT_X, SEG * 1.5), o, true)
-	_wall_piece(b, gate_sprite(_blows_left), Vector2(WALL_FRONT_X, SEG * 0.5), o, true)
-	if town_name != "":
-		var r := plate_rect()
-		b.draw_rect(r, Color(0.45, 0.10, 0.10))
-		b.draw_rect(r, Color(0.96, 0.88, 0.60), false, 1.0)
-		var font := ThemeDB.fallback_font
-		b.draw_string(font, r.position + Vector2(1.0, PLATE_SIZE.y - 2.0), town_name.to_upper(), HORIZONTAL_ALIGNMENT_CENTER, PLATE_SIZE.x - 2.0, 7, Color(0.96, 0.88, 0.60))
+	for p in WarCurtain.beside_gate():
+		WarFieldAtlas.draw(b, p[0], (p[1] as Vector2) - o)
+	WarFieldAtlas.draw(b, WarCurtain.gate_picture(_blows_left), WarCurtain.gate_at() - o)
+	if town_name != "" and _blows_left > 0:  # (it fell with the arch it hung on)
+		WarCurtain.draw_plate(b, o, town_name, ThemeDB.fallback_font)

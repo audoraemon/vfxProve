@@ -194,7 +194,7 @@ static func _chores(t, w: Dictionary) -> void:
 	var p: Person = null
 	for one in chores._yards:
 		for q: Person in one.kin:
-			if p == null and not chores._spots(one, q.profile.home).is_empty():
+			if p == null and HouseChores.fits(one.kind, q) and not chores._spots(one, q.profile.home).is_empty():
 				y = one
 				p = q
 	t.check(p != null, "somebody lives beside a yard")
@@ -225,7 +225,7 @@ static func _chores(t, w: Dictionary) -> void:
 	var unseen := 0
 	var yards := chores._yards.filter(func(one: HouseChores.Yard) -> bool: return one.kind != HouseChores.DOORSTEP)
 	var steps := chores._yards.filter(func(one: HouseChores.Yard) -> bool: return one.kind == HouseChores.DOORSTEP)
-	var used := func(one: HouseChores.Yard) -> bool: return one.kin.any(func(q: Person) -> bool: return not chores._spots(one, q.profile.home).is_empty())
+	var used := func(one: HouseChores.Yard) -> bool: return one.kin.any(func(q: Person) -> bool: return HouseChores.fits(one.kind, q) and not chores._spots(one, q.profile.home).is_empty())
 	for one in chores._yards:
 		for g in one.open:
 			unseen += 1 if not HouseChores.in_sight(g, w.env) else 0

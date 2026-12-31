@@ -1,7 +1,7 @@
 class_name WarFieldAtlas
 extends RefCounted
-## The War Field's sprites in ONE texture (tools/dev/make_warfield_atlas.py): the town's own trees, bushes, rocks, fence and reeds, the Citadel's wall,
-## tower and gate, and the war props made for the field (Halcyon's pavilions, standard and armoury rack, our militia's tents, the camp fire). The whole
+## The War Field's sprites in ONE texture (tools/dev/make_warfield_atlas.py): its trees, bushes, stones, fences and reeds, the besieged town's wall and
+## houses, the village's, the bridge, and the war props made for the field (Halcyon's pavilions, standard and armoury rack, our militia's tents, the camp fire). The whole
 ## field's art therefore draws from one texture and batches however its pieces sort. A sprite is {rect (in the atlas), anchor (its foot, sprite pixels)}.
 ## The JSON is read with FileAccess: an exported build must include *.json in its export filter (as the decor manifest does).
 
@@ -33,16 +33,6 @@ static func texture() -> Texture2D:
 static func has(n: String) -> bool:
 	_load()
 	return _map.has(n)
-
-
-## Whether `n` is the finished art of its own and not a stand-in (WarFieldDressing.STAND_IN).
-static func has_own(n: String) -> bool:
-	return has(n)
-
-
-## Whether `n` draws as something: its own art or its stand-in's.
-static func can_draw(n: String) -> bool:
-	return has(n) or (WarFieldDressing.STAND_IN.has(n) and has(String(WarFieldDressing.STAND_IN[n])))
 
 
 static func names() -> Array:
@@ -90,13 +80,8 @@ static func point(n: String, what: String) -> Vector2:
 ## its position to the right, so the rect starts at the mirrored left edge).
 static func draw(ci: CanvasItem, n: String, at: Vector2, flip := false, mod := Color.WHITE) -> void:
 	_load()
-	if _tex == null:
+	if _tex == null or not _map.has(n):
 		return
-	if not _map.has(n):
-		# a name whose art has not landed draws through its stand-in from the existing atlas (CW3-14)
-		n = String(WarFieldDressing.STAND_IN.get(n, ""))
-		if not _map.has(n):
-			return
 	var src := rect(n)
 	var a := anchor(n)
 	var dst := Rect2(Vector2(at.x + a.x - src.size.x, at.y - a.y), Vector2(-src.size.x, src.size.y)) if flip else Rect2(at - a, src.size)

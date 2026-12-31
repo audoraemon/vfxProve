@@ -28,7 +28,6 @@ static func run(t) -> void:
 	_firelight(t)
 	_clouds(t)
 	_standing(t)
-	_old(t)
 
 
 ## One field for each road and crossing, with every flank.
@@ -500,49 +499,22 @@ static func _village(t) -> void:
 				var c := img.get_pixel(r.position.x + x, r.position.y + y)
 				lit += int(c.a > 0.5 and c.r > 0.85 and c.g > 0.58 and c.b < 0.36)
 	t.check(lit < 6, "no window is lit (%d bright pixels)" % lit)
-	var both := true
+	var joined := true
 	for f in _fields():
-		var city := WarFieldCity.new(f)
-		var here := city.blockers()
-		WarLand.forced_old = true
-		both = both and city.blockers() == here
-		WarLand.forced_old = false
 		var ways := WarVillage.lanes(f.road())
-		both = both and is_equal_approx((ways[0][0] as Vector2).y, WarFarm.road_y(f.road(), WarVillage.LANE_X))
-	t.check(both, "the same ground is solid with the old look, and the lane leaves the camp road")
+		joined = joined and is_equal_approx((ways[0][0] as Vector2).y, WarFarm.road_y(f.road(), WarVillage.LANE_X))
+	t.check(joined, "the lane leaves the camp road")
 
 
-## The redrawn pictures are of the old ones' size, so no man is hidden who was seen.
+## How tall each piece may be drawn (px): with these the men were judged easy to see.
+const TALLEST := {"forest_oak_1": 63, "forest_oak_2": 58, "forest_oak_3": 68, "forest_pine_1": 67, "forest_pine_2": 60, "tree_lone_oak": 49, "tree_birch": 63, "tree_lone_pine": 65,
+	"rock_1": 25, "rock_2": 25, "rock_3": 27, "boulder_1": 29, "boulder_2": 29, "boulder_3": 25, "rock_small_1": 16, "rock_small_2": 15, "bush_1": 22, "bush_2": 20, "bush_3": 18,
+	"reeds_1": 37, "reeds_2": 37}
+
+
+## No piece among the men is taller than it was when they were judged easy to see.
 static func _standing(t) -> void:
-	for old: String in WarLand.REDRAWN:
-		var new: String = WarLand.REDRAWN[old]
-		var there := WarFieldAtlas.has(new) and WarFieldAtlas.has(old)
-		t.check(there and WarFieldAtlas.anchor(new).y <= WarFieldAtlas.anchor(old).y + 8.0, "%s for %s: no taller by more than 8 px (%d, %d)"
-			% [new, old, WarFieldAtlas.anchor(new).y if there else -1.0, WarFieldAtlas.anchor(old).y if there else -1.0])
-
-
-## The old terrain: no bridge, no river of ours, every piece kept.
-static func _old(t) -> void:
-	WarLand.forced_old = true
-	var f := _fields()[0]
-	var art := WarFieldArt.new().setup(f, "")
-	t.check(art.bridge == null, "--terrain=old has no stone bridge")
-	t.check(WarLand.picture("forest_oak_1") == "forest_oak_1" and WarLand.mirrored({"set": "rock_1", "flip": true}), "its trees and stones are the old pictures, mirrored as they were")
-	var grove := art.get_children().filter(func(n: Node) -> bool: return n is WarFieldArt.Bulk and n.kind == &"grove")
-	t.check(grove.is_empty(), "it has no grove")
-	var city := WarFieldCity.new()
-	t.check(WarFieldFloor.area() == WarField.MAP.grow(8.0) and city.drawn() == WarField.MAP.grow(4.0), "its ground and what the camera shows of it reach as far as they did")
-	TownLook.active = Town.Look.DAY
-	t.check(city.look_grade().is_empty(), "by day it has the look's own grade")
-	var floor_node := WarFieldFloor.new().setup(f, WarFieldArt.fires(f))
-	var img := floor_node.zone_map()
-	var woods := true
-	for i in 200:
-		var c := Vector2i((i * 53) % img.get_width(), (i * 7) % 24)  # 6 units deep, north of the map
-		var x := WarFieldFloor.area().position.x + (float(c.x) + 0.5) * WarFieldFloor.CELL
-		if x < WarFieldFloor.COBBLE_X and absf(x - WarField.STREAM_X - 1.5) > 2.0:
-			woods = woods and roundi(img.get_pixelv(c).r * 255.0) == WarFieldTerrain.T_FOREST
-	t.check(woods, "and woods all round it")
-	floor_node.free()
-	art.free()
-	WarLand.forced_old = false
+	for n: String in WarLand.REDRAWN:
+		var p := WarLand.picture(n)
+		var tall := WarFieldAtlas.anchor(p).y if WarFieldAtlas.has(p) else INF
+		t.check(tall <= float(TALLEST[n]), "%s, drawn as %s, is no taller than %d px (%d)" % [n, p, TALLEST[n], tall])

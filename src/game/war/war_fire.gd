@@ -36,13 +36,13 @@ func setup(field: WarField, is_night: bool) -> WarFire:
 		for off: Vector2 in WarFarm.BURN_FLAMES[s.set]:
 			_flames.append({"at": foot + off, "size": 2.1, "seed": _seed(s.at) + int(off.x), "embers": true})
 		_smokes.append({"at": foot + WarFarm.SMOKE_ROOT, "seed": _seed(s.at)})
-	if not WarLand.old():  # the bridge's baskets, the wall's beacons, and the brackets by the gate while they hang
-		var posts := WarStoneBridge.fires(field)
-		for i in posts.size():
-			_flames.append({"at": posts[i], "size": 1.0, "seed": _seed(posts[i]), "embers": false, "post": i})
-		var walls := WarCurtain.flames()
-		for i in walls.size():
-			_flames.append({"at": walls[i], "size": 1.3 if i < WarCurtain.TOWERS.size() else 1.0, "seed": 31 * i + 5, "embers": false, "gate": i >= WarCurtain.TOWERS.size()})
+	# the bridge's baskets, the wall's beacons, and the brackets by the gate while they hang
+	var posts := WarStoneBridge.fires(field)
+	for i in posts.size():
+		_flames.append({"at": posts[i], "size": 1.0, "seed": _seed(posts[i]), "embers": false, "post": i})
+	var walls := WarCurtain.flames()
+	for i in walls.size():
+		_flames.append({"at": walls[i], "size": 1.3 if i < WarCurtain.TOWERS.size() else 1.0, "seed": 31 * i + 5, "embers": false, "gate": i >= WarCurtain.TOWERS.size()})
 	# the burnt field's last smoulder
 	var f: Rect2 = WarFarm.FIELDS[5].rect
 	_smokes.append({"at": Iso.ground_to_screen(f.get_center()), "seed": 77})

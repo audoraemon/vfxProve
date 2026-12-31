@@ -8,7 +8,7 @@ const LINE := Color("1f1716")
 const WOOD := Color("a5733c")
 const STEEL := Color("8d939b")
 const SHINE := Color("c9ced3")
-## The scythe through one sweep, for one turned to the right: [until (share of the sweep), the upper hand, the end of the haft, where the
+## The scythe painted over the older art (`-- --sprites=today`), which has no reaper of its own, through one sweep, for one turned to the right: [until (share of the sweep), the upper hand, the end of the haft, where the
 ## blade points], pixels from the feet.
 const SWEEP := [[0.125, Vector2(1, -10), Vector2(9, -1), Vector2(6, 0)], [0.25, Vector2(2, -10), Vector2(12, -2), Vector2(6, -2)],
 	[0.4, Vector2(2, -10), Vector2(11, 0), Vector2(7, 1)], [0.55, Vector2(1, -10), Vector2(8, 2), Vector2(7, 1)], [0.7, Vector2(0, -10), Vector2(4, 3), Vector2(6, 2)],
@@ -30,6 +30,28 @@ static func paint(c: CanvasItem, design: String, anim: int, facing: int, t: floa
 	var to := PeopleArt.dst(info, Vector2.ZERO)
 	c.draw_texture_rect_region(info[6], to, Rect2(info[0] + Vector2(f * cell.x, info[9][row] * cell.y), cell), tint, false, false)
 	PeopleArt.draw_cloth(c, info, row, f, to, tint)
+
+
+## A reaper of `design` in his move `row` (PeopleArt.Reap) with the scythe in his hands, `step` pictures in, feet at the item's middle; `west`: mirrored.
+## False, and nothing drawn, where the art has no such figure.
+static func reap(c: CanvasItem, design: String, row: int, step: float, west := false) -> bool:
+	var r := PeopleArt.reap_of(design) if SpriteArt.on() and PeopleArt.ready() else {}
+	if r.is_empty():
+		return false
+	var info := PeopleArt.info(design)
+	var k: float = info[7]
+	var cell := Vector2(r.cell[0], r.cell[1])
+	var src := Vector2((int(step) % int(r.frames[row])) * cell.x, row * cell.y)
+	var facing := (PeopleArt.Facing.NW if west else PeopleArt.Facing.NE) if row == PeopleArt.Reap.CARRY_NE else (PeopleArt.Facing.SW if west else PeopleArt.Facing.SE)
+	var shade := Person.foot_shadow(PeopleArt.under(info, facing, Rect2(-4, -1, 9, 2)), Color(0.0, 0.0, 0.0, 0.28))
+	c.draw_rect(shade[0], shade[1])
+	var to := Rect2(-Vector2(r.foot[0], r.foot[1]) * k, cell * k)
+	if west:
+		to.size.x = -to.size.x  # (drawn mirrored in the same place)
+	c.draw_texture_rect_region(info[6], to, Rect2(Vector2(r.at[0], r.at[1]) + src, cell), Color.WHITE, false, false)
+	if info[10] != Vector2.INF:
+		c.draw_texture_rect_region(info[6], to, Rect2(Vector2(r.cloth[0], r.cloth[1]) + src, cell), info[12], false, false)
+	return true
 
 
 ## Which way one going `dir` (screen) is turned.

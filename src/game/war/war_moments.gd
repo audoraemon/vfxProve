@@ -90,8 +90,11 @@ func _real() -> bool:
 	return _ctx.impact.hitstop_enabled or "--war-scenes" in OS.get_cmdline_user_args() or "--war-ending" in OS.get_cmdline_user_args()
 
 
-func _arrow_landed(_from: Vector2, to: Vector2, kind: int) -> void:
+func _arrow_landed(from: Vector2, to: Vector2, kind: int) -> void:
 	fx.arrow_hit(to, kind == WarShots.Kind.BOLT)
+	var d := _director()
+	if d != null and is_instance_valid(d._art) and d._art.arrows != null:
+		d._art.arrows.land(from, to, kind == WarShots.Kind.BOLT)
 
 
 func _on_struck(e: DummyEnemy, by: DummyEnemy) -> void:

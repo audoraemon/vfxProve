@@ -142,6 +142,8 @@ before and after; before / after pictures by day and by night and a film, shown 
 
 ## Batch 1 as built
 
+Approved by the user on 2026-12-31, after a film of before and now side by side.
+
 | Power | What it is now |
 |---|---|
 | Scatter Strike | Real blasts (flash, burning gas, dark smoke torn apart), low rolling dust, soot with embers in the joints of the paving. |
@@ -159,6 +161,16 @@ Where the parts live:
 - `src/fx/fire_blast.gd` (one blast), `ground_marks.gd` (every mark of soot, one draw call), `flame_field.gd` (flames that stay).
 - `shaders/crack.gdshader`, `chasm.gdshader`, `flame_tail.gdshader`; `ART_UV` and `fire_tone` in `common.gdshaderinc`.
 - `FxParts.blast` and `FxParts.soot` take the place of `dome` and `decal` and take the same numbers from the god's dice.
+
+Measured against the version before it (2026-12-31, laptop, noon, whole town):
+
+- The god's dice are the same: 14 of 14 casts (seven powers, levels 1 and 5).
+- Frame times are level: Earthshatter 13.1 ms (13.4 before), Smite 8.5 (8.3), eight runs each; the other five, three runs each, level or faster.
+- The whole screen flashes less: Wrath of the Sky 8 times instead of 23 by day, 5 instead of 22 by night; the dragon and the volcano no longer
+  turn it nearly white.
+
+To compare with an older version, run the older version's own folder. Laying old files over the new ones (`load_resource_pack`) leaves every class the
+script names already loaded, and half of the "old" version is then the new one.
 
 Fire and volcano are made by code from noise and shapes; the dragon is redrawn from the clips already in the game. Nothing new was generated or
 downloaded.

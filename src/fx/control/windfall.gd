@@ -92,6 +92,7 @@ const FIRE_LIGHT := Color(0.48, 0.24, 0.08)
 const SH_RENT := preload("res://shaders/sky_rent.gdshader")
 const SH_SHADOW := preload("res://shaders/fall_shadow.gdshader")
 const SH_TAIL := preload("res://shaders/flame_tail.gdshader")
+const SH_ROCK := preload("res://shaders/great_rock.gdshader")
 const GOLD := [Color("fff6c0"), Color("ffd870"), Color("e0a030"), Color(0.6, 0.4, 0.1, 0.0)]
 ## Person.SICK_MOTE (a8d060), fading.
 const SICK := [Color("a8d060"), Color("86ab4d"), Color(0.45, 0.6, 0.25, 0.0)]
@@ -559,7 +560,7 @@ func _show_meteor_down(mid: Vector2, oil: bool) -> void:
 	if boulder == null:
 		return
 	var b := Boulder.new()
-	b.seed_value = _seed
+	b.lie(_seed)
 	b.position = sp
 	track(b, ctx.world)
 	_goods[boulder] = [b]
@@ -969,129 +970,85 @@ class Load extends Node2D:
 class Meteor extends Node2D:
 	var fx: WindfallFx
 	var _tail: QuadFx
-	var _rock := PackedVector2Array()
+	var _rock: QuadFx
+	var _shade: QuadFx
+	var _size := 0.0
 
 	func _ready() -> void:
-		var rng := RandomNumberGenerator.new()
-		rng.seed = fx._seed + 31
-		for k in 11:
-			var a := TAU * float(k) / 11.0
-			_rock.append(Vector2(cos(a), sin(a) * 0.88) * rng.randf_range(0.78, 1.0))
-		var r := Iso.radius_to_screen(BOULDER * 0.5).x * 0.8
-		_tail = QuadFx.new().setup(SH_TAIL, Vector2(r * 7.0, r * 3.0), Vector2(1.5 / 7.0, 0.5))
-		_tail.show_behind_parent = true
+		_size = Iso.radius_to_screen(BOULDER * 0.5).x * 0.8
+		# It starts behind the rock: the tail begins in a straight line, which must not show under it.
+		_tail = QuadFx.new().setup(SH_TAIL, Vector2(_size * 7.0, _size * 2.6), Vector2(0.35 / 7.0, 0.5))
 		_tail.set_param("length_px", _tail.size.x)
 		_tail.set_param("width_px", _tail.size.y)
 		_tail.visible = false
 		add_child(_tail)
+		_rock = QuadFx.new().setup(SH_ROCK, Vector2.ONE * ceilf(_size * 2.4))
+		_rock.set_param("seed", float(fx._seed % 97) * 0.1)
+		_rock.visible = false
+		add_child(_rock)
+		_shade = FxParts.quad(fx, SH_SHADOW, Vector2.ONE * M_KILL_R * 4.0, fx.ctx.ground)
+		_shade.position = fx.landing_origin
+		_shade.z_index = 3
+		_shade.set_param("middle", Iso.ground_to_screen(fx.landing_origin))
+		_shade.set_param("dir", fx._dir)
+		_shade.set_param("long_g", 0.6)
+		_shade.set_param("hurts", M_KILL_R * 0.8)
+		_shade.visible = false
 
 	func _process(_delta: float) -> void:
 		if fx.t >= fx._meteor_leave + M_FLIGHT or not fx._meteor_pending and fx.t > fx._meteor_leave:
+			if is_instance_valid(_shade):
+				_shade.queue_free()
 			queue_free()
 			return
-		queue_redraw()
+		_place()
 
-	func _draw() -> void:
+	func _place() -> void:
 		var leave := fx._meteor_leave
 		if fx.t < leave - M_SWELL:
 			return
 		var from := fx.portal_screen()
 		var to := Iso.ground_to_screen(fx.landing_origin)
-		var size := Iso.radius_to_screen(BOULDER * 0.5).x * 0.8
-		var oil := fx.cargo == "oil"
 		var k := clampf((fx.t - leave) / M_FLIGHT, 0.0, 1.0)
 		var emerge := smoothstep(leave - M_SWELL, leave, fx.t)
-		var p := Vector2(lerpf(from.x, to.x, k), lerpf(from.y, to.y - size * 0.5, k * k))
-		var r := size * (0.3 + 0.25 * emerge + 0.45 * smoothstep(0.0, 0.6, k))
-		# The shadow, closing on the spot.
-		if k > 0.0:
-			draw_set_transform(to, 0.0, Vector2(1.0, 0.5))
-			draw_circle(Vector2.ZERO, size * (0.4 + 0.8 * k), Color(0.0, 0.0, 0.0, 0.1 + 0.35 * k))
-			draw_set_transform(Vector2.ZERO)
+		var p := Vector2(lerpf(from.x, to.x, k), lerpf(from.y, to.y - _size * 0.5, k * k)).round()
+		var r := _size * (0.3 + 0.25 * emerge + 0.45 * smoothstep(0.0, 0.6, k))
+		# Its shadow, closing on the spot.
+		if is_instance_valid(_shade):
+			_shade.visible = k > 0.0
+			_shade.set_param("near", k)
 		# The fire it drags behind it.
 		var back := (from - p).normalized() if from.distance_to(p) > 1.0 else Vector2(0, -1)
 		_tail.visible = emerge > 0.35
 		_tail.position = p
 		_tail.rotation = back.angle()
-		_tail.scale = Vector2(clampf(from.distance_to(p) / (size * 3.0), 0.35, 1.0), 1.0) * (r / size) * (1.15 if oil else 0.9)
-		# The rock: dark, turning, its face lit from below, molten seams across it.
-		var spin := fx.t * 3.2
-		var body := PackedVector2Array()
-		for v in _rock:
-			body.append(p + v.rotated(spin) * r)
-		draw_colored_polygon(body, Color("2c2826"))
-		var lit := PackedVector2Array()
-		for v in _rock:
-			lit.append(p + (v.rotated(spin) * 0.66 + Vector2(0.0, 0.18)) * r)
-		draw_colored_polygon(lit, Color("4d4540"))
-		for j: int in [1, 5, 8]:
-			var a: Vector2 = p + _rock[j].rotated(spin) * r * 0.92
-			var m: Vector2 = p + (_rock[j] * 0.45 + _rock[(j + 4) % 11] * 0.15).rotated(spin) * r
-			var e: Vector2 = p + _rock[(j + 2) % 11].rotated(spin) * r * 0.5
-			draw_polyline(PackedVector2Array([a, m, e]), Color("ff8a2a"), 2.0)
-			draw_polyline(PackedVector2Array([a, m, e]), Color("ffe080"), 1.0)
+		_tail.scale = Vector2(clampf(from.distance_to(p) / (_size * 3.0), 0.35, 1.0), 1.0) * (r / _size) * (1.15 if fx.cargo == "oil" else 0.9)
+		_rock.visible = true
+		_rock.position = p
+		_rock.set_param("radius_px", r)
+		_rock.set_param("turn", Basis(Vector3(0.82, 0.36, 0.44).normalized(), fx.t * 3.2))
+		_rock.set_param("lead", Vector3(-back.x, -back.y, 0.35))
 
 
-## Heart of the Fall: the boulder lying where the meteor came down, BOULDER across -- a great dark rock, cracked, its
-## seams still glowing for a while, sunk in a ring of shattered stone. In the world layer, so people sort round it.
-class Boulder extends Node2D:
-	var seed_value := 0
-	var _age := 0.0
-	var _rock := PackedVector2Array()
-	var _bits: Array = []
+## Heart of the Fall: the boulder lying where the meteor came down, BOULDER across -- the same rock, sunk in the stone it
+## broke, its veins glowing for a while (great_rock.gdshader). In the world layer, so people sort round it.
+class Boulder extends QuadFx:
+	const COOLS := 6.0
 
-	func _ready() -> void:
-		var rng := RandomNumberGenerator.new()
-		rng.seed = seed_value + 53
-		for k in 12:
-			var a := TAU * float(k) / 12.0
-			_rock.append(Vector2(cos(a), sin(a)) * rng.randf_range(0.8, 1.0))
-		for k in 9:
-			var a := rng.randf() * TAU
-			var d := rng.randf_range(0.85, 1.25)
-			_bits.append([Vector2(cos(a) * d, sin(a) * d * 0.5), rng.randf_range(2.0, 4.5), rng.randi() % 4])
+	func lie(seed_value: int) -> Boulder:
+		var r := Iso.radius_to_screen(BOULDER * 0.5).x * 0.78
+		setup(SH_ROCK, Vector2(ceilf(r * 3.0), ceilf(r * 2.4)), Vector2(0.5, 0.62))
+		set_param("radius_px", r)
+		set_param("seed", float(seed_value % 97) * 0.1)
+		set_param("foot", 1.0)
+		set_param("turn", Basis(Vector3(0.82, 0.36, 0.44).normalized(), 0.6))
+		return self
 
 	func _process(delta: float) -> void:
-		if _age < 6.0:
-			_age += delta
-			queue_redraw()
-
-	func _draw() -> void:
-		var half := Iso.radius_to_screen(BOULDER * 0.5)
-		var w := half.x * 0.78
-		var h := w * 0.85
-		# The pit and its shadow.
-		draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.5))
-		draw_circle(Vector2.ZERO, half.x * 0.95, Color(0.05, 0.04, 0.04, 0.45))
-		draw_circle(Vector2(4, 2), w * 1.0, Color(0.0, 0.0, 0.0, 0.35))
-		draw_set_transform(Vector2.ZERO)
-		# Shattered stone about it.
-		for bit in _bits:
-			var at: Vector2 = bit[0] * half.x
-			var r: float = bit[1]
-			var col: Color = FxParts.ROCK[int(bit[2])]
-			draw_colored_polygon(PackedVector2Array([at + Vector2(-r, 0), at + Vector2(-r * 0.3, -r * 0.8), at + Vector2(r, -r * 0.2), at + Vector2(r * 0.4, r * 0.5)]), col)
-		# The rock: a squat mass standing h tall, dark side, lit top, a few cracks.
-		var body := PackedVector2Array()
-		for v in _rock:
-			body.append(Vector2(v.x * w, v.y * w * 0.55 - h * 0.55 + (h * 0.35 if v.y > 0.0 else 0.0)))
-		draw_colored_polygon(body, Color("35302d"))
-		var top := PackedVector2Array()
-		for v in _rock:
-			top.append(Vector2(v.x * w * 0.8 - w * 0.08, v.y * w * 0.4 - h * 0.78))
-		draw_colored_polygon(top, Color("57504a"))
-		var rim := PackedVector2Array()
-		for v in _rock:
-			rim.append(Vector2(v.x * w * 0.45 - w * 0.2, v.y * w * 0.22 - h * 0.9))
-		draw_colored_polygon(rim, Color("6e665e"))
-		var heat := clampf(1.0 - _age / 6.0, 0.0, 1.0)
-		var crack := Color("201b19").lerp(Color("ff8a2a"), heat)
-		for j: int in [2, 6, 9]:
-			var a := body[j] * 0.95
-			var m := body[(j + 3) % 12] * 0.35 + Vector2(0, -h * 0.4)
-			draw_polyline(PackedVector2Array([a, m, m * 0.6 + a * 0.2]), crack, 1.5)
-		if heat > 0.0:
-			draw_circle(Vector2(0, -h * 0.5), w * 0.9, Color(1.0, 0.45, 0.15, 0.12 * heat))
+		super(delta)
+		set_param("heat", clampf(1.0 - age / COOLS, 0.0, 1.0))
+		if age > COOLS:
+			set_process(false)
 
 
 ## The rent in the sky the load comes out of, PORTAL half-size when open (sky_rent.gdshader). Opens over T_OPEN from `opens`, closes over T_CLOSE from `closes`.

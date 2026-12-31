@@ -59,12 +59,16 @@ void fragment() {
 			// Two wheel ruts: dark, their lower lip lit, and deep in them a warm light that runs the way the road leads.
 			float bend = 0.03 * sin(left * 2.3 + seed);
 			float rut = abs(v + bend) - 0.145;
+			float run = fract((left + u_time * SPEED) / GAP + v_say.b * 7.0);
+			float glow = floor(clamp(1.0 - run / 0.62, 0.0, 1.0) * (0.72 + 0.5 * n) * 5.0 + 0.4) / 5.0;
+			vec3 warm = (glow > 0.8 ? vec3(1.0, 0.84, 0.48) : vec3(0.92, 0.60, 0.22)) * mix(1.0, 1.55, night);
 			if (abs(rut) < 0.036) {
-				float run = fract((left + u_time * SPEED) / GAP + v_say.b * 7.0);
-				float glow = floor(clamp(1.0 - run / 0.62, 0.0, 1.0) * (0.72 + 0.5 * n) * 5.0 + 0.4) / 5.0;
-				col = vec4(mix(n > 0.5 ? vec3(0.27, 0.20, 0.14) : vec3(0.21, 0.155, 0.11), (glow > 0.8 ? vec3(0.97, 0.78, 0.42) : vec3(0.86, 0.54, 0.20)) * mix(1.0, 1.55, night), glow), 0.90);
+				col = vec4(mix(n > 0.5 ? vec3(0.27, 0.20, 0.14) : vec3(0.21, 0.155, 0.11), warm, glow), 0.90);
 			} else if (rut * sign(v + bend) > 0.0 && abs(rut) < 0.072) {
-				col = vec4(0.70, 0.59, 0.42, 0.75);
+				col = vec4(mix(vec3(0.70, 0.59, 0.42), warm, glow), mix(0.75, 0.95, glow));
+			} else if (abs(rut) < 0.13 && glow > 0.3 && col.a > 0.0) {
+				// What it throws on the earth beside it.
+				col.rgb = mix(col.rgb, warm, 0.42 * glow);
 			}
 			// Dust on its way there.
 			float blown = vnoise(vec2(left * 1.3 + u_time * 2.0, v * 5.0 + seed));

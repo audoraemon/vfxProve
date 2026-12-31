@@ -66,10 +66,34 @@ shader that includes the hole and says what is seen through it.
 | All Roads Lead Here | `worn_road` | gold lines, circles, threads |
 | Hellmouth Spark | `hell_throat`, `fire_column` | star, two beams, rays, ring |
 | Hound Gate | `hell_throat` | ring, glow |
-| Windfall | `sky_rent`, `fall_shadow` | drawn circles, disc with a white rim, rings, glows |
+| Windfall | `sky_rent`, `fall_shadow`; level 5: `great_rock` for the meteor and the boulder it leaves | drawn circles, disc with a white rim, rings, glows, two flat polygons for the rock |
 
 Rules that hold for all ten: every draw from the god's dice keeps its place and kind; every light the crowd, the war or the buildings ask about keeps its place,
 reach, strength and time (only its colour is calmer, and no rule reads the colour); no camera shake, place or zoom has changed.
 
 The door of stars that All Roads opens at level 5 (`the_far_gate.gd`, also a power of its own) is drawn the same way: `far_gate`, with `door_light` on the
 street before it.
+
+## Speed
+
+Six pairs by day on a quiet machine, old and new in turn, before the merge with the sharp world default. "Old" is the same base with Passage's files put back.
+Frame time in ms; draw calls are the most in one frame of the whole scene. The old runs varied more (up to 5.9 ms), so read the gains as rough.
+
+| Power | Mean old | Mean new | Median old | Median new | Draws old | Draws new |
+|---|---|---|---|---|---|---|
+| Skylift | 10.1 | 9.4 | 9.2 | 8.7 | 583 | 290 |
+| Mirrorfold Passage | 9.4 | 7.9 | 8.9 | 7.5 | 312 | 315 |
+| The Folded Ward | 15.4 | 8.6 | 14.8 | 7.8 | 684 | 386 |
+| Door to the Deep | 10.6 | 8.3 | 9.9 | 7.5 | 392 | 303 |
+| Hellmouth Spark | 10.1 | 8.6 | 9.1 | 7.8 | 389 | 383 |
+| Hound Gate | 9.9 | 7.9 | 9.1 | 7.3 | 361 | 361 |
+| Windfall | 11.3 | 9.8 | 10.5 | 9.0 | 481 | 481 |
+| All Roads Lead Here | 12.5 | 8.7 | 12.1 | 8.2 | 600 | 413 |
+| Doors of the Dead | 14.1 | 12.1 | 13.0 | 11.0 | 584 | 527 |
+| Heaven's Door | 12.7 | 10.9 | 10.6 | 9.7 | 598 | 501 |
+
+Not timed: by night, level 5, the two shaders changed afterwards (`worn_road`, `fold_wall`), and level 5's `great_rock`.
+
+**Shaders built during a cast.** A test that rebuilds the town in its first second cuts `FxParts.prewarm()` short, and the shaders at the end of its list are
+then built at the first cast: one Folded Ward run froze for 330 ms that way. With the warm-up finished, as in a mission, the Ward builds none. All Roads still
+builds one (a frame of 51 ms, the first time on a computer): its roads are a mesh, and the warm-up draws only squares. The driver keeps the result.

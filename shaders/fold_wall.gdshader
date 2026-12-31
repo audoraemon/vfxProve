@@ -55,6 +55,7 @@ bool dart(vec2 s) {
 void fragment() {
 	vec2 l = floor(v_world) + 0.5 - floor(v_piece + 0.5);
 	vec4 col = vec4(0.0);
+	float shine = 1.0;                                                             // its cut top and its darts, by night
 	float lo = min(foot_a.x, foot_b.x);
 	float hi = max(foot_a.x, foot_b.x);
 	if (tall >= 1.0 && shown > 0.0) {
@@ -97,8 +98,8 @@ void fragment() {
 				int tone = int(clamp(lit, 0.0, 0.99) * 4.0);
 				vec3 c = tones[tone];
 				float left = top - up;
-				if (left <= 1.0) { c = tones[4]; a = 0.95; }                           // its cut top, two px, and the shade under it
-				else if (left <= 2.0) { c = tones[3]; a = 0.88; }
+				if (left <= 1.0) { c = tones[4]; a = 0.95; shine = 1.45; }                         // its cut top, two px, and the shade under it
+				else if (left <= 2.0) { c = tones[3]; a = 0.88; shine = 1.25; }
 				else if (left <= 3.0) { c = tones[0]; a = 0.55; }
 				if (abs(at.x - lo) < 1.0) { c = tones[0]; a = max(a, 0.62); }          // the bottom of the fold
 				else if (abs(at.x - foot_m.x) < 0.75) { c = tones[min(tone + 2, 4)]; a = max(a, 0.70); }  // and its ridge
@@ -109,12 +110,12 @@ void fragment() {
 		// A dart of the same glass through the wall, two px thick: which way it lets people go.
 		if (v_say.g > 0.0) {
 			vec2 s = l - vec2(0.0, -tall * 0.5) - curl * 0.125 - (v_say.g - 0.5) * 2.0 * vec2((along.x - along.y) * 32.0, (along.x + along.y) * 16.0);
-			if (dart(s)) col = vec4(dart(s - vec2(1.0, 1.0)) ? mix(tones[2], tones[3], 0.55) : tones[4], 0.92);
+			if (dart(s)) { col = vec4(dart(s - vec2(1.0, 1.0)) ? mix(tones[2], tones[3], 0.55) : tones[4], 0.92); shine = 1.25; }
 			else if (dart(s - vec2(0.0, 1.0)) || dart(s - vec2(0.0, 2.0))) col = vec4(tones[1], 0.96);
 			else if (dart(s - vec2(0.0, 3.0)) || dart(s + vec2(0.0, 1.0)) || dart(s + vec2(1.0, 0.0)) || dart(s - vec2(1.0, 0.0))) col = vec4(tones[0] * 0.5, 0.80);
 		}
 	}
 	col.a *= shown;
 	if (col.a <= 0.012) discard;
-	COLOR = vec4(col.rgb * mix(1.0, 0.78, night), col.a);
+	COLOR = vec4(col.rgb * mix(1.0, 1.06 * shine, night), col.a);
 }

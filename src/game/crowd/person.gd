@@ -500,6 +500,10 @@ var side := 0
 ## wears by name ("": today's choice by role and corps), how far it strikes (a bow's), the seconds between its swings, the
 ## aura's multiplier on its blows, the size it is drawn at, and the streak layer a ranged swing draws into (WarShots).
 var design_wanted := ""
+## A soldier of the war: his number among the looks of his kind (0..255, PeopleArt.look_name; -1, everybody else: none). For the eye alone.
+var war_look := -1
+## Until when (_life_t) he holds his shield over his head for an arrow that came down beside him, or ducks (cover()).
+var cover_until := -1.0
 ## The allegiance the side marks show for a turned or raised figure (WarMarks; -1: none, the mark follows `side`, or a whisper's order).
 var war_side_mark := -1
 var fight_reach := FIGHT_REACH
@@ -513,6 +517,7 @@ var draw_scale := 1.0
 var shot_layer: WarShots = null
 var shot_kind := 0
 var _design_wanted_seen := ""
+var _war_look_seen := -1
 ## A compulsion's pace (a run: Voice of God's Flee), its pose (&"kneel") and its mark's glyph.
 var _compel_run := false
 var compel_pose := &""
@@ -4254,12 +4259,17 @@ func _design() -> String:
 	if design_wanted != _design_wanted_seen:
 		_design_wanted_seen = design_wanted
 		_design_key = -1
+	if war_look != _war_look_seen:
+		_war_look_seen = war_look
+		_design_key = -1
 	if key != _design_key:
 		_design_key = key
 		_design_name = PeopleArt.design_named(design_wanted, soldier) if design_wanted != "" \
 			else PeopleArt.design_for(soldier, role, corps, _look)
 		if design_wanted == "" and not soldier and role != CitizenProfile.Role.MAYOR and role != CitizenProfile.Role.NOBLE:
 			_design_name = PeopleArt.dyed(_design_name, stagger_key())  # (who has a part to play wears what he is known by)
+		if war_look >= 0:
+			_design_name = PeopleArt.look_name(_design_name, war_look)
 		_design_info = PeopleArt.info(_design_name)
 		_leg_rate = (LEGS_CHILD if is_child() else LEGS_GROWN) / 8.0
 		_design_taller = PeopleArt.extra_height(_design_name)
@@ -4406,7 +4416,27 @@ func _sprite_pose_code() -> int:
 	elif PeopleArt.ONCE_AT[anim]:
 		_design()
 		frame = mini(frame, _design_info[4][anim * 4 + facing] - 1)
+	elif war_look >= 0 and anim <= 1:
+		_design()
+		if "~" in _design_name:
+			return _soldier_frame(frame, anim, facing)
 	return frame << 7 | anim << 2 | facing
+
+
+## A soldier of the war with a look of his own, who stands or walks: standing he is never quite still (PeopleArt.stand_frame), and under arrows he covers himself; at the blade, or under a god's word, he does neither.
+func _soldier_frame(frame: int, anim: int, facing: int) -> int:
+	var held := mind == Mind.FIGHT or mind == Mind.COMPELLED
+	if not held and _life_t < cover_until:
+		return PeopleArt.Alive.COVER << 7 | facing if anim == 0 else frame << 7 | PeopleArt.UNDER_ARROWS << 2 | facing
+	if anim == 0:
+		frame = frame & 3 if held else PeopleArt.stand_frame(war_look, frame)
+	return frame << 7 | anim << 2 | facing
+
+
+## An arrow came down beside him (the war's looks only).
+func cover(seconds: float) -> void:
+	if war_look >= 0:
+		cover_until = _life_t + seconds
 
 
 ## The talk or work this one shows standing (interaction art), or -1: a calm citizen arrived at a work stop is at his own trade

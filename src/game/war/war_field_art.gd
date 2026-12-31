@@ -160,13 +160,12 @@ func attach(town: Town, director: MissionDirector, crowd: Crowd) -> void:
 	scars = WarScars.new().setup(field, director, crowd)
 	add_child(scars)
 	if director is CrusadeDirector:
-		if WarTread.on:
-			tread = WarTread.new().watch(director)
-			add_child(tread)
-			_ground.wear(tread)
-			scars.dry = _ground.dry
-			arrows = WarArrows.new().setup(_ground, tread)
-			add_child(arrows)
+		tread = WarTread.new().watch(director)
+		add_child(tread)
+		_ground.wear(tread)
+		scars.dry = _ground.dry
+		arrows = WarArrows.new().setup(_ground, tread)
+		add_child(arrows)
 		bridge.watch(director)
 		if _ground.river != null:
 			_ground.river.watch(director)

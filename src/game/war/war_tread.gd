@@ -18,8 +18,6 @@ const CARRIED := 3.0
 ## The picture goes to the graphics card this often (seconds), if anything changed.
 const SHOW := 0.25
 
-static var on := not "--tread=off" in OS.get_cmdline_user_args()
-
 var _worn := PackedByteArray()
 var _wide := 0
 var _deep := 0

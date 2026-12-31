@@ -128,6 +128,10 @@ var _design := ""
 var _info: Array = []
 var _tick := 0
 var _clock := 0.0
+## Where each look of the men's kind starts in the texture, against the first (empty: they are all alike), and how long each man covers himself yet (on `_clock`; empty: nobody does).
+var _look_at := PackedVector2Array()
+var _covers := PackedFloat32Array()
+var _covers_next := INF
 var _anim := ANIM_IDLE
 var _face_idx := 0
 var _base_frame := -1
@@ -215,7 +219,8 @@ func setup(sq: WarSquad, ranks_: WarRanks, design: String, tint: Color) -> void:
 	_sq = sq
 	_ranks = ranks_
 	_design = PeopleArt.design_named(design, true)
-	_info = PeopleArt.info(_design)
+	_info = PeopleArt.info(PeopleArt.look_name(_design, 0))
+	_look_at = PeopleArt.looks_at(_design)
 	material = WarPalette.material()
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	if sq._d != null and sq._d.crowd != null and sq._d.crowd._field != null:
@@ -436,6 +441,8 @@ func tick(delta: float) -> void:
 		return
 	_tick += 1
 	_clock += delta
+	if _clock >= _covers_next:
+		_uncover()
 	if _soon:
 		_soon = false  # (record_soon: this tick records)
 		_geom_dirty = true
@@ -1154,10 +1161,8 @@ func _draw_rows(ci: CanvasItem, order: PackedInt32Array, off: Vector2) -> void:
 	var phase := _ranks.phase
 	var walk_step := _ranks.stepping() > 0 and _anim == ANIM_IDLE  # (a rank on the move in a squad that stands walks: never drawn sliding)
 	var w_row := ANIM_WALK * 4 + _face_idx
-	var w_n: int = _info[4][w_row]
 	var w_fps: float = PeopleArt.FPS_AT[ANIM_WALK]
 	var y: float = _info[9][row] * cell.y
-	var w_y: float = _info[9][w_row] * cell.y
 	var w_t := floorf(_clock * w_fps) / w_fps
 	var size := cell
 	var drop := 0.0
@@ -1198,9 +1203,30 @@ func _draw_rows(ci: CanvasItem, order: PackedInt32Array, off: Vector2) -> void:
 	for f in n:
 		cells.append(Rect2(block + Vector2(f * cell.x, y), size))
 	var faces := _faces
-	if not tinted and not walk_step and not loose.has(1) and faces.count(0) == faces.size():  # (every man in step and to the front, in the world's own light: most blocks, most of the time)
-		for i in order:
-			ci.draw_texture_rect_region(atlas, Rect2(rel[i] + at, body), cells[int(floorf((t + phase[i]) * fps)) % n], Color.WHITE, false, false)
+	var looks := _ranks.look
+	var look_at := _look_at
+	var many := look_at.size()
+	var held := _ranks.detached()  # (under a god's word they stand, or kneel, as they were bidden: nothing but their breath)
+	var covered := not _covers.is_empty() and not held
+	if covered and _covers.size() < looks.size():  # (men of another body have joined them since)
+		_covers.resize(looks.size())
+	var turns := 4 if held and many > 0 and _anim == ANIM_IDLE else n
+	if not tinted and not walk_step and not covered and not loose.has(1) and faces.count(0) == faces.size():  # (every man in step and to the front, in the world's own light: most blocks, most of the time)
+		if many == 0:
+			for i in order:
+				ci.draw_texture_rect_region(atlas, Rect2(rel[i] + at, body), cells[int(floorf((t + phase[i]) * fps)) % n], Color.WHITE, false, false)
+		elif _anim == ANIM_IDLE and not held:
+			var stand := PeopleArt.stand_table()
+			for i in order:  # (PeopleArt.stand_frame(), without the call)
+				var l := looks[i]
+				var src := cells[stand[(l & 7) * PeopleArt.STAND_ROUND + ((int(floorf((t + phase[i]) * fps)) + l * 37) & (PeopleArt.STAND_ROUND - 1))]]
+				src.position += look_at[l % many]
+				ci.draw_texture_rect_region(atlas, Rect2(rel[i] + at, body), src, Color.WHITE, false, false)
+		else:
+			for i in order:
+				var src := cells[int(floorf((t + phase[i]) * fps)) % turns]
+				src.position += look_at[looks[i] % many]
+				ci.draw_texture_rect_region(atlas, Rect2(rel[i] + at, body), src, Color.WHITE, false, false)
 		return
 	var clips := {}  # (the frames of the other clips and facings, by their row in the atlas, cut when a man needs them)
 	var on_way := _ranks.on_way
@@ -1211,29 +1237,35 @@ func _draw_rows(ci: CanvasItem, order: PackedInt32Array, off: Vector2) -> void:
 	var idle_t := floorf(_clock * idle_fps) / idle_fps
 	var marked := not faces.is_empty()
 	for i in order:
-		var src: Rect2
-		var mark := faces[i] if marked else 0
-		if loose[i] == 1:  # (src_of(), with what is the same for all of them read once)
+		var a := _anim  # (src_of(), with what is the same for all of them read once)
+		var face := _face_idx
+		var beat: int
+		if loose[i] == 1:
 			var goes := on_way[i] == 1
-			var list := _clip(clips, (gait if goes else ANIM_IDLE) * 4 + face_of(i), size)
-			src = list[int(floorf((gait_t + phase[i]) * gait_fps if goes else (idle_t + phase[i]) * idle_fps)) % list.size()]
-		elif mark != 0:
-			var f := mark - 1
+			a = gait if goes else ANIM_IDLE
+			face = face_of(i)
+			beat = int(floorf((gait_t + phase[i]) * gait_fps if goes else (idle_t + phase[i]) * idle_fps))
+		else:
+			if marked and faces[i] != 0:
+				face = faces[i] - 1
 			if walk_step and state[i] == WarRanks.State.STEPPING:
-				var list := _clip(clips, ANIM_WALK * 4 + f, size)
-				src = list[int(floorf((w_t + phase[i]) * w_fps)) % list.size()]
+				a = ANIM_WALK
+				beat = int(floorf((w_t + phase[i]) * w_fps))
 			else:
-				var list := _clip(clips, _anim * 4 + f, size)
-				src = list[int(floorf((t + phase[i]) * fps)) % list.size()]
-		elif walk_step and state[i] == WarRanks.State.STEPPING:
-			var wf := int(floorf((w_t + phase[i]) * w_fps))
-			src = Rect2(block + Vector2((wf % w_n) * cell.x, w_y), size)
-		else:
-			src = cells[int(floorf((t + phase[i]) * fps)) % n]
-		if tinted:
-			ci.draw_texture_rect_region(atlas, Rect2(rel[i] + at, body), src, _lit_faded(i), false, false)
-		else:
-			ci.draw_texture_rect_region(atlas, Rect2(rel[i] + at, body), src, Color.WHITE, false, false)
+				beat = int(floorf((t + phase[i]) * fps))
+		if many > 0:
+			if covered and _covers[i] > _clock:
+				if a == ANIM_IDLE:
+					beat = PeopleArt.Alive.COVER
+				else:
+					a = PeopleArt.UNDER_ARROWS
+			elif a == ANIM_IDLE:
+				beat = beat & 3 if held else PeopleArt.stand_frame(looks[i], beat)
+		var list := cells if a == _anim and face == _face_idx else _clip(clips, a * 4 + face, size)
+		var src := list[beat % list.size()]
+		if many > 0:
+			src.position += look_at[looks[i] % many]
+		ci.draw_texture_rect_region(atlas, Rect2(rel[i] + at, body), src, _lit_faded(i) if tinted else Color.WHITE, false, false)
 
 
 ## The frames of the clip in row `row` of the atlas, as much of each cell as `size`; kept in `clips` for the draw that asks.
@@ -1280,13 +1312,72 @@ func clock_of(i: int) -> float:
 ## The atlas rect rank `i` was last drawn with (as `_draw` cuts it).
 func src_of(i: int) -> Rect2:
 	var a := anim_of(i)
-	var row := a * 4 + face_of(i)
-	var n: int = _info[4][row]
-	var fps: float = PeopleArt.FPS_AT[a]
-	var frame := int(floorf(clock_of(i) * fps))
-	var cell: Vector2 = _info[3]
+	var frame := int(floorf(clock_of(i) * PeopleArt.FPS_AT[a]))
 	var block: Vector2 = _info[0]
-	return Rect2(block + Vector2((frame % n) * cell.x, _info[9][row] * cell.y), cell)
+	if not _look_at.is_empty():
+		block += _look_at[_ranks.look[i] % _look_at.size()]
+		if covers(i):
+			frame = PeopleArt.Alive.COVER if a == ANIM_IDLE else frame
+			a = PeopleArt.UNDER_ARROWS if a != ANIM_IDLE else a
+		elif a == ANIM_IDLE:
+			frame = frame & 3 if _ranks.detached() else PeopleArt.stand_frame(_ranks.look[i], frame)
+	var row := a * 4 + face_of(i)
+	var cell: Vector2 = _info[3]
+	return Rect2(block + Vector2((frame % int(_info[4][row])) * cell.x, _info[9][row] * cell.y), cell)
+
+
+## An arrow came down at the world point `g`: the men within `reach` hold their shields over their heads, or duck, for about `seconds`. For the eye alone: their points are read as they were last
+## made, and nothing is made anew for it.
+func cover_at(g: Vector2, reach: float, seconds: float) -> void:
+	if _look_at.is_empty() or _ranks == null or _lead_rec == Vector2.INF or _order.is_empty():
+		return
+	var lead := _ranks.frame_lead() if _ranks.detached() else _sq.lead()
+	if not _box.grow(reach).has_point(g - lead + _lead_rec):
+		return
+	var pos := _ranks.pos
+	var hit := false
+	for i in _order:
+		if pos[i].distance_squared_to(g) <= reach * reach:
+			if _covers.size() != _ranks.size():
+				_covers.resize(_ranks.size())
+			var until := _clock + seconds * (0.8 + 0.1 * float(_ranks.look[i] % 5))
+			_covers[i] = until
+			_covers_next = minf(_covers_next, until)
+			_stir(i)
+			hit = true
+	if hit:
+		_show_stirred()
+
+
+## Whether rank `i` covers himself now.
+func covers(i: int) -> bool:
+	return i < _covers.size() and _covers[i] > _clock and not _ranks.detached()
+
+
+## Whoever has covered himself long enough stands as he stood.
+func _uncover() -> void:
+	_covers_next = INF
+	for i in _covers.size():
+		if _covers[i] > _clock:
+			_covers_next = minf(_covers_next, _covers[i])
+		elif _covers[i] > 0.0:
+			_covers[i] = 0.0
+			_stir(i)
+	if _covers_next == INF:
+		_covers = PackedFloat32Array()
+	_show_stirred()
+
+
+## Draws those again who show another picture on the same ground (no record is made).
+func _show_stirred() -> void:
+	if _strips.is_empty():
+		queue_redraw()
+	else:
+		for strip in _strips:
+			if strip.stale:
+				strip.stale = false
+				strip.queue_redraw()
+	_redraw_asides()
 
 
 ## The people sprite facing index rank `i` is drawn with: the way he walks when that is his own (WarRanks.walks_his_way), else his row's in a column on the road, else the body's.

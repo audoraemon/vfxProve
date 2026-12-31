@@ -225,7 +225,7 @@ static func _district(c: CapitalCity, r: Rect2) -> StringName:
 	return &""
 
 
-## The practice dummies stand about a soldier's height (a decor scale: the scarecrow art drawn smaller), in two tidy
+## The practice dummies stand about a soldier's height (their own picture, DecorSprites.name_for()), in two tidy
 ## rows in the drill yard, a drilling soldier facing each.
 static func _dummies(t, c: CapitalCity) -> void:
 	var dummies: Array[Dictionary] = []
@@ -233,8 +233,8 @@ static func _dummies(t, c: CapitalCity) -> void:
 		if d.kind == Decor.Kind.SCARECROW:
 			dummies.append(d)
 	t.check(dummies.size() == 8, "eight practice dummies (%d)" % dummies.size())
-	var art: Dictionary = DecorSprites.decor_set("scarecrow")
-	var tall: float = (art.size as Vector2).y if not art.is_empty() else 37.0
+	var art: Dictionary = DecorSprites.decor_set("dummy")
+	var tall: float = (art.size as Vector2).y if not art.is_empty() else 27.0
 	var person: float = PeopleArt.cell().y
 	var ok := true
 	var xs := {}

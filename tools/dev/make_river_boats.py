@@ -32,6 +32,9 @@ RAMPS = {
     "sail": [(150, 138, 118), (178, 166, 144), (204, 194, 172), (226, 218, 198), (242, 236, 220)],
     "rope": [(84, 66, 44), (108, 86, 58), (134, 110, 76), (160, 134, 96), (184, 160, 120)],
 }
+# Old wood is greyer than new: the same weathered tone as the boats that lie moored (make_painted_buildings.py).
+for _wood in ("oak", "tar", "floor", "rail", "cask"):
+    RAMPS[_wood] = [tuple(int(round(sum(c) / 3.0 * 0.20 + v * 0.80)) for v in c) for c in RAMPS[_wood]]
 SUN = np.array([-0.30, 0.50, 0.81])
 SUN = SUN / np.linalg.norm(SUN)
 W, H, OX, OY = 220, 200, 110, 140

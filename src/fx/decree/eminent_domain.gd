@@ -111,6 +111,9 @@ var _plans: Array[Dictionary] = []
 ## Ground pairs of the seams the buildings tear free along (look only).
 var _splits := PackedVector2Array()
 var _strip: Strip
+## The strip's edges and the crown between them, cut into the paving (look only).
+var _cut: LawCut
+var _sign: LawCut
 ## The looks on their way out (staged only), index for index: the node, its SpriteView (null for a stand-in), where it
 ## starts and how far it goes (screen px), its lean (radians) and, for a sprite with no collapse frames, how deep it sinks
 ## (its anchor's height, px; 0 for none).
@@ -164,22 +167,29 @@ func _build() -> void:
 	ctx.play(&"ed_roar", middle())
 	if not DominionParts.staged(self):
 		return
-	DecreeParts.proclaim(self, middle(), 54.0, 70.0, T_TEAR, 0.6)
+	_sign = DecreeParts.carve(self, middle(), 0.0, LawCut.Sign.CROWN, lv_half_w * 0.86, T_TEAR * 0.8)
+	_cut = LawCut.lay_strip(self, origin, dir, lv_length, lv_half_w, T_TEAR * 0.75)
+	_cut.dust = _sign.dust
+	_cut.chips = _sign.chips
 	_strip = Strip.new()
 	_strip.fx = self
 	_strip.z_index = 4
 	track(_strip, ctx.ground)
+	var stakes := Stakes.new()
+	stakes.fx = self
+	stakes.z_index = 3
+	track(stakes, ctx.overhead_back)
 	for s in ctx.env.structures():
 		if is_instance_valid(s) and not s.destroyed and overlaps(s):
 			s.shake(3.0)
 	ctx.shake.add_trauma(0.2)
-	# Gilt rising off both edges as they are ruled out (over the roofs: the ground's lines hide behind the houses).
+	# Dust and grit off both edges as they are cut (over the roofs: the ground's lines hide behind the houses).
 	for k in 5:
 		for sg in [1.0, -1.0]:
 			var g: Vector2 = origin + dir * lv_length * (0.1 + 0.2 * float(k)) + side * lv_half_w * sg
-			FxParts.emitter(self, ctx.overhead, Iso.ground_to_screen(g), PixelParticles.Shape.SQUARE, DecreeParts.GILT_LIFE, 14.0,
-				T_TEAR, {"radius": 10.0, "speed": Vector2(2, 10), "alt": Vector2(0, 4), "alt_speed": Vector2(20, 55),
-					"life": Vector2(0.4, 0.8), "size": Vector2(1, 2)})
+			FxParts.emitter(self, ctx.overhead, Iso.ground_to_screen(g), PixelParticles.Shape.PUFF, DecreeParts.STONE_DUST, 14.0,
+				T_TEAR, {"radius": 10.0, "speed": Vector2(2, 10), "alt": Vector2(0, 4), "alt_speed": Vector2(12, 40),
+					"life": Vector2(0.4, 0.8), "size": Vector2(2, 3.5), "size_end_mul": 1.6})
 
 
 ## Further Claim (level 5): the first strip is torn down, FOLLOW_WINDOW has not run out and no second strip is claimed yet.
@@ -364,17 +374,18 @@ func _tear() -> void:
 	ctx.impact.aberration(2.0, 0.3)
 	ctx.shake.add_trauma(0.75)
 	ctx.shake.kick(Vector2(0, 5))
-	DecreeParts.wave(self, mid, lv_length * 0.5, 0.45, 0.08)
+	if is_instance_valid(_cut):
+		_cut.flare(0.6, 0.5)
 	for k in 5:
 		var g := origin + dir * lv_length * (0.1 + 0.2 * float(k))
-		DecreeParts.scatter(self, g, 6, 8.0)
+		DecreeParts.chip_off(self, g, 10, 8.0)
 		var puff := FxParts.particles(self, ctx.overhead_back, Iso.ground_to_screen(g), PixelParticles.Shape.PUFF, FxParts.DUST_LIFE)
 		puff.drag = 1.2
 		puff.burst(8, {"radius": 18.0, "speed": Vector2(20, 70), "dir": PixelParticles.Dir.OUTWARD, "alt": Vector2(0, 8),
 			"alt_speed": Vector2(10, 40), "life": Vector2(0.7, 1.4), "size": Vector2(2, 5), "size_end_mul": 1.8})
 
 
-## A building torn free (look): a gilt seam drawn through it along the line, and a burst of its timber and plaster thrown
+## A building torn free (look): a crack of light through it along the line, and a burst of its timber and plaster thrown
 ## out to its side, ahead of its shove.
 func _split(s: Structure) -> void:
 	var c := s.center()
@@ -817,70 +828,100 @@ class Flung extends Node2D:
 		ArtKit.flush(self)
 
 
-## The strip on the ground, drawn in ground units: through the claim an ink wash run out from the press with gilt edges,
-## survey stakes across them and letters of law down the middle; at the tear a white-gold flash over it and gilt seams
-## through every building it tears free; then the gilt edges of the new street, fading. Laid out once.
+## The cracks the houses split along (in ground units): jagged, light in them at the tear, black after it, then gone. Laid out once.
 class Strip extends Node2D:
-	const STAKE_EVERY := 1.0
-	const LETTER_EVERY := 0.6
+	const LASTS := 1.6
 	var fx: EminentFx
-	var _band := PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
+	var _cracks := PackedVector2Array()
 
 	func _process(_delta: float) -> void:
+		if fx.t >= T_TEAR and fx.t < T_TEAR + LASTS + 0.1:
+			queue_redraw()
+
+	func _draw() -> void:
+		var since := fx.t - T_TEAR
+		if since < 0.0 or since > LASTS or fx._splits.is_empty():
+			return
+		if _cracks.is_empty():
+			for i in range(0, fx._splits.size(), 2):
+				var from := fx._splits[i]
+				var to := fx._splits[i + 1]
+				var n := maxi(int(from.distance_to(to) / 0.22), 2)
+				var last := from
+				for k in range(1, n + 1):
+					var next := from.lerp(to, float(k) / float(n))
+					if k < n:
+						next += fx.side * (fposmod(float(k * 7 + i * 3) * 0.618034, 1.0) - 0.5) * 0.24
+					_cracks.append(last)
+					_cracks.append(next)
+					last = next
+		var a := ceilf(clampf((LASTS - since) / 0.6, 0.0, 1.0) * 4.0) / 4.0
+		var hot := clampf(1.0 - since / 0.7, 0.0, 1.0)
+		draw_multiline(_cracks, Color(0.13, 0.09, 0.07, 0.9 * a), 0.12)
+		if hot > 0.0:
+			draw_multiline(_cracks, Color(1.0, 0.62 + 0.30 * hot, 0.18 + 0.5 * hot, ceilf(hot * 4.0) / 4.0), 0.05)
+
+
+## The surveyor's stakes down both sides of the strip, a cord from one to the next, over every roof: each is driven in as the claim runs past it;
+## at the tear they are torn out and thrown aside with everything else.
+class Stakes extends Node2D:
+	const EVERY := 1.0
+	const FALL := 0.1
+	const FROM := 34.0
+	const THROWN := 0.75
+	const CORD := [Color("e6d9b4"), Color("a8874f")]
+	var fx: EminentFx
+	## Each: [foot (px), when it is driven in, which side].
+	var _in: Array = []
+
+	func _ready() -> void:
+		var n := maxi(roundi(fx.lv_length / EVERY), 1)
+		for sg: float in [-1.0, 1.0]:
+			for i in n + 1:
+				var k := float(i) / float(n)
+				_in.append([Iso.ground_to_screen(fx.origin + fx.dir * fx.lv_length * k + fx.side * fx.lv_half_w * sg).round(), T_TEAR * 0.72 * k + 0.06, sg])
+
+	func _process(_delta: float) -> void:
+		if fx.t > T_TEAR + THROWN:
+			queue_free()
+			return
 		queue_redraw()
 
 	func _draw() -> void:
-		var now := fx.t
-		var o := fx.origin
-		var d := fx.dir
-		var s := fx.side * fx.lv_half_w
-		var torn := now >= T_TEAR
-		var run := clampf(now / (T_TEAR * 0.75), 0.0, 1.0)
-		var run_len := fx.lv_length * run
-		var fade := 1.0
-		if torn:
-			run_len = fx.lv_length
-			fade = clampf(1.0 - (now - T_TEAR - T_THROW) / SCAR, 0.0, 1.0) if now > T_TEAR + T_THROW else 1.0
-		if fade <= 0.0 or run_len < 0.05:
-			return
-		_band[0] = o + s
-		_band[1] = o + d * run_len + s
-		_band[2] = o + d * run_len - s
-		_band[3] = o - s
-		if not torn:
-			draw_colored_polygon(_band, Color(DecreeParts.INK, 0.18 + 0.22 * run))
-		else:
-			var flash := clampf(1.0 - (now - T_TEAR) / 0.3, 0.0, 1.0)
-			draw_colored_polygon(_band, Color(1.0, 0.95, 0.8, 0.45 * flash) if flash > 0.0 else Color(DecreeParts.GILT, 0.07 * fade))
-		# The edges: ink under gilt.
-		for sg in 2:
-			var e := s if sg == 0 else -s
-			draw_line(o + e, o + d * run_len + e, Color(DecreeParts.INK, 0.85 * fade), 0.24)
-			draw_line(o + e, o + d * run_len + e, Color(DecreeParts.GILT, 0.95 * fade), 0.11)
-			draw_line(o + e, o + d * run_len + e, Color(1.0, 0.97, 0.85, 0.8 * fade), 0.04)
-		# The stakes: short gilt bars across each edge, every STAKE_EVERY.
-		var along := 0.0
-		while along <= run_len + 0.001:
-			for sg in 2:
-				var e := s if sg == 0 else -s
-				var at_g := o + d * along + e
-				draw_line(at_g - fx.side * 0.24, at_g + fx.side * 0.24, Color(DecreeParts.GILT, 0.9 * fade), 0.08)
-			along += STAKE_EVERY
-		if not torn:
-			# Letters of law down the middle: short gilt strokes, each tilted by its order.
-			along = LETTER_EVERY * 0.5
-			var k := 0
-			while along < run_len:
-				var tilt := 0.25 * sin(float(k) * 2.39996)
-				var w := (d * 0.16).rotated(tilt)
-				var c := o + d * along
-				draw_line(c - w, c + w, Color(DecreeParts.GILT, 0.8 * run), 0.05)
-				along += LETTER_EVERY
-				k += 1
-			return
-		# The seams the houses split along, bright at the tear and fading.
-		var seam := clampf(1.0 - (now - T_TEAR) / 0.6, 0.0, 1.0)
-		if seam > 0.0:
-			for i in range(0, fx._splits.size(), 2):
-				draw_line(fx._splits[i], fx._splits[i + 1], Color(DecreeParts.INK, 0.8 * seam), 0.14)
-				draw_line(fx._splits[i], fx._splits[i + 1], Color(1.0, 0.97, 0.85, seam), 0.06)
+		var out := fx.t - T_TEAR
+		var n := _in.size() / 2
+		if out < 0.0:
+			for i in _in.size():
+				if i % n == n - 1:
+					continue
+				var a: Array = _in[i]
+				var b: Array = _in[i + 1]
+				if fx.t >= float(b[1]):
+					_cord((a[0] as Vector2) + Vector2(0, -13), (b[0] as Vector2) + Vector2(0, -13))
+		for i in _in.size():
+			var s: Array = _in[i]
+			var fell := clampf((fx.t - float(s[1]) + FALL) / FALL, 0.0, 1.0)
+			if fell <= 0.0:
+				continue
+			var at: Vector2 = s[0]
+			var c := Color.WHITE
+			if out >= 0.0:
+				# Thrown out to its own side, end over end, and down.
+				var odd := fposmod(float(i) * 0.618034, 1.0)
+				at += Iso.ground_to_screen(fx.side * float(s[2]) * (1.4 + 1.6 * odd)) * (out / THROWN) + Vector2(0.0, -(150.0 + 90.0 * odd) * out + 300.0 * out * out)
+				c.a = ceilf(clampf((THROWN - out) / 0.25, 0.0, 1.0) * 4.0) / 4.0
+				LawArt.middle(self, &"stake_fly", posmod(floori(out * (9.0 + 6.0 * odd) * float(s[2]) + float(i)), LawArt.count(&"stake_fly")), at + Vector2(0.0, -8.0), c)
+				continue
+			else:
+				LawArt.shade(self, at + Vector2(3.0, 1.0), 5.0, 0.45)
+				at.y -= FROM * (1.0 - fell * fell)
+			LawArt.put(self, &"stake", 0, at - Vector2(4.0, 20.0), c)
+
+	## A slack cord between two stakes' heads, pixel by pixel in short runs.
+	func _cord(a: Vector2, b: Vector2) -> void:
+		var steps := maxi(int(absf(b.x - a.x) / 3.0), 1)
+		for i in steps:
+			var k := (float(i) + 0.5) / float(steps)
+			var p := (a.lerp(b, k) + Vector2(0.0, 12.0 * k * (1.0 - k))).round()
+			draw_rect(Rect2(p + Vector2(-2.0, 1.0), Vector2(4.0, 1.0)), CORD[1])
+			draw_rect(Rect2(p + Vector2(-2.0, 0.0), Vector2(4.0, 1.0)), CORD[0])

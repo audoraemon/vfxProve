@@ -654,6 +654,8 @@ func add_look_props(ld: TownLookDecor) -> void:
 		if not _decor_masks.has(key):
 			var piece := img.get_region(Rect2i(Vector2i(sp.at), Vector2i(sp.size)))
 			piece.convert(Image.FORMAT_RGBA8)
+			var drawn := (sp.get("drawn", Vector2(sp.size)) as Vector2).round()
+			piece.resize(int(drawn.x), int(drawn.y), Image.INTERPOLATE_NEAREST)
 			var fp := Vector2.ONE * (3.0 / float(Iso.CELL_W))
 			var m := bake_mask(piece, sp.anchor, fp, Vector2.ZERO, false, TownHour.sun_fall())
 			_decor_masks[key] = {"tex": ImageTexture.create_from_image(m), "size": Vector2(m.get_size())}
@@ -713,8 +715,11 @@ static func decor_mask(n: String, d: Dictionary, flip: bool) -> Dictionary:
 		return {}
 	if img.is_compressed():
 		img.decompress()
-	img = img.get_region(Rect2i(d.get("src", Rect2(Vector2.ZERO, d.size))))
+	img = img.get_region(Rect2i(d.get("src", Rect2(Vector2.ZERO, d.px))))
 	img.convert(Image.FORMAT_RGBA8)
+	if not (d.size as Vector2).is_equal_approx(d.px) and not d.has("src"):  # finer pixels: the shadow is of the size it is drawn
+		var to := (d.size as Vector2).round().max(Vector2.ONE)
+		img.resize(int(to.x), int(to.y), Image.INTERPOLATE_NEAREST)
 	var anchor: Vector2 = d.anchor
 	if flip:
 		img.flip_x()

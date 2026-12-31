@@ -36,6 +36,7 @@ var law: LawZone
 var shards: Array = []
 
 var _cell: Cell
+var _cut: LawCut
 
 
 ## This cast's numbers at its ability level (the consts at level 1). The circle is the level's RADIUS times the share of it the aim's
@@ -64,11 +65,7 @@ func _build() -> void:
 	at(T_SEAL + lv_hold_time, _lift)
 	ctx.play(&"q_noleave", origin)
 	if DominionParts.staged(self):
-		DecreeParts.proclaim(self, origin, 60.0, 70.0, T_SEAL, 1.2)
-		var mark := FxParts.rings(self, origin, lv_radius, DecreeParts.GILT, 2, 24.0)
-		mark.set_param("scan", 0.0)
-		mark.tween_param("reveal", 0.0, 1.0, T_SEAL, 0.0, Tween.TRANS_CUBIC, Tween.EASE_OUT)
-		mark.life = T_SEAL + 0.1
+		_cut = DecreeParts.carve(self, origin, lv_radius, LawCut.Sign.BARS, minf(lv_radius * 0.42, 1.5), T_SEAL)
 
 
 func _seal() -> void:
@@ -83,19 +80,10 @@ func _seal() -> void:
 	_hum = ctx.play(&"law_hum", origin)
 	if not DominionParts.staged(self):
 		return
-	_cell = Cell.new()
-	_cell.fx = self
-	_cell.position = Iso.ground_to_screen(origin).round()
+	_cell = Cell.over(self)
 	_cell.z_index = 4
 	track(_cell, ctx.overhead_back)
-	DecreeParts.seal(self, origin, DecreeParts.BARS, 2.6, 64.0)
-	DominionParts.pulse(self, origin, lv_radius, DecreeParts.GILT, 0.5, 1.0)
-	# The amber closes in from outside.
-	var close := FxParts.shockwave(self, origin, lv_radius * 1.6, DecreeParts.GILT_RAMP)
-	close.set_param("thickness", 0.05)
-	close.tween_param("progress", 1.0, 0.62, 0.35, 0.0, Tween.TRANS_CUBIC, Tween.EASE_IN)
-	close.tween_param("fade", 1.0, 0.0, 0.12, 0.25)
-	close.life = 0.4
+	DecreeParts.pulse(self, origin, lv_radius, DecreeParts.GILT, 0.5, 1.0)
 
 
 func _lift() -> void:
@@ -114,8 +102,8 @@ func _lift() -> void:
 	_crack()
 	_hush(0.5)
 	ctx.play(&"law_crack", origin)
-	if DominionParts.staged(self):
-		DecreeParts.wave(self, origin, lv_radius * 1.3, 0.5, 0.05)
+	if _cut != null and is_instance_valid(_cut):
+		_cut.cool()
 
 
 func _fx_process(delta: float) -> void:
@@ -216,175 +204,77 @@ func shown() -> float:
 	return clampf((t - T_SEAL) / 0.3, 0.0, 1.0)
 
 
-## The cell: a translucent dome of amber over the circle, drawn in screen space (the people it holds show through it,
-## tinted). A gilt rim on the ground and a light rim over the top, the deep amber of its ribs, a sheen that climbs it,
-## and a bright flare at the edge where someone is turned back. At the end it cracks and falls in shards. Its shapes are
-## laid out once; each frame only draws them.
-class Cell extends Node2D:
+## The cell: a dome of golden amber over the circle (shaders/amber_cell.gdshader), drawn over the people it holds. It grows out of the cut in
+## the ground, rings where someone is turned back, cracks at the end, and falls to the ground beneath it in lumps that lie there a while.
+class Cell extends QuadFx:
+	const SH := preload("res://shaders/amber_cell.gdshader")
+	const SH_DYE := preload("res://shaders/amber_dye.gdshader")
 	const STRIKE_LIFE := 0.5
 	const STRIKES := 8
 	const FALL_G := 420.0
-	## Points round each curve, and round half of one.
-	const STEPS := 32
-	const HALF := 16
+	## The amber's colours, for its lumps.
+	const LUMPS := [Color(1.0, 0.82, 0.40), Color(0.96, 0.64, 0.18), Color(0.80, 0.44, 0.09)]
 	var fx: NoLeaveFx
-	var _body := PackedVector2Array()
-	var _top := PackedVector2Array()
-	var _front := PackedVector2Array()
-	var _back := PackedVector2Array()
-	var _ribs := PackedVector2Array()
-	var _cracks := PackedVector2Array()
-	var _disc := PackedVector2Array()
-	var _half_disc := PackedVector2Array()
-	var _shapes: Array[PackedVector2Array] = []
-	var _rims: Array[PackedVector2Array] = []
-	var _strike_at := PackedFloat32Array()
-	var _strike_age := PackedFloat32Array()
+	## The same solid drawn first, as a dye over what lies behind it.
+	var _dye: QuadFx
+	var _strikes := PackedVector2Array()
+	var _broken := false
 
 	## The ground circle's half width and half height on screen.
 	static func half_axes(r := RADIUS) -> Vector2:
 		return Vector2(r * 32.0 * sqrt(2.0), r * 16.0 * sqrt(2.0))
 
-	func _ready() -> void:
-		var h := half_axes(fx.lv_radius)
-		var s := sqrt(h.y * h.y + DOME_UP * DOME_UP)
-		# The dome's outline: the top of its silhouette, then the ground in front of it.
-		for i in STEPS + 1:
-			var a := PI + PI * float(i) / float(STEPS)
-			_top.append(Vector2(h.x * cos(a), s * sin(a)))
-			_back.append(Vector2(h.x * cos(a), h.y * sin(a)))
-			_front.append(Vector2(h.x * cos(a - PI), h.y * sin(a - PI)))
-		_body.append_array(_top)
-		_body.append_array(_front.slice(1, STEPS))
-		# Ribs: two rings of latitude and five meridians over its front.
-		for lat: float in [0.5, 1.0]:
-			var r := cos(lat)
-			for i in HALF:
-				for j in 2:
-					var a := PI * float(i + j) / float(HALF)
-					_ribs.append(Vector2(h.x * r * cos(a), h.y * r * sin(a) - DOME_UP * sin(lat)))
-		for m in 5:
-			var a := PI * (float(m) + 1.0) / 6.0
-			for i in 8:
-				for j in 2:
-					var lat := (PI * 0.5) * float(i + j) / 8.0
-					_ribs.append(Vector2(h.x * cos(lat) * cos(a), h.y * cos(lat) * sin(a) - DOME_UP * sin(lat)))
-		# Cracks: from the crown out and down, zigzagging, laid by order.
-		for c in 6:
-			var a := TAU * float(c) / 6.0 + 0.3
-			var prev := Vector2(0.0, -DOME_UP)
-			for k in 4:
-				var lat := (PI * 0.5) * (1.0 - float(k + 1) / 4.0)
-				var jog := (0.22 if k % 2 == 0 else -0.22)
-				var next := Vector2(h.x * cos(lat) * cos(a + jog), h.y * cos(lat) * sin(a + jog) - DOME_UP * sin(lat))
-				_cracks.append(prev)
-				_cracks.append(next)
-				prev = next
-		for i in 24:
-			_disc.append(Vector2.from_angle(TAU * float(i) / 24.0))
-		for i in 13:
-			_half_disc.append(Vector2.from_angle(PI * float(i) / 12.0))
-		# The shards' shapes, a unit across: a sliver, a wedge, a chip.
-		for pts: Array in [[Vector2(0, -1), Vector2(0.45, 0.6), Vector2(-0.3, 0.8)],
-				[Vector2(-0.8, -0.5), Vector2(0.9, -0.3), Vector2(0.1, 0.9)],
-				[Vector2(-0.6, -0.6), Vector2(0.7, -0.4), Vector2(0.5, 0.6), Vector2(-0.4, 0.5)]]:
-			var shape := PackedVector2Array(pts)
-			_shapes.append(shape)
-			var rim := shape.duplicate()
-			rim.append(shape[0])
-			_rims.append(rim)
-		_strike_at.resize(STRIKES)
-		_strike_age.resize(STRIKES)
-		_strike_age.fill(-1.0)
+	static func over(on: NoLeaveFx) -> Cell:
+		var c := Cell.new()
+		var h := half_axes(on.lv_radius)
+		var tall := sqrt(h.y * h.y + DOME_UP * DOME_UP)
+		var wide := Vector2(h.x * 2.0 + 4.0, tall + h.y + 4.0)
+		var foot := Vector2(0.5, (tall + 2.0) / wide.y)
+		c.setup(SH, wide, foot)
+		c.fx = on
+		c.position = Iso.ground_to_screen(on.origin).round()
+		c._dye = QuadFx.new().setup(SH_DYE, wide, foot)
+		c._dye.show_behind_parent = true
+		c.add_child(c._dye)
+		for q: QuadFx in [c, c._dye]:
+			q.set_param(&"from", c.position)
+			q.set_param(&"half_axes", h)
+			q.set_param(&"up", DOME_UP)
+			q.set_param(&"rise", 0.0)
+		c._strikes.resize(STRIKES)
+		c._strikes.fill(Vector2(0.0, -1.0))
+		c.set_param(&"hits", c._strikes)
+		return c
 
 	## Someone is turned back at the edge, at `angle` (on the ground) from the middle.
 	func strike(angle: float) -> void:
 		var slot := 0
 		for i in STRIKES:
-			if _strike_age[i] < 0.0:
+			if _strikes[i].y < 0.0:
 				slot = i
 				break
-			if _strike_age[i] > _strike_age[slot]:
+			if _strikes[i].y > _strikes[slot].y:
 				slot = i
 		# On screen the ground circle is turned an eighth of a turn.
-		_strike_at[slot] = angle + PI * 0.25
-		_strike_age[slot] = 0.0
+		_strikes[slot] = Vector2(angle + PI * 0.25, 0.0)
 
 	func _process(delta: float) -> void:
-		if fx.t > T_SEAL + fx.lv_hold_time + CRACK_TIME + FALL_TIME:
-			queue_free()
-			return
-		for i in STRIKES:
-			if _strike_age[i] >= 0.0:
-				_strike_age[i] = _strike_age[i] + delta if _strike_age[i] + delta < STRIKE_LIFE else -1.0
-		queue_redraw()
-
-	func _draw() -> void:
+		super(delta)
 		var broke := fx.t - (T_SEAL + fx.lv_hold_time)
 		if broke >= CRACK_TIME:
-			_draw_shards(broke - CRACK_TIME)
+			if not _broken:
+				_broken = true
+				DecreeParts.leave_lumps(fx, position, fx.shards, LUMPS, FALL_G)
+			queue_free()
 			return
-		var a := fx.shown()
-		if a <= 0.0:
-			return
-		# It closes in from a little wider than the circle.
-		var k := clampf((fx.t - T_SEAL) / 0.3, 0.0, 1.0)
-		var s := lerpf(1.3, 1.0, 1.0 - (1.0 - k) * (1.0 - k))
-		var h := half_axes(fx.lv_radius)
-		draw_set_transform(Vector2.ZERO, 0.0, Vector2(s, s))
-		draw_colored_polygon(_body, Color(DecreeParts.AMBER, DecreeParts.AMBER.a * a))
-		# Lighter towards the crown, and a glint.
-		var crown := sqrt(h.y * h.y + DOME_UP * DOME_UP)
-		draw_set_transform(Vector2(0.0, -crown * 0.42) * s, 0.0, Vector2(h.x * 0.72, crown * 0.42) * s)
-		draw_colored_polygon(_disc, Color(DecreeParts.AMBER_LIGHT, 0.1 * a))
-		draw_set_transform(Vector2(-h.x * 0.3, -crown * 0.66) * s, -0.25, Vector2(h.x * 0.16, crown * 0.08) * s)
-		draw_colored_polygon(_disc, Color(1.0, 0.97, 0.85, 0.35 * a))
-		# A sheen that climbs it, over and over.
-		var lat := fposmod(fx.t * 0.35, 1.0) * 1.35
-		var r := cos(lat)
-		draw_set_transform(Vector2(0.0, -DOME_UP * sin(lat)) * s, 0.0, Vector2(h.x * r, h.y * r) * s)
-		draw_polyline(_half_disc, Color(DecreeParts.AMBER_LIGHT, 0.45 * a * (1.0 - lat / 1.35)), -1.0)
-		draw_set_transform(Vector2.ZERO, 0.0, Vector2(s, s))
-		draw_multiline(_ribs, Color(DecreeParts.AMBER_DEEP, 0.45 * a), -1.0)
-		draw_polyline(_back, Color(DecreeParts.GILT, 0.3 * a), -1.0)
-		# The rims: ink under each, so they read on any ground.
-		draw_polyline(_top, Color(DecreeParts.INK, 0.5 * a), 3.0)
-		draw_polyline(_top, Color(DecreeParts.AMBER_LIGHT, 0.9 * a), 1.0)
-		draw_polyline(_front, Color(DecreeParts.INK, 0.7 * a), 3.0)
-		draw_polyline(_front, Color(DecreeParts.GILT, 0.95 * a), 1.0)
+		for q: QuadFx in [self, _dye]:
+			q.set_param(&"rise", fx.shown())
+			q.set_param(&"crack", clampf(broke / CRACK_TIME, 0.0, 1.0))
+		var any := false
 		for i in STRIKES:
-			if _strike_age[i] < 0.0:
-				continue
-			var f := 1.0 - _strike_age[i] / STRIKE_LIFE
-			var at := Vector2(h.x * cos(_strike_at[i]), h.y * sin(_strike_at[i])) * s
-			var span := 0.2 + 0.25 * (1.0 - f)
-			draw_set_transform(Vector2.ZERO, 0.0, h * s)
-			draw_arc(Vector2.ZERO, 1.0, _strike_at[i] - span, _strike_at[i] + span, 10, Color(1.0, 0.97, 0.82, f * a), -1.0)
-			draw_set_transform(Vector2.ZERO)
-			draw_line(at, at + Vector2(0.0, -10.0 - 8.0 * f), Color(DecreeParts.AMBER_LIGHT, f * a), 2.0)
-			draw_rect(Rect2(at + Vector2(-2.0, -2.0), Vector2(4.0, 4.0)), Color(1.0, 0.97, 0.82, f * a))
-		if broke >= 0.0:
-			# It cracks, crown first.
-			var c := clampf(broke / CRACK_TIME, 0.0, 1.0)
-			draw_set_transform(Vector2.ZERO)
-			draw_multiline(_cracks, Color(DecreeParts.INK, 0.8 * c), 2.0)
-			draw_multiline(_cracks, Color(1.0, 0.97, 0.85, c), 1.0)
-		draw_set_transform(Vector2.ZERO)
-
-	## The shards, `age` seconds into their fall: each falls to the ground beneath where it was, turning, and fades.
-	func _draw_shards(age: float) -> void:
-		var fade := clampf(1.0 - (age - FALL_TIME * 0.45) / (FALL_TIME * 0.55), 0.0, 1.0)
-		if fade <= 0.0:
-			return
-		for i in fx.shards.size():
-			var sh: Array = fx.shards[i]
-			var go := minf(age, float(sh[3]))
-			var from: Vector2 = sh[0]
-			var vel: Vector2 = sh[1]
-			var at := from + Vector2(vel.x * go, vel.y * go + 0.5 * FALL_G * go * go)
-			var size: float = sh[4]
-			draw_set_transform(at, float(sh[2]) * go, Vector2(size, size))
-			var body := DecreeParts.AMBER_LIGHT if i % 3 == 0 else Color(1.0, 0.7, 0.2)
-			draw_colored_polygon(_shapes[int(sh[5])], Color(body, 0.75 * fade))
-			draw_polyline(_rims[int(sh[5])], Color(DecreeParts.AMBER_DEEP, fade), -1.0)
-		draw_set_transform(Vector2.ZERO)
+			if _strikes[i].y >= 0.0:
+				any = true
+				var age_now := _strikes[i].y + delta
+				_strikes[i].y = age_now if age_now < STRIKE_LIFE else -1.0
+		if any:
+			set_param(&"hits", _strikes)

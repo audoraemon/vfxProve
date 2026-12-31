@@ -3,7 +3,7 @@ extends FxTimeline
 ## Bound in Law (Decree, Tier II; spec 5.4): two people share one fate. Two clicks: the living person out of doors nearest
 ## each click within PICK_R (a tie to the earlier instance, never a roll) -- the first click's is `a`, the second's `b`, who
 ## must stand within REACH of him (Rules refuses the cast before it is made, and no cooldown starts: refusal()). For SPAN a
-## thin brass chain of light joins them, and both are BOUND by law (LawMark, under this effect's own owner id: the badge and
+## an iron chain joins them, and both are BOUND by law (LawMark, under this effect's own owner id: the badge and
 ## the cleanup; it changes no sight).
 ## There is no event for most of what befalls a person, so the bond polls both every frame and lays the ONSET of each state
 ## on one onto the other, once:
@@ -28,8 +28,6 @@ const KIND := &"bound"
 const FORGE := 0.45
 ## The chain fades out once the bond is over (look only).
 const FADE := 0.6
-const BRASS := Color("d9a441")
-const BRASS_LIGHT := Color("ffd77a")
 ## Changes smaller than this are no onset (float noise).
 const EPS := 0.0001
 
@@ -54,6 +52,8 @@ var _next_pass := 0.0
 var joiners: Array = []
 ## This cast's twist (PowerBook.twist_at), read once in _build.
 var _twist := false
+## The sign of the two rings in the paving, lit for as long as the bond holds.
+var _cut: LawCut
 ## Joiners a cast takes at most.
 const JOIN_MAX := 2
 
@@ -313,6 +313,8 @@ func _unlink() -> void:
 		return
 	linked = false
 	ended_at = t
+	if is_instance_valid(_cut):
+		_cut.cool()
 	for s in _ends:
 		if not is_instance_valid(s.p):
 			continue
@@ -346,25 +348,28 @@ func forged() -> float:
 	return clampf(t / FORGE, 0.0, 1.0)
 
 
-## The binding: a flick of gilt and ink off each, a faint brass ring at each one's feet, and the chain.
+## The binding: the sign of the two rings cut small into the paving between them, rust and dust off each as the cuffs shut, and the chain.
 func _show() -> void:
+	var mid := (a as Person).ground_pos.lerp((b as Person).ground_pos, 0.5)
+	_cut = DecreeParts.engrave(self, mid, 0.0, LawCut.Sign.RINGS, 0.8, FORGE)
 	for p: Variant in [a, b]:
-		DecreeParts.scatter(self, (p as Person).ground_pos, 6, Chain.WAIST)
+		DecreeParts.chip_off(self, (p as Person).ground_pos, 6, Chain.WAIST, [Color("e2e7ef"), Color("a9b0bf"), Color("767c8c"), Color("4a4e5c")])
 	var chain := Chain.new()
 	chain.fx = self
 	chain.z_index = 7
 	track(chain, ctx.overhead)
 
 
-## A thin brass chain of light between the two, at their waists, sagging a little: a soft brass glow under links drawn
-## alternately face-on and edge-on, a shackle ring at each one's feet. It flares when a fate passes along it. Nothing is
-## made per frame: it only draws.
+## An iron chain between the two, from wrist to wrist, hanging in its own weight: links flat and on edge by turns, its shadow on the ground under
+## it, a cuff round each one's ankles. As a fate passes along it the iron glows red hot from one end to the other. When the bond is over it falls
+## to the ground. Nothing is made per frame: it only draws, its shadow first, then every link from one sheet.
 class Chain extends Node2D:
 	## How high over a person's feet the chain is fastened.
 	const WAIST := 10.0
-	## Screen pixels per link.
-	const LINK := 5.0
-	const SAG := 0.12
+	## Screen pixels from link to link.
+	const LINK := 5.4
+	const SAG := 0.13
+	const HOT := Color(2.4, 1.25, 0.55)
 	var fx: BoundFx
 
 	func _process(_delta: float) -> void:
@@ -379,57 +384,56 @@ class Chain extends Node2D:
 			return
 		var pa := fx.a as Person
 		var pb := fx.b as Person
-		var from := pa.foot_px() + Vector2(0.0, -WAIST)
-		var to := pb.foot_px() + Vector2(0.0, -WAIST)
-		if from.distance_to(to) < 1.0:
-			return
-		var lit := 0.8 + 0.2 * fx.flare
-		_chain(pa, pb, alpha, lit, fx.forged())
+		# Once the bond is over the chain drops, and is gone only then.
+		var fall := 0.0
+		if not fx.linked:
+			var f := 1.0 - alpha
+			fall = minf(f * f * 60.0, WAIST)
+			alpha = clampf(alpha * 2.2, 0.0, 1.0)
+		var ends: Array[Person] = [pa, pb]
+		var spans: Array = [[pb, fx.forged(), fx.flare]]
 		for j: Variant in fx.joiners:
 			if is_instance_valid(j) and (j as Person).is_alive():
-				_chain(pa, j as Person, alpha, lit, 1.0)
-				_shackle(j as Person, alpha, lit)
-		_shackle(pa, alpha, lit)
-		_shackle(pb, alpha, lit)
+				ends.append(j)
+				spans.append([j, 1.0, 0.0])
+		for s: Array in spans:
+			_shadow(pa, s[0], s[1], alpha)
+		for p in ends:
+			LawArt.middle(self, &"cuff", 0, p.foot_px() + Vector2(0.0, -3.0), Color(1.0, 1.0, 1.0, alpha))
+		for s: Array in spans:
+			_chain(pa, s[0], s[1], s[2], alpha, fall)
 
-	## One chain from `pa` to `pb`, drawn in as far as `reach` (0..1).
-	func _chain(pa: Person, pb: Person, alpha: float, lit: float, reach: float) -> void:
-		var from := pa.foot_px() + Vector2(0.0, -WAIST)
-		var to := pb.foot_px() + Vector2(0.0, -WAIST)
+	## The chain's shadow: a broken line on the ground from foot to foot.
+	func _shadow(pa: Person, pb: Person, reach: float, alpha: float) -> void:
+		var from := pa.foot_px()
+		var to := pb.foot_px()
+		var n := clampi(int(from.distance_to(to) / 4.0), 1, 260)
+		for i in int(n * reach):
+			draw_rect(Rect2((from.lerp(to, (float(i) + 0.5) / float(n)) + Vector2(-1.0, 1.0)).round(), Vector2(3.0, 2.0)), Color(0.0, 0.0, 0.0, 0.30 * alpha))
+
+	## One chain from `pa` to `pb`, run out as far as `reach` (0..1); `flare`: a fate is passing along it.
+	func _chain(pa: Person, pb: Person, reach: float, flare: float, alpha: float, fall: float) -> void:
+		var from := pa.foot_px() + Vector2(0.0, -WAIST + fall)
+		var to := pb.foot_px() + Vector2(0.0, -WAIST + fall)
 		var span := from.distance_to(to)
 		if span < 1.0:
 			return
-		var pulse := 0.85 + 0.15 * sin(fx.t * 5.0)
-		var n := clampi(int(span / LINK), 2, 200)
-		var sag := minf(span * SAG, 24.0)
-		var dir := (to - from) / span
-		var side := Vector2(-dir.y, dir.x)
-		var prev := from
-		for i in range(1, n + 1):
-			var k := float(i) / float(n)
-			if k > reach + 0.0001:
+		# It hangs in a curve, but never through the ground under it.
+		var sag := minf(span * SAG, 24.0) * (1.0 - fall / WAIST)
+		var sway := 1.2 * sin(fx.t * 1.7)
+		var n := clampi(int((span + sag) / LINK), 2, 240)
+		for i in n:
+			var k0 := float(i) / float(n)
+			var k1 := float(i + 1) / float(n)
+			if k1 > reach + 0.0001:
 				break
-			var at := from.lerp(to, k) + Vector2(0.0, sag * 4.0 * k * (1.0 - k))
-			# An ink edge under it so it reads on any ground, the brass glow, then the link: face-on (an open loop, ink
-			# showing through) and edge-on (a bright bar) by turns.
-			draw_line(prev, at, Color(BRASS, 0.4 * alpha * lit), 8.0)
-			draw_line(prev, at, Color(DecreeParts.INK, 0.55 * alpha), 4.0)
-			if i % 2 == 0:
-				var mid := (prev + at) * 0.5
-				draw_line(prev + side * 1.2, at + side * 1.2, Color(BRASS_LIGHT, alpha * pulse), 1.0)
-				draw_line(prev - side * 1.2, at - side * 1.2, Color(BRASS_LIGHT, alpha * pulse), 1.0)
-				draw_line(mid - side * 1.2, mid + side * 1.2, Color(DecreeParts.INK, alpha), 1.0)
-			else:
-				draw_line(prev, at, Color(BRASS_LIGHT, alpha), 2.0)
-			prev = at
-		if fx.flare > 0.0 and pb == fx.b:
-			# A fate passing: a bright bead runs the chain's length.
-			var bead := from.lerp(to, 1.0 - fx.flare) + Vector2(0.0, sag * 4.0 * (1.0 - fx.flare) * fx.flare)
-			draw_circle(bead, 3.5, Color(BRASS_LIGHT, fx.flare * alpha))
-
-	## A shackle ring at `p`'s feet, flat on the ground.
-	func _shackle(p: Person, alpha: float, lit: float) -> void:
-		draw_set_transform(p.foot_px(), 0.0, Vector2(1.0, 0.5))
-		draw_arc(Vector2.ZERO, 8.0, 0.0, TAU, 18, Color(DecreeParts.INK, 0.75 * alpha), 4.0)
-		draw_arc(Vector2.ZERO, 8.0, 0.0, TAU, 18, Color(BRASS, alpha * lit), 2.0)
-		draw_set_transform(Vector2.ZERO)
+			var p0 := from.lerp(to, k0) + Vector2(sway, sag) * 4.0 * k0 * (1.0 - k0)
+			var p1 := from.lerp(to, k1) + Vector2(sway, sag) * 4.0 * k1 * (1.0 - k1)
+			var c := Color.WHITE
+			if flare > 0.0:
+				# Red hot where the fate is, and cooling behind it.
+				var behind := (1.0 - flare) * 1.25 - k0
+				if behind >= 0.0:
+					c = Color.WHITE.lerp(HOT, floorf(clampf(1.0 - behind * 1.6, 0.0, 1.0) * 4.0) / 4.0)
+			c.a = alpha
+			LawArt.link(self, (p0 + p1) * 0.5, (p1 - p0).angle(), i % 2 == 1, c)

@@ -276,7 +276,8 @@ static func _emit(ci: CanvasItem, b: Array) -> void:
 ## The textured rectangle `src` of `tex`, top-left at `dst` (px, in the flush target's space), tinted `c` (and by
 ## color_mul), drawn in call order with the fills around it (decor sprites, DecorSprites). `flip_h` mirrors it left to
 ## right in the same rect (its left and right u swap). Not while recording.
-static func tex(t: Texture2D, src: Rect2, dst: Vector2, c := Color.WHITE, flip_h := false) -> void:
+## `to`: the size it is drawn at, when that is not its own (a picture with finer pixels than the world's: DecorSprites' "scale").
+static func tex(t: Texture2D, src: Rect2, dst: Vector2, c := Color.WHITE, flip_h := false, to := Vector2.ZERO) -> void:
 	if _recording:
 		push_error("ArtKit.tex: textured quads are not recorded")
 		return
@@ -294,7 +295,8 @@ static func tex(t: Texture2D, src: Rect2, dst: Vector2, c := Color.WHITE, flip_h
 	_last_flip = flip_h
 	var corners := [Vector2.ZERO, Vector2(src.size.x, 0), src.size, Vector2(0, src.size.y)]
 	for k in 4:
-		seg[3].append(tex_xform * (dst + corners[k]))
+		var corner: Vector2 = corners[k] if to == Vector2.ZERO else (corners[k] as Vector2) / src.size * to
+		seg[3].append(tex_xform * (dst + corner))
 		seg[4].append(c)
 		# Flipped, each corner samples the source at its mirror column (left u <-> right u).
 		var u: Vector2 = corners[k]

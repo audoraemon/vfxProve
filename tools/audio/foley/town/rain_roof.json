@@ -1,0 +1,5 @@
+{"length": 12.0, "lufs": -23.0, "loop": true, "layers": [
+  {"src": "lib:wikimedia/Rain_on_a_veranda_and_t/Rain_on_a_veranda_and_t.wav", "at": 0.0, "cut": [0.3, 12.9], "hp": 140, "lp": 6000, "fade_in": 600, "fade_out": 600},
+  {"src": "lib:wikimedia/Gutter/Gutter.wav", "at": 0.0, "cut": [41, 53.6], "gain_db": -11, "hp": 250, "lp": 6500, "fade_in": 600, "fade_out": 600},
+  {"src": "lib:wikimedia/Rain_on_a_veranda_and_t/Rain_on_a_veranda_and_t.wav", "at": 0.0, "cut": [15.2, 27.8], "pitch": -3, "gain_db": -6, "hp": 120, "lp": 2500, "fade_in": 600, "fade_out": 600}
+]}

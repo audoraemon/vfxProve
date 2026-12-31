@@ -95,6 +95,8 @@ var _closed := false
 var _twist := false
 var _rest := {}
 var _seam: Seam
+## The law's sign in the paving (look only).
+var _cut: LawCut
 ## The buildings sliding to the start, nearest it first: [Structure, its centre, its node's resting place (its front
 ## corner on screen), that corner's offset to its centre on screen].
 var _slides: Array = []
@@ -146,11 +148,8 @@ func _build() -> void:
 	ctx.play(&"er_tear", middle())
 	if not DominionParts.staged(self):
 		return
-	DecreeParts.proclaim(self, middle(), 54.0, 70.0, T_SEAM, 0.8)
-	_seam = Seam.new()
-	_seam.fx = self
-	_seam.z_index = 4
-	track(_seam, ctx.ground)
+	_cut = DecreeParts.carve(self, _sign_spot(), 0.0, LawCut.Sign.FOLD, 0.9, T_SEAM)
+	_seam = Seam.lay(self)
 	if _twist:
 		var doors := Doors.new()
 		doors.fx = self
@@ -158,7 +157,17 @@ func _build() -> void:
 		track(doors, ctx.ground)
 
 
-## The middle of the line (where its proclamation hangs).
+## Where the law's sign is cut: beside the line's middle, on the side with the more open ground (look only).
+func _sign_spot() -> Vector2:
+	var out := middle() + dir.orthogonal() * (lv_crush_w + 1.1)
+	for sg: float in [1.0, -1.0]:
+		var g := middle() + dir.orthogonal() * (lv_crush_w + 1.1) * sg
+		if not _blocked(Rect2(g - Vector2(0.7, 0.7), Vector2(1.4, 1.4))):
+			return g
+	return out
+
+
+## The middle of the line.
 func middle() -> Vector2:
 	return origin + dir * length * 0.5
 
@@ -199,10 +208,10 @@ func _fold() -> void:
 		return
 	ctx.shake.add_trauma(0.25)
 	var sp := Iso.ground_to_screen(origin)
-	FxParts.emitter(self, ctx.overhead, sp, PixelParticles.Shape.SQUARE, DecreeParts.GILT_LIFE, 30.0, T_FOLD,
+	FxParts.emitter(self, ctx.overhead, sp, PixelParticles.Shape.CHUNK, DecreeParts.CHIPS, 30.0, T_FOLD,
 		{"radius": 28.0, "speed": Vector2(20, 60), "dir": PixelParticles.Dir.INWARD, "alt": Vector2(0, 4),
 			"alt_speed": Vector2(4, 20), "life": Vector2(0.3, 0.7), "size": Vector2(1, 2)})
-	DominionParts.pulse(self, origin, 1.2, DecreeParts.AMBER_LIGHT, 0.5, T_FOLD)
+	DecreeParts.pulse(self, origin, 1.2, DecreeParts.AMBER_LIGHT, 0.5, T_FOLD)
 	_dust = FxParts.particles(self, ctx.overhead_back, sp, PixelParticles.Shape.PUFF, FxParts.DUST_LIFE)
 	_dust.drag = 1.2
 	_dust.auto_free = false
@@ -477,8 +486,8 @@ func _close() -> void:
 	ctx.shake.add_trauma(0.7)
 	ctx.shake.kick(Vector2(0, 5))
 	FxParts.debris(self, sp, 26, 12.0, Vector2(40, 220), FxParts.ROCK, Vector2(2, 5), true)
-	DecreeParts.scatter(self, origin, 24, 10.0)
-	DecreeParts.wave(self, origin, lv_crush_w + 1.2, 0.35, 0.12)
+	DecreeParts.chip_off(self, origin, 24, 10.0)
+	DecreeParts.dust_ring(self, origin, lv_crush_w + 1.4, 30)
 
 
 ## Those sheltering in `s`, or trapped under it (its ruins), go into the fold with it: crushed at the press.
@@ -560,7 +569,7 @@ func _spring() -> void:
 	ctx.shake.add_trauma(0.45)
 	for k in 3:
 		var at_g := origin + dir * length * (0.5 * float(k))
-		DecreeParts.wave(self, at_g, lv_throw_w, 0.45, 0.06)
+		DecreeParts.dust_ring(self, at_g, lv_throw_w, 14, Vector2(2, 4))
 
 
 ## The candidate spots of the mound, in the order they are filled: its middle (mound()), then ring after ring RING
@@ -681,89 +690,80 @@ func _exit_tree() -> void:
 	super()
 
 
-## The seam on the ground, drawn in ground units: an ink-and-gilt line run down from the press while the seam opens,
-## the ground's creases puckering toward it on both sides and leaning back to the press; through the fold the whole of
-## it draws in to the press; after the spring back a gilt scar down the bare line that fades. Its creases are laid out
-## once.
-class Seam extends Node2D:
-	const CREASE_EVERY := 0.42
+## The seam on the ground (shaders/pleats.gdshader): a tear run out from the press with light in it, the paving drawn into pleats toward it from
+## both sides; through the fold the whole of it draws in to the press; at the spring it is flung back to its length, the pleats run out of it,
+## and what is left is a closed seam in the stones, which cools, and stays a while after the cast (SolarisPit.GROUP).
+class Seam extends QuadFx:
+	const SH := preload("res://shaders/pleats.gdshader")
+	const PAD := 0.5
+	const COOLS := 1.8
+	const STAYS := 8.0
+	const FILLS := 4.0
 	var fx: EraseFx
-	## Along, and a lean back toward the press, of each crease.
-	var _creases: Array[Vector2] = []
-	var _band := PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
+	var _shut_k := 0.0
+	var _since := 0.0
 
-	func _ready() -> void:
-		var along := CREASE_EVERY * 0.5
-		var k := 0
-		while along < fx.length:
-			_creases.append(Vector2(along, 0.12 + 0.12 * fposmod(float(k) * 0.618034, 1.0)))
-			along += CREASE_EVERY
-			k += 1
+	static func lay(on: EraseFx) -> Seam:
+		var s := Seam.new()
+		var wide := on.lv_crush_w + 0.75
+		s.setup(SH, Vector2(on.length + PAD * 2.0, (wide + 0.2) * 2.0))
+		s.fx = on
+		s.position = on.middle()
+		s.rotation = on.dir.angle()
+		s.z_index = 2
+		s.set_param(&"from", Iso.ground_to_screen(on.origin).round())
+		s.set_param(&"way", on.dir)
+		s.set_param(&"len", on.length)
+		s.set_param(&"wide", wide)
+		s.set_param(&"run", 0.0)
+		s.add_to_group(SolarisPit.GROUP)
+		on.ctx.ground.add_child(s)
+		return s
 
-	func _process(_delta: float) -> void:
-		queue_redraw()
-
-	## Where a ground point of the line (`along`, `across`) is drawn while the fold is `k` shut: drawn in to the press.
-	func _at(along: float, across: float, k: float) -> Vector2:
-		return fx.origin + fx.dir * along * (1.0 - k) + fx.dir.orthogonal() * across * (1.0 - 0.7 * k)
-
-	func _draw() -> void:
-		var now := fx.t
-		var open := clampf(now / (T_SEAM * 0.85), 0.0, 1.0)
-		var shut := now >= T_SEAM + T_FOLD
-		if not shut:
-			var k := fx.fold_k()
-			# The ground drawn in: an ink band where the cloth gathers.
-			var w := fx.lv_crush_w * (0.35 + 0.65 * open)
-			_band[0] = _at(0.0, w, k)
-			_band[1] = _at(fx.length * open, w, k)
-			_band[2] = _at(fx.length * open, -w, k)
-			_band[3] = _at(0.0, -w, k)
-			draw_colored_polygon(_band, Color(DecreeParts.INK, 0.16 + 0.22 * k))
-			# The creases, puckering toward the seam from both sides, leaning back to the press, gathering in with the fold.
-			for c in _creases:
-				if c.x > fx.length * open:
-					break
-				for si in 2:
-					var s := -1.0 if si == 0 else 1.0
-					var near_p := _at(c.x, s * 0.12, k)
-					var far_p := _at(c.x + c.y, s * (fx.lv_crush_w + 0.45) * open, k)
-					draw_line(near_p, far_p, Color(DecreeParts.INK, 0.75 * open), 0.1)
-					draw_line(near_p, near_p.lerp(far_p, 0.6), Color(DecreeParts.GILT, 0.5 * open), 0.04)
-			# The seam: ink under gilt, a bright core that pulses as the fold pulls.
-			var a := _at(0.0, 0.0, k)
-			var b := _at(fx.length * open, 0.0, k)
-			var pulse := 0.75 + 0.25 * sin(now * 18.0)
-			draw_line(a, b, Color(DecreeParts.INK, 0.9), 0.3)
-			draw_line(a, b, Color(DecreeParts.GILT, 0.95), 0.15)
-			draw_line(a, b, Color(1.0, 0.97, 0.85, pulse), 0.05)
+	func _process(delta: float) -> void:
+		super(delta)
+		var whole := is_instance_valid(fx) and not fx.finished
+		if whole and fx.t < T_SEAM + T_FOLD + T_SNAP:
+			var open := clampf(fx.t / (T_SEAM * 0.85), 0.0, 1.0)
+			set_param(&"run", open)
+			# The spring: flung back past flat, with the pleats still in it.
+			_shut_k = fx.fold_k() if fx.t < T_SEAM + T_FOLD else 1.0 - clampf((fx.t - T_SEAM - T_FOLD) / T_SNAP, 0.0, 1.0)
+			set_param(&"shut", _shut_k)
+			set_param(&"heat", 0.85 + 0.35 * _shut_k)
 			return
-		# The scar: the line back at its length, bare, fading from its far end to the press.
-		var fade := clampf(1.0 - (now - T_SEAM - T_FOLD - T_SNAP) / SCAR, 0.0, 1.0)
-		if fade <= 0.0:
-			return
-		var a := fx.origin
-		var b := fx.origin + fx.dir * fx.length * clampf(fade * 1.4, 0.0, 1.0)
-		draw_line(a, b, Color(DecreeParts.INK, 0.8 * fade), 0.22)
-		draw_line(a, b, Color(DecreeParts.GILT, 0.9 * fade), 0.1)
+		if _since == 0.0:
+			set_param(&"run", 1.0)
+			set_param(&"shut", 0.0)
+		_since += delta
+		var flat := clampf(_since / 0.5, 0.0, 1.0)
+		set_param(&"pleat", (1.0 - flat) * (1.0 - flat))
+		set_param(&"open", 1.0 - clampf(_since / 0.22, 0.0, 1.0))
+		set_param(&"heat", clampf(1.0 - _since / COOLS, 0.0, 1.0))
+		var over := _since - COOLS - STAYS
+		if over > 0.0:
+			set_param(&"fade", ceilf(clampf(1.0 - over / FILLS, 0.0, 1.0) * 6.0) / 6.0)
+			if over > FILLS:
+				queue_free()
 
 
-## The two seams (Shortcut): a gilt ring at each end of the line that opens after the spring back, breathes while it
-## holds and shuts at the end of its time. Drawn in ground units.
+## The two seams (Shortcut): a round cut in the paving at each end of the line, lit from within, that opens after the spring back and goes dark
+## at the end of its time, dust drawn down into it.
 class Doors extends Node2D:
 	var fx: EraseFx
+	var _cuts: Array[LawCut] = []
 
 	func _process(_delta: float) -> void:
-		queue_redraw()
-
-	func _draw() -> void:
-		if not fx.seams_open():
-			return
-		var since := fx.t - (T_SEAM + T_FOLD + T_SNAP)
-		var left := SEAM_LIFE - since
-		var a := clampf(since / 0.3, 0.0, 1.0) * clampf(left / 1.0, 0.0, 1.0)
-		var pulse := 0.8 + 0.2 * sin(fx.t * 9.0)
-		for g: Vector2 in fx.ends():
-			draw_circle(g, SEAM_R, Color(DecreeParts.INK, 0.35 * a))
-			draw_arc(g, SEAM_R, 0.0, TAU, 24, Color(DecreeParts.GILT, 0.9 * a * pulse), 0.1)
-			draw_arc(g, SEAM_R * 0.55, 0.0, TAU, 16, Color(1.0, 0.97, 0.85, 0.7 * a), 0.05)
+		if fx.seams_open() and _cuts.is_empty():
+			for g: Vector2 in fx.ends():
+				var c := DecreeParts.engrave(fx, g, SEAM_R + 0.12, LawCut.Sign.FOLD, 0.42, 0.35)
+				c.set_param(&"band", 0.0)
+				_cuts.append(c)
+				var dust := DecreeParts.grains(fx, fx.ctx.overhead_back, Iso.ground_to_screen(g), PixelParticles.Shape.PUFF, DecreeParts.STONE_DUST)
+				dust.spec = {"radius": SEAM_R * 1.6 * FxParts.PX_PER_UNIT_MAJOR, "dir": PixelParticles.Dir.INWARD, "speed": Vector2(12, 30),
+					"alt": Vector2(0, 5), "life": Vector2(0.7, 1.3), "size": Vector2(1.5, 3), "size_end_mul": 0.4}
+				dust.rate = 9.0
+				dust.emitting = true
+		elif not _cuts.is_empty() and not fx.seams_open():
+			for c in _cuts:
+				if is_instance_valid(c):
+					c.cool()

@@ -2,7 +2,7 @@ class_name RedefineFx
 extends FxTimeline
 ## Redefine (Decree, Tier II; spec 5.3): say what a person is and, for SPAN, the law agrees. The MAX_NAMED living people
 ## nearest the click within PICK_R, out of doors, are named what the cast's mode says -- nearest first, a tie to the
-## earlier instance, never a roll -- each by LawMark under this effect's own owner id, and a gilt word floats over each:
+## earlier instance, never a roll -- each by LawMark under this effect's own owner id, and a tag of parchment with the word hangs over each:
 ##   CRIMINAL  everyone within 4 cells runs from him, and every guard within 8 goes for him and keeps at it until the law ends or he
 ##             dies (LawMark: a TARGET_ONLY fight); a soldier named so is hunted by his own.
 ##   OFFICER   one of the garrison: no guard takes him for a suspect (a believer walks past an inquisitor unseized).
@@ -58,6 +58,10 @@ var lv_max_named := MAX_NAMED
 var lv_span := SPAN
 
 
+## The sign in the paving (look only).
+var _cut: LawCut
+
+
 func _build() -> void:
 	lv_max_named = int(PowerBook.stat(extra, "redefine", "MAX_NAMED", MAX_NAMED))
 	lv_span = float(PowerBook.stat(extra, "redefine", "SPAN", SPAN))
@@ -82,6 +86,8 @@ func _lift() -> void:
 	if lifted:
 		return
 	lifted = true
+	if is_instance_valid(_cut):
+		_cut.cool()
 	for p: Variant in named:
 		LawMark.lift(p, get_instance_id())
 	for p: Variant in copied:
@@ -140,7 +146,7 @@ func follow_up(at_pos: Vector2, _extra: Dictionary) -> bool:
 	copied.append(best)
 	ctx.play(&"rd_write", best.ground_pos)
 	if DominionParts.staged(self):
-		DecreeParts.scatter(self, best.ground_pos, 6, Words.HEAD)
+		_scraps(best.ground_pos)
 	return true
 
 
@@ -161,20 +167,21 @@ func _exit_tree() -> void:
 	super()
 
 
-## The writing: a faint gilt ring where the quill touched, flecks of gilt and ink off each one named, and the words.
+## The writing: the quill's sign cut small into the paving where it touched, scraps of parchment and ink off each one named, and the tags.
 func _show() -> void:
-	var mark := FxParts.rings(self, origin, PICK_R, DecreeParts.GILT, 1, 14.0)
-	mark.set_param("scan", 0.0)
-	mark.tween_param("reveal", 0.0, 1.0, WRITE, 0.0, Tween.TRANS_CUBIC, Tween.EASE_OUT)
-	mark.set_param("crosshair", 0.0)
-	mark.tween_param("alpha", 1.0, 0.0, 0.5, WRITE + 0.2)
-	mark.life = WRITE + 0.75
+	_cut = DecreeParts.engrave(self, origin, 0.0, LawCut.Sign.QUILL, 0.85, WRITE)
 	for p: Variant in named:
-		DecreeParts.scatter(self, (p as Person).ground_pos, 6, Words.HEAD)
+		_scraps((p as Person).ground_pos)
 	var words := Words.new()
 	words.fx = self
 	words.z_index = 8
 	track(words, ctx.overhead)
+
+
+## Scraps of parchment and drops of ink about someone's head as he is named.
+func _scraps(at_g: Vector2) -> void:
+	DecreeParts.chip_off(self, at_g, 6, Words.HEAD, [Color("f8eed2"), Color("e2cda3"), Color("cdb084"), Color("a88a5c")],
+		[Color(0.16, 0.09, 0.05, 0.8), Color(0.16, 0.09, 0.05, 0.55), Color(0.16, 0.09, 0.05, 0.3)])
 
 
 ## How much of the words shows: written in over WRITE, whole while the law holds, gone over FADE once it lifts.
@@ -184,60 +191,88 @@ func shown() -> float:
 	return clampf(t / WRITE, 0.0, 1.0)
 
 
-## A gilt word over each one named, on an ink plate, bobbing a little: CRIMINAL underlined in the Decree's red, OFFICER in
-## gilt, NOBODY pale and broken off, half there. The quill's stroke runs under it as it is written. A word goes when the
-## man dies, goes indoors or another law is set over him. Its sizes are measured once; each frame only draws.
+## A tag of parchment over each one named, bobbing a little on its thread, the word on it in ink, sealed with wax: CRIMINAL in red, its word as
+## red as the wax; OFFICER in gold; NOBODY on a tag so faded that the ink has almost gone. The word is written letter by letter. A tag goes when
+## the man dies, goes indoors or another law is set over him. Its sizes are measured once; each frame only draws.
 class Words extends Node2D:
-	## How high over a person's feet his word hangs.
+	## How high over a person's feet his tag's foot hangs.
 	const HEAD := 38.0
 	const SIZE := 11
+	const RED := Color("8a1713")
+	const FADED := Color(0.23, 0.14, 0.07, 0.52)
 	var fx: RedefineFx
 	var _text := ""
 	var _w := 0.0
-	var _ink := Color(DecreeParts.INK, 0.8)
-	var _line := DecreeParts.GILT
-	var _gilt := DecreeParts.GILT
+	var _seal := 0
+	var _ink := LawArt.PARCHMENT_INK
+	var _paper := Color.WHITE
+	## Where each tag hangs (screen px), and how far it has moved up out of the way of the one below it, by its bearer's place in the list.
+	var _tags: PackedVector2Array = []
+	var _up := {}
+	var _letters: LawArt.Layer
 
 	func _ready() -> void:
-		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR  # its words are letters, not pixels
+		_letters = LawArt.layer(self, _draw_words, true)
 		_text = String(WORDS[fx.mode])
 		_w = UiTheme.width(_text, SIZE)
-		if fx.mode == "criminal":
-			_line = DecreeParts.STRUCK
-		elif fx.mode == "nobody":
-			_gilt = Color(1.0, 0.94, 0.78, 0.6)
-			_line = Color(DecreeParts.GILT, 0.45)
+		match fx.mode:
+			"criminal":
+				_ink = RED
+			"officer":
+				_seal = 1
+			"nobody":
+				_seal = 2
+				_ink = FADED
+				_paper = Color(0.90, 0.92, 1.0, 0.80)
 
-	func _process(_delta: float) -> void:
+	func _process(delta: float) -> void:
 		if fx.t > fx.duration:
 			queue_free()
 			return
+		_hang(delta)
 		queue_redraw()
+		_letters.queue_redraw()
 
-	func _draw() -> void:
-		var a := fx.shown()
-		if a <= 0.0:
-			return
-		var font := UiTheme.font()
-		var stroke := clampf(fx.t / WRITE, 0.0, 1.0)
+	## Every tag over its bearer's head; where two would cover each other, the one farther back moves up over the nearer one.
+	func _hang(delta: float) -> void:
+		var broad := _w + 2.0 + LawArt.TAG_END * 2.0
+		var heads: Array[Vector3] = []  # x, y, place in the list
 		var shown_all: Array = fx.named + fx.copied
-		for i in shown_all.size():
-			var body: Variant = shown_all[i]
+		for body: Variant in shown_all:
 			if not is_instance_valid(body):
 				continue
 			var p := body as Person
 			if not p.is_alive() or p.inside or (not fx.lifted and LawMark.kind_of(p) != fx.kind):
 				continue
-			var bob := sin(fx.t * 2.2 + float(i) * 1.9) * 1.0
-			var at := (p.foot_px() + Vector2(-_w * 0.5, -HEAD + bob)).round()
-			# The plate: ink, edged in gilt.
-			var plate := Rect2(at + Vector2(-3.0, -9.0), Vector2(_w + 6.0, 13.0))
-			draw_rect(plate.grow(1.0), Color(_line, 0.7 * a * _line.a))
-			draw_rect(plate, Color(_ink, _ink.a * a))
-			# The word, an ink edge under it so it reads on any ground.
-			draw_string(font, at + Vector2(1.0, 1.0), _text, HORIZONTAL_ALIGNMENT_LEFT, -1, UiTheme.px(SIZE), Color(DecreeParts.INK, a))
-			draw_string(font, at, _text, HORIZONTAL_ALIGNMENT_LEFT, -1, UiTheme.px(SIZE), Color(_gilt, _gilt.a * a))
-			# The quill's stroke under it, drawn as it is written.
-			var y := at.y + 6.0
-			draw_line(Vector2(at.x - 2.0, y), Vector2(at.x - 2.0 + (_w + 4.0) * stroke, y), Color(DecreeParts.INK, 0.8 * a), 3.0)
-			draw_line(Vector2(at.x - 2.0, y), Vector2(at.x - 2.0 + (_w + 4.0) * stroke, y), Color(_line, _line.a * a), 1.0)
+			var at := p.foot_px()
+			heads.append(Vector3(at.x, at.y - HEAD - LawArt.TAG_H * 0.5, float(shown_all.find(body))))
+		heads.sort_custom(func(a: Vector3, b: Vector3) -> bool: return a.y > b.y if a.y != b.y else a.z < b.z)
+		_tags.clear()
+		for h in heads:
+			var y := h.y
+			for c in _tags:
+				if absf(c.x - h.x) < broad and absf(c.y - y) < LawArt.TAG_H + 3.0:
+					y = c.y - LawArt.TAG_H - 3.0
+			var who := int(h.z)
+			_up[who] = move_toward(float(_up.get(who, h.y - y)), h.y - y, 70.0 * delta)
+			_tags.append(Vector2(h.x, h.y - float(_up[who])).round() + Vector2(0.0, roundf(sin(fx.t * 2.2 + h.z * 1.9))))
+
+	func _draw() -> void:
+		var a := fx.shown()
+		if a <= 0.0:
+			return
+		# Every tag first, then every word (_draw_words): one picture sheet, then one font.
+		var a_tag := minf(a * 3.0, 1.0) if not fx.lifted else a
+		var broad := _w + 2.0 + LawArt.TAG_END * 2.0
+		for c in _tags:
+			LawArt.tag(self, c + Vector2(-broad * 0.5, -LawArt.TAG_H * 0.5), _w + 2.0, Color(_paper, _paper.a * a_tag))
+			LawArt.middle(self, &"wax", _seal, c + Vector2(broad * 0.5 - 7.0, LawArt.TAG_H * 0.5), Color(1.0, 1.0, 1.0, a_tag))
+
+	func _draw_words(on: CanvasItem) -> void:
+		var a := fx.shown()
+		if a <= 0.0:
+			return
+		var written := clampi(ceili(clampf(fx.t / WRITE, 0.0, 1.0) * float(_text.length())), 0, _text.length())
+		var a_tag := minf(a * 3.0, 1.0) if not fx.lifted else a
+		for c in _tags:
+			LawArt.ink(on, c + Vector2(-_w * 0.5, 4.0), _text.left(written), SIZE, a_tag, _ink)

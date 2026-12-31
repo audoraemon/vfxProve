@@ -1,7 +1,13 @@
-{"length": 2.6, "rms_db": -13.0, "reverb": {"rt60": 2.2, "mix": 0.18, "predelay_ms": 20, "damp": 5000}, "layers": [
-  {"src": "lib:oga/breaking-rock/rock_break_0.ogg", "at": 0.0, "onset": true, "pitch": -4, "hp": 40, "lp": 7000, "fade_out": 600},
-  {"src": "lib:oga/cave-in/cave_in_-_starninjas_0.ogg", "at": 0.05, "onset": true, "pitch": -3, "hp": 40, "lp": 6000, "gain_db": -3, "fade_out": 800},
-  {"src": "lib:oga/earthquake-and-open-sesame/shake.flac", "at": 0.0, "from": 0.0, "dur": 2.5, "pitch": -3, "hp": 30, "lp": 2000, "gain_db": -4, "fade_out": 900},
-  {"src": "lib:oga/dull-explosion/explosion_dull.flac", "at": 0.0, "onset": true, "pitch": -6, "hp": 25, "lp": 800, "gain_db": -4, "fade_out": 800},
-  {"src": "lib:oga/5-break-crunch-impacts/impcrunch/impactcrunch02.mp3.flac", "at": 0.0, "onset": true, "pitch": -9, "hp": 40, "lp": 2500, "gain_db": -5, "fade_out": 60}
+{"length": 3.8, "lufs": -14.6, "env": [[0, 0], [0.12, 0], [0.72, -6.5], [2.52, -9.75]], "reverb": {"rt60": 2.4, "mix": 0.15, "predelay_ms": 18, "damp": 4200}, "drive": 1.5, "layers": [
+  {"src": "lib:oga/breaking-rock/rock_break_0.ogg", "at": 0.0, "onset": true, "pitch": -5, "fade_in": 1, "fade_out": 200},
+  {"src": "lib:oga/75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_rock_breaking_01.ogg", "at": 0.0, "onset": true, "pitch": -4, "gain_db": -2, "fade_in": 1, "fade_out": 300},
+  {"src": "lib:oga/dynamite-sound-effect/Dynamite with sensor.wav", "at": 0.0, "cut": [1.626, 3.3], "pitch": -2.0, "gain_db": -1, "hp": 38, "lp": 400, "fade_in": 1, "fade_out": 800},
+  {"src": "lib:oga/battle-at-sea/cannon_hit_wall_1.ogg", "at": 0.03, "cut": [1.71, 3.0], "pitch": -4, "gain_db": -5, "hp": 40, "fade_in": 2, "fade_out": 500},
+  {"src": "lib:oga/cave-in/cave_in_-_starninjas_0.ogg", "at": 0.1, "cut": [0.3, 3.9], "pitch": -4, "gain_db": -3, "hp": 45, "fade_in": 60, "fade_out": 1300},
+  {"src": "lib:oga/breaking-rock/rock_break_0.ogg", "at": 0.24, "onset": true, "pitch": -2, "gain_db": -6, "hp": 100, "fade_in": 3.0, "fade_out": 150},
+  {"src": "lib:oga/75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_rock_breaking_02.ogg", "at": 0.46, "onset": true, "pitch": -6, "gain_db": -6, "hp": 60, "fade_in": 3.0, "fade_out": 300},
+  {"src": "lib:oga/breaking-rock/rock_break_0.ogg", "at": 0.72, "onset": true, "pitch": -7, "gain_db": -7, "fade_in": 3.0, "fade_out": 200},
+  {"src": "lib:oga/75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_rock_breaking_03.ogg", "at": 1.02, "onset": true, "pitch": -3, "gain_db": -10, "hp": 100, "fade_in": 3.0, "fade_out": 300},
+  {"src": "lib:wikimedia/385098_morganpurkis_volcano.ogg", "at": 0.0, "cut": [30, 33.8], "pitch": 8.0, "gain_db": -11.0, "hp": 48, "fade_in": 20, "fade_out": 1500},
+  {"src": "lib:oga/fire-staff-sound-effects/legit_audio_fire_staff_-_free_0/LEGIT Audio_FIRE STAFF - FREE/Wavs/LEGIT_FIR_Fire_Staff 25-Audio.wav", "at": 0.7, "cut": [1, 3.9], "pitch": -7, "gain_db": -14, "lp": 900, "fade_in": 500, "fade_out": 1200}
 ]}

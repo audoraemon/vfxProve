@@ -1,3 +1,5 @@
-{"length": 3.5, "peak_db": -2.14, "reverb": {"rt60": 1.2, "mix": 0.14, "predelay_ms": 15, "damp": 6000}, "layers": [
-  {"src": "lib:oga/dripping-water-loop/atmosbasement.mp3_.flac", "gain_db": -3, "dur": 3.5, "fade_in": 100, "fade_out": 800, "from": 5.18, "at": 0.0, "pitch": 1.25}
+{"length": 4.2, "lufs": -29.6, "reverb": {"rt60": 1.6, "mix": 0.12, "predelay_ms": 18, "damp": 4200}, "layers": [
+  {"src": "lib:oga/100-cc0-sfx-2/sfx_100_v2/sfx100v2_loop_water_03.ogg", "at": 0.0, "cut": [0.2, 4.4], "hp": 150, "fade_in": 60, "fade_out": 2600},
+  {"src": "lib:oga/sea-and-river-wave-sounds/VistulaShort_0.mp3", "at": 0.0, "cut": [35, 38.6], "pitch": -2, "gain_db": -4, "hp": 80, "lp": 3500, "fade_in": 80, "fade_out": 3000},
+  {"src": "lib:oga/100-cc0-sfx-2/sfx_100_v2/sfx100v2_loop_water_01.ogg", "at": 0.8, "cut": [1, 4.2], "pitch": -6, "gain_db": -6, "hp": 80, "lp": 2500, "fade_in": 400, "fade_out": 2000}
 ]}

@@ -138,3 +138,20 @@ the sheet the user listens with.
   `saw-or-wood-impact`; Wikimedia Commons `Festival concert people crowd.wav`, `Church people walking steps with
   reverb.wav` and `Striking a bell 15cm large.wav`. `msn_fanfare`, `msn_preach` and `msn_doom` lay
   `tools/audio/music/render/msn_{fanfare,preach,doom}_*.wav` (Sonatina/VSCO trumpets, choir, tam-tam and organ pedal).
+
+## Real powers and the drama (2026-12-31)
+
+The recipes of this part are written by `tools/audio/real_powers.py` (`--check` measures the built files against the bar of
+docs/superpowers/specs/2026-12-31-power-sounds.md). They rebuild Smite, Ember, Scatter Strike, Earthshatter, Dragonfire Parade, Cinderfall
+Barrage, Wrath of the Sky, Tsunami, Solaris, Tornado, the Pale Serpent and the Gate Below, and add `ability/echo/` (what comes back from the hills,
+the gods' voices) and the drama's `ambience/` (`drama_*`, `town_rattle_*`, `mood_*`, `after_*`). Every recording is CC0 or in the public domain.
+
+- New here, OpenGameArt (all CC0): `storm-arwen-2022` (Tsorthan Grove), `ocean-splash` (Thimras), `dynamite-sound-effect` (Listener),
+  `mechanical-explosion` (Spring Spring), `ambient-horror` (techiew).
+- New here, Wikimedia Commons: `385098 morganpurkis volcano.ogg` (CC0, morganperkins); `Storm thunderbolts.ogg` and `Thunderstorm after hot summer
+  day 17 minutes` 01, 02 and 03 of 04 (public domain, stephan; converted to FLAC); `Howling wind.ogg` (CC0, Tvabutzku1234); `Killiney Hill Storm
+  Floris 20250804 1537.ogg` (CC0, Karlunun); `American Crow.ogg` (public domain, G. McGrane); `Common Raven.ogg` (public domain);
+  `Explosions-LS100150.ogg` and `Explosions-LS100152.ogg` (public domain, Fg2); `Explosion 10.ogg` (public domain, tcpp).
+- The gods' voices (`voice_ruin_*`, `voice_death_*`) and the choir under `mood_ruin` lay `tools/audio/music/render/voice_*.wav` and `mood_choir.wav`,
+  Sonatina's choir rendered by music_render.py from the scores beside them. Wordless.
+- In the library, not used: `crow-caw`, `crows-singing`, `explosion-8`, `dragon-flap-0`, `moving-boulder`, `Fire Crackle`, `Explosion-LS100155`.

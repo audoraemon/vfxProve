@@ -93,6 +93,8 @@ static func run(t) -> void:
 	for cue: StringName in Sfx.AFTERMATH:
 		t.check(Sfx.CATALOG.has(cue) and Sfx.CATALOG.has(Sfx.AFTERMATH[cue][0]), "%s has an aftermath in the catalog" % cue)
 	sfx.free()
+	_echoes(t)
+	_moods(t)
 	t.check(not Sfx.DUCKS.has(&"cit_yelp") and Sfx.DUCKS.has(&"nova_boom"), "only big hits duck")
 
 	# Animals (pass 5): a dog barks, a cat meows; a breed has its own pitch; a pack cannot drown the town.
@@ -212,3 +214,62 @@ static func run(t) -> void:
 	for cue: StringName in [&"sol_strike", &"cit_blow", &"sol_order", &"town_horn"]:
 		t.check(Sfx.CATALOG.has(cue), "%s is in the catalog" % cue)
 	t.check(not Sfx.CATALOG.has(&"sol_step"), "the soldiers' march is not heard")
+
+
+## What answers a great blow: its echo and the god's voice, each with its rest, and the town.
+static func _echoes(t) -> void:
+	for cue: StringName in Sfx.ECHO:
+		t.check(Sfx.CATALOG.has(cue) and Sfx.CATALOG.has(Sfx.ECHO[cue][0]), "%s has an echo in the catalog" % cue)
+	for cue: StringName in Sfx.VOICE:
+		t.check(Sfx.ECHO.has(cue) and Sfx.CATALOG.has(Sfx.VOICE[cue][0]), "%s has a god's voice in the catalog, and an echo" % cue)
+	var sfx := Sfx.new()
+	var shaken: Array[Vector2] = []
+	sfx.shook.connect(func(at: Vector2) -> void: shaken.append(at))
+	sfx.answer(&"scatter_boom", Vector2(3, 4), -2.0)
+	var queued := sfx._after.map(func(a: Array) -> StringName: return a[1])
+	t.check(queued == [&"echo_blast", &"voice_ruin"], "a great blast is followed by its echo and the god's voice (%s)" % [queued])
+	t.check(sfx._after[0][2] == Vector2(3, 4) and is_equal_approx(float(sfx._after[0][3]), float(Sfx.ECHO[&"scatter_boom"][2]) - 2.0), "from where it fell, as loud as it was called")
+	sfx.answer(&"scatter_burst", Vector2(5, 4))
+	t.check(sfx._after.size() == 2, "a second blast at once rolls into the first one's echo")
+	sfx._clock += Sfx.ECHO_REST + 0.01
+	sfx.answer(&"scatter_boom", Vector2(6, 4))
+	t.check(sfx._after.size() == 3, "later it has its own, and the god still rests")
+	sfx._clock += Sfx.VOICE_REST
+	sfx.answer(&"scatter_boom", Vector2(6, 4))
+	t.check(sfx._after.size() == 5, "and then speaks again")
+	t.check(shaken.is_empty(), "a small blow does not shake the town")
+	sfx.answer(&"smite_strike", Vector2(9, 9))
+	t.check(shaken == [Vector2(9, 9)], "a great one does")
+	sfx.free()
+	var town := Ambience.new()
+	town.shaken(Vector2.ZERO, false)
+	t.check(town._answers.size() == 1 and town._answers[0][1] == &"town_rattle", "the town rattles")
+	town.shaken(Vector2.ZERO, true)
+	t.check(town._answers.size() == 1, "and does not answer every blow of a barrage")
+	town.free()
+
+
+## The town's mood and the aftermath, heard.
+static func _moods(t) -> void:
+	for cue: StringName in [&"mood_uneasy", &"mood_storm", &"mood_ruin", &"after_bed"]:
+		t.check(bool(Sfx.CATALOG[cue].get("loop", false)), "%s is a loop" % cue)
+	var calm := Ambience.targets(false, 0.0, 0.0)
+	t.check(calm.mood_uneasy == 0.0 and calm.mood_storm == 0.0 and calm.mood_ruin == 0.0 and calm.after_bed == 0.0, "a calm town has none of them")
+	var uneasy := Ambience.targets(false, 0.0, 0.0, 0.0, 1.0)
+	var storm := Ambience.targets(false, 0.0, 0.0, 0.0, 2.0)
+	var ruin := Ambience.targets(false, 0.0, 0.0, 0.0, 3.0)
+	t.check(uneasy.mood_uneasy == 1.0 and uneasy.mood_storm == 0.0 and uneasy.amb_day < 1.0, "an uneasy one has a wrong wind under a thinner day")
+	t.check(storm.mood_storm == 1.0 and storm.mood_uneasy < 1.0 and storm.mood_ruin == 0.0, "an emergency has the storm")
+	t.check(ruin.mood_ruin == 1.0 and ruin.mood_storm < 1.0 and ruin.amb_day <= 1.0 - Ambience.MOOD_DIP + 0.001, "a town that breaks down is heard coming down")
+	var most := 0.0
+	for i in 60:
+		var a := Ambience.targets(true, 0.5, 0.0, 0.0, i / 20.0)
+		var b := Ambience.targets(true, 0.5, 0.0, 0.0, (i + 1) / 20.0)
+		for bed: String in a:
+			most = maxf(most, absf(float(b[bed]) - float(a[bed])))
+	t.check(most < 0.15, "no bed jumps as the mood goes (%.2f)" % most)
+	var after := Ambience.targets(true, 1.0, 3.0, 0.0, 3.0, 1.0, 1.0)
+	t.check(after.after_bed == 1.0 and after.crowd_panic == 0.0 and after.crowd_chaos == 0.0 and after.mood_ruin == 0.0 and after.amb_night == 0.0 and after.amb_fire > 0.0,
+		"after the end only the wind over the ruins and what still burns")
+	t.check(Ambience.targets(true, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0).after_bed == Ambience.AFTER_LEAST, "and less of it over a town hardly touched")
+	t.check(Ambience.at_ease(0.0, 0.0) and not Ambience.at_ease(2.0, 0.0) and not Ambience.at_ease(0.0, 0.5), "no bird sings in an emergency, nor after the end")

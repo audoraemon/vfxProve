@@ -201,7 +201,9 @@ static func _moment(t) -> void:
 	var left := GreatMoment.new().setup(night)
 	left.phase = GreatMoment.Phase.HOLD
 	night._bf.ctx.impact.set_base_time_scale(GreatMoment.SLOW)
-	t.check(is_equal_approx(Sfx.speed, GreatMoment.SLOW), "the sounds slow with the clock")
+	t.check(is_equal_approx(Sfx.speed, GreatMoment.SLOW), "the player's own slow motion takes the sounds all the way down")
+	night._bf.ctx.impact.set_base_time_scale(GreatMoment.SLOW, Impact.heard_at(GreatMoment.SLOW))
+	t.check(Sfx.speed > 0.8 and Sfx.speed < 1.0, "a great moment's slow clock only makes them heavier: the strike still cracks (%.2f)" % Sfx.speed)
 	left._exit_tree()
 	t.check(Engine.time_scale == 1.0 and Sfx.speed == 1.0 and not left.running(), "a mission left in the middle of one leaves no slow clock and no slow sounds")
 	for n: Node in [left.bars, left, night._bf.ctx.impact, night._bf, night]:

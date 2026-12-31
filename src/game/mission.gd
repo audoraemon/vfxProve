@@ -1642,7 +1642,7 @@ func _show_aftermath(ended: Rules) -> bool:
 		over.add_child(_aftermath.smokes)
 	if is_instance_valid(_town.mood):
 		_town.mood.end_with(_aftermath.grim)
-	_bf.ctx.impact.set_base_time_scale(Aftermath.PACE)
+	_bf.ctx.impact.set_base_time_scale(Aftermath.PACE, Impact.heard_at(Aftermath.PACE))
 	while not _aftermath.over():
 		await get_tree().process_frame
 		if not is_inside_tree():
@@ -1684,7 +1684,7 @@ func _play_ending(reason: String) -> void:
 		decided.emit(early)
 	if not _scripted or "--war-ending" in OS.get_cmdline_user_args():  # (the flag: a scripted windowed run films the ending)
 		# The scripted runs keep milestone 3's timing: no slow motion for them.
-		_bf.ctx.impact.set_base_time_scale(ENDING_TIME_SCALE)
+		_bf.ctx.impact.set_base_time_scale(ENDING_TIME_SCALE, Impact.heard_at(ENDING_TIME_SCALE))
 		var wait := ASCEND_SECONDS if _rules.ascended else (RITE_SECONDS if _rite_won() else maxf(ENDING_SECONDS, _rules.director.ending_seconds() if _rules.director != null else 0.0))
 		# Frame time counted from the next frame, each frame's share capped: a SceneTreeTimer made during _process is charged
 		# that whole frame's delta at once, so one long frame before the ending (a hitch on a loaded machine: 3 s and more)

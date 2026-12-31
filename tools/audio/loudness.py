@@ -212,7 +212,7 @@ def powers():
     with open(POWER_BOOK, encoding="utf-8") as f:
         src = f.read()
     src = src[src.index("const POWERS"):src.index("const ICON_DIR")]
-    starts = [m for m in re.finditer(r'\{"key": "(\w+)", "name": "[^"]*", "path": "([^"]+)"', src)]
+    starts = [m for m in re.finditer(r'\{"key": "(\w+)",(?: "look": "\w+",)? "name": "[^"]*", "path": "([^"]+)"', src)]
     out = []
     for i, m in enumerate(starts):
         end = starts[i + 1].start() if i + 1 < len(starts) else len(src)

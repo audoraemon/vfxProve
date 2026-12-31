@@ -1,0 +1,4 @@
+{"length": 4.6, "lufs": -20.0, "stereo": true, "reverb": {"rt60": 4.2, "mix": 0.45, "predelay_ms": 18, "damp": 4200}, "layers": [
+  {"src": "lib:oga/fire-staff-sound-effects/legit_audio_fire_staff_-_free_0/LEGIT Audio_FIRE STAFF - FREE/Wavs/LEGIT_FIR_Fire_Staff 1-Audio.wav", "at": 0.0, "cut": [0.0, 1.6], "pitch": -8, "lp": 900, "fade_in": 100, "fade_out": 900, "pan": [[0, 0.7], [3.5, -0.6]]},
+  {"src": "lib:wikimedia/Thunderstorm_after_hot_summer_day_17_minutes_01_of_04.flac", "at": 0.0, "cut": [9.0, 12.6], "gain_db": -4, "lp": 500, "fade_in": 150, "fade_out": 2000}
+]}

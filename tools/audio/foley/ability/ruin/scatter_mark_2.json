@@ -1,5 +1,5 @@
-{"length": 1.8, "rms_db": -19.0, "reverb": {"rt60": 2.2, "mix": 0.18, "predelay_ms": 20, "damp": 5000}, "layers": [
-  {"src": "lib:oga/low-rumbling/low-rumbling-176033.mp3", "at": 0.0, "from": 14.16, "dur": 1.7, "hp": 30, "lp": 500, "fade_in": 250, "fade_out": 700, "pitch": -1.0},
-  {"src": "lib:oga/earth-element-magic-spell/Earth Element Magic Spell_3.ogg", "at": 0.009, "onset": true, "pitch": -7.0, "hp": 60, "lp": 3500, "gain_db": -5, "fade_out": 400},
-  {"src": "lib:oga/100-cc0-sfx-2/sfx_100_v2/sfx100v2_stones_01.ogg", "at": 0.272, "onset": true, "pitch": -4.25, "hp": 200, "lp": 8000, "gain_db": -14, "fade_out": 300}
+{"length": 2.0, "lufs": -22.4, "eq": [["highshelf", 2200, 8], ["hp", 30]], "reverb": {"rt60": 1.8, "mix": 0.16, "predelay_ms": 18, "damp": 4200}, "layers": [
+  {"src": "lib:wikimedia/385098_morganpurkis_volcano.ogg", "at": 0.0, "cut": [14, 16], "pitch": 10.0, "gain_db": -6.0, "hp": 48, "fade_in": 250, "fade_out": 900},
+  {"src": "lib:wikimedia/Killiney_Hill_Storm_Floris_20250804_1537.ogg", "at": 0.0, "cut": [31, 33], "pitch": -4, "gain_db": -9, "hp": 60, "lp": 1400, "fade_in": 400, "fade_out": 900},
+  {"src": "lib:oga/100-cc0-sfx-2/sfx_100_v2/sfx100v2_stones_02.ogg", "at": 0.35, "onset": true, "pitch": -4, "gain_db": -14, "hp": 120, "lp": 5000, "fade_in": 3.0, "fade_out": 300}
 ]}

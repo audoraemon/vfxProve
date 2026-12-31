@@ -25,9 +25,9 @@ vec3 stone_tone(int i) {
 	if (i <= 0) return vec3(0.115, 0.095, 0.105);
 	if (i == 1) return vec3(0.190, 0.160, 0.165);
 	if (i == 2) return vec3(0.285, 0.245, 0.235);
-	if (i == 3) return vec3(0.395, 0.350, 0.325);
-	if (i == 4) return vec3(0.520, 0.470, 0.430);
-	return vec3(0.655, 0.605, 0.545);
+	if (i == 3) return vec3(0.370, 0.325, 0.310);
+	if (i == 4) return vec3(0.465, 0.415, 0.390);
+	return vec3(0.570, 0.520, 0.480);
 }
 
 void fragment() {
@@ -41,6 +41,9 @@ void fragment() {
 	float back = -9.0;
 	vec3 face = vec3(0.0, 0.0, 1.0);
 	int which = 0;
+	// The same for the four neighbours: a pixel with a neighbour outside is the outline.
+	vec4 front_by = vec4(9.0);
+	vec4 back_by = vec4(-9.0);
 	for (int i = 0; i < PLANES; i++) {
 		float up = 1.0 - (float(i) + 0.5) * 2.0 / float(PLANES);
 		float a = float(i) * 2.39996 + seed + (lattice(ivec2(i, 3 + int(seed * 7.0))) - 0.5) * 0.7;
@@ -48,8 +51,11 @@ void fragment() {
 		vec3 n = turn * vec3(flat_r * cos(a), flat_r * sin(a), up);
 		float d = 0.76 + 0.20 * lattice(ivec2(i, 11 + int(seed * 7.0)));
 		if (foot > 0.5) d *= mix(1.0, 0.86, abs(n.y));
-		float z = (d - dot(n.xy, p)) / (abs(n.z) < 0.001 ? 0.001 : n.z);
+		float deep = abs(n.z) < 0.001 ? 0.001 : n.z;
+		float z = (d - dot(n.xy, p)) / deep;
+		vec4 z_by = vec4(z) - vec4(n.x, -n.x, n.y, -n.y) / (radius_px * deep);
 		if (n.z > 0.0) {
+			front_by = min(front_by, z_by);
 			if (z < front) {
 				second = front;
 				front = z;
@@ -60,6 +66,7 @@ void fragment() {
 			}
 		} else {
 			back = max(back, z);
+			back_by = max(back_by, z_by);
 		}
 	}
 	bool in_rock = front > back && front < 8.0;
@@ -89,8 +96,8 @@ void fragment() {
 		float beat = 0.85 + 0.15 * vnoise(vec2(u_time * 5.0, seed));
 		float burn = clamp(dot(face, normalize(lead)), 0.0, 1.0) * heat * (foot > 0.5 ? 0.0 : 1.0);
 		if (vein < wide) {
-			float deep = 1.0 - vein / wide;
-			c = heat > 0.06 ? mix(c * 0.4, fire_tone((0.34 + 0.50 * deep) * mix(0.55, 1.0, heat) * beat), smoothstep(0.02, 0.30, heat)) : c * 0.42;
+			float core = 1.0 - vein / wide;
+			c = heat > 0.06 ? mix(c * 0.4, fire_tone((0.34 + 0.50 * core) * mix(0.55, 1.0, heat) * beat), smoothstep(0.02, 0.30, heat)) : c * 0.42;
 		} else if (vein < wide * 2.2 && heat > 0.15) {
 			c = mix(c, vec3(0.52, 0.17, 0.07), 0.50 * heat);
 		}
@@ -99,6 +106,7 @@ void fragment() {
 		if (glow > 1.02) c = mix(c, vec3(0.98, 0.55, 0.12), 0.62);
 		else if (glow > 0.84) c = mix(c, vec3(0.86, 0.32, 0.07), 0.50);
 		else if (glow > 0.62) c = mix(c, vec3(0.55, 0.16, 0.06), 0.42);
+		if (any(lessThan(front_by, back_by))) c = mix(vec3(0.085, 0.065, 0.085), vec3(0.24, 0.07, 0.04), burn > 0.3 ? 0.8 : 0.0);
 		col = vec4(c, 1.0);
 	} else if (foot > 0.5) {
 		// The broken stone heaped about it, back to front; its shadow falls to the lower right.

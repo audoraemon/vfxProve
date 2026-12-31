@@ -13,7 +13,9 @@ static func run(t) -> void:
 	_arches(t)
 	_seats(t)
 	_torches(t)
+	await t.process_frame  # the tree is live only after the first frame: before it no part becomes ready
 	_gateways(t)
+	_steady(t)
 	_cues(t)
 
 
@@ -141,24 +143,48 @@ static func _torches(t) -> void:
 		art.free()
 
 
-## Each built gateway is two parts in one light: neither breathes on its own.
+## Each built gateway is two parts in one light: neither breathes on its own, once in the tree (where Godot turns _process on by itself).
 static func _gateways(t) -> void:
 	for id: String in CubeChamber.IDS:
 		var art := CubeArt.new().setup(CubeMaze.of(CubeChamber.for_id(id)))
 		(Engine.get_main_loop() as SceneTree).root.add_child(art)
+		t.check(art.is_inside_tree() and art.is_node_ready(), "(%s's art is ready in the tree)" % id)
 		var parts := {}
 		for child in art.get_children():
 			var p := child as CubeArt.Part
 			if p != null and (p.kind == &"door_near" or (p.kind == &"arch" and art.arch_placement(p.index).built)):
-				if p.is_processing():
-					p._process(0.016)
+				t.check(not p.is_processing(), "%s door %d: its %s part does not process in the tree" % [id, p.index, p.kind])
 				var k := p.index
 				if not parts.has(k):
 					parts[k] = []
 				parts[k].append(p)
 		for k: int in parts:
 			var tints: Array = parts[k].map(func(p: CubeArt.Part) -> Color: return p.self_modulate)
-			t.check(tints.size() == 2 and tints.all(func(c: Color) -> bool: return c == tints[0]), "%s door %d: its %d parts in one light" % [id, k, tints.size()])
+			t.check(tints.size() == 2 and tints.all(func(c: Color) -> bool: return c == Color.WHITE), "%s door %d: its %d parts in one light" % [id, k, tints.size()])
+		art.get_parent().remove_child(art)
+		art.free()
+
+
+## What moves once in the tree: the braziers' light breathes, the gates, the seats and the tree redraw. Every other part stands still in the
+## walls' own light, and says so after it is ready, not only before.
+static func _steady(t) -> void:
+	for id: String in CubeChamber.IDS:
+		var art := CubeArt.new().setup(CubeMaze.of(CubeChamber.for_id(id)))
+		(Engine.get_main_loop() as SceneTree).root.add_child(art)
+		t.check(art.is_inside_tree() and art.is_node_ready(), "(%s's art is ready in the tree)" % id)
+		var seen := {}
+		for child in art.get_children():
+			var p := child as CubeArt.Part
+			if p == null:
+				continue
+			seen[p.kind] = true
+			var redraws := p.kind in [&"gate", &"seats", &"tree"]
+			t.check(p.pulse == redraws and p.is_processing() == (redraws or p.kind == &"brazier"), "%s: %s processes: %s" % [id, p.name, p.is_processing()])
+			if p.is_processing():
+				p._process(0.016)
+			if p.kind != &"brazier":
+				t.check(p.self_modulate == Color.WHITE, "%s: %s's light is %s" % [id, p.name, p.self_modulate])
+		t.check(seen.has_all([&"arch", &"believer", &"stone", &"statue", &"brazier", &"gate", &"seats", &"tree"]), "%s: every kind was looked at: %s" % [id, str(seen.keys())])
 		art.get_parent().remove_child(art)
 		art.free()
 

@@ -56,3 +56,26 @@ Judged from photographs of the version before (`41345b936`), by day and by night
   draws from the god's dice as the ribbon before.
 - Will-o'-Wisp, Madness Bloom and Discord carry no window: a cold flame with a ring of dew, dark flowers, an eddy of straw and scraps.
 - Mind Whisper is unchanged.
+- **An unseen light lights no street.** The alarmed town adds a warm street lamp for every warm registered light by day (`TownMood.power_blazes()`).
+  It passes over a light whose own pool is hidden, or Dominion's light would count twice and wash the panes out.
+
+## Speed
+
+Old against new in turn, 1280x720, RTX 4050 Laptop. "Lower half": the mean of the quicker half of the runs, because the machine's own load moved
+single runs between 7 and 40 ms.
+
+| Power | Draw calls | Frame, ms | How measured |
+|---|---|---|---|
+| Sacred Sanctuary | 418 to 374 | 8.36 to 8.45 | lower half of 16 runs each |
+| Voice of God | 720 to 636 | 11.84 to 11.82 | the same |
+| Divine Schism | 805 to 567 | 10.42 to 10.62 | the same |
+| Clear Mind | 365 to 353 | 8.08 to 8.00 | the same |
+| Saint or Sinner | 420 to 381 | 8.04 to 8.02 | the same |
+| Madness Bloom | 302 to 304 | 7.28 to 7.42 | lower half of 24 runs each |
+| Discord | 302 to 304 | 6.88 to 7.01 | the same |
+| Anathema, cursed | 345 to 327 | 8.07 to 7.93 | mean of 12, quiet machine |
+| Anathema, hallowed | 352 to 338 | 8.44 to 8.11 | the same |
+| Will-o'-Wisp, enthrall | 382 to 380 | 7.50 to 7.28 | the same |
+
+The graphics card does 0.1 to 0.6 ms more a frame in Anathema and the wisp (the shafts add up fourteen looks a pixel). It was not the limit on this
+laptop; a weaker card was not tried.

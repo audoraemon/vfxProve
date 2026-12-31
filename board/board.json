@@ -1,12 +1,9 @@
 {
- "hash": "d9dbf32d504ed286",
- "updated": "2026-12-31T10:56:22+07:00",
+ "hash": "bd2ce7b44623d9b5",
+ "updated": "2026-12-31T11:54:33+07:00",
  "changes": {
-  "date": "<t:1798689382:f>",
-  "items": [
-   "New: Power visuals 2 to 5: Dominion, Decree, Passage, Veil and Death",
-   "New: Ruin's seven powers redrawn (power visuals 1 of 5)"
-  ]
+  "date": "<t:1798692873:f>",
+  "items": []
  },
  "snapshot": {
   "project": {
@@ -2889,7 +2886,7 @@
     "status": "doing",
     "area": "Soldiers",
     "version": "CW4",
-    "needs_you": false,
+    "needs_you": true,
     "branch": "feat/war-engines-look",
     "updated": "2026-12-31",
     "order": 1
@@ -3030,8 +3027,8 @@
   },
   "branches": [
    {
-    "name": "ci/feat-war-engines-look",
-    "ahead": 18,
+    "name": "feat/staging",
+    "ahead": 29,
     "behind": 0,
     "date": "2026-12-31",
     "subject": "fix: the light of a burning engine changes no battle",
@@ -3039,26 +3036,10 @@
    },
    {
     "name": "feat/war-engines-look",
-    "ahead": 18,
+    "ahead": 29,
     "behind": 0,
     "date": "2026-12-31",
     "subject": "fix: the light of a burning engine changes no battle",
-    "pushed": false
-   },
-   {
-    "name": "feat/staging",
-    "ahead": 14,
-    "behind": 0,
-    "date": "2026-12-31",
-    "subject": "fix: the shader warm-up always takes the same time, so recorded missions replay the same",
-    "pushed": true
-   },
-   {
-    "name": "claude/power-visuals-65ace4",
-    "ahead": 14,
-    "behind": 0,
-    "date": "2026-12-31",
-    "subject": "fix: the shader warm-up always takes the same time, so recorded missions replay the same",
     "pushed": false
    },
    {

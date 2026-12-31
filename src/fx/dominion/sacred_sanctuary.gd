@@ -178,7 +178,7 @@ func _raise() -> void:
 		_rays.add(p, HALLOW)
 	# The wall stands: the light flares, then it lies there quietly for as long as the wall does.
 	_window.ground.tween_param("gain", 1.25, 0.72, 2.2, 0.0, Tween.TRANS_QUAD, Tween.EASE_OUT)
-	_window.air.tween_param("gain", 1.7, 0.55, 3.0, 0.0, Tween.TRANS_QUAD, Tween.EASE_OUT)
+	_window.air.tween_param("gain", 1.7, 0.45, 3.0, 0.0, Tween.TRANS_QUAD, Tween.EASE_OUT)
 	_window.close(1.0, lv_span - 0.6)
 	WindowLight.glow(self, site, CIRCLE_R + 1.0, HALLOW, 0.7, 1.5)
 

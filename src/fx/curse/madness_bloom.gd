@@ -2,8 +2,8 @@ class_name MadnessBloomFx
 extends FxTimeline
 ## Madness Bloom (Disorder): a small circle of RADIUS. Everyone in it catches a madness that starts at SEED and grows
 ## on its own (MadnessManager: Uneasy, Disturbed, Unstable, Broken; the crowd steps it), unless they resist. Nothing
-## happens to them now: the cast is almost nothing to see -- a shiver in the air, a breath of dark motes drawn in --
-## and unsettles the town only by its book entry's "alarm". The chaos comes later, and the alarm with it. The cast
+## happens to them now: the cast is almost nothing to see -- small dark flowers push out of the paving's joints, open, breathe
+## out and wither -- and unsettles the town only by its book entry's "alarm". The chaos comes later, and the alarm with it. The cast
 ## locks the other slots for 0.8 s.
 
 const RADIUS := 1.5
@@ -61,6 +61,10 @@ func _build() -> void:
 	if ctx.impact == null or not is_inside_tree():
 		return
 	var sp := Iso.ground_to_screen(origin)
+	var flowers := Flowers.new()
+	flowers.place(origin, lv_radius)
+	flowers.z_index = 5
+	track(flowers, ctx.ground)
 	var haze := FxParts.heat_haze(self, sp, FxParts.particle_radius(lv_radius), 1.2)
 	haze.set_param("speed", 1.5)
 	haze.tween_param("strength", 1.2, 0.0, 1.4, 0.3)
@@ -72,3 +76,62 @@ func _build() -> void:
 	motes.gravity = -12.0
 	motes.burst(26, {"radius": FxParts.particle_radius(lv_radius), "speed": Vector2(10, 30), "dir": PixelParticles.Dir.INWARD,
 		"alt": Vector2(0, 10), "alt_speed": Vector2(2, 10), "life": Vector2(0.7, 1.3), "size": Vector2(1, 2)})
+
+
+## The bloom itself: small night flowers out of the paving's joints, each at its own moment. They live as long as the cast (1.8 s).
+class Flowers extends Node2D:
+	## How it grows, a picture a step: shoot, bud, half open, open, drooping, withered. Drawn from the foot up; the letters are INK's.
+	const STEPS := [
+		["   s   ", "   s   "],
+		["   p   ", "  pPd  ", "   s   ", "   s   ", "  ls   ", "   s   "],
+		["  P P  ", "  PpPd ", "  ppPd ", "   dd  ", "   s   ", "  ls   ", "   sl  "],
+		[" PP PP ", " PpPpPd", "  Phypd", " PpyhPd", " Pp ppd", "  d s  ", "   s   ", " lls   ", "   sll "],
+		["  PPd  ", " PpyPpd", " pd hpd", " d   dd", "   s d ", "   s   ", " lls   ", "   sl  "],
+		["   d   ", "  ddd  ", " d  dd ", "    s  ", "   s   ", "  lsl  "],
+	]
+	const INK := {"s": Color("35482c"), "l": Color("5a7044"), "d": Color("32143a"), "p": Color("702a62"), "P": Color("b44c84"),
+		"h": Color("f08a80"), "y": Color("ffd88a")}
+	const STEP_AT := [0.0, 0.14, 0.30, 0.46, 1.05, 1.32]
+	const COUNT := 17
+	## [px from the middle, when it starts, mirrored]
+	var _plants: Array = []
+	var _t := 0.0
+
+	func place(at: Vector2, radius: float) -> void:
+		transform = Iso.BASIS.affine_inverse()
+		position = Iso.BASIS.affine_inverse() * Iso.ground_to_screen(at).round()
+		var dice := RandomNumberGenerator.new()
+		dice.seed = hash(at)
+		for i in COUNT:
+			# Spread like seeds in a sunflower, so they fill the circle and never stand in rows.
+			var r := radius * 0.94 * sqrt((float(i) + 0.5) / COUNT)
+			var p := Vector2.from_angle(float(i) * 2.39996 + dice.randf_range(-0.25, 0.25)) * r
+			_plants.append([Iso.ground_to_screen(p).round(), 0.22 * r / radius + dice.randf_range(0.0, 0.12), dice.randf() < 0.5])
+		_plants.sort_custom(func(a: Array, b: Array) -> bool: return (a[0] as Vector2).y < (b[0] as Vector2).y)
+
+	func _process(delta: float) -> void:
+		_t += delta
+		queue_redraw()
+
+	func _draw() -> void:
+		for plant: Array in _plants:
+			var since := _t - float(plant[1])
+			var step := -1
+			for i in STEP_AT.size():
+				if since >= STEP_AT[i]:
+					step = i
+			if step < 0:
+				continue
+			var a := clampf((1.74 - _t) / 0.25, 0.0, 1.0)
+			var rows: Array = STEPS[step]
+			var foot: Vector2 = plant[0]
+			# It stands on the ground: its shade falls to the lower right.
+			draw_rect(Rect2(foot + Vector2(0, 0), Vector2(mini(step + 2, 5), 1)), Color(0.04, 0.02, 0.05, 0.42 * a))
+			for y in rows.size():
+				var row: String = rows[y]
+				for x in row.length():
+					var ink := row[x]
+					if ink == " ":
+						continue
+					var dx := 3 - x if plant[2] else x - 3
+					draw_rect(Rect2(foot + Vector2(dx, y - rows.size()), Vector2.ONE), Color(INK[ink], a))

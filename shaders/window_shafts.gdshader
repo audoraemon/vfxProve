@@ -7,7 +7,7 @@ render_mode blend_premul_alpha;
 #include "res://shaders/window.gdshaderinc"
 
 uniform float gain = 1.0;
-// By night the same light would burn out on the dark ground.
+// More by night, whose own tone lies over the picture.
 uniform float bright = 1.0;
 uniform float shade = 0.10;
 uniform float tall = 220.0;
@@ -85,5 +85,5 @@ void fragment() {
 	// Over into the light's own colour and never past it, as on the ground.
 	float c = t * 0.40;
 	vec3 rgb = tint * 0.96 * c * bright + (glint > 0.3 ? vec3(0.42, 0.38, 0.28) * min(gain, 1.0) * min(v * 4.0, 1.0) : vec3(0.0));
-	COLOR = vec4(rgb, max(c * 0.92, shade * t));
+	COLOR = vec4(rgb, max(c * 0.70, shade * t));
 }

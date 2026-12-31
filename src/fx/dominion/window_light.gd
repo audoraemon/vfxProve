@@ -32,11 +32,12 @@ var air: QuadFx
 static func fall(owner: FxTimeline, at: Vector2, half: Vector2, kind: Kind, glass: Array = GOLD, tall := 220.0) -> WindowLight:
 	var w := WindowLight.new()
 	w.fx = owner
-	var night: bool = TownLook.active == Town.Look.NIGHT
+	var night := by_night()
 	w.ground = FxParts.quad(owner, SH_GROUND, half * 2.0 * MARGIN, owner.ctx.ground)
 	w.ground.z_index = 3
 	w.ground.set_param("margin", MARGIN)
 	w.ground.set_param("shade", 0.16 if night else 0.34)
+	w.ground.set_param("bright", 1.75 if night else 1.0)  # (the night's own tone lies over the ground and takes most of it back)
 	if tall > 0.0:
 		var foot := Vector2(half.x * 45.255, half.x * 22.627) if half.x == half.y else Vector2((half.x + half.y) * 32.0, (half.x + half.y) * 16.0)
 		var up := FALL * tall
@@ -48,13 +49,13 @@ static func fall(owner: FxTimeline, at: Vector2, half: Vector2, kind: Kind, glas
 		w.air.set_param("middle", middle)
 		w.air.set_param("tall", tall)
 		w.air.set_param("shade", 0.05 if night else 0.16)
+		w.air.set_param("bright", 1.3 if night else 1.0)
 	w.put("panes", PANES)
 	w.put("panes_flat", PANES)
 	w.put("window", int(kind))
 	w.put("glass", PackedColorArray(glass))
 	w.put("half_size", half)
 	w.put("reveal", 0.0)
-	w.put("bright", 0.80 if night else 1.0)
 	w.move(at)
 	return w
 
@@ -99,6 +100,12 @@ static func glow(owner: FxTimeline, at: Vector2, radius: float, color: Color, st
 	l.life = seconds + 0.05
 
 
+## Whether the town stands in its night, where a little light goes far.
+static func by_night() -> bool:
+	return TownLook.active == Town.Look.NIGHT
+
+
+## A short ray on each one the power takes: add() them.
 static func rays(owner: FxTimeline) -> Rays:
 	var r := Rays.new()
 	r.z_index = 5

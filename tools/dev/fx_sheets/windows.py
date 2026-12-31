@@ -144,15 +144,19 @@ def roundels(w):
     w.rim(56, 0.945, 0.998, [CLEAR, STRAW])
 
 
+def lattice(w, s, reach, glasses, when):
+    """Square quarries along the ground's own axes: on the screen they lie as diamonds."""
+    n = int(reach / s) + 1
+    for j in range(-n, n + 1):
+        for i in range(-n, n + 1):
+            x, y = (i + 0.5) * s, (j + 0.5) * s
+            if math.hypot(x, y) < reach + s * 0.7:
+                w.pane(s * 0.5 - np.maximum(np.abs(w.x - x), np.abs(w.y - y)) - 0.008, glasses, when(x, y))
+
+
 def cloister(w):
     """The round Sanctuary: a ring of standing lights as its wall, plain diamond quarries within."""
-    s = 0.150
-    for j in range(-9, 10):
-        for i in range(-9, 10):
-            x, y = (i + 0.5 * (j % 2)) * s, j * s * 0.5
-            if math.hypot(x, y) < 0.70:
-                d = (s * 0.5 - (np.abs(w.x - x) + np.abs(w.y - y))) * 0.7071 - 0.008
-                w.pane(d, [STRAW, STRAW, HONEY, CLEAR, STRAW, HONEY, AMBER], math.hypot(x, y) * 0.9)
+    lattice(w, 0.1310, 0.655, [STRAW, STRAW, HONEY, CLEAR, STRAW, HONEY, AMBER], lambda x, y: math.hypot(x, y) * 0.9)
     w.d = np.minimum(w.d, 0.655 - w.r)
     for k in range(32):
         a = math.tau * (k + 0.5) / 32
@@ -194,12 +198,11 @@ def small(w):
 
 
 def quarries(w):
-    """Plain diamond glass over the whole cell, no rim: for light that takes its shape from what it falls on."""
-    s = 0.250
-    for j in range(-10, 11):
-        for i in range(-6, 7):
-            x, y = (i + 0.5 * (j % 2)) * s, j * s * 0.5
-            w.pane((s * 0.5 - (np.abs(w.x - x) + np.abs(w.y - y))) * 0.7071 - 0.010, [STRAW, STRAW, HONEY, CLEAR, AMBER, STRAW], None)
+    """Anathema's: plain diamond glass in a round window, parted by a broad cross of stone."""
+    lattice(w, 0.1700, 0.850, [STRAW, STRAW, HONEY, CLEAR, AMBER, STRAW], lambda x, y: w.rng.random() * 0.8)
+    w.d = np.minimum(w.d, 0.850 - w.r)
+    w.d = np.minimum(w.d, np.minimum(np.abs(w.x - w.y), np.abs(w.x + w.y)) * 0.7071 - 0.024)
+    w.rim(44, 0.880, 0.998, [STRAW, HONEY, CLEAR, AMBER], 0.85)
 
 
 WINDOWS = [(rose, 1.0), (wheel, 1.0), (medallion, 1.0), (roundels, 1.0), (cloister, 1.0), (hall, 1.6), (small, 1.0), (quarries, 1.0)]

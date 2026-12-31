@@ -121,7 +121,7 @@ func _decide() -> void:
 	_shaft_at = chosen.ground_pos
 	_shaft = WindowLight.fall(self, _shaft_at, Vector2.ONE * 1.05, WindowLight.Kind.SMALL, _glass(), 190.0)
 	_shaft.drive("reveal", 0.0, 1.0, 0.3, 0.45)
-	_shaft.drive("gain", 1.7, 1.0, 1.6, 0.6, Tween.TRANS_QUAD, Tween.EASE_OUT)
+	_shaft.drive("gain", 2.0, 1.0 if WindowLight.by_night() else 1.6, 1.6, 0.6, Tween.TRANS_QUAD, Tween.EASE_OUT)
 	_shaft.close(0.8, lv_span - 0.4)
 	for p in people:
 		_rays.add(p, col)
@@ -244,7 +244,7 @@ func _pass_mark() -> void:
 		p.set_badge(DominionParts.BLADE, NOOSE, left)
 	if DominionParts.staged(self):
 		if _shaft != null:
-			_shaft.drive("gain", 1.7, 1.0, 1.2, 0.0, Tween.TRANS_QUAD, Tween.EASE_OUT)
+			_shaft.drive("gain", 2.0, 1.0 if WindowLight.by_night() else 1.6, 1.2, 0.0, Tween.TRANS_QUAD, Tween.EASE_OUT)
 		if _rays != null:
 			for p in people:  # untyped: some may have been freed
 				if is_instance_valid(p):

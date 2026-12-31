@@ -5,7 +5,7 @@ shader_type canvas_item;
 
 // The footprint's half size, and the room round it (ground units).
 uniform vec2 half_size = vec2(1.0);
-uniform float room = 1.25;
+uniform float room = 1.6;
 uniform float grow = 1.0;
 uniform float fade = 1.0;
 uniform float seed = 0.0;
@@ -26,9 +26,9 @@ void fragment() {
 	float v = clamp(1.0 - max(d, 0.0) / reach, 0.0, 1.0);
 	v = floor(sqrt(v) * 5.0 + grain * 0.5 + 0.1) / 5.0;
 	// Roots: the thin line where a slow field changes sign, thinning out from the wall.
-	float line = abs(vnoise(g * 2.6 + seed * 1.7 + 9.0) - 0.5) / 0.05;
-	float root = d < room * grow * 0.92 && line < 1.0 - max(d, 0.0) / room ? 0.62 : 0.0;
-	float a = max(v * 0.66, root);
+	float line = abs(vnoise(g * 2.6 + seed * 1.7 + 9.0) - 0.5) / 0.11;
+	float root = d < room * grow * 0.92 && line < 1.0 - max(d, 0.0) / room ? 0.60 : 0.0;
+	float a = max(v * 0.74, root);
 	if (a * fade <= 0.02) discard;
 	vec3 col = mix(vec3(0.17, 0.14, 0.21), vec3(0.055, 0.04, 0.08), max(v, root));
 	// Ash that has settled.

@@ -478,8 +478,8 @@ func _break_show() -> void:
 	at(t + 4.5, func() -> void: ctx.impact.dim(0.0, 0.5))
 	_window.put("sundered", 1.0)
 	_window.drive("split", 0.0, 1.0, 0.45, 0.0, Tween.TRANS_BACK, Tween.EASE_OUT)
-	_window.ground.tween_param("gain", 1.5, 0.75, 2.4, 0.0, Tween.TRANS_QUAD, Tween.EASE_OUT)
-	_window.air.tween_param("gain", 2.2, 0.7, 2.8, 0.0, Tween.TRANS_QUAD, Tween.EASE_OUT)
+	_window.ground.tween_param("gain", 1.35, 0.8, 2.4, 0.0, Tween.TRANS_QUAD, Tween.EASE_OUT)
+	_window.air.tween_param("gain", 1.6, 0.65, 2.8, 0.0, Tween.TRANS_QUAD, Tween.EASE_OUT)
 	_window.close(2.0, 4.0)
 	# The stroke that breaks it: two bolts from the sky to the ground, and sparks where they land.
 	for k in 2:

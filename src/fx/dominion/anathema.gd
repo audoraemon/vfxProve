@@ -30,9 +30,11 @@ const CURSE := Color("9a5cff")
 const HALLOW := Color("ffe9a8")
 ## What lifts off a cursed house: ash, hardly coloured.
 const ASH := [Color(0.74, 0.71, 0.78, 0.9), Color(0.55, 0.52, 0.60, 0.9), Color(0.36, 0.33, 0.41, 0.8), Color(0.18, 0.16, 0.22, 0.6)]
+## The dust its wave rolls out: the same, five tones.
+const ASHEN := [Color(0.20, 0.18, 0.24, 0.35), Color("4a4452"), Color("7a7384"), Color("a59fae"), Color("cfcad6")]
 const SH_BLIGHT := preload("res://shaders/cursed_ground.gdshader")
 ## How far from a cursed house's walls its shade reaches (ground units).
-const BLIGHT_ROOM := 1.25
+const BLIGHT_ROOM := 1.6
 ## The curse's sign: a cross struck through.
 const DAMNED: Array[int] = [0b10001, 0b01010, 0b00100, 0b01010, 0b10001]
 
@@ -105,7 +107,7 @@ func _lay() -> void:
 	else:
 		# Pane by pane the light dies, and the shade between them deepens before it lifts.
 		_window.drive("dead", 0.0, 1.0, 1.7, 0.15)
-		_window.ground.tween_param("shade", 0.34, 0.58, 1.2)
+		_window.ground.tween_param("shade", 0.16 if WindowLight.by_night() else 0.34, 0.50, 1.2)
 		_window.close(1.8, 2.2)
 		_ash = PixelParticles.new()
 		_ash.ramp = PackedColorArray(ASH)
@@ -119,7 +121,7 @@ func _lay() -> void:
 	for s in buildings:
 		_show(s, lv_span)
 	WindowLight.glow(self, origin, lv_radius, col, 0.7, 1.5)
-	var wave := FxParts.shockwave(self, origin, lv_radius, VoiceOfGodFx.SOLAR if mark == HALLOWED else FxParts.VOID)
+	var wave := FxParts.shockwave(self, origin, lv_radius, VoiceOfGodFx.SOLAR if mark == HALLOWED else ASHEN)
 	wave.set_param("thickness", 0.06)
 	wave.tween_param("progress", 0.05, 1.0, 0.7, 0.0, Tween.TRANS_CUBIC, Tween.EASE_OUT)
 	wave.tween_param("fade", 1.0, 0.0, 0.3, 0.45)
@@ -133,7 +135,8 @@ func _show(s: Structure, life: float) -> void:
 	glyph.assign(DominionParts.HALO if mark == HALLOWED else DAMNED)
 	if mark == HALLOWED:
 		var w := WindowLight.fall(self, s.center(), s.footprint.size * 0.5 + Vector2.ONE * 0.55, WindowLight.Kind.SMALL, WindowLight.GOLD, s.height + 130.0)
-		w.put("gain", 0.75)
+		w.ground.set_param("gain", 1.0 if WindowLight.by_night() else 1.25)
+		w.air.set_param("gain", 0.75 if WindowLight.by_night() else 0.6)
 		w.drive("reveal", 0.0, 1.0, 1.0, 0.2, Tween.TRANS_QUAD, Tween.EASE_IN)
 		w.close(1.0, life - 0.6)
 	else:

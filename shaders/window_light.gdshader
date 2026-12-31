@@ -8,7 +8,7 @@ render_mode blend_premul_alpha;
 
 // How bright the light is on the paving; how deep the shade between.
 uniform float gain = 1.0;
-// By night the same light would burn out on the dark ground.
+// More by night, whose own tone lies over the ground.
 uniform float bright = 1.0;
 uniform float shade = 0.3;
 uniform float margin = 1.2;
@@ -42,7 +42,7 @@ void fragment() {
 	// The light goes over into the glass's own colour and never past it: added up it would burn out, and the glow pass would spread it.
 	float lit = min(v, 1.4) * 0.46;
 	s = mix(s, lit, min(v * 1.6, 1.0));
-	vec3 rgb = l.rgb * 0.94 * lit * bright;
+	vec3 rgb = l.rgb * min(0.94 * lit * bright, 0.76);
 	if (s <= 0.0 && v <= 0.0) discard;
 	COLOR = vec4(rgb, clamp(s, 0.0, 0.9));
 }

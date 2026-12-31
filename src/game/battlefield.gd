@@ -177,7 +177,8 @@ var _asked := false
 
 
 func _process(_delta: float) -> void:
-	ctx.lights.ambient = base_ambient * (1.0 - ctx.impact.dim_level() * 0.85)
+	ctx.lights.dimmed = ctx.impact.dim_level()
+	ctx.lights.ambient = base_ambient * (1.0 - ctx.lights.dimmed * 0.85)
 	var size := sim_view_size()
 	Person.view = Rect2(camera.get_screen_center_position() - size * 0.5, size).grow(VIEW_MARGIN)
 	Structure.view = Person.view

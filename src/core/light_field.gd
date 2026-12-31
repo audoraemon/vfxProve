@@ -18,6 +18,8 @@ const CELL := 3.0
 const _EMPTY: Array[Dictionary] = []
 ## World ambient 0..1 (1 = normal). Lowered while effects dim the scene; lit things multiply by it.
 var ambient := 1.0
+## How far an effect dims the whole picture (Impact.dim_level(), Battlefield hands it on): what `ambient` was lowered for, 0-1.
+var dimmed := 0.0
 ## Colour of the world's own light, multiplied into everything lit (the town's warm evening, Town.EVENING).
 ## White by default, so the sandbox looks as it always has.
 var tint := Color.WHITE

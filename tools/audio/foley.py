@@ -25,6 +25,15 @@ Recipe:
         "fade_in": 5, "fade_out": 120,      # ms
         "reverse": false, "dry": false,      # "dry": keep this layer out of the reverb
         "pan": 0.0}]}         # -1 left .. 1 right, in a recipe with "stereo": true (its sources keep their own channels)
+Real power sounds (2026-12-31) add, all optional:
+  a layer's "cut": [a, b]          read only these seconds of the source (for recordings minutes long), in place of "from"
+  a layer's "env": [[t, dB], ...]  its level over its own time, straight lines between the points (a swell, a dying fall)
+  a layer's "wobble": [Hz, dB]     its level rocking up and down by dB (a turning wind)
+  a layer's "eq"                   as the recipe's
+  a layer's "pan": [[t, pan], ...] a sound that moves across, in a stereo recipe
+  a recipe's "env"                 the whole mix's level over time, last of all (a blow that stands over its own tail)
+  a recipe's "drive": dB           pushed into soft saturation: weight that small speakers still show
+  a recipe's "lufs": -16           its loudness as tools/audio/loudness.py measures it, peaks held under "ceiling" (-1 dB)
 A layer can instead be {"scatter": {...}}: many short one-shots (footsteps) spread over runners, expanded by scatter().
 A looped recipe wraps what runs past its end back to its start, and the reverb tail with it, so the loop has no seam.
 """
@@ -40,6 +49,7 @@ from pathlib import Path
 import numpy as np
 import soundfile as sf
 from scipy import signal
+from scipy.ndimage import minimum_filter1d, uniform_filter1d
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from dsp import eq  # noqa: E402
@@ -144,9 +154,27 @@ def fades(x: np.ndarray, fin_ms: float, fout_ms: float) -> np.ndarray:
     return x
 
 
+def cut(src: str, a: float, b: float, ch: int | None) -> np.ndarray:
+    """Seconds a..b of a source, read alone: load() would hold minutes of a long recording in memory."""
+    kind, _, rel = src.partition(":")
+    path = str((LIBRARY if kind == "lib" else ROOT) / rel)
+    sr = sf.info(path).samplerate
+    x, sr = sf.read(path, start=int(a * sr), stop=int(b * sr), always_2d=True)
+    x = x[:, ch] if ch is not None and ch < x.shape[1] else x.mean(axis=1)
+    if sr != SR:
+        r = Fraction(SR, sr).limit_denominator(1000)
+        x = signal.resample_poly(x, r.numerator, r.denominator)
+    return x
+
+
+def curve(points: list, n: int) -> np.ndarray:
+    """[[seconds, value], ...] as n samples, straight between the points and held past the ends."""
+    return np.interp(np.arange(n) / SR, [p[0] for p in points], [p[1] for p in points])
+
+
 def layer(spec: dict, ch: int | None = None) -> np.ndarray:
-    x = load(spec["src"], ch)
-    start = onset(load(spec["src"]) if ch is not None else x) if spec.get("onset") else int(spec.get("from", 0.0) * SR)
+    x = cut(spec["src"], *spec["cut"], ch) if "cut" in spec else load(spec["src"], ch)
+    start = 0 if "cut" in spec else onset(load(spec["src"]) if ch is not None else x) if spec.get("onset") else int(spec.get("from", 0.0) * SR)
     x = x[start:]
     if spec.get("reverse"):
         x = x[::-1]
@@ -155,13 +183,21 @@ def layer(spec: dict, ch: int | None = None) -> np.ndarray:
         x = x[: int(spec["dur"] * SR)]
     x = x - np.mean(x)
     x = filt(x, spec.get("hp"), spec.get("lp"))
+    if "eq" in spec:
+        x = eq(x, spec["eq"])
     x = fades(x, spec.get("fade_in", 3.0), spec.get("fade_out", 20.0))
     if spec.get("normalize", True):
         # A stereo recipe normalizes each layer by its mono peak, so its two channels keep their balance.
         peak = np.abs(x).max() if ch is None else _layer_peak(spec)
         x = x / peak if peak > 0 else x
+    if "env" in spec:
+        x = x * 10 ** (curve(spec["env"], len(x)) / 20.0)
+    if "wobble" in spec:
+        hz, depth = spec["wobble"]
+        x = x * 10 ** (depth * (np.sin(2 * np.pi * hz * np.arange(len(x)) / SR) - 1.0) / 40.0)
     if ch is not None and "pan" in spec:
-        a = (float(spec["pan"]) + 1.0) * np.pi / 4.0
+        pan = curve(spec["pan"], len(x)) if isinstance(spec["pan"], list) else float(spec["pan"])
+        a = (pan + 1.0) * np.pi / 4.0
         x = x * (np.cos(a) if ch == 0 else np.sin(a)) * np.sqrt(2.0)
     return x * 10 ** (spec.get("gain_db", 0.0) / 20.0)
 
@@ -218,12 +254,48 @@ def build(recipe: dict, skip_base: bool = False) -> np.ndarray:
     else:
         out = _build_channel(recipe, skip_base, None)
     out = out - np.mean(out, axis=0)
+    if "drive" in recipe:
+        out = np.tanh(out / np.abs(out).max() * 10 ** (recipe["drive"] / 20.0))
+    if "env" in recipe:
+        shape = 10 ** (curve(recipe["env"], len(out)) / 20.0)
+        out = out * (shape[:, None] if out.ndim > 1 else shape)
+    if "lufs" in recipe:
+        return to_loudness(out, recipe["lufs"], recipe.get("ceiling", -1.0), recipe.get("loop", False))
     peak = np.abs(out).max()
     rms = np.sqrt(np.mean(out ** 2))
     scale = 10 ** (recipe.get("peak_db", -1.0) / 20.0) / peak
     if "rms_db" in recipe:
         scale = min(10 ** (recipe["rms_db"] / 20.0) / rms, 10 ** (-0.3 / 20.0) / peak)
     return out * scale
+
+
+def limit(x: np.ndarray, ceiling_db: float, loop: bool = False) -> np.ndarray:
+    """Holds the peaks under ceiling_db: the gain falls over the 4 ms before a peak and lets go over about 90 ms."""
+    top = 10 ** (ceiling_db / 20.0)
+    mono = np.abs(x).max(axis=1) if x.ndim > 1 else np.abs(x)
+    if mono.max() <= top:
+        return x
+    mode = "wrap" if loop else "nearest"
+    look, let_go = int(0.004 * SR), int(0.09 * SR)
+    need = np.minimum(1.0, top / np.maximum(mono, 1e-9))
+    held = minimum_filter1d(need, 2 * look + 1, mode=mode)
+    slow = uniform_filter1d(minimum_filter1d(held, let_go, mode=mode), let_go, mode=mode)
+    gain = np.minimum(uniform_filter1d(held, look, mode=mode), slow)
+    y = x * (gain[:, None] if x.ndim > 1 else gain)
+    return np.clip(y, -top, top)
+
+
+def to_loudness(x: np.ndarray, lufs: float, ceiling_db: float, loop: bool) -> np.ndarray:
+    """x at this integrated loudness with its peaks limited: a few rounds, as the limiter takes a little loudness away."""
+    from loudness import integrated_lufs
+    gain, y = 0.0, x
+    for _ in range(6):
+        y = limit(x * 10 ** (gain / 20.0), ceiling_db, loop)
+        off = lufs - integrated_lufs(y if y.ndim > 1 else y[:, None], SR)
+        if abs(off) < 0.05:
+            break
+        gain += off
+    return y
 
 
 def _build_channel(recipe: dict, skip_base: bool, ch: int | None) -> np.ndarray:

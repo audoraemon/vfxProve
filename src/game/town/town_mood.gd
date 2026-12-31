@@ -237,6 +237,8 @@ func power_blazes(share: float) -> PackedVector4Array:
 		return PackedVector4Array()
 	var out: Array[Vector4] = []
 	for l in grade.lights._dynamic:
+		if is_instance_valid(l.quad) and not (l.quad as CanvasItem).visible:
+			continue  # (its power draws its own light on the ground, as Dominion's windows do: a lamp on top would wash that out)
 		var c: Color = l.color
 		var strength := clampf(float(l.intensity), 0.0, 1.0)
 		if strength > 0.05 and c.r > c.b * 1.25:

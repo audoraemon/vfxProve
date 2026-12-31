@@ -3,24 +3,17 @@ extends RefCounted
 ## The siege engines' pictures (battle visuals, round 1): assets/pixellab/war/engines, drawn by tools/dev/engines/build.py. engines.json tells for each engine and side ("se", "sw") where in its sheet
 ## the still base lies, the wheels at each step of half a turn, the moving part (the ram's log, the catapult's arm, the tower's bridge) at each place it takes, the 6 frames of its wreck, its shadow, and
 ## where on it things are: points, the places of its crew, where arrows stick and fires burn. All in px from the engine's foot, its ground point. Drawing only.
-## `--engines=old` shows the engines as they were (WarParts).
 
 const DIR := "res://assets/pixellab/war/engines/"
 ## How far each engine's wheels are from its middle line, in units (ram.py, catapult.py, tower.py).
 const GAUGE := {"ram": 0.267, "catapult": 0.298, "tower": 0.595}
 
-static var _on := not "--engines=old" in OS.get_cmdline_user_args()
 static var _table := {}
 static var _read := false
 
 
 static func on() -> bool:
-	return _on and WarParts.enabled()
-
-
-## A test's switch.
-static func set_on(yes: bool) -> void:
-	_on = yes
+	return WarParts.enabled()
 
 
 static func table() -> Dictionary:
@@ -33,7 +26,7 @@ static func table() -> Dictionary:
 	return _table
 
 
-## The engine's table for `side`, its sheet as `tex` in it; {} when the old engines are drawn.
+## The engine's table for `side`, its sheet as `tex` in it; {} when no parts are drawn (WarParts.enabled).
 static func engine(name: String, side: String) -> Dictionary:
 	if not on() or not table().has(name):
 		return {}
@@ -47,7 +40,7 @@ static func has(name: String) -> bool:
 	return on() and table().has(name)
 
 
-## The field works' table (WarWorkRow), its sheet as `tex` in it; {} when the old ones are drawn.
+## The field works' table (WarWorkRow), its sheet as `tex` in it; {} as engine().
 static func works() -> Dictionary:
 	if not has("works"):
 		return {}
@@ -136,7 +129,7 @@ static func _nearest(list: Array, x: float) -> int:
 	return best
 
 
-## The loose stone: {tex, rect, pivot} as WarParts.stone() ({} with the old engines).
+## The loose stone: {tex, rect, pivot} as WarParts.stone() ({} as engine()).
 static func stone(side := "se") -> Dictionary:
 	var e := engine("catapult", side)
 	if e.is_empty():

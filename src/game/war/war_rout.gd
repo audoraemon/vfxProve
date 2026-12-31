@@ -445,8 +445,8 @@ func _take_ranks(sq: WarSquad) -> void:
 		if not ranks.is_living(i) or ranks.state[i] == WarRanks.State.OUT or not ranks.shown(i):
 			continue
 		var m := _new_man(sq.index * 1009 + i * 7 + (0 if theirs else 500009))
-		m.design = layer._design
-		m.info = layer._info
+		m.design = PeopleArt.look_name(layer._design, ranks.look[i])
+		m.info = PeopleArt.info(m.design)
 		m.runs = (int(m.info[5]) >> RUN) & 1 == 1
 		m.at = ranks.pos[i]
 		m.pace = unit_pace * ranks.pace_of(i)
@@ -740,7 +740,7 @@ func _give_hats() -> void:
 			cells[c] = PackedVector2Array()
 		cells[c].append(m.at)
 	for m in _men:
-		if m.does == Do.FLEE or not HATS.has(m.design) or int(m.h * 997.0) % 8 != 0 or not _covered(cells, m.at):
+		if m.does == Do.FLEE or not HATS.has(PeopleArt.plain(m.design)) or int(m.h * 997.0) % 8 != 0 or not _covered(cells, m.at):
 			continue
 		m.throws = 1 + int(m.h * 991.0) % 2
 
@@ -770,7 +770,9 @@ func draw_hats(ci: Node2D) -> void:
 		var row := IDLE * 4 + m.face
 		var cell: Vector2 = info[3]
 		var k: float = info[7]
-		var hat: Rect2 = HATS[m.design][m.face]
+		var hat := PeopleArt.hat_of(m.design, m.face, HATS[PeopleArt.plain(m.design)])
+		if not hat.has_area():
+			continue
 		var src := Rect2(info[0] + Vector2(0.0, info[9][row] * cell.y) + hat.position, hat.size)
 		var head := m.px.round() - (info[2] as Vector2) * k + (hat.position + hat.size * 0.5) * k
 		var high := lerpf(HAT_LOW, HAT_HIGH, fposmod(m.h * 23.0, 1.0)) * 4.0 * u * (1.0 - u)

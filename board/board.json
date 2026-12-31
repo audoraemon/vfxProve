@@ -1,9 +1,12 @@
 {
- "hash": "89e94b9b84a75d5b",
- "updated": "2026-12-31T22:52:54+07:00",
+ "hash": "91276b01c7b3fe95",
+ "updated": "2027-01-01T00:40:09+07:00",
  "changes": {
-  "date": "<t:1798732374:f>",
-  "items": []
+  "date": "<t:1798738809:f>",
+  "items": [
+   "New: The Cube's gateways, arches, stone and statue stand in a steady light",
+   "New: Dominion's ten powers redrawn (power visuals 2 of 5)"
+  ]
  },
  "snapshot": {
   "project": {
@@ -316,6 +319,15 @@
     "branch": "feat/staging",
     "updated": "2026-12-24",
     "order": 943
+   },
+   "cube-steady-light": {
+    "title": "The Cube's gateways, arches, stone and statue stand in a steady light",
+    "status": "done",
+    "area": "Town",
+    "needs_you": false,
+    "branch": "fix/cube-steady-parts",
+    "updated": "2026-12-31",
+    "order": 981
    },
    "cube-tiers-playtest": {
     "title": "Play test the three higher Awaken rites",
@@ -1543,12 +1555,21 @@
     "updated": "2026-12-27",
     "order": 953
    },
+   "power-visuals-dominion": {
+    "title": "Dominion's ten powers redrawn (power visuals 2 of 5)",
+    "status": "done",
+    "area": "Powers",
+    "needs_you": true,
+    "branch": "feat/staging",
+    "updated": "2027-01-01",
+    "order": 978.5
+   },
    "power-visuals-rest": {
-    "title": "Power visuals 2 to 5: Dominion, Decree, Passage, Veil and Death",
+    "title": "Power visuals 3 to 5: Decree, Passage, Veil and Death",
     "status": "todo",
     "area": "Powers",
     "needs_you": true,
-    "updated": "2026-12-31",
+    "updated": "2027-01-01",
     "order": 979
    },
    "power-visuals-ruin": {
@@ -3047,7 +3068,15 @@
   "branches": [
    {
     "name": "ci/claude-objective-poincare-f7026e",
-    "ahead": 11,
+    "ahead": 13,
+    "behind": 0,
+    "date": "2026-12-31",
+    "subject": "docs: the graphics card's share in Divine Schism",
+    "pushed": true
+   },
+   {
+    "name": "feat/staging",
+    "ahead": 13,
     "behind": 0,
     "date": "2026-12-31",
     "subject": "docs: the graphics card's share in Divine Schism",
@@ -3055,7 +3084,7 @@
    },
    {
     "name": "claude/objective-poincare-f7026e",
-    "ahead": 11,
+    "ahead": 13,
     "behind": 0,
     "date": "2026-12-31",
     "subject": "docs: the graphics card's share in Divine Schism",
@@ -3071,11 +3100,19 @@
    },
    {
     "name": "claude/jovial-ardinghelli-d37664",
-    "ahead": 6,
+    "ahead": 7,
     "behind": 0,
     "date": "2026-12-31",
-    "subject": "fix: Bound in Law's two rings go cold when the bond ends, not when its full time would have run out",
+    "subject": "feat: the Closing Cage is a cathedral of law: arches, burning letters, light between the bars, a shrine at the end",
     "pushed": false
+   },
+   {
+    "name": "ci/dominion-lab-cube1",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-31",
+    "subject": "ci: battle lab cube1",
+    "pushed": true
    },
    {
     "name": "ci/war-engines-lab-engines",
@@ -3107,22 +3144,6 @@
     "behind": 0,
     "date": "2026-12-31",
     "subject": "ci: battle lab men2",
-    "pushed": true
-   },
-   {
-    "name": "fix/cube-steady-parts",
-    "ahead": 1,
-    "behind": 0,
-    "date": "2026-12-31",
-    "subject": "fix: the Cube's gateways, arches, stone and statue stand in a steady light",
-    "pushed": false
-   },
-   {
-    "name": "feat/staging",
-    "ahead": 0,
-    "behind": 0,
-    "date": "2026-12-31",
-    "subject": "fix: a power's fire keeps its colours under the red day sky",
     "pushed": true
    },
    {

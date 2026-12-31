@@ -7,8 +7,9 @@ extends Node
 ## the mapping is still the identity: one UI unit is one world-viewport canvas unit, a root mouse position is also the
 ## position in the world viewport, and the canvas transform, visible rect and camera zoom are what they were at area px.
 ## Art is drawn at fit x k device px per art px (2 or 3 at a 1.375 fit, k 2) instead of fit px doubled (2 or 4).
-## The world's textures default to linear (buildings, ground, props, effects soften); people and animals set nearest
-## on themselves and stay sharp. Headless runs never host.
+## The world's textures default to nearest: whatever is painted is drawn in whole hard pixels. The still things (buildings, the ground, props,
+## plants, trees) blend their pixels' seams themselves (PixelAa) and ask for linear, as does the little that is soft on purpose (pools of
+## light, the Cube's mist and sky, words written on the world). Headless runs never host.
 
 ## The world's own viewport; the hosted node is its child.
 var viewport: SubViewport
@@ -34,7 +35,7 @@ func _init() -> void:
 	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	viewport.snap_2d_vertices_to_pixel = true
 	viewport.audio_listener_enable_2d = true  # the world's positional sound pans against this viewport, not the root
-	viewport.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_LINEAR
+	viewport.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
 	viewport.size_2d_override_stretch = true
 	_size_viewport(Vector2i(UiScale.area()), UiScale.k())
 	add_child(viewport)

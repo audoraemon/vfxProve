@@ -14,6 +14,7 @@ shader_type canvas_item;
 // weight (1 - UV.y) and a mirrored quad (its u's swapped within frame 0) hold.
 
 #include "res://src/core/snow.gdshaderinc"
+#include "res://src/core/pixel_aa.gdshaderinc"
 
 global uniform float idle_time;
 uniform float wind = 1.0;
@@ -58,19 +59,23 @@ void vertex() {
 }
 
 void fragment() {
+	if (TEXTURE_PIXEL_SIZE.x < 1.0) {
+		COLOR = texture(TEXTURE, pixel_aa(UV, TEXTURE_PIXEL_SIZE)) * own;
+	}
 	// Snow on a painted tree or plant: on the leaves the light finds, and thick along its upper edge. A twig or a stalk is too thin to hold any.
 	if (snow_lies > 0.0 && TEXTURE_PIXEL_SIZE.x < 1.0 && COLOR.a > 0.5) {
-		vec3 c = texture(TEXTURE, UV).rgb;
 		vec2 px = TEXTURE_PIXEL_SIZE;
-		float round_it = texture(TEXTURE, UV + vec2(3.0 * px.x, 0.0)).a + texture(TEXTURE, UV - vec2(3.0 * px.x, 0.0)).a
-			+ texture(TEXTURE, UV + vec2(0.0, 3.0 * px.y)).a + texture(TEXTURE, UV - vec2(0.0, 3.0 * px.y)).a;
+		vec2 mid = (floor(UV / px) + 0.5) * px;  // the texel's middle: it takes snow whole or not at all
+		vec3 c = texture(TEXTURE, mid).rgb;
+		float round_it = texture(TEXTURE, mid + vec2(3.0 * px.x, 0.0)).a + texture(TEXTURE, mid - vec2(3.0 * px.x, 0.0)).a
+			+ texture(TEXTURE, mid + vec2(0.0, 3.0 * px.y)).a + texture(TEXTURE, mid - vec2(0.0, 3.0 * px.y)).a;
 		float lum = dot(c, vec3(0.299, 0.587, 0.114));
 		float up = round_it > 2.5 ? smoothstep(0.20, 0.46, lum) * 0.92 : 0.0;
-		bool thick = min(texture(TEXTURE, UV + vec2(0.0, px.y)).a, texture(TEXTURE, UV + vec2(0.0, 2.0 * px.y)).a) > 0.5
-			&& max(min(texture(TEXTURE, UV + vec2(px.x, 0.0)).a, texture(TEXTURE, UV + vec2(2.0 * px.x, 0.0)).a),
-			min(texture(TEXTURE, UV - vec2(px.x, 0.0)).a, texture(TEXTURE, UV - vec2(2.0 * px.x, 0.0)).a)) > 0.5;
+		bool thick = min(texture(TEXTURE, mid + vec2(0.0, px.y)).a, texture(TEXTURE, mid + vec2(0.0, 2.0 * px.y)).a) > 0.5
+			&& max(min(texture(TEXTURE, mid + vec2(px.x, 0.0)).a, texture(TEXTURE, mid + vec2(2.0 * px.x, 0.0)).a),
+			min(texture(TEXTURE, mid - vec2(px.x, 0.0)).a, texture(TEXTURE, mid - vec2(2.0 * px.x, 0.0)).a)) > 0.5;
 		for (int k = 1; k <= 3 && thick && up < 0.95; k++) {
-			up = texture(TEXTURE, UV - vec2(0.0, float(k) * px.y)).a < 0.5 ? 1.0 : up;
+			up = texture(TEXTURE, mid - vec2(0.0, float(k) * px.y)).a < 0.5 ? 1.0 : up;
 		}
 		vec3 s = snow_over(c, up, floor(UV / px));
 		// Snow takes the light of the plant's own colour, not the colour.

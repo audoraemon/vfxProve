@@ -6,6 +6,7 @@ colonisation: every branch reaches for the nearest free spots of the crown), thi
 lit from the upper left. Firs and the like keep their needles and have no picture here. No generated art.
 
 Writes assets/pixellab/seasons/<autumn_a|autumn_b|winter>/<set>/<file>.png. Same size, same foot. --sheet=<png> also writes all of them side by side.
+--autumn leaves the winter trees as they are: their branches were grown from the pictures before sharpen_leaves.py, and other pixels grow others.
 """
 import glob, json, math, os, random, sys
 import numpy as np
@@ -349,6 +350,8 @@ def main():
                        "winter": sway(winter(name, np.array(Image.open(f.replace("idle.png", "intact.png")).convert("RGBA")), seed), n) if n > 1
                        else winter(name, a, seed)}
                 for s, img in got.items():
+                    if s == "winter" and "--autumn" in sys.argv:
+                        continue
                     d = os.path.join(OUT, s, name)
                     os.makedirs(d, exist_ok=True)
                     Image.fromarray(img).save(os.path.join(d, b))

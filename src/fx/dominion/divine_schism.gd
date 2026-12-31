@@ -63,7 +63,6 @@ const PANIC_YELLOW := Color("ffd23a")
 const COLORS_TUMULT: Array[Color] = [MAD_RED, FROZEN_WHITE, PANIC_YELLOW]
 const GLYPHS_TUMULT: Array = [[0b00011, 0b00110, 0b01100, 0b10100, 0b11000], [0b00000, 0b11111, 0b11111, 0b11111, 0b00000],
 	[0b00110, 0b01100, 0b00110, 0b01100, 0b00110]]
-const SH_SIGIL := preload("res://shaders/schism_sigil.gdshader")
 const SIGIL_R := 9.0
 const FIRE := [Color(0.5, 0.06, 0.05, 0.5), Color("b01818"), Color("ff4030"), Color("ffb060"), Color("fff0d0")]
 
@@ -88,12 +87,10 @@ var lv_duration := DURATION
 ## Turn the Tide: whether this cast has it, and how many it has turned.
 var turns := 0
 var _tide := false
-## When each was set on its side (the effect's clock), for its thread, by instance id (never by the person: Spreading draws newcomers in after some
-## were freed, and two freed people who stood at one address are equal keys, so a loop would never end); the sides' sparkles, by side.
-var _joined := {}
+## The sides' sparkles, by side.
 var _sparkles: Array = [null, null, null]
-var _sky: QuadFx
-var _ground: QuadFx
+var _window: WindowLight
+var _rays: WindowLight.Rays
 
 
 ## Whom Purge would condemn at `at`: the few nearest it.
@@ -248,7 +245,8 @@ func _enlist(p: Person, s: int) -> void:
 	var left := maxf(lv_duration - (t - T_BREAK), 0.5)
 	p.side = s
 	members.append(p)
-	_joined[p.get_instance_id()] = t
+	if _rays != null:
+		_rays.add(p, SIDE_COLORS[s])
 	counts[s] += 1
 	_lay_side(p, s, left)
 
@@ -414,7 +412,6 @@ func _exit_tree() -> void:
 const SKY_UP := 150.0
 const SKY_R := 150.0
 const SKY_SQUASH := 0.42
-const THREAD_SECONDS := 0.9
 const GOLD_LIFE := [Color("fffdf0"), Color("ffe9a8"), Color("e8c070"), Color(0.8, 0.6, 0.3, 0.5)]
 const CRIMSON_LIFE := [Color("fff0d0"), Color("ff8050"), Color("ff4040"), Color("b01818"), Color(0.4, 0.05, 0.05, 0.5)]
 const SOLAR := [Color(0.9, 0.75, 0.4, 0.35), Color("e8c070"), Color("ffe09a"), Color("fff2c8"), Color("fffdf0")]
@@ -422,57 +419,34 @@ const SOLAR := [Color(0.9, 0.75, 0.4, 0.35), Color("e8c070"), Color("ffe09a"), C
 const FISSURE_FADE := 2.5
 
 
-## Where the sky sigil hangs, on screen; and where each side's half ends up once it has broken.
+## Where the stroke comes from, on screen.
 func sky_point() -> Vector2:
 	return Iso.ground_to_screen(origin) + Vector2(0, -SKY_UP)
 
 
-func half_point(s: int) -> Vector2:
-	return sky_point() + Vector2(SKY_R * 0.55 * (1.0 if s == 2 else -1.0), 0.0)
-
-
-## The strain: the sky darkens and the Dominion sigil stands whole over the town and on the ground under it, gold;
-## it beats twice, and crimson creeps into one half.
+## The strain: the sky darkens and the light of a great wheel window opens on the town, gold; it beats twice, and red creeps into the glass of one
+## half.
 func _strain_show() -> void:
 	var sp := Iso.ground_to_screen(origin)
 	ctx.impact.dim(0.85, 0.6)
-	_sky = FxParts.quad(self, SH_SIGIL, Vector2(SKY_R * 2.0, SKY_R * 2.0 * SKY_SQUASH), ctx.overhead)
-	_sky.position = sky_point()
-	_sky.z_index = 6
-	_sky.set_param("screen", true)
-	_sky.set_param("px", 1.0 / (SKY_R * 0.62))
-	_sky.set_param("sundered", 0.0)
-	_sky.tween_param("reveal", 0.0, 1.0, T_BREAK * 0.7, 0.0, Tween.TRANS_CUBIC, Tween.EASE_OUT)
-	_sky.tween_param("sundered", 0.0, 0.55, T_BREAK * 0.45, T_BREAK * 0.5, Tween.TRANS_QUAD, Tween.EASE_IN)
-	_ground = FxParts.quad(self, SH_SIGIL, Vector2.ONE * SIGIL_R * 2.0, ctx.ground)
-	_ground.position = origin
-	_ground.z_index = 3
-	_ground.set_param("px", FxParts.px_for_radius(SIGIL_R))
-	_ground.set_param("sundered", 0.0)
-	_ground.tween_param("reveal", 0.0, 1.0, T_BREAK * 0.8, 0.0, Tween.TRANS_CUBIC, Tween.EASE_OUT)
-	_ground.tween_param("sundered", 0.0, 0.55, T_BREAK * 0.45, T_BREAK * 0.5, Tween.TRANS_QUAD, Tween.EASE_IN)
-	var halo := FxParts.bloom(self, sky_point(), SKY_R * 1.3, GOLD, 0.0, SKY_SQUASH * 1.3)
-	halo.tween_param("intensity", 0.0, 0.45, T_BREAK, 0.0, Tween.TRANS_QUAD, Tween.EASE_IN)
-	halo.tween_param("intensity", 0.6, 0.0, 1.2, T_BREAK)
-	halo.life = T_BREAK + 1.25
+	_rays = WindowLight.rays(self)
+	_window = WindowLight.fall(self, origin, Vector2.ONE * SIGIL_R, WindowLight.Kind.WHEEL, WindowLight.GOLD, 260.0)
+	_window.drive("reveal", 0.0, 1.0, T_BREAK * 0.75, 0.0, Tween.TRANS_SINE, Tween.EASE_IN)
+	_window.drive("sundered", 0.0, 0.5, T_BREAK * 0.45, T_BREAK * 0.5, Tween.TRANS_QUAD, Tween.EASE_IN)
+	_window.put("gain", 0.8)
 	# Two beats, the second redder: a pulse of light on the ground and a shudder.
 	for k in 2:
 		at(T_BREAK * (0.4 + 0.3 * float(k)), _beat.bind(k))
-	var motes := FxParts.emitter(self, ctx.overhead, sp, PixelParticles.Shape.STREAK, GOLD_LIFE, 60.0, T_BREAK, {
+	var motes := FxParts.emitter(self, ctx.overhead, sp, PixelParticles.Shape.SQUARE, GOLD_LIFE, 60.0, T_BREAK, {
 		"radius": FxParts.particle_radius(7.0), "speed": Vector2(20, 60), "dir": PixelParticles.Dir.INWARD,
-		"alt": Vector2(0, 10), "alt_speed": Vector2(60, 150), "life": Vector2(0.7, 1.2), "size": Vector2(1, 2)})
+		"alt": Vector2(0, 10), "alt_speed": Vector2(60, 150), "life": Vector2(0.7, 1.2), "size": Vector2(1, 1)})
 	motes.gravity = -90.0
-	motes.streak_len = 0.05
 	for s in [1, 2]:
 		var sparkle := FxParts.particles(self, ctx.overhead, sp, PixelParticles.Shape.SQUARE, GOLD_LIFE if s == 1 else CRIMSON_LIFE)
 		sparkle.gravity = -20.0
 		sparkle.auto_free = false
 		sparkle.z_index = 7
 		_sparkles[s] = sparkle
-	var threads := Threads.new()
-	threads.fx = self
-	threads.z_index = 5
-	track(threads, ctx.overhead)
 	_debug = Debug.new()
 	_debug.fx = self
 	_debug.visible = BehaviourOverlay.shown
@@ -483,13 +457,14 @@ func _beat(k: int) -> void:
 	var beat := FxParts.ground_light(self, origin, SIGIL_R * 1.2, GOLD if k == 0 else Color(1.0, 0.5, 0.35), 0.9)
 	beat.tween_param("intensity", 0.9, 0.0, 0.4, 0.0, Tween.TRANS_QUAD, Tween.EASE_OUT)
 	beat.life = 0.42
+	beat.visible = false  # (what the walls and the people take of it; the window itself is what lies on the ground)
+	_window.drive("gain", 1.25, 0.8, 0.45, 0.0, Tween.TRANS_QUAD, Tween.EASE_OUT)
 	ctx.shake.add_trauma(0.2 + 0.1 * float(k))
 	ctx.play(&"dom_crack", origin, -10.0 if k == 0 else -7.0)  # the same two levels as -10 + 3k, literal for the loudness measure
 
 
-## The break: lightning down the middle, the sigil torn in two and the halves driven apart -- one white-gold, one
-## crimson -- shards of both thrown out, a fissure burned into the ground, and each half's light and embers left
-## hanging over its own side.
+## The break: lightning down the middle, the window torn in two and its halves driven apart -- one gold, one blood-red -- splinters of its glass
+## thrown out, the paving cracked open under the stroke, and dust and embers left hanging over each side.
 func _break_show() -> void:
 	var sp := Iso.ground_to_screen(origin)
 	var sky := sky_point()
@@ -501,17 +476,12 @@ func _break_show() -> void:
 	ctx.shake.kick(Vector2(0, 5))
 	ctx.impact.dim(0.45, 1.2)
 	at(t + 4.5, func() -> void: ctx.impact.dim(0.0, 0.5))
-	for q: QuadFx in [_sky, _ground]:
-		if is_instance_valid(q):
-			q.set_param("sundered", 1.0)
-			q.tween_param("split", 0.0, 1.0, 0.45, 0.0, Tween.TRANS_BACK, Tween.EASE_OUT)
-	if is_instance_valid(_sky):
-		_sky.tween_param("alpha", 1.0, 0.0, 2.2, 3.4, Tween.TRANS_QUAD, Tween.EASE_IN)
-		_sky.life = _sky.age + 5.7
-	if is_instance_valid(_ground):
-		_ground.tween_param("alpha", 1.0, 0.0, 2.2, 1.6, Tween.TRANS_QUAD, Tween.EASE_IN)
-		_ground.life = _ground.age + 3.9
-	# The stroke that breaks it: two bolts from above the sigil to the ground, and a line of fire where they land.
+	_window.put("sundered", 1.0)
+	_window.drive("split", 0.0, 1.0, 0.45, 0.0, Tween.TRANS_BACK, Tween.EASE_OUT)
+	_window.ground.tween_param("gain", 1.35, 0.8, 2.4, 0.0, Tween.TRANS_QUAD, Tween.EASE_OUT)
+	_window.air.tween_param("gain", 1.6, 0.65, 2.8, 0.0, Tween.TRANS_QUAD, Tween.EASE_OUT)
+	_window.close(2.0, 4.0)
+	# The stroke that breaks it: two bolts from the sky to the ground, and sparks where they land.
 	for k in 2:
 		var bolt := LightningBolt.new()
 		bolt.rng.seed = ctx.rng.randi()
@@ -523,11 +493,6 @@ func _break_show() -> void:
 		bolt.glow = Color("ff5038") if k == 0 else Color("ffd27a")
 		bolt.z_index = 7
 		track(bolt, ctx.overhead)
-	var crack := FxParts.beam(self, ctx.overhead, sp, 14.0, SKY_UP + 40.0, FIRE)
-	crack.set_param("taper", 0.0)
-	crack.z_index = 5
-	crack.tween_param("intensity", 1.0, 0.0, 1.3, 0.1, Tween.TRANS_QUAD, Tween.EASE_IN)
-	crack.life = 1.45
 	FxParts.sparks(self, ctx.overhead, sp, 50, FxParts.FIRE_LIFE, Vector2(80, 280), Vector2(30, 240))
 	# Two rings across the region, one of each colour, and the air bending under them.
 	for k in 2:
@@ -542,30 +507,29 @@ func _break_show() -> void:
 	bend.set_param("strength", 9.0)
 	bend.tween_param("progress", 0.05, 1.0, 0.5, 0.0, Tween.TRANS_CUBIC, Tween.EASE_OUT)
 	bend.life = 0.52
-	# Each half: rays from where it hangs, shards thrown its own way, its light on its own ground, and what drifts
+	# Each half: splinters of its glass thrown its own way, its light on its own walls and people, and what drifts
 	# off it afterwards -- gold dust falling on one side, embers rising on the other.
 	for s in [1, 2]:
 		var way := 1.0 if s == 2 else -1.0
 		var col: Color = SIDE_COLORS[s]
 		var life: Array = GOLD_LIFE if s == 1 else CRIMSON_LIFE
-		var rays := FxParts.screen_rays(self, half_point(s), 230.0, col, 48.0, 0.75)
-		rays.set_param("inner", 0.2)
-		rays.tween_param("reach", 0.25, 1.0, 0.4, 0.0, Tween.TRANS_EXPO, Tween.EASE_OUT)
-		rays.tween_param("intensity", 0.5, 0.0, 2.6, 0.4)
-		rays.life = 3.05
-		var shards := FxParts.particles(self, ctx.overhead, sky, PixelParticles.Shape.STREAK, life)
-		shards.gravity = 220.0
+		var shards := FxParts.particles(self, ctx.overhead, sky, PixelParticles.Shape.CHUNK, life)
+		shards.pieces = [[PuffArt.Piece.SHARD, 1.0, WindowLight.GOLD.slice(0, 3) if s == 1 else WindowLight.BLOOD.slice(0, 3)]]
+		shards.gravity = 340.0
 		shards.drag = 0.8
-		shards.streak_len = 0.06
+		shards.bounce = true
+		shards.shadows = true
 		shards.z_index = 7
 		var mid := 0.0 if s == 2 else PI
-		shards.burst(46, {"radius": 10.0, "speed": Vector2(120, 340), "angle": Vector2(mid - 0.9, mid + 0.9), "alt": Vector2(0, 10),
-			"alt_speed": Vector2(-20, 160), "life": Vector2(0.5, 1.1), "size": Vector2(1, 3)})
+		shards.burst(46, {"radius": 60.0, "speed": Vector2(40, 260), "angle": Vector2(mid - 0.9, mid + 0.9), "alt": Vector2(0, 40),
+			"alt_speed": Vector2(-20, 160), "life": Vector2(1.0, 2.2), "size": Vector2(1.5, 3.5),
+			"offset": Vector2(0, SKY_UP)})
 		var off: Vector2 = Vector2(0.70710678, -0.70710678) * 3.0 * way
 		var light := FxParts.ground_light(self, origin + off, SIGIL_R * 0.8, col, 0.6)
 		light.tween_param("intensity", 0.6, 0.2, 2.5)
 		light.tween_param("intensity", 0.2, 0.0, 2.0, 5.0)
 		light.life = 7.05
+		light.visible = false
 		var drift := FxParts.emitter(self, ctx.overhead, Iso.ground_to_screen(origin + off * 1.4), PixelParticles.Shape.SQUARE, life,
 			26.0, 7.0, {"radius": FxParts.particle_radius(5.0), "speed": Vector2(2, 10),
 			"alt": Vector2(0, 60) if s == 1 else Vector2(0, 8), "alt_speed": Vector2(-50, -15) if s == 1 else Vector2(15, 55),
@@ -573,56 +537,51 @@ func _break_show() -> void:
 		drift.drag = 0.4
 	var fissure := Fissure.new()
 	fissure.fx = self
-	fissure.z_index = 2
 	fissure.build(ctx.rng)
 	track(fissure, ctx.ground)
 
 
-## The fissure the break burns into the ground: a jagged line through the click, down the screen, glowing while the
-## schism lasts and cooling shut at its end. Drawn in ground units on the ground plane.
-class Fissure extends Node2D:
+## What the stroke does to the paving: one long crack through the click, down the screen, with side forks; it glows, cools, and closes at the end.
+class Fissure extends CrackNet:
 	var fx: DivineSchismFx
-	var points := PackedVector2Array()
 
 	func build(rng: RandomNumberGenerator) -> void:
 		var along := Vector2(0.70710678, 0.70710678)
 		var across := Vector2(0.70710678, -0.70710678)
 		var steps := 22
+		var points := PackedVector2Array()
 		for i in steps + 1:
 			var k := float(i) / float(steps) * 2.0 - 1.0
-			points.append(fx.origin + along * k * SIGIL_R + across * rng.randf_range(-0.35, 0.35) * (1.0 - absf(k) * 0.6))
+			points.append(along * k * SIGIL_R + across * rng.randf_range(-0.35, 0.35) * (1.0 - absf(k) * 0.6))
+		var dice := RandomNumberGenerator.new()  # the forks' own: the god's dice stay as they were
+		dice.seed = hash(fx.origin)
+		reach = SIGIL_R
+		for way: int in [-1, 1]:
+			var pts := PackedVector2Array()
+			var ds := PackedFloat32Array()
+			var ws := PackedFloat32Array()
+			var mid := steps / 2
+			for n in mid + 1:
+				var p := points[mid + way * n]
+				var far := float(n) / mid
+				pts.append(Iso.ground_to_screen(p))
+				ds.append(far * SIGIL_R)
+				ws.append(lerpf(0.95, 0.08, far * far))
+				if n > 0 and n < mid and dice.randf() < 0.62:
+					var side := 1.0 if dice.randf() < 0.5 else -1.0
+					lines.append(CrackNet.crack_line(dice, p, along.angle() + (0.0 if way > 0 else PI) + side * dice.randf_range(0.5, 1.1),
+						dice.randf_range(0.6, 1.9) * (1.0 - far * 0.5), 0.2, lerpf(0.55, 0.1, far), 0.04, far * SIGIL_R))
+			lines.push_front({"pts": pts, "d": ds, "w": ws})
+		place(fx.origin)
+		z_index = 4
 
-	func _process(_delta: float) -> void:
-		queue_redraw()
-
-	func _draw() -> void:
+	func _process(delta: float) -> void:
 		var since := fx.t - T_BREAK
-		var a := clampf(minf(since / 0.15, (fx.duration - fx.t) / FISSURE_FADE), 0.0, 1.0)
-		if a <= 0.0:
-			return
-		var heat := clampf(1.0 - since / 6.0, 0.0, 1.0)
-		var flick := 0.85 + 0.15 * sin(fx.t * 9.0)
-		draw_polyline(points, Color(0.25, 0.02, 0.02, 0.8 * a), 0.3)
-		draw_polyline(points, Color(1.0, 0.25, 0.15, (0.5 + 0.4 * heat) * a * flick), 0.14)
-		draw_polyline(points, Color(1.0, 0.85, 0.55, heat * a), 0.05)
-
-
-## Loyalty threads: as each is set on a side, a thread to its side's half of the sigil, fading on its own.
-class Threads extends Node2D:
-	var fx: DivineSchismFx
-
-	func _process(_delta: float) -> void:
-		queue_redraw()
-
-	func _draw() -> void:
-		for id: int in fx._joined:
-			var k := 1.0 - (fx.t - float(fx._joined[id])) / THREAD_SECONDS
-			if k <= 0.0:
-				continue
-			var p := instance_from_id(id) as Person
-			if p == null or not p.is_alive() or p.side == 0:
-				continue
-			draw_line(p.foot_px() + Vector2(0, -14), fx.half_point(p.side), Color(SIDE_COLORS[p.side], 0.55 * k), 1.0)
+		progress = clampf(since / 0.22, 0.0, 1.0)
+		hot = clampf(1.0 - since / 0.9, 0.0, 1.0)
+		heat = clampf(1.0 - since / 6.0, 0.0, 1.0) * 0.85 + 0.05
+		fade = clampf((fx.duration - fx.t) / FISSURE_FADE, 0.0, 1.0)
+		super(delta)
 
 
 ## F4: the region, the sides' numbers and the seconds left.

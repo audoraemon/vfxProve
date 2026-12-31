@@ -136,6 +136,14 @@ static func _power_fire(t) -> void:
 	field.pulse(Vector2(2, 2), 3.0, Color(1.0, 0.6, 0.2), 1.0, 5.0)
 	field.pulse(Vector2(9, 2), 3.0, Color(0.7, 0.8, 1.0), 1.0, 5.0)
 	t.check(m.power_blazes(1.0).size() == 1 and m.power_blazes(0.0).is_empty(), "a power's fire lights the street, a bolt's cold light does not")
+	var own := Node2D.new()
+	field.pulse(Vector2(4, 9), 3.0, Color(1.0, 0.6, 0.2), 1.0, 5.0)
+	field._dynamic[-1].quad = own
+	t.check(m.power_blazes(1.0).size() == 2, "a light with its own pool on the ground lights the street too")
+	own.visible = false
+	t.check(m.power_blazes(1.0).size() == 1, "but not one whose pool is hidden: its power draws that light itself")
+	field._dynamic.pop_back()
+	own.free()
 	for i in 6:
 		field.pulse(Vector2(i, 6), 3.0, Color(1.0, 0.6, 0.2), 1.0, 5.0)
 	t.check(m.power_blazes(1.0).size() == TownMood.POWER_BLAZES and TownMood.POWER_BLAZES < TownMood.BLAZES, "only the strongest, so burning houses keep their light")

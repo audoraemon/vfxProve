@@ -1,7 +1,7 @@
 class_name VoiceOfGodFx
 extends FxTimeline
 ## Voice of God (Dominion, Tier 5): one command, and the whole town obeys -- citizen, soldier, clergy, engineer; rank
-## gives no resistance. For T_SPEAK the sky darkens and the Dominion sigil draws itself over the town; then the Voice
+## gives no resistance. For T_SPEAK the sky darkens and the light of a great rose window opens over the town; then the Voice
 ## speaks, and the command (the cast's mode; Targeting's Q and E) is laid on everyone out in the open as a wave sweeps
 ## out from the click at WAVE_SPEED, through the people's own generic pieces: a compulsion of absolute will
 ## (Person.compel(), WILL_ABSOLUTE: no danger breaks it), a fight with one target (Person.fight(), TARGET_ONLY), or
@@ -20,7 +20,7 @@ extends FxTimeline
 ## How long each command holds, from the moment the Voice speaks.
 const COMMANDS := {"kneel": 12.0, "halt": 12.0, "flee": 10.0, "gather": 15.0, "return": 15.0, "silence": 15.0,
 	"judge": 12.0}
-## Seconds the sigil takes to gather before the Voice speaks.
+## Seconds the window takes to open before the Voice speaks.
 const T_SPEAK := 1.6
 ## How fast the command sweeps out from the click, in ground units a second (so the town's paths are not all asked for
 ## in one frame).
@@ -39,14 +39,12 @@ const CRIMSON := Color("ff4040")
 const HUSH := Color("c8c0a8")
 const SOLAR := [Color(0.9, 0.75, 0.4, 0.35), Color("e8c070"), Color("ffe09a"), Color("fff2c8"), Color("fffdf0")]
 const GOLD_LIFE := [Color("fffdf0"), Color("fff2c8"), Color("ffe09a"), Color("e8c070"), Color(0.8, 0.6, 0.3, 0.5)]
-const SH_SIGIL := preload("res://shaders/divine_sigil.gdshader")
-## The sigil on the ground (ground units), and the one in the sky over it: how high (px), how wide, how flat.
+## The window's light on the ground (ground units), how high its shafts stand (px), and how high over the click the word is spoken.
 const SIGIL_R := 12.0
+const SHAFTS := 300.0
 const SKY_UP := 150.0
 const SKY_R := 150.0
 const SKY_SQUASH := 0.42
-## Seconds a thread from the sky to someone the command has just reached takes to fade.
-const THREAD_SECONDS := 0.8
 ## Each command's glyph over the head: kneel (a chevron down), halt (two bars), flee (an arrow), gather (the diamond),
 ## return (a house), silence (a cross), judge (a blade).
 const GLYPHS := {
@@ -88,8 +86,8 @@ var _reached: Array = []
 ## Where each reached person was bound before the first command laid its own spot: a second word's RETURN sends them back here.
 var _homes := {}
 var _sparkle: PixelParticles
-var _sky: QuadFx
-var _halo: QuadFx
+var _window: WindowLight
+var _rays: WindowLight.Rays
 
 
 ## The spoken words are bitmap glyphs drawn in the world: nearest, as before, in a hosted world that defaults to linear (WorldView).
@@ -196,10 +194,6 @@ func _fx_process(_delta: float) -> void:
 			_command(p, command, _place, seconds, T_SPEAK)
 	if second != "" and not _second_done and t >= T_SPEAK + seconds:
 		_speak_second()
-	if is_instance_valid(_halo):
-		var k := curve([[0.0, 0.0], [T_SPEAK, 0.3], [T_SPEAK + 0.1, 0.55], [T_SPEAK + 1.2, 0.25], [T_SPEAK + 3.2, 0.18],
-			[T_SPEAK + 4.6, 0.0]])
-		_halo.set_param("intensity", k * (0.93 + 0.07 * sin(t * 6.0)))
 
 
 ## Second Word: the first command has ended; everyone it reached, alive and out in the open, takes the second at once, no wave, for its full seconds.
@@ -244,6 +238,8 @@ func _command(p: Person, cmd: String, place: Dictionary, secs: float, t0: float,
 		_sparkle.burst(3, {"offset": p.foot_px() - _sparkle.position + Vector2(0, -8), "radius": 4.0,
 			"speed": Vector2(4, 14), "alt": Vector2(0, 6), "alt_speed": Vector2(10, 30), "life": Vector2(0.4, 0.8),
 			"size": Vector2(1, 1)})
+	if is_instance_valid(_rays):
+		_rays.add(p, GOLD)
 	match cmd:
 		"kneel":
 			p.compel(p.ground_pos, left, will, GOLD, false, &"kneel", glyph)
@@ -300,54 +296,41 @@ func _command(p: Person, cmd: String, place: Dictionary, secs: float, t0: float,
 
 # --- The show ----------------------------------------------------------------
 
-## Where the sky sigil hangs, on screen.
+## Where the word is spoken, on screen.
 func sky_point() -> Vector2:
 	return Iso.ground_to_screen(origin) + Vector2(0, -SKY_UP)
 
 
-## The gathering: the sky darkens, the sigil draws itself overhead ring by ring and again on the ground under it, and
-## light is drawn up off the town toward it.
+## The gathering: the sky darkens, and through it the sun finds a great rose window: its light opens on the town ring by ring from the middle, and
+## the dust of the streets is drawn up into its shafts.
 func _gather_show() -> void:
 	var sp := Iso.ground_to_screen(origin)
 	ctx.impact.dim(0.8, 0.7)
-	_halo = FxParts.bloom(self, sky_point(), SKY_R * 1.3, GOLD, 0.0, SKY_SQUASH * 1.3)
-	_sky = FxParts.quad(self, SH_SIGIL, Vector2(SKY_R * 2.0, SKY_R * 2.0 * SKY_SQUASH), ctx.overhead)
-	_sky.position = sky_point()
-	_sky.z_index = 6
-	_sky.set_param("color", Color(1.0, 0.97, 0.82))
-	_sky.set_param("px", 1.0 / (SKY_R * 0.62))
-	_sky.tween_param("reveal", 0.0, 1.0, T_SPEAK * 0.95, 0.0, Tween.TRANS_CUBIC, Tween.EASE_OUT)
-	_sky.tween_param("alpha", 1.0, 0.0, 1.4, T_SPEAK + 3.2, Tween.TRANS_QUAD, Tween.EASE_IN)
-	_sky.life = T_SPEAK + 4.7
-	var ground := FxParts.quad(self, SH_SIGIL, Vector2.ONE * SIGIL_R * 2.0, ctx.ground)
-	ground.position = origin
-	ground.z_index = 3
-	ground.set_param("color", Color(1.0, 0.94, 0.7))
-	ground.set_param("px", FxParts.px_for_radius(SIGIL_R))
-	ground.set_param("alpha", 0.7)
-	ground.tween_param("reveal", 0.0, 1.0, T_SPEAK, 0.0, Tween.TRANS_CUBIC, Tween.EASE_OUT)
-	ground.tween_param("alpha", 1.0, 0.0, 2.4, T_SPEAK + 1.0, Tween.TRANS_QUAD, Tween.EASE_IN)
-	ground.life = T_SPEAK + 3.5
+	_rays = WindowLight.rays(self)
+	_window = WindowLight.fall(self, origin, Vector2.ONE * SIGIL_R, WindowLight.Kind.ROSE, WindowLight.GOLD, SHAFTS)
+	_window.drive("reveal", 0.0, 1.0, T_SPEAK * 0.97, 0.0, Tween.TRANS_SINE, Tween.EASE_IN)
+	_window.put("gain", 0.8)
+	_window.close(1.7, T_SPEAK + 3.0)
+	# What the walls and the people take of it: the pulse it always gave them, without a pool on the ground.
 	var warm := FxParts.ground_light(self, origin, SIGIL_R, GOLD, 0.0)
+	warm.visible = false
 	warm.tween_param("intensity", 0.0, 0.5, T_SPEAK, 0.0, Tween.TRANS_QUAD, Tween.EASE_IN)
 	warm.tween_param("intensity", 0.6, 0.0, 3.0, T_SPEAK)
 	warm.life = T_SPEAK + 3.1
-	# Light drawn up off the town toward the sigil.
-	var motes := FxParts.emitter(self, ctx.overhead, sp, PixelParticles.Shape.STREAK, GOLD_LIFE, 70.0, T_SPEAK, {
+	# Dust drawn up off the town into the light.
+	var motes := FxParts.emitter(self, ctx.overhead, sp, PixelParticles.Shape.SQUARE, GOLD_LIFE, 70.0, T_SPEAK, {
 		"radius": FxParts.particle_radius(8.0), "speed": Vector2(20, 60), "dir": PixelParticles.Dir.INWARD,
-		"alt": Vector2(0, 10), "alt_speed": Vector2(60, 150), "life": Vector2(0.7, 1.2), "size": Vector2(1, 2)})
+		"alt": Vector2(0, 10), "alt_speed": Vector2(60, 150), "life": Vector2(0.7, 1.2), "size": Vector2(1, 1)})
 	motes.gravity = -90.0
-	motes.streak_len = 0.05
 	_sparkle = FxParts.particles(self, ctx.overhead, sp, PixelParticles.Shape.SQUARE, GOLD_LIFE)
 	_sparkle.gravity = -20.0
 	_sparkle.auto_free = false
 	_sparkle.z_index = 7
 
 
-## The Voice: a pillar from the sigil to the ground, rays from the sky, the wave of authority across the town, the word
-## itself, and gold dust falling after.
+## The Voice: every shaft blazes, a wave of dust and light runs out across the town, the word itself, and gold dust that sinks through the light
+## after.
 func _speak_show() -> void:
-	var sp := Iso.ground_to_screen(origin)
 	var sky := sky_point()
 	ctx.flash.call(Color(1.0, 0.95, 0.75, 0.22), 0.45)
 	ctx.impact.hitstop(0.05)
@@ -355,25 +338,9 @@ func _speak_show() -> void:
 	ctx.shake.add_trauma(0.6)
 	ctx.shake.kick(Vector2(0, 4))
 	at(t + 1.4, func() -> void: ctx.impact.dim(0.0, 0.5))
-	var pillar := FxParts.beam(self, ctx.overhead, sp, 34.0, SKY_UP + 30.0, SOLAR)
-	pillar.set_param("flicker", 0.0)
-	pillar.set_param("bands", 3.0)
-	pillar.set_param("taper", 0.0)
-	pillar.z_index = 5
-	pillar.tween_param("intensity", 1.0, 0.0, 1.9, 0.25, Tween.TRANS_QUAD, Tween.EASE_IN)
-	pillar.life = 2.2
-	var foot := FxParts.bloom(self, sp, 70.0, GOLD, 0.45, 0.5)
-	foot.tween_param("intensity", 0.45, 0.0, 2.0)
-	foot.life = 2.05
-	var sky_rays := FxParts.screen_rays(self, sky, 300.0, GOLD, 72.0, 0.75)
-	sky_rays.set_param("inner", 0.3)
-	sky_rays.tween_param("reach", 0.35, 1.0, 0.45, 0.0, Tween.TRANS_EXPO, Tween.EASE_OUT)
-	sky_rays.tween_param("intensity", 0.5, 0.0, 2.4, 0.4)
-	sky_rays.life = 2.85
-	var rays := FxParts.ground_rays(self, origin, SIGIL_R * 1.6, GOLD, 56.0)
-	rays.tween_param("reach", 0.1, 1.0, 0.5, 0.0, Tween.TRANS_EXPO, Tween.EASE_OUT)
-	rays.tween_param("intensity", 0.45, 0.0, 2.0, 0.4)
-	rays.life = 2.45
+	_window.ground.tween_param("gain", 1.5, 0.75, 2.6, 0.0, Tween.TRANS_QUAD, Tween.EASE_OUT)
+	_window.air.set_param("veil", 0.40)  # so tall a light would lie over the whole town like fog
+	_window.air.tween_param("gain", 1.8, 0.7, 3.0, 0.0, Tween.TRANS_QUAD, Tween.EASE_OUT)
 	# The wave of authority: two rings across the town, the air bending under the first.
 	for k in 2:
 		var wave := FxParts.shockwave(self, origin, 34.0, SOLAR)
@@ -387,7 +354,7 @@ func _speak_show() -> void:
 	bend.set_param("strength", 6.0)
 	bend.tween_param("progress", 0.05, 1.0, 0.55, 0.0, Tween.TRANS_CUBIC, Tween.EASE_OUT)
 	bend.life = 0.57
-	# Gold dust falling from the sigil for a while after.
+	# Gold dust falling through the light for a while after.
 	var dust := FxParts.emitter(self, ctx.overhead, sky, PixelParticles.Shape.SQUARE, GOLD_LIFE, 60.0, 3.0, {
 		"radius": SKY_R, "speed": Vector2(2, 10), "alt": Vector2(0, 4), "alt_speed": Vector2(-70, -25),
 		"life": Vector2(1.4, 2.4), "size": Vector2(1, 1)})
@@ -399,22 +366,18 @@ func _speak_show() -> void:
 	track(word, ctx.overhead)
 
 
-## A thread from the sky sigil to each one the command has just reached, each fading on its own; and the command's
-## word under the sigil: it lands, holds, and fades.
+## The command's word over the place: it lands, holds, and fades.
 class Word extends Node2D:
 	var fx: VoiceOfGodFx
+
+	func _ready() -> void:
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR  # written words: soft
 
 	func _process(_delta: float) -> void:
 		queue_redraw()
 
 	func _draw() -> void:
 		var sky := fx.sky_point()
-		for r: Array in fx._reached:
-			var k := 1.0 - (fx.t - float(r[1])) / THREAD_SECONDS
-			if k <= 0.0 or not is_instance_valid(r[0]):
-				continue
-			var p: Person = r[0]
-			draw_line(sky, p.foot_px() + Vector2(0, -16), Color(1.0, 0.95, 0.72, 0.5 * k), 1.0)
 		var since := fx.t - T_SPEAK
 		var a := clampf(minf(since / 0.12, 1.0 - (since - 1.8) / 0.9), 0.0, 1.0)
 		if a <= 0.0:

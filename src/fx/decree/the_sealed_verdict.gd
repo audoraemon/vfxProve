@@ -340,6 +340,7 @@ class Ledger extends Node2D:
 		return Vector2(cos(angle), sin(angle)) * half_axes(fx.lv_radius) * k
 
 	func _ready() -> void:
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR  # its words are letters, not pixels
 		var h := half_axes(fx.lv_radius)
 		marks = ceili(fx.lv_countdown)
 		for i in 65:

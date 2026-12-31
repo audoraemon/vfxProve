@@ -291,8 +291,14 @@ class Part extends Node2D:
 	var on := false
 	## Redrawn every frame (candles, runes): set_process(true) with pulse.
 	var pulse := false
+	## Its light breathes (a brazier's flame). Every other part stands in one steady light, the walls' own.
+	var breathes := false
 	## A gate stone's height out of the floor, 0 (lowered) to 1 (raised), easing toward `on`.
 	var lift := 0.0
+
+	func _ready() -> void:
+		# Processing is switched on for a script with _process() just before _ready(), whatever was set before: it is settled here.
+		set_process(pulse or breathes)
 
 	func _draw() -> void:
 		art._draw_part(self)
@@ -314,6 +320,7 @@ class Fog extends Node2D:
 	var high := false
 
 	func _ready() -> void:
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR  # mist: soft
 		var sh := Shader.new()
 		sh.code = FOG_SHADER
 		var mat := ShaderMaterial.new()
@@ -415,6 +422,7 @@ class Torches extends Node2D:
 	var _dot: Texture2D
 
 	func _ready() -> void:
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR  # light: soft
 		_dot = CubeArt._soft_dot()
 		var add := CanvasItemMaterial.new()
 		add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
@@ -711,7 +719,7 @@ func setup(m: CubeMaze) -> CubeArt:
 	var corners := court_corners(maze)
 	for i in COURT_PIECES:
 		var piece := _add_part(&"statue" if i == 0 else &"brazier", i, corners[i])
-		piece.set_process(piece.kind == &"brazier")
+		piece.breathes = piece.kind == &"brazier"
 	for k: StringName in [&"seats", &"gate", &"tree"]:
 		for c in get_children():
 			if c is Part and (c as Part).kind == k:
@@ -798,6 +806,7 @@ func _add_motion() -> void:
 	wisps.preprocess = 9.0
 	wisps.z_index = 2
 	wisps.texture = _soft_dot()
+	wisps.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR  # light: soft
 	wisps.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
 	wisps.emission_rect_extents = Vector2(half * 64.0, half * 32.0)
 	wisps.position = Vector2(0.0, -10.0)
@@ -1599,6 +1608,7 @@ void fragment() {
 """
 
 	func _ready() -> void:
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR  # clouds far off, sliding by less than a pixel a frame: soft
 		var sh := Shader.new()
 		sh.code = "shader_type canvas_item;\nuniform vec2 drift;\nvoid vertex() { UV += TIME * drift; }\n"
 		var mat := ShaderMaterial.new()
@@ -1613,6 +1623,7 @@ void fragment() {
 		material = mat
 		var isl := Islands.new()
 		isl.name = "Islands"
+		isl.material = PixelAa.material()  # drawn smaller than painted
 		isl.art = art
 		add_child(isl)
 		var sky := Starfall.new()
@@ -1854,9 +1865,8 @@ static func door_jambs(g: Vector2) -> Array[Rect2]:
 func _add_door(k: int) -> void:
 	var at := door_jambs(arch_placement(k).g)
 	var far := _part(&"arch", k)
-	far.set_process(false)
 	far.position = Iso.ground_to_screen(at[0].end)  # sorted at its nearer corner, as what stands on it
-	_add_part(&"door_near", k, at[1].end).set_process(false)
+	_add_part(&"door_near", k, at[1].end)
 
 
 ## One side of a gateway: on the wall's end, the painted lantern pillar, as on every other wall end, flowers beside it (`out`: away

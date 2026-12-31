@@ -275,6 +275,7 @@ class Fence extends Node2D:
 		return Vector2(r * 32.0 * sqrt(2.0), r * 16.0 * sqrt(2.0))
 
 	func _ready() -> void:
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR  # its words are letters, not pixels
 		var h := half_axes(fx.lv_radius)
 		for i in 40:
 			_disc.append(Vector2.from_angle(TAU * float(i) / 40.0))

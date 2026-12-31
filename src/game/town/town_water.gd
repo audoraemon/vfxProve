@@ -283,8 +283,8 @@ func _float(pics: Node2D, afloat: Node2D, b: Dictionary) -> void:
 	top.tex = under.tex
 	top.box = Rect2(-s.anchor, s.size)
 	top.modulate = b.get("tint", Color.WHITE)
-	if b.kind in Decor.BOBS:
-		top.material = Decor.material_for(b.kind)
+	top.material = Decor.material_for(b.kind) if b.kind in Decor.BOBS else PixelAa.material()
+	PixelAa.blend(top)
 	afloat.add_child(top)
 	counts["floor_boats"] = counts.get("floor_boats", 0) + 1
 

@@ -31,6 +31,7 @@ func _ready() -> void:
 		var band := Band.new()
 		band.plants = painter_order(bands[k])
 		band.material = Decor.material_for(Decor.Kind.REEDS)
+		PixelAa.blend(band)
 		add_child(band)
 
 

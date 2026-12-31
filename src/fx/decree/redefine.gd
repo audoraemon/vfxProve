@@ -199,6 +199,7 @@ class Words extends Node2D:
 	var _gilt := DecreeParts.GILT
 
 	func _ready() -> void:
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR  # its words are letters, not pixels
 		_text = String(WORDS[fx.mode])
 		_w = UiTheme.width(_text, SIZE)
 		if fx.mode == "criminal":

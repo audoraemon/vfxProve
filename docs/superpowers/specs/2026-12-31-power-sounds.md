@@ -63,3 +63,10 @@ A sound is ACCEPTED only if it passes every line.
 - A switch: `-- --echo=off` leaves out echo, voice and the town's answer.
 - No recording that may not be in a public repository.
 - The user hears old and new side by side on a page before anything lands.
+
+## The mixer (found while filming)
+
+The Master bus's compressor began at -12 dB with a 0.02 ms attack: it cut the front off every blow and pressed all of them to one level, so Smite
+landed as hard as the Tsunami whatever the files held. It now begins at -8 dB, 2.5:1, with a 12 ms attack and a 180 ms release: the crack comes
+through, a great blow stays greater than a small one, and the limiter behind it (-0.5 dB) still stops clipping. Calm play is under the threshold and
+sounds as before.

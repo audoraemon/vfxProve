@@ -1,10 +1,11 @@
 {
- "hash": "0044ed8406e1dc70",
- "updated": "2026-12-31T09:29:23+07:00",
+ "hash": "d9dbf32d504ed286",
+ "updated": "2026-12-31T10:56:22+07:00",
  "changes": {
-  "date": "<t:1798684163:f>",
+  "date": "<t:1798689382:f>",
   "items": [
-   "Done: A more dramatic town: mood, great moments, aftermath"
+   "New: Power visuals 2 to 5: Dominion, Decree, Passage, Veil and Death",
+   "New: Ruin's seven powers redrawn (power visuals 1 of 5)"
   ]
  },
  "snapshot": {
@@ -1545,6 +1546,23 @@
     "updated": "2026-12-27",
     "order": 953
    },
+   "power-visuals-rest": {
+    "title": "Power visuals 2 to 5: Dominion, Decree, Passage, Veil and Death",
+    "status": "todo",
+    "area": "Powers",
+    "needs_you": true,
+    "updated": "2026-12-31",
+    "order": 979
+   },
+   "power-visuals-ruin": {
+    "title": "Ruin's seven powers redrawn (power visuals 1 of 5)",
+    "status": "done",
+    "area": "Powers",
+    "needs_you": false,
+    "branch": "claude/power-visuals-65ace4",
+    "updated": "2026-12-31",
+    "order": 978
+   },
    "prayers-passage-decree-idle": {
     "title": "First Prayers x Passage and x Decree idle over the bar",
     "status": "todo",
@@ -3013,23 +3031,23 @@
   "branches": [
    {
     "name": "ci/feat-war-engines-look",
-    "ahead": 12,
+    "ahead": 18,
     "behind": 0,
     "date": "2026-12-31",
-    "subject": "fix: an arrow that stands in an engine always shows its shaft",
+    "subject": "fix: the light of a burning engine changes no battle",
     "pushed": true
    },
    {
     "name": "feat/war-engines-look",
-    "ahead": 12,
+    "ahead": 18,
     "behind": 0,
     "date": "2026-12-31",
-    "subject": "fix: an arrow that stands in an engine always shows its shaft",
+    "subject": "fix: the light of a burning engine changes no battle",
     "pushed": false
    },
    {
-    "name": "ci/claude-power-visuals-65ace4",
-    "ahead": 10,
+    "name": "feat/staging",
+    "ahead": 14,
     "behind": 0,
     "date": "2026-12-31",
     "subject": "fix: the shader warm-up always takes the same time, so recorded missions replay the same",
@@ -3037,35 +3055,19 @@
    },
    {
     "name": "claude/power-visuals-65ace4",
-    "ahead": 10,
+    "ahead": 14,
     "behind": 0,
     "date": "2026-12-31",
     "subject": "fix: the shader warm-up always takes the same time, so recorded missions replay the same",
     "pushed": false
    },
    {
-    "name": "ci/feat-drama",
-    "ahead": 4,
+    "name": "ci/war-engines-lab-engines2",
+    "ahead": 5,
     "behind": 0,
     "date": "2026-12-31",
-    "subject": "fix: no great moments in the play-through test, which times its endings",
+    "subject": "ci: battle lab engines2",
     "pushed": true
-   },
-   {
-    "name": "feat/staging",
-    "ahead": 4,
-    "behind": 0,
-    "date": "2026-12-31",
-    "subject": "fix: no great moments in the play-through test, which times its endings",
-    "pushed": true
-   },
-   {
-    "name": "feat/drama",
-    "ahead": 4,
-    "behind": 0,
-    "date": "2026-12-31",
-    "subject": "fix: no great moments in the play-through test, which times its endings",
-    "pushed": false
    },
    {
     "name": "ci/war-engines-lab-engines",

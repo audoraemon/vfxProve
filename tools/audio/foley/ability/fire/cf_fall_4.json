@@ -1,4 +1,5 @@
-{"length": 0.5, "peak_db": -0.3, "reverb": {"rt60": 1.2, "mix": 0.08, "predelay_ms": 15, "damp": 6000}, "layers": [
-  {"src": "lib:oga/catching-fire/flame_0.ogg", "gain_db": -5, "onset": true, "at": 0.0, "pitch": -1.52},
-  {"src": "lib:oga/80-cc0-rpg-sfx/80-CC0-RPG-SFX_0/spell_fire_07.ogg", "gain_db": -10, "onset": true, "at": 0.062, "pitch": 0.03}
+{"length": 0.7, "lufs": -15.1, "eq": [["highshelf", 2200, 6], ["hp", 30]], "reverb": {"rt60": 0.9, "mix": 0.08, "predelay_ms": 18, "damp": 4200}, "drive": 3, "layers": [
+  {"src": "lib:oga/fire-staff-sound-effects/legit_audio_fire_staff_-_free_0/LEGIT Audio_FIRE STAFF - FREE/Wavs/LEGIT_FIR_Fire_Staff 16-Audio.wav", "at": 0.0, "cut": [0.05, 0.65], "pitch": -2.8, "hp": 45, "fade_in": 60, "fade_out": 90, "env": [[0, -12], [0.45, 0], [0.7, -4]]},
+  {"src": "lib:wikimedia/Howling_wind.ogg", "at": 0.0, "cut": [61, 61.7], "pitch": -1, "gain_db": -9, "hp": 250, "lp": 3500, "fade_in": 80, "fade_out": 100, "env": [[0, -10], [0.5, 0]]},
+  {"src": "lib:wikimedia/385098_morganpurkis_volcano.ogg", "at": 0.0, "cut": [25, 25.7], "pitch": 12.0, "gain_db": -12.0, "hp": 48, "fade_in": 150, "fade_out": 100}
 ]}

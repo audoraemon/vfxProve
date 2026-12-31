@@ -1,0 +1,107 @@
+{
+ "length": 7.0,
+ "bpm": 60,
+ "out": "tools/audio/music/render/voice_death_2.wav",
+ "mono": false,
+ "peak_db": -1.0,
+ "reverb": {
+  "rt60": 5.5,
+  "mix": 0.5
+ },
+ "humanize": false,
+ "parts": [
+  {
+   "instrument": "choir_mixed",
+   "level_db": -15,
+   "pan": 0.0,
+   "notes": [
+    {
+     "t": 0,
+     "p": "D3",
+     "hold": 3.0,
+     "vel": 80
+    },
+    {
+     "t": 0,
+     "p": "A2",
+     "hold": 3.0,
+     "vel": 78
+    },
+    {
+     "t": 2.8,
+     "p": "Db3",
+     "hold": 3.4,
+     "vel": 76
+    },
+    {
+     "t": 2.8,
+     "p": "Ab2",
+     "hold": 3.4,
+     "vel": 74
+    }
+   ],
+   "dyn": [
+    [
+     0,
+     20
+    ],
+    [
+     1.8,
+     96
+    ],
+    [
+     3.4,
+     84
+    ],
+    [
+     6.5,
+     15
+    ]
+   ]
+  },
+  {
+   "instrument": "basses",
+   "level_db": -20,
+   "pan": 0.0,
+   "notes": [
+    {
+     "t": 0,
+     "p": "D2",
+     "hold": 6.0,
+     "vel": 70
+    }
+   ],
+   "dyn": [
+    [
+     0,
+     20
+    ],
+    [
+     1.8,
+     96
+    ],
+    [
+     3.4,
+     84
+    ],
+    [
+     6.5,
+     15
+    ]
+   ]
+  },
+  {
+   "instrument": "tamtam",
+   "level_db": -25,
+   "pan": 0.0,
+   "notes": [
+    {
+     "t": 0.2,
+     "p": "A3",
+     "hold": 4.0,
+     "vel": 40
+    }
+   ]
+  }
+ ]
+}

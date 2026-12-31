@@ -20,6 +20,10 @@ extends Node
 ## A light rain (TownAir) has a bed of its own that comes and goes with it; the birds keep quiet meanwhile. A storm's is louder (HARD_RAIN),
 ## and its thunder rolls far off (amb_thunder), seconds after the sky lit up.
 ##
+## The town's mood is heard (docs/superpowers/specs/2026-12-31-power-sounds.md): under TownMood's light the calm bed, the birds, the animals and the
+## children give way to a wrong wind, then to a storm with something low under it, then to a town coming down; the aftermath has wind over the ruins,
+## small fires, crows and one far bell. A great blow that shook the town (Sfx.shook) is answered: shutters, tiles and panes near it, then a dog far off.
+##
 ## It only listens: it reads the town's look (TownLook.active), the fires (Crowd.fires), who is running (Crowd.citizens)
 ## and how much the town panics (Crowd.panic_level()), and never touches the world; its numbers come from its own rng.
 ## Crowd makes it when the mission's sound starts, and pauses and stops it. The beds play on the Ambience bus, which
@@ -72,10 +76,34 @@ const CHILD_REACH := 1.3
 const BIRDS_HUSH := 0.3
 ## How much louder a storm's rain is (dB).
 const HARD_RAIN := 4.0
+## The mood (TownMood, 0-3) over which each of its beds comes in; the wrong wind and the storm thin out as the next takes over, to these shares. The calm
+## bed gives up to MOOD_DIP of itself, and from CALM_ENDS on no bird, animal or child is heard at rest.
+const UNEASY_IN := Vector2(0.4, 1.0)
+const UNEASY_OUT := Vector2(1.5, 2.2)
+const UNEASY_LEFT := 0.35
+const STORM_IN := Vector2(1.2, 2.0)
+const STORM_OUT := Vector2(2.4, 3.0)
+const STORM_LEFT := 0.5
+const RUIN_IN := Vector2(2.2, 3.0)
+const MOOD_DIP := 0.7
+const CALM_ENDS := 1.5
+## The aftermath's bed over a town hardly touched, a share of what it is over one in ruins; seconds between crows; how grim it is when the bell tolls.
+const AFTER_LEAST := 0.4
+const CROW_EVERY := Vector2(0.6, 1.9)
+const BELL_AT := 0.4
+## What the town answers a great blow with: seconds until the rattle and until the dog, how far from the blow the rattle is (ground units), how far off
+## the dog (a share of the screen's centre-to-corner), how often there is one, and the rest between two answers.
+const RATTLE_IN := Vector2(0.25, 0.6)
+const DOG_IN := Vector2(1.1, 2.2)
+const RATTLE_NEAR := 5.0
+const DOG_FAR := Vector2(1.1, 1.6)
+const DOG_CHANCE := 0.7
+const ANSWER_REST := 6.0
 
 var _crowd: Crowd
 var _players := {}
-var _gain := {"amb_day": 0.0, "amb_night": 0.0, "amb_fire": 0.0, "amb_rain": 0.0, "crowd_unrest": 0.0, "crowd_panic": 0.0, "crowd_chaos": 0.0}
+var _gain := {"amb_day": 0.0, "amb_night": 0.0, "amb_fire": 0.0, "amb_rain": 0.0, "crowd_unrest": 0.0, "crowd_panic": 0.0, "crowd_chaos": 0.0,
+	"mood_uneasy": 0.0, "mood_storm": 0.0, "mood_ruin": 0.0, "after_bed": 0.0}
 var _rng := RandomNumberGenerator.new()
 var _next_call := 3.0
 var _next_cry := 0.0
@@ -83,6 +111,10 @@ var _next_animal := 4.0
 var _next_child := 6.0
 var _thunders := 0
 var _stopped := false
+var _answers: Array = []  ## [seconds left, cue, ground point] of the town's answer still to come
+var _answer_rest := 0.0
+var _next_crow := 0.8
+var _tolled := false
 ## Fire where it burns (pass 6): the nearest burning buildings' own crackle, catching, cracking and dousing.
 var _fire: FireSounds
 
@@ -99,18 +131,32 @@ func setup(crowd: Crowd) -> Ambience:
 		_players[cue] = p
 	_fire = FireSounds.new().setup(crowd)
 	add_child(_fire)
+	if crowd.sfx is Sfx:
+		(crowd.sfx as Sfx).shook.connect(_on_shook)
 	return self
 
 
-## What each bed is heading for: the time of day's bed (dipped under panic), the fire bed, the rain's (dipped too), and the crowd's three.
-static func targets(night: bool, panic: float, fire: float, rain := 0.0) -> Dictionary:
+## What each bed is heading for: the time of day's bed (dipped under panic and as the mood darkens), the fire bed, the rain's (dipped too), the crowd's
+## three, the mood's three and the aftermath's, which silences the crowd and the moods.
+static func targets(night: bool, panic: float, fire: float, rain := 0.0, mood := 0.0, after := 0.0, grim := 0.0) -> Dictionary:
 	panic = clampf(panic, 0.0, 1.0)
 	var calm := 1.0 - PANIC_DIP * panic
 	var chaos := smoothstep(CHAOS_IN.x, CHAOS_IN.y, panic)
-	return {"amb_day": 0.0 if night else calm, "amb_night": calm if night else 0.0,
-		"amb_fire": clampf(fire / FIRE_FULL, 0.0, 1.0), "amb_rain": clampf(rain, 0.0, 1.0) * calm,
-		"crowd_unrest": smoothstep(UNREST_IN.x, UNREST_IN.y, panic) * (1.0 - UNREST_DIP * chaos),
-		"crowd_panic": smoothstep(PANIC_IN.x, PANIC_IN.y, panic), "crowd_chaos": chaos}
+	var on := 1.0 - clampf(after, 0.0, 1.0)
+	var bed := calm * (1.0 - MOOD_DIP * smoothstep(UNEASY_IN.x, STORM_OUT.x, mood)) * on
+	return {"amb_day": 0.0 if night else bed, "amb_night": bed if night else 0.0,
+		"amb_fire": clampf(fire / FIRE_FULL, 0.0, 1.0) * (1.0 - 0.5 * (1.0 - on)), "amb_rain": clampf(rain, 0.0, 1.0) * calm,
+		"crowd_unrest": smoothstep(UNREST_IN.x, UNREST_IN.y, panic) * (1.0 - UNREST_DIP * chaos) * on,
+		"crowd_panic": smoothstep(PANIC_IN.x, PANIC_IN.y, panic) * on, "crowd_chaos": chaos * on,
+		"mood_uneasy": smoothstep(UNEASY_IN.x, UNEASY_IN.y, mood) * lerpf(1.0, UNEASY_LEFT, smoothstep(UNEASY_OUT.x, UNEASY_OUT.y, mood)) * on,
+		"mood_storm": smoothstep(STORM_IN.x, STORM_IN.y, mood) * lerpf(1.0, STORM_LEFT, smoothstep(STORM_OUT.x, STORM_OUT.y, mood)) * on,
+		"mood_ruin": smoothstep(RUIN_IN.x, RUIN_IN.y, mood) * on,
+		"after_bed": clampf(after, 0.0, 1.0) * lerpf(AFTER_LEAST, 1.0, clampf(grim, 0.0, 1.0))}
+
+
+## Whether the town is at ease enough for a bird, an animal or a child at rest to be heard.
+static func at_ease(mood: float, after: float) -> bool:
+	return mood < CALM_ENDS and after <= 0.0
 
 
 ## The cry of a running person: a child's own, or a grown-up's.
@@ -154,7 +200,7 @@ func _process(delta: float) -> void:
 	if _crowd.fires != null:
 		for f: Dictionary in _crowd.fires.fires.values():
 			fire += float(f.get("intensity", 0.0))
-	var want := targets(night, _crowd.panic_level(), fire, TownAir.falling)
+	var want := targets(night, _crowd.panic_level(), fire, TownAir.falling, TownMood.heard_mood, TownMood.heard_after, TownMood.heard_grim)
 	var city := City.current()
 	var town := city == null or city.town_ambience()
 	if not town:
@@ -171,7 +217,9 @@ func _process(delta: float) -> void:
 			# Start somewhere in the loop, so a fresh mission does not always open on the same second of it.
 			p.play(_rng.randf() * p.stream.get_length())
 		p.volume_db = float(Sfx.CATALOG[cue].get("db", 0.0)) + linear_to_db(_gain[cue]) + (HARD_RAIN * TownAir.hard if cue == &"amb_rain" else 0.0)
-	_cries(delta, _crowd.panic_level())
+	if TownMood.heard_after <= 0.0:
+		_cries(delta, _crowd.panic_level())
+	_answer(delta)
 	if _fire != null:
 		_fire.step(delta)
 	if not town:
@@ -179,6 +227,10 @@ func _process(delta: float) -> void:
 	if TownAir.thunders > _thunders and _crowd.sfx != null:
 		_call(&"amb_thunder")
 	_thunders = TownAir.thunders
+	if TownMood.heard_after > 0.0:
+		_mourning(delta, TownMood.heard_after, TownMood.heard_grim)
+	if not at_ease(TownMood.heard_mood, TownMood.heard_after):
+		return
 	_animal_call(delta, night)
 	_child_call(delta, night)
 	_next_call -= delta
@@ -271,6 +323,55 @@ func _animal_call(delta: float, night: bool) -> void:
 	near.sort_custom(func(x: Array, y: Array) -> bool: return x[0] < y[0])
 	var who: Animal = near[_rng.randi() % mini(ANIMAL_PICKS, near.size())][1]
 	_crowd.animals.voices.say(_crowd.sfx, who, AnimalVoices.Act.CALL)
+
+
+## A great blow at `at` shook the town: it answers, unless it just did.
+func _on_shook(at: Vector2) -> void:
+	var city := City.current()
+	if _stopped or not (city == null or city.town_ambience()) or TownMood.heard_after > 0.0:
+		return
+	shaken(at, _crowd != null and _crowd.animals != null and not _crowd.animals.living().is_empty())
+
+
+## Queues the answer to a blow at `at`: the rattle near it, and with `dogs` in the town now and then one far off.
+func shaken(at: Vector2, dogs: bool) -> void:
+	if _answer_rest > 0.0:
+		return
+	_answer_rest = ANSWER_REST
+	_answers.append([_rng.randf_range(RATTLE_IN.x, RATTLE_IN.y), &"town_rattle", at + Vector2.from_angle(_rng.randf() * TAU) * _rng.randf_range(1.0, RATTLE_NEAR)])
+	if dogs and _rng.randf() < DOG_CHANCE:
+		_answers.append([_rng.randf_range(DOG_IN.x, DOG_IN.y), &"dog_bark", Vector2.INF])
+
+
+func _answer(delta: float) -> void:
+	_answer_rest = maxf(_answer_rest - delta, 0.0)
+	for a: Array in _answers.duplicate():
+		a[0] = float(a[0]) - delta
+		if float(a[0]) > 0.0:
+			continue
+		_answers.erase(a)
+		if _crowd.sfx == null:
+			continue
+		if a[2] != Vector2.INF:
+			_crowd.sfx.play(a[1], a[2])
+			continue
+		var cam := get_viewport().get_camera_2d()
+		if cam != null:
+			var reach := (get_viewport().get_visible_rect().size * 0.5 / cam.zoom).length() * _rng.randf_range(DOG_FAR.x, DOG_FAR.y)
+			_crowd.sfx.play(a[1], Iso.screen_to_ground(cam.get_screen_center_position() + Vector2.from_angle(_rng.randf() * TAU) * reach))
+
+
+## The aftermath: crows over the ruins, and one stroke of a far bell once the light has turned; neither over a town hardly touched.
+func _mourning(delta: float, after: float, grim: float) -> void:
+	if _crowd.sfx == null or grim < Aftermath.HARDLY:
+		return
+	_next_crow -= delta
+	if _next_crow <= 0.0:
+		_next_crow = _rng.randf_range(CROW_EVERY.x, CROW_EVERY.y) / maxf(grim, 0.35)
+		_call(&"after_crow")
+	if not _tolled and after >= 1.0 and grim >= BELL_AT:
+		_tolled = true
+		_call(&"after_bell")
 
 
 ## A call somewhere near the camera, so it is heard at its distance and side.

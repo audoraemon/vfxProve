@@ -45,11 +45,21 @@ func setup(post_parent: CanvasLayer, dim_parent: Node2D, camera: Camera2D) -> vo
 	dim_parent.add_child(_dim)
 
 
-func set_base_time_scale(value: float) -> void:
+## How far the sounds go with a clock slowed for the picture (heard_at): at most this share of the way, so a strike seen slowly is heavier but still cracks.
+const HEARD := 0.25
+
+
+## The sounds' speed under a great moment's or an ending's slow clock.
+static func heard_at(value: float) -> float:
+	return lerpf(1.0, value, HEARD)
+
+
+## `heard`: the sounds' own speed (heard_at() for a clock slowed for the picture); left out, they slow all the way with it, as in the player's slow motion.
+func set_base_time_scale(value: float, heard := -1.0) -> void:
 	base_time_scale = value
 	if Time.get_ticks_msec() >= _hitstop_until:
 		Engine.time_scale = value
-	Sfx.speed = value
+	Sfx.speed = value if heard < 0.0 else heard
 
 
 ## Freeze gameplay for `real_seconds` (scaled down to `scale`, not fully stopped); nothing while hitstop_enabled is off.

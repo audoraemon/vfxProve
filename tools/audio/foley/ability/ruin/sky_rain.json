@@ -1,3 +1,6 @@
-{"length": 12.0, "loop": true, "rms_db": -22.0, "reverb": {"rt60": 0.6, "mix": 0.05, "predelay_ms": 5, "damp": 8000}, "layers": [
-  {"src": "lib:oga/rain-long-thunder/rain-thunder.ogg", "at": 0.0, "from": 1.0, "dur": 12.0, "hp": 250, "lp": 9000, "fade_in": 0, "fade_out": 0}
+{"length": 14.0, "lufs": -19.6, "loop": true, "layers": [
+  {"src": "lib:oga/rain-long-thunder/rain-thunder.ogg", "at": 0.0, "cut": [1.0, 16.2], "hp": 120, "fade_in": 900, "fade_out": 1200},
+  {"src": "lib:oga/rain-long-thunder/rain-thunder.ogg", "at": 0.0, "cut": [5.0, 20.8], "pitch": -2, "gain_db": -3, "hp": 90, "fade_in": 900, "fade_out": 1200},
+  {"src": "lib:wikimedia/Killiney_Hill_Storm_Floris_20250804_1537.ogg", "at": 0.0, "cut": [20, 35.0], "gain_db": -9, "hp": 40, "lp": 2500, "fade_in": 900, "fade_out": 1000},
+  {"src": "lib:wikimedia/Thunderstorm_after_hot_summer_day_17_minutes_01_of_04.flac", "at": 0.0, "cut": [175.0, 190.0], "gain_db": -13, "lp": 400, "fade_in": 1500, "fade_out": 1500}
 ]}

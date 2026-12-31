@@ -1,8 +1,15 @@
-{"length": 3.6, "rms_db": -14.55, "reverb": {"rt60": 2.2, "mix": 0.22, "predelay_ms": 22, "damp": 3600}, "eq": [["lowshelf", 120, 1.5], ["peak", 2400, 1.2, 0.9]], "layers": [
-  {"src": "lib:oga/low-rumbling/low-rumbling-176033.mp3", "from": 14.0, "dur": 3.4, "pitch": -2, "lp": 900, "hp": 30, "fade_in": 250, "fade_out": 900, "gain_db": -3},
-  {"src": "lib:oga/earthquake-and-open-sesame/shake.flac", "at": 0.05, "dur": 2.8, "pitch": -1, "lp": 3000, "hp": 40, "fade_in": 120, "fade_out": 900, "gain_db": -5, "from": 2.2},
-  {"src": "lib:oga/stone-door/stone_door.ogg", "at": 0.25, "onset": true, "pitch": -4, "lp": 4200, "hp": 70, "fade_in": 60, "fade_out": 400, "gain_db": -4},
-  {"src": "lib:oga/cave-in/cave_in_-_starninjas_0.ogg", "at": 0.7, "dur": 2.4, "pitch": -3, "lp": 3500, "hp": 60, "fade_in": 80, "fade_out": 900, "gain_db": -10, "from": 2.0},
-  {"src": "lib:orchestra/sso-4.0/Sonatina Symphonic Orchestra/Samples/Chorus/chorus-male-a2.wav", "at": 0.6, "dur": 2.8, "pitch": -2, "lp": 2000, "hp": 80, "fade_in": 700, "fade_out": 1000, "gain_db": -11},
-  {"src": "lib:oga/ghost-breath/ghostbreath.flac", "at": 0.9, "dur": 1.8, "pitch": -3, "lp": 3800, "hp": 150, "fade_in": 300, "fade_out": 600, "gain_db": -11, "from": 1.2}
+{"length": 4.4, "lufs": -16.9, "eq": [["highshelf", 2200, 5], ["hp", 30]], "reverb": {"rt60": 3.0, "mix": 0.2, "predelay_ms": 18, "damp": 4200}, "drive": 3, "layers": [
+  {"src": "lib:wikimedia/385098_morganpurkis_volcano.ogg", "at": 0.0, "cut": [29, 33.4], "pitch": 9.0, "gain_db": -6.0, "hp": 48, "fade_in": 120, "fade_out": 1500, "env": [[0, -10], [1.0, 0], [4.4, -8]]},
+  {"src": "lib:oga/stone-door/stone_door.ogg", "at": 0.0, "cut": [0.05, 1.55], "pitch": -10, "gain_db": -1, "hp": 30, "lp": 3000, "fade_in": 60, "fade_out": 500},
+  {"src": "lib:oga/stone-door/stone_door.ogg", "at": 0.75, "cut": [0.05, 1.5], "pitch": -11, "gain_db": -2, "lp": 2200, "fade_in": 100, "fade_out": 700},
+  {"src": "lib:oga/breaking-rock/rock_break_0.ogg", "at": 0.95, "onset": true, "pitch": -8, "gain_db": -1, "fade_in": 3.0, "fade_out": 250},
+  {"src": "lib:oga/dynamite-sound-effect/Dynamite with sensor.wav", "at": 0.97, "cut": [1.626, 3.3], "pitch": -4.0, "gain_db": -2, "hp": 38, "lp": 300, "fade_in": 2, "fade_out": 900},
+  {"src": "lib:oga/cave-in/cave_in_-_starninjas_0.ogg", "at": 0.95, "cut": [0.3, 3.6], "pitch": -8, "gain_db": -3, "hp": 40, "lp": 4500, "fade_in": 30, "fade_out": 1400},
+  {"src": "lib:oga/ghost-monster-voice-moaning-growling/qubodup-GhostMoans/qubodup-GhostMoans/wav/qubodup-GhostMoan02.wav", "at": 1.1, "onset": true, "pitch": -10, "gain_db": -7, "lp": 900, "fade_in": 500, "fade_out": 1300},
+  {"src": "lib:wikimedia/Howling_wind.ogg", "at": 1.0, "cut": [70, 73.4], "pitch": -12, "gain_db": -12, "lp": 1500, "fade_in": 900, "fade_out": 1500},
+  {"src": "lib:oga/75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_rock_falling_09.ogg", "at": 1.2, "onset": true, "pitch": -2.0, "gain_db": -12.0, "hp": 60, "lp": 7000.0, "fade_in": 3.0, "fade_out": 180},
+  {"src": "lib:oga/75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_rock_falling_02.ogg", "at": 1.545, "onset": true, "pitch": -4.0, "gain_db": -14.25, "hp": 60, "lp": 6250.0, "fade_in": 3.0, "fade_out": 180},
+  {"src": "lib:oga/75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_rock_falling_04.ogg", "at": 2.109, "onset": true, "pitch": -3.0, "gain_db": -16.5, "hp": 60, "lp": 5500.0, "fade_in": 3.0, "fade_out": 180},
+  {"src": "lib:oga/75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_rock_falling_06.ogg", "at": 2.804, "onset": true, "pitch": -2.0, "gain_db": -18.75, "hp": 60, "lp": 4750.0, "fade_in": 3.0, "fade_out": 180},
+  {"src": "lib:oga/75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_rock_falling_08.ogg", "at": 3.6, "onset": true, "pitch": -4.0, "gain_db": -21.0, "hp": 60, "lp": 4000.0, "fade_in": 3.0, "fade_out": 180}
 ]}

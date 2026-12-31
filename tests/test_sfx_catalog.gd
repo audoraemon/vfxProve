@@ -12,7 +12,7 @@ static func run(t) -> void:
 		if stream is AudioStreamWAV and Sfx.CATALOG[cue].get("loop", false):
 			t.check(stream.loop_mode == AudioStreamWAV.LOOP_FORWARD, "cue %s loops" % cue)
 			t.check(stream.loop_end > 0, "cue %s loop_end set" % cue)
-	t.check(count == 1086, "catalog covers all 1086 generated files (got %d)" % count)
+	t.check(count == 1130, "catalog covers all 1130 generated files (got %d)" % count)
 	for cue in [&"orb_hit", &"laser_sizzle"]:
 		t.check(Sfx.paths_for(cue).size() > 1, "%s has variants" % cue)
 
@@ -49,8 +49,8 @@ static func run(t) -> void:
 				unbaked += " " + file
 	t.check(unbaked == "", "every source is built and in the catalog (not:%s)" % unbaked)
 	t.check(unmade == "", "every procedural script writes its own category/cue and seeds from that cue (not:%s)" % unmade)
-	t.check(sourced.size() == 1086 and from["sfxr"] == 2 and from["foley"] == 1051 and from["music"] == 23 and from["procedural"] == 10,
-		"all 1086 sounds have a source: 2 GodotSfxr, 1051 recipes of recordings, 23 music, 10 procedural (%d: %s)" % [sourced.size(), from])
+	t.check(sourced.size() == 1130 and from["sfxr"] == 2 and from["foley"] == 1095 and from["music"] == 23 and from["procedural"] == 10,
+		"all 1130 sounds have a source: 2 GodotSfxr, 1095 recipes of recordings, 23 music, 10 procedural (%d: %s)" % [sourced.size(), from])
 	var orphan := ""
 	for path: String in played:
 		if not sourced.has(path):

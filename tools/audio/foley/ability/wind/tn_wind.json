@@ -1,4 +1,11 @@
-{"length": 2.0, "loop": true, "peak_db": -1.0, "layers": [
-  {"src": "lib:oga/wind1/wind1.wav", "gain_db": -1, "dur": 2.4, "fade_in": 400, "fade_out": 400, "from": 10.0, "at": 0.0},
-  {"src": "lib:oga/space-winds/space-wind_0.mp3", "gain_db": -12, "dur": 2.4, "fade_in": 400, "fade_out": 400, "from": 5.0, "at": 0.0}
+{"length": 13.0, "lufs": -15.0, "loop": true, "eq": [["highshelf", 2200, 9], ["hp", 30]], "reverb": {"rt60": 1.6, "mix": 0.08, "predelay_ms": 18, "damp": 4200}, "drive": 4, "layers": [
+  {"src": "lib:wikimedia/Killiney_Hill_Storm_Floris_20250804_1537.ogg", "at": 0.0, "cut": [28, 41.8], "pitch": -4, "hp": 28, "lp": 4000, "fade_in": 700, "fade_out": 900},
+  {"src": "lib:oga/storm-arwen-2022/storm_arwen_2022.flac", "at": 0.0, "cut": [110, 123.9], "pitch": -3, "gain_db": -2, "hp": 30, "lp": 5000, "fade_in": 700, "fade_out": 900, "wobble": [0.846, 5]},
+  {"src": "lib:oga/wind1/wind3.wav", "at": 0.0, "cut": [20, 32.9], "pitch": -1, "gain_db": -4, "hp": 200, "fade_in": 700, "fade_out": 900, "wobble": [0.846, 7]},
+  {"src": "lib:wikimedia/Howling_wind.ogg", "at": 0.0, "cut": [70, 80.4], "pitch": -7, "gain_db": -10, "lp": 2000, "fade_in": 900, "fade_out": 900, "wobble": [0.423, 6]},
+  {"src": "lib:wikimedia/385098_morganpurkis_volcano.ogg", "at": 0.0, "cut": [36, 49.8], "pitch": 10.0, "gain_db": -5.0, "hp": 48, "fade_in": 700, "fade_out": 900},
+  {"src": "lib:oga/earthquake-and-open-sesame/shake.flac", "at": 0.0, "cut": [0.2, 3.6], "pitch": -3, "gain_db": -9, "lp": 700, "fade_in": 900, "fade_out": 1300},
+  {"src": "lib:oga/earthquake-and-open-sesame/shake.flac", "at": 5.0, "cut": [0.2, 3.4], "pitch": -5, "gain_db": -9, "lp": 600, "fade_in": 900, "fade_out": 1300},
+  {"src": "lib:oga/cave-in/cave_in_-_starninjas_0.ogg", "at": 2.0, "cut": [0.5, 3.8], "pitch": 2, "gain_db": -17, "hp": 300, "fade_in": 700, "fade_out": 1500},
+  {"src": "lib:oga/cave-in/cave_in_-_starninjas_0.ogg", "at": 8.0, "cut": [0.5, 3.8], "gain_db": -17, "hp": 300, "fade_in": 700, "fade_out": 1500}
 ]}

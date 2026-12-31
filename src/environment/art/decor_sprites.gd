@@ -82,6 +82,9 @@ static func turn() -> void:
 ##   building set's: Decor lights it, glass_rect()), else an empty Rect2.
 ## - end_post: the optional "end_post" [x, y, w, h] (a run's closing post: the sub-rect of the sprite drawn at the
 ##   run's far end), else an empty Rect2.
+## - scale: the optional "scale" (default 1): how large one of the picture's pixels is drawn. The street's things are painted in the people's
+##   finer pixels (PeopleArt.HD_SCALE), 4 of them to 3 of the world's. The manifest gives size, anchor, glow, glass and end_post in the picture's
+##   own px; here they are world px (the anchor a whole one), as for every other set, and "px" is the picture's size in its own.
 ## - stump: the optional stump.png (Texture2D or null).
 ## - frames, fps: an animated set's intact.png is a horizontal strip of "frames" frames (default 1, a still), `size`
 ##   one frame (with no "size": the strip's width over its frames); paint() draws frame 0's rect and wind.gdshader
@@ -113,18 +116,29 @@ static func decor_set(n: String) -> Dictionary:
 ## Set `n` from its manifest entry `m` and its intact texture (decor_set() without the cache, the stump aside).
 static func _build(n: String, m: Dictionary, tex: Texture2D) -> Dictionary:
 	var frames := maxi(int(m.get("frames", 1)), 1)
+	var k := float(m.get("scale", 1.0))
 	var size := Vector2(m.size[0], m.size[1]) if m.has("size") \
 		else Vector2(floorf(float(tex.get_width()) / float(frames)), tex.get_height())
 	var stump_path := DIR + n + "/stump.png"
 	return {
-		"name": n, "tex": tex, "stump": load(stump_path) if ResourceLoader.exists(stump_path) else null, "size": size,
+		"name": n, "tex": tex, "stump": load(stump_path) if ResourceLoader.exists(stump_path) else null, "size": size * k, "px": size,
 		"frames": frames, "fps": float(m.get("fps", 0.0)),
-		"anchor": Vector2(m.anchor[0], m.anchor[1]) if m.has("anchor") else Vector2(roundf(size.x * 0.5), size.y - 2.0),
+		"anchor": ((Vector2(m.anchor[0], m.anchor[1]) if m.has("anchor") else Vector2(roundf(size.x * 0.5), size.y - 2.0)) * k).round(),
 		"segment": float(m.get("segment", 0.0)),
-		"glow": Vector2(m.glow[0], m.glow[1]) if m.has("glow") else Vector2.ZERO,
-		"glass": Rect2(m.glass[0], m.glass[1], m.glass[2], m.glass[3]) if m.has("glass") else Rect2(),
-		"end_post": Rect2(m.end_post[0], m.end_post[1], m.end_post[2], m.end_post[3]) if m.has("end_post") else Rect2(),
+		"glow": Vector2(m.glow[0], m.glow[1]) * k if m.has("glow") else Vector2.ZERO,
+		"glass": _scaled(m.glass, k) if m.has("glass") else Rect2(),
+		"end_post": _scaled(m.end_post, k) if m.has("end_post") else Rect2(),
 	}
+
+
+static func _scaled(r: Array, k: float) -> Rect2:
+	return Rect2(float(r[0]) * k, float(r[1]) * k, float(r[2]) * k, float(r[3]) * k)
+
+
+## The part `r` (world px from the top left) of set `d`'s picture, in the picture's own px.
+static func source(d: Dictionary, r: Rect2) -> Rect2:
+	var k: Vector2 = (d.px as Vector2) / (d.size as Vector2)
+	return Rect2(r.position * k, r.size * k)
 
 
 ## The atlas a tree set is packed in, {"tex", "src"} (its still's rect there), built on first use; {} for a set in no
@@ -319,7 +333,7 @@ static func paint_named(base: String, at: Vector2, seed_value: int, origin: Vect
 	var d := named_set(base, seed_value)
 	if d.is_empty():
 		return false
-	ArtKit.tex(d.tex, Rect2(Vector2.ZERO, d.size), (Iso.ground_to_screen(at) - origin - d.anchor).round())
+	ArtKit.tex(d.tex, Rect2(Vector2.ZERO, d.px), (Iso.ground_to_screen(at) - origin - d.anchor).round(), Color.WHITE, false, d.size)
 	return true
 
 
@@ -359,14 +373,14 @@ static func plant_atlas(n: String) -> String:
 ## PLANT_ATLASES atlas: anchored at its ground point on whole pixels, as paint() and paint_named() place it.
 static func paint_plant(d: Dictionary, s: Dictionary) -> void:
 	var tex: Texture2D = s.tex
-	var src := Rect2(Vector2.ZERO, s.size)
+	var src := Rect2(Vector2.ZERO, s.px)
 	var a := plant_atlas(s.name)
 	if a != "":
 		var at: Dictionary = _atlas(a)
 		if at.rects.has(s.name):
 			tex = at.tex
 			src = at.rects[s.name]
-	ArtKit.tex(tex, src, (Iso.ground_to_screen(d.at) - s.anchor).round())
+	ArtKit.tex(tex, src, (Iso.ground_to_screen(d.at) - s.anchor).round(), Color.WHITE, false, s.size)
 
 
 ## Draw a decor piece from its sprite (ArtKit.tex) and return true; false leaves it to DecorArt's polygons. A down
@@ -416,14 +430,15 @@ static func paint(kind: int, at: Vector2, size: Vector2, seed_value: int, origin
 				w = maxf(1.0, roundf(d.size.x * (length - d.segment * float(count - 1)) / d.segment))
 			var cut: float = d.size.x - w if leftward else 0.0
 			var g: Vector2 = start + dir * d.segment * float(i)
-			ArtKit.tex(d.tex, Rect2(cut, 0, w, d.size.y), Iso.ground_to_screen(g) - origin - d.anchor + Vector2(cut, 0))
+			ArtKit.tex(d.tex, source(d, Rect2(cut, 0, w, d.size.y)), Iso.ground_to_screen(g) - origin - d.anchor + Vector2(cut, 0),
+				Color.WHITE, false, Vector2(w, d.size.y))
 		var post: Rect2 = d.get("end_post", Rect2())
 		if post.has_area():
-			ArtKit.tex(d.tex, post, Iso.ground_to_screen(start + dir * length) - origin - d.anchor + post.position)
+			ArtKit.tex(d.tex, source(d, post), Iso.ground_to_screen(start + dir * length) - origin - d.anchor + post.position, Color.WHITE, false, post.size)
 		return true
 	var flip := flipped(kind, seed_value)
 	var anchor: Vector2 = Vector2(d.size.x - d.anchor.x, d.anchor.y) if flip else d.anchor
 	# On whole pixels, as the procedural shrubs (TownFloor._shrubs rounds its point): a baked piece (origin zero) has a
 	# fractional ground point; a live one (origin its own ground point) is already whole.
-	ArtKit.tex(d.tex, Rect2(Vector2.ZERO, d.size), (Iso.ground_to_screen(at) - origin - anchor).round(), Color.WHITE, flip)
+	ArtKit.tex(d.tex, Rect2(Vector2.ZERO, d.px), (Iso.ground_to_screen(at) - origin - anchor).round(), Color.WHITE, flip, d.size)
 	return true

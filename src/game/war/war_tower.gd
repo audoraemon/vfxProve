@@ -37,6 +37,7 @@ const SLOT_XS: Array[float] = [WarWallWalk.FRONT_X, WarWallWalk.BACK_X]
 const SLOT_DYS: Array[float] = [-1.35, -0.45, 0.45, 1.35]
 const WALK_H := WarWallWalk.WALK_H
 const RAMP_X := 35.1
+const DOOR := 0.22
 const CROSS_SECONDS := 1.5
 ## How long a crossing figure keeps showing his walk clip after each step of the crossing (Person.show_walk), longer than a frame so the clip never flickers.
 const WALK_SHOW := 0.4
@@ -154,6 +155,19 @@ func is_unbarred() -> bool:
 ## The battle is over (the director calls it): the tower docks, lands and unbars nothing more.
 func halt() -> void:
 	_over = true
+	_load_home()
+
+
+func _wreck() -> void:
+	_load_home()
+	super()
+
+
+## The men still on the ramp are drawn where they stand.
+func _load_home() -> void:
+	for p: Variant in _load:
+		if is_instance_valid(p) and (p as Person).homeward:
+			(p as Person).come_from(Vector2.ZERO)
 
 
 ## Seconds until it docks at its present pace (0 once docked).
@@ -260,14 +274,23 @@ func _cross_ramp(delta: float) -> void:
 	var k := smoothstep(0.0, 1.0, _cross / CROSS_SECONDS)
 	for i in _load.size():
 		var p := _load[i]
-		if not is_instance_valid(p) or not p.is_alive():
+		if not is_instance_valid(p):
+			continue
+		if not p.is_alive():
+			if p.homeward:
+				p.come_from(Vector2.ZERO)
 			continue
 		var slot := wall_slot(i, _dock_point())
 		if p.ground_pos.distance_to(Vector2(p.ground_pos.x, slot.y)) > 1.0 or p.ground_pos.x < RAMP_X - 0.6:
+			if p.homeward:
+				p.come_from(Vector2.ZERO)
 			continue  # a figure a power carried off the ramp is not walked back
 		p.ground_pos = Vector2(lerpf(RAMP_X, slot.x, k), slot.y)
 		p._sync_position()
 		p.deck_h = WALK_H * lerpf(RAMP_TOP, 1.0, k)
+		if body != null:  # (all come out of the one doorway, and spread on the walk)
+			var narrow := clampf(slot.y - _dock_point().y, -DOOR, DOOR) - (slot.y - _dock_point().y)
+			p.come_from(Iso.ground_to_screen(Vector2(0.0, narrow)) * (1.0 - k))
 		if _cross < CROSS_SECONDS:
 			p.show_walk(WALK_SHOW)  # the ramp is a walk, not a glide: he shows his walk clip (CW3-24)
 
@@ -373,6 +396,14 @@ func _parts_name() -> String:
 	return "tower"
 
 
+func _part_now() -> int:
+	return ramp_frame()
+
+
+func engine_rolls() -> bool:
+	return super() and not at_gate()
+
+
 ## The tower has no swing rope and never strikes: no blow is ever coming (the ram's strike clock does not run in its step), whatever its dock.
 func blow_in() -> float:
 	return INF
@@ -412,6 +443,8 @@ func _parts_pose(_e: Dictionary) -> Dictionary:
 
 
 func _draw_all() -> void:
+	if body != null:
+		return
 	draw_set_transform(_draw_origin)
 	if _sunk and not set_falling(self):
 		return

@@ -79,6 +79,7 @@ var _rolled := 0.0
 var _last_strike := -100.0
 ## Crusade War 4 (Z3): the ground went from under it (sink()): it is drawn going down, not burnt out where it stood.
 var _sunk := false
+var _moved_at := -100.0
 
 
 ## The ram on `road` (ground points, the first where it starts, the last at our gate), in `field`, drawn under `parent`.
@@ -101,6 +102,61 @@ func setup(field: EnemyField, parent: Node, road: PackedVector2Array, crowd_: Cr
 
 func _ready() -> void:
 	_sync_position()
+	_take_body()
+
+
+# --- the picture (WarEngineBody) ---------------------------------------------------------------------------------------------------
+
+## Draws the engine in slices, with its helpers and its wreck; null while the old engines are shown (WarEngineArt).
+var body: WarEngineBody
+## Callable(ground point) -> bool: whether the ground there has fallen away (a wreck that lies there goes down).
+var over_hole := Callable()
+
+
+func _take_body() -> void:
+	if body != null or not WarEngineArt.has(_parts_name()):
+		return
+	y_sort_enabled = true
+	body = WarEngineBody.new().setup(self, _parts_name())
+	add_child(body)
+	body.follow()
+
+
+## What the body shows now: its side, the wheels' step, the place of the part that moves, a jolt, a lean, and the colour laid over it (white when struck, ice).
+func engine_look() -> Dictionary:
+	var left := _faces_left()
+	var jolt := roundf(WarRig.ram_jolt(since_blow()))
+	return {"side": "sw" if left else "se", "wheel": WarEngineArt.wheel(_parts_name(), _rolled), "part": _part_now(), "shift": Vector2(jolt if left else -jolt, 0.0), "sway": sway_now(), "over": over_now(self)}
+
+
+func _part_now() -> int:
+	return WarEngineArt.swing(WarRig.ram_log(blow_in(), since_blow()))
+
+
+func sway_now() -> float:
+	return 0.0
+
+
+## The colour over an engine that was struck this moment or is frozen.
+static func over_now(e: DummyEnemy) -> Color:
+	if e._flash > 0.0:
+		return Color.WHITE
+	return Color(COL_ICE, 0.6 * clampf(e._frozen, 0.0, 1.0)) if e.is_frozen() else Color(1, 1, 1, 0)
+
+
+## How much of its crew is at work, 0 to 1 (none: it stands).
+func engine_hands() -> float:
+	var n := crew_beside()
+	return float(n) / float(CrusadeMuster.CREW) if n >= CREW_MIN and state != State.DEAD else 0.0
+
+
+func engine_rolls() -> bool:
+	return _clock - _moved_at < 0.25
+
+
+## Where its map tag hangs: over the roof.
+func tag_head() -> float:
+	return WarEngineArt.height(_parts_name()) if body != null else super()
 
 
 ## The ram is never nudged: a power that shoves, drags, folds or lifts it finds it too heavy.
@@ -155,6 +211,10 @@ func die(kind: StringName, _source := Vector2.INF) -> void:
 ## The wreck itself (DummyEnemy's death, burnt out where it stands): a subclass with its own blow count (WarTower) calls it on its last blow.
 func _wreck() -> void:
 	super.die(&"fire")
+	if body != null and not _sunk:  # (what goes down with its ground leaves no wreck)
+		body.over_hole = over_hole
+		body.lights = lights
+		body.wreck()
 
 
 ## Its end, told: no blow is left in it (WarTower tells its own).
@@ -174,6 +234,8 @@ func sink(hole: Vector2) -> void:
 		_break_down()
 	super.die(&"pit", hole)
 	_flash = 0.0
+	if is_instance_valid(body):
+		body.sink(hole)
 
 
 ## Sets the drawing of `e`, an engine that goes down with its ground, as deep as it has fallen (the way DummyEnemy._draw_fallen draws a figure): in toward the hole, tilting, smaller and smaller.
@@ -378,6 +440,7 @@ func _road_shut(delta: float) -> bool:
 ## Moves the ram to ground point `to` and counts the screen distance rolled (the wheels turn with it, never on their own clock).
 func _roll_to(to: Vector2) -> void:
 	_rolled += Iso.ground_to_screen(ground_pos).distance_to(Iso.ground_to_screen(to))
+	_moved_at = _clock
 	ground_pos = to
 
 
@@ -388,8 +451,15 @@ var rope := WarRope.new()
 ## Where the crew stand, as a ground offset from the ram, for the `k`th of `n`: the authored push points while it rolls, the two ropemen's haul points while a blow is coming; the
 ## CW1 ring of WarRig.crew_offset where there are no parts.
 func crew_stand(k: int, n: int) -> Vector2:
-	var px := WarParts.crew_px(_parts_name(), "sw" if _faces_left() else "se", &"haul" if crew_hauls(k, n) else &"push", k)
+	var hauls := crew_hauls(k, n)
+	var px := WarParts.crew_px(_parts_name(), "sw" if _faces_left() else "se", &"haul" if hauls else &"push", k)
 	return Iso.screen_to_ground(px) if px != Vector2.INF else WarRig.crew_offset(StringName(_parts_name()), k, n, heading())
+
+
+## Where he is drawn, as the same offset: at the larger engine's wheels and ropes (CrusadeDirector._crew_drawn). The rules keep him at crew_stand().
+func crew_seen(k: int, n: int) -> Vector2:
+	var px := WarEngineArt.crew_px(_parts_name(), "sw" if _faces_left() else "se", &"haul" if crew_hauls(k, n) else &"push", k) if body != null else Vector2.INF
+	return Iso.screen_to_ground(px) if px != Vector2.INF else crew_stand(k, n)
 
 
 ## Whether the `k`th of `n` is a ropeman now: the last two of the crew, from the moment a blow is coming (the ram is at its gate).
@@ -405,6 +475,9 @@ func hauls_rope() -> bool:
 
 ## The screen offset (from the ram's draw origin) of the rope's tied end: the log's rear end, taken from the same pose the log is drawn with (INF without parts).
 func rope_anchor() -> Vector2:
+	if body != null:
+		var back := 1.9 * sin(deg_to_rad(WarRig.ram_log(blow_in(), since_blow())))  # (metres; the log hangs on ropes that long)
+		return WarEngineArt.point("ram", "sw" if _faces_left() else "se", "rope") + Vector2(-7.0 if _faces_left() else 7.0, 3.5) * back
 	var e := WarParts.engine(_parts_name(), "sw" if _faces_left() else "se")
 	if e.is_empty() or not e.parts.has("log"):
 		return Vector2.INF
@@ -603,6 +676,8 @@ func _draw_parts(e: Dictionary) -> void:
 ## The art: the sheet's ram, else a box on wheels with a cloth roof and a ram's log slung under it, facing the gate (the road runs east):
 ## drawn with _px, no texture.
 func _draw_all() -> void:
+	if body != null:
+		return
 	draw_set_transform(_draw_origin)
 	if _sunk and not set_falling(self):
 		return

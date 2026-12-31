@@ -70,6 +70,9 @@ static func engine(name: String, side: String) -> Dictionary:
 
 ## The loose stone the loader carries, for the facing `side` ("se" or "sw"): {tex, rect (in the sheet), pivot}, or {} when there is none.
 static func stone(side := "se") -> Dictionary:
+	var fresh := WarEngineArt.stone(side)
+	if not fresh.is_empty():
+		return fresh
 	var e := engine("catapult", side)
 	if e.is_empty() or not (e.parts as Dictionary).has("stone"):
 		return {}

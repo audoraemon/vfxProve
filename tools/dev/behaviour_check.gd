@@ -7522,8 +7522,8 @@ func _crusade_cw2art() -> void:
 	await shoot.call("barricade_whole", (spots.barricade[0] as Vector2).lerp(spots.barricade[1], 0.5), all)
 	works.light_near(spots.oil[0], 1)
 	await shoot.call("pot_lit", spots.oil[0], all)
-	works._strikes = 1
-	works._fence.queue_redraw()
+	works._strikes = 3
+	works.strike_barricade()
 	await shoot.call("barricade_broken", (spots.barricade[0] as Vector2).lerp(spots.barricade[1], 0.5), [3.0, 1.0])
 	# The tower: rolling on the road (three wheel frames), docked at the wall, and wrecked.
 	var tw := WarTower.new().setup_tower(crowd._field, parent, WarTower.road_to_bend(f), WarTower.TOWER_DOCK, crowd)

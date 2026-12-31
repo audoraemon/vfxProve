@@ -1,14 +1,9 @@
 {
- "hash": "e51b1b38cc0d14f0",
- "updated": "2026-12-31T20:06:02+07:00",
+ "hash": "0f8a244383504c62",
+ "updated": "2026-12-31T20:30:44+07:00",
  "changes": {
-  "date": "<t:1798722362:f>",
-  "items": [
-   "Done: Crusade War: larger, detailed siege engines (visual round 1 of 6)",
-   "Done: Crusade War: the army marks the land",
-   "New: Real power sounds: twelve powers, echoes, the gods' voices, the drama heard",
-   "New: Crusade War: the men, not all alike (visual round 2 of 6) (in progress)"
-  ]
+  "date": "<t:1798723844:f>",
+  "items": []
  },
  "snapshot": {
   "project": {
@@ -580,7 +575,7 @@
     "status": "done",
     "area": "Town",
     "needs_you": false,
-    "branch": "feat/drama",
+    "branch": "fix/fire-under-red-sky",
     "updated": "2026-12-31",
     "order": 977
    },
@@ -3051,6 +3046,14 @@
   },
   "branches": [
    {
+    "name": "claude/jovial-ardinghelli-d37664",
+    "ahead": 12,
+    "behind": 0,
+    "date": "2026-12-31",
+    "subject": "docs: how a law of the Decree lies on water",
+    "pushed": false
+   },
+   {
     "name": "ci/feat-war-men-look",
     "ahead": 8,
     "behind": 0,
@@ -3067,44 +3070,20 @@
     "pushed": false
    },
    {
+    "name": "feat/staging",
+    "ahead": 7,
+    "behind": 0,
+    "date": "2026-12-31",
+    "subject": "fix: a power's fire keeps its colours under the red day sky",
+    "pushed": true
+   },
+   {
     "name": "claude/objective-poincare-f7026e",
     "ahead": 6,
     "behind": 0,
     "date": "2026-12-31",
     "subject": "perf: Discord's straws and Madness Bloom's flowers go out in a few draw calls",
     "pushed": false
-   },
-   {
-    "name": "feat/staging",
-    "ahead": 5,
-    "behind": 0,
-    "date": "2026-12-31",
-    "subject": "fix(sound): the master compressor no longer flattens every blow to one level",
-    "pushed": true
-   },
-   {
-    "name": "feat/power-sounds",
-    "ahead": 5,
-    "behind": 0,
-    "date": "2026-12-31",
-    "subject": "fix(sound): the master compressor no longer flattens every blow to one level",
-    "pushed": false
-   },
-   {
-    "name": "claude/jovial-ardinghelli-d37664",
-    "ahead": 2,
-    "behind": 0,
-    "date": "2026-12-31",
-    "subject": "fix: a law lies on the river as light, and the cage's bars leave a wake there, not furrows",
-    "pushed": false
-   },
-   {
-    "name": "ci/fix-fire-under-red-sky",
-    "ahead": 1,
-    "behind": 0,
-    "date": "2026-12-31",
-    "subject": "fix: a power's fire keeps its colours under the red day sky",
-    "pushed": true
    },
    {
     "name": "ci/war-engines-lab-engines",
@@ -3129,14 +3108,6 @@
     "date": "2026-12-31",
     "subject": "ci: battle lab men1",
     "pushed": true
-   },
-   {
-    "name": "fix/fire-under-red-sky",
-    "ahead": 1,
-    "behind": 0,
-    "date": "2026-12-31",
-    "subject": "fix: a power's fire keeps its colours under the red day sky",
-    "pushed": false
    },
    {
     "name": "ci/war-terrain-lab-terrain-gate",

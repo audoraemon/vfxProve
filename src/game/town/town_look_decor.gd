@@ -83,8 +83,9 @@ const SPRITES := {
 	Prop.LAMP: {"at": Vector2i(0, 0), "size": Vector2i(11, 23), "anchor": Vector2(2, 22), "glass": Rect2(6, 6, 3, 4)},
 	Prop.LANTERN: {"at": Vector2i(12, 0), "size": Vector2i(9, 16), "anchor": Vector2(2, 15), "glass": Rect2(5, 5, 3, 3)},
 }
-## The street lamp where the whole town has one design (GroundSkin.lamp_set()).
-const TOWN_LAMP := {"at": Vector2i(48, 0), "size": Vector2i(16, 31), "anchor": Vector2(3, 29), "glass": Rect2(10, 8, 3, 4)}
+## Where the street lamp stands in the atlas when the whole town has one design (GroundSkin.lamp_set()): its decor set's own picture, in the
+## picture's finer pixels (town_lamp()), at most DAY_SHIFT.x by BAND_Y px.
+const TOWN_LAMP_AT := Vector2i(48, 0)
 ## The props' post colours: its sun-side wood, its shaded side and its foot (round 4: light enough not to read as a black
 ## stick by DAY).
 const COL_POST := Color("9a6438")
@@ -296,7 +297,13 @@ static func _near(pts: PackedVector2Array, g: Vector2, d: float) -> bool:
 
 ## A prop's sprite in the atlas.
 static func sprite_of(prop: int) -> Dictionary:
-	return TOWN_LAMP if prop == Prop.LAMP and GroundSkin.lamp_set() != "" else SPRITES[prop]
+	return town_lamp() if prop == Prop.LAMP and GroundSkin.lamp_set() != "" else SPRITES[prop]
+
+
+## The town's one street lamp as a SPRITES row: "size" its px in the atlas, "drawn" its size on screen, "anchor" and "glass" on screen too.
+static func town_lamp() -> Dictionary:
+	var d := DecorSprites.decor_set(GroundSkin.lamp_set())
+	return {"at": TOWN_LAMP_AT, "size": Vector2i(d.px), "drawn": d.size, "anchor": d.anchor, "glass": d.glass}
 
 
 ## The shared atlas: the three prop sprites, then the flames' and glasses' four frames each (Structure's flame and lamp
@@ -312,8 +319,8 @@ static func atlas() -> ImageTexture:
 	if lamp != "":  # the town's one street lamp, the same by night and by day
 		var post := (load("res://assets/pixellab/decor/%s/intact.png" % lamp) as Texture2D).get_image()
 		post.convert(Image.FORMAT_RGBA8)
-		for at: Vector2i in [TOWN_LAMP.at, TOWN_LAMP.at + DAY_SHIFT]:
-			img.blit_rect(post, Rect2i(Vector2i.ZERO, TOWN_LAMP.size), at)
+		for at: Vector2i in [TOWN_LAMP_AT, TOWN_LAMP_AT + DAY_SHIFT]:
+			img.blit_rect(post, Rect2i(Vector2i.ZERO, post.get_size()), at)
 	var fl: Array = Structure.COL_FLAME
 	var torch := Structure.WALL_TORCH.get_image()
 	torch.convert(Image.FORMAT_RGBA8)
@@ -444,7 +451,7 @@ func _rects(p: Dictionary, origin: Vector2) -> Array[Rect2]:
 		# Its glass alone, hanging just under the point it is given.
 		top = (Iso.ground_to_screen(p.at) - Vector2(0, p.lift) - g.position - origin).round()
 	else:
-		out.append_array([Rect2(top, Vector2(sp.size)), Rect2(src_at, Vector2(sp.size))])
+		out.append_array([Rect2(top, sp.get("drawn", Vector2(sp.size))), Rect2(src_at, Vector2(sp.size))])
 	# The lit glass over the post's dark one (none by DAY, round 4; a bare lantern shows its dark frame then).
 	if not lit(p):
 		if p.get("bare", false):

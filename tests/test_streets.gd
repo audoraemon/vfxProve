@@ -79,7 +79,10 @@ static func _lamps(t, id: StringName) -> void:
 	t.check(GroundSkin.lamp_set() == want and DecorSprites.name_for(Decor.Kind.LAMP, 3, Vector2.ZERO, Vector2.INF, true) == want, "%s: a yard lamp is the town's lamp" % id)
 	t.check(DecorSprites.decor_set(want).has("glass") and SpriteArt.sprite(want).get("glass", Rect2()).has_area(),
 		"%s: its lamp has a glass, as a prop and as a structure" % id)
-	t.check(TownLookDecor.sprite_of(TownLookDecor.Prop.LAMP) == TownLookDecor.TOWN_LAMP, "%s: and so are the street's own lamps" % id)
+	var set_ := DecorSprites.decor_set(want)
+	var street := TownLookDecor.sprite_of(TownLookDecor.Prop.LAMP)
+	t.check(street.drawn == set_.size and street.glass == set_.glass and street.anchor == set_.anchor, "%s: and so are the street's own lamps" % id)
+	t.check(street.size.x <= TownLookDecor.DAY_SHIFT.x and street.size.y <= TownLookDecor.BAND_Y, "%s: the lamp fits its place in the atlas" % id)
 
 
 ## The list of props costs about the same by day as in the plain look, the best of two each. (On 2026-12-29 it laid the whole town out again for

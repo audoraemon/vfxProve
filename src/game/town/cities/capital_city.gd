@@ -145,7 +145,7 @@ const DRILL_DUMMIES := [
 	Vector2(-12.6, -26.6), Vector2(-12.6, -25.4), Vector2(-12.6, -24.2), Vector2(-12.6, -23.0),
 	Vector2(-9.4, -26.6), Vector2(-9.4, -25.4), Vector2(-9.4, -24.2), Vector2(-9.4, -23.0),
 ]
-const DUMMY_SCALE := 0.7
+const DUMMY_SCALE := 1.0
 const DRILL_DECOR := [
 	[Decor.Kind.BARREL, Vector2(-14.6, -27.3)], [Decor.Kind.BARREL, Vector2(-14.15, -27.45)],
 	[Decor.Kind.CRATES, Vector2(-13.5, -27.4)], [Decor.Kind.LOGS, Vector2(-12.4, -27.5)],

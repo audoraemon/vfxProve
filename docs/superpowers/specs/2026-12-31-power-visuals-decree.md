@@ -38,6 +38,7 @@ The eleven lines of batch 1 hold here too. For Decree above all:
 - `LawBars` (`shaders/law_bars.gdshader`): a ring of iron or brass bars, one quad however many bars: the Cage and the Fence. `shaders/furrows.gdshader`: what the Cage's feet plough.
 - `shaders/amber_cell.gdshader` with `amber_dye.gdshader` (Leaving), `airless.gdshader` (Breathing), `pleats.gdshader` (Erasing Distance), `verdict_dusk.gdshader` (the Sealed Verdict).
 - `DecreeParts.carve()` takes the one number `proclaim()` took, `chip_off()` the two `scatter()` took. `engrave()`, `grains()`, `dust_ring()`, `leave_lumps()` and `pulse()` take none.
+- `shaders/on_water.gdshaderinc` with `DecreeParts.mark_water()`: there is no stone in the river. A law lies on it as light that the ripples break up; the Cage's bars leave a wake.
 - The lights of the powers stay as they were (radius, strength, seconds): the men of a battle mind a light, so a new one can change a recorded mission.
 
 ## Checks

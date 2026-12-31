@@ -117,3 +117,21 @@ static func tag(ci: CanvasItem, at: Vector2, w: float, col := Color.WHITE) -> vo
 ## `words` in brown ink on parchment, their left end on the line at `at`.
 static func ink(ci: CanvasItem, at: Vector2, words: String, size: int, a := 1.0, col := PARCHMENT_INK) -> void:
 	ci.draw_string(UiTheme.font_for(size), at.round(), words, HORIZONTAL_ALIGNMENT_LEFT, -1, UiTheme.px(size), Color(col, col.a * a))
+
+
+## A sheet over `owner`'s own drawing that `draws` (a call that takes the canvas to draw on) fills. The world draws hard pixels; `smooth` is for
+## written words, which are letters and not pixels, so words and the parchment under them cannot share a node. The owner asks it to redraw.
+static func layer(owner: Node2D, draws: Callable, smooth := false) -> Layer:
+	var l := Layer.new()
+	l.draws = draws
+	if smooth:
+		l.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	owner.add_child(l)
+	return l
+
+
+class Layer extends Node2D:
+	var draws: Callable
+
+	func _draw() -> void:
+		draws.call(self)

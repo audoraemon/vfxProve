@@ -257,6 +257,7 @@ class Fence extends Node2D:
 	const NAIL := 0.14
 	const SPARK := [Color("fff3c4"), Color("ffc24a"), Color("e07a1e"), Color("8a3d12")]
 	var fx: FencedFx
+	var _letters: LawArt.Layer
 	var _bars: LawBars
 	var _dust: PixelParticles
 	var _sparks: PixelParticles
@@ -288,6 +289,7 @@ class Fence extends Node2D:
 		_sparks.gravity = 260.0
 		for i in fx.rules.size():
 			_note(fx.rules[i], (float(i) - float(fx.rules.size() - 1) * 0.5) * 0.62, T_LAND + 0.12 * float(i))
+		_letters = LawArt.layer(self, _draw_words, true)
 		_look()
 
 	## A notice of `rule` at `turn` (radians round from the ring's nearest point).
@@ -317,6 +319,7 @@ class Fence extends Node2D:
 		if fx.third != "" and _notes.size() == fx.rules.size():
 			_note(fx.third, 0.0 if fx.rules.size() % 2 == 0 else 0.62, fx.third_at)
 		queue_redraw()
+		_letters.queue_redraw()
 
 	func _draw() -> void:
 		var a := fx.shown()
@@ -335,9 +338,16 @@ class Fence extends Node2D:
 			draw_rect(Rect2(at + Vector2(3.0, LawArt.TAG_H - 1.0), Vector2(broad - 4.0, 3.0)), Color(0.0, 0.0, 0.0, 0.35 * c.a))
 			LawArt.tag(self, at, w, c)
 			LawArt.middle(self, &"wax", 0, at + Vector2(broad - 9.0, LawArt.TAG_H), c)
+
+	## What is written on them.
+	func _draw_words(on: CanvasItem) -> void:
+		var a := fx.shown()
+		if a <= 0.0:
+			return
+		var sink := HIGH * (1.0 - fx.standing(0, POSTS))
 		for n: Array in _notes:
 			if fx.t >= float(n[3]) + NAIL:
-				LawArt.ink(self, (n[2] as Vector2) + Vector2(-float(n[1]) * 0.5, 5.0 + sink), n[0], SIZE, minf(a * 1.4, 1.0))
+				LawArt.ink(on, (n[2] as Vector2) + Vector2(-float(n[1]) * 0.5, 5.0 + sink), n[0], SIZE, minf(a * 1.4, 1.0))
 
 
 ## Third Clause's place in the fence's middle (level 5): a leaf of parchment nobody has written on yet, its seal already set, hanging over the

@@ -320,6 +320,7 @@ class Fog extends Node2D:
 	var high := false
 
 	func _ready() -> void:
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR  # mist: soft
 		var sh := Shader.new()
 		sh.code = FOG_SHADER
 		var mat := ShaderMaterial.new()
@@ -421,6 +422,7 @@ class Torches extends Node2D:
 	var _dot: Texture2D
 
 	func _ready() -> void:
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR  # light: soft
 		_dot = CubeArt._soft_dot()
 		var add := CanvasItemMaterial.new()
 		add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
@@ -804,6 +806,7 @@ func _add_motion() -> void:
 	wisps.preprocess = 9.0
 	wisps.z_index = 2
 	wisps.texture = _soft_dot()
+	wisps.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR  # light: soft
 	wisps.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
 	wisps.emission_rect_extents = Vector2(half * 64.0, half * 32.0)
 	wisps.position = Vector2(0.0, -10.0)
@@ -1605,6 +1608,7 @@ void fragment() {
 """
 
 	func _ready() -> void:
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR  # clouds far off, sliding by less than a pixel a frame: soft
 		var sh := Shader.new()
 		sh.code = "shader_type canvas_item;\nuniform vec2 drift;\nvoid vertex() { UV += TIME * drift; }\n"
 		var mat := ShaderMaterial.new()
@@ -1619,6 +1623,7 @@ void fragment() {
 		material = mat
 		var isl := Islands.new()
 		isl.name = "Islands"
+		isl.material = PixelAa.material()  # drawn smaller than painted
 		isl.art = art
 		add_child(isl)
 		var sky := Starfall.new()

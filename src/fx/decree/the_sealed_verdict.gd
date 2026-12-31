@@ -263,6 +263,8 @@ func dusk() -> float:
 class Ledger extends Node2D:
 	const MARKS := 30  # one letter a second: COUNTDOWN
 	## One letter a second of this cast's countdown (MARKS at level 1).
+	var _letters: LawArt.Layer
+	var _over: LawArt.Layer
 	var marks := MARKS
 	const SIZE := 20
 	## The tally page: where it hangs inside the circle, east of its middle (PAGE_IN of the way to the rim, so it stays
@@ -313,6 +315,8 @@ class Ledger extends Node2D:
 		return Vector2(r * 32.0 * sqrt(2.0), r * 16.0 * sqrt(2.0))
 
 	func _ready() -> void:
+		_letters = LawArt.layer(self, _draw_words, true)
+		_over = LawArt.layer(self, _draw_over)
 		var h := half_axes(fx.lv_radius)
 		marks = ceili(fx.lv_countdown)
 		_dark = QuadFx.new()
@@ -389,6 +393,8 @@ class Ledger extends Node2D:
 		if is_instance_valid(_brand) and fx.t > fx.lv_countdown + 1.2:
 			_brand.cool()
 		queue_redraw()
+		_letters.queue_redraw()
+		_over.queue_redraw()
 
 	## Over the last TOLL_FROM seconds: 1 as each second strikes, dying away until the next.
 	func _beat() -> float:
@@ -404,25 +410,29 @@ class Ledger extends Node2D:
 			_draw_page(minf(a * 1.3, 1.0) * 0.96)
 		if not fx.struck:
 			_draw_bell()
-			_draw_seconds(minf(a * 1.3, 1.0), fx.left())
-		_draw_seal()
+			if a > 0.0:
+				LawArt.middle(self, &"leaf", 0, Vector2(0.0, -14.0), Color(1.0, 1.0, 1.0, minf(a * 1.3, 1.0)))
+
+	## What is written on the page and on the leaf.
+	func _draw_words(on: CanvasItem) -> void:
+		var a := fx.shown()
+		if a <= 0.0:
+			return
+		_write_page(on, minf(a * 1.3, 1.0) * 0.96)
+		if not fx.struck:
+			_write_seconds(on, minf(a * 1.3, 1.0), fx.left())
+
+	## What comes down over all of it, and what rises out of it.
+	func _draw_over(on: CanvasItem) -> void:
+		_draw_seal(on)
 		if fx.struck:
-			_draw_dead()
+			_draw_dead(on)
 
 	## The ledger's page inside the circle, east of the middle: who is inside, as a tally inked in.
 	func _draw_page(a: float) -> void:
 		draw_rect(Rect2(_page_at + Vector2(4.0, 5.0), PAGE_SIZE - Vector2(4.0, 3.0)), Color(0.0, 0.0, 0.0, 0.30 * a))
 		LawArt.put(self, &"page", 0, _page_at, Color(1.0, 1.0, 1.0, a))
 		LawArt.middle(self, &"wax", 0, _page_at + PAGE_SIZE - Vector2(13.0, 4.0), Color(1.0, 1.0, 1.0, a))
-		var head := "TAKEN" if fx.struck else "INSIDE"
-		if souls != _count or head != _head:
-			_count = souls
-			_head = head
-			_count_text = str(souls)
-			_count_w = UiTheme.width(_count_text, PAGE_TEXT)
-		var red := Color("8a1713")
-		LawArt.ink(self, _page_at + Vector2(9.0, 26.0), _head, PAGE_TEXT, a, red if fx.struck else LawArt.PARCHMENT_INK)
-		LawArt.ink(self, _page_at + Vector2(PAGE_SIZE.x - 10.0 - _count_w, 26.0), _count_text, PAGE_TEXT, a, red)
 		var whole := int(floor(_inked))
 		if whole > 0:
 			draw_multiline(_tally.slice(0, whole * 2), Color(LawArt.PARCHMENT_INK, a), 2.0)
@@ -431,17 +441,25 @@ class Ledger extends Node2D:
 			var from := _tally[whole * 2]
 			draw_line(from, from.lerp(_tally[whole * 2 + 1], _inked - float(whole)), Color(LawArt.PARCHMENT_INK, a), 2.0)
 
+	func _write_page(on: CanvasItem, a: float) -> void:
+		var head := "TAKEN" if fx.struck else "INSIDE"
+		if souls != _count or head != _head:
+			_count = souls
+			_head = head
+			_count_text = str(souls)
+			_count_w = UiTheme.width(_count_text, PAGE_TEXT)
+		var red := Color("8a1713")
+		LawArt.ink(on, _page_at + Vector2(9.0, 26.0), _head, PAGE_TEXT, a, red if fx.struck else LawArt.PARCHMENT_INK)
+		LawArt.ink(on, _page_at + Vector2(PAGE_SIZE.x - 10.0 - _count_w, 26.0), _count_text, PAGE_TEXT, a, red)
+
 	## The seconds left, on a leaf over the middle.
-	func _draw_seconds(a: float, left: float) -> void:
-		if a <= 0.0:
-			return
+	func _write_seconds(on: CanvasItem, a: float, left: float) -> void:
 		var secs := ceili(left)
 		if secs != _secs:
 			_secs = secs
 			_text = str(secs)
 			_w = UiTheme.width(_text, SIZE)
-		LawArt.middle(self, &"leaf", 0, Vector2(0.0, -14.0), Color(1.0, 1.0, 1.0, a))
-		LawArt.ink(self, Vector2(-_w * 0.5, -7.0), _text, SIZE, a, Color("8a1713") if left <= TOLL_FROM else LawArt.PARCHMENT_INK)
+		LawArt.ink(on, Vector2(-_w * 0.5, -7.0), _text, SIZE, a, Color("8a1713") if left <= TOLL_FROM else LawArt.PARCHMENT_INK)
 
 	## Over the last DUSK seconds the bell comes down on its chain over the middle, swinging out its last seconds.
 	func _draw_bell() -> void:
@@ -458,7 +476,7 @@ class Ledger extends Node2D:
 
 	## The great seal: it falls over DROP onto the middle, landing at the stroke, stands there while the dust runs out from under it, and is
 	## drawn up again; its face is left in the paving.
-	func _draw_seal() -> void:
+	func _draw_seal(on: CanvasItem) -> void:
 		var s := fx.t - fx.lv_countdown
 		if s < -DROP or s > SEAL_STANDS + SEAL_LIFTS:
 			return
@@ -466,11 +484,11 @@ class Ledger extends Node2D:
 		var lift := maxf(s - SEAL_STANDS, 0.0)
 		var up := SEAL_FALL * fall * fall + 900.0 * lift * lift
 		var a := ceilf(clampf((SEAL_LIFTS - lift) / 0.3, 0.0, 1.0) * 4.0) / 4.0
-		LawArt.shade(self, Vector2.ZERO, 66.0 - minf(up * 0.15, 30.0), 0.5 * a)
-		LawArt.put(self, &"stamp", 0, -LawArt.STAMP_FOOT - Vector2(0.0, roundf(up)), Color(1.0, 1.0, 1.0, a))
+		LawArt.shade(on, Vector2.ZERO, 66.0 - minf(up * 0.15, 30.0), 0.5 * a)
+		LawArt.put(on, &"stamp", 0, -LawArt.STAMP_FOOT - Vector2(0.0, roundf(up)), Color(1.0, 1.0, 1.0, a))
 
 	## The breath that leaves each of the dead: a pale wisp that rises, sways and frays.
-	func _draw_dead() -> void:
+	func _draw_dead(on: CanvasItem) -> void:
 		var s := fx.t - fx.lv_countdown
 		if not PuffArt.on():
 			return
@@ -485,7 +503,7 @@ class Ledger extends Node2D:
 			for j in 4:
 				var lag := maxf(rise - float(j) * 0.07, 0.0)
 				var at := base + Vector2(sin(lag * 7.0 + float(i) * 1.7) * 6.0, -WISP_UP * lag)
-				PuffArt.draw_puff(self, at.round(), 5.0 - float(j), fposmod(float(i * 4 + j) * 0.618034, 1.0), clampf(w * 0.9 + float(j) * 0.06, 0.0, 1.0),
+				PuffArt.draw_puff(on, at.round(), 5.0 - float(j), fposmod(float(i * 4 + j) * 0.618034, 1.0), clampf(w * 0.9 + float(j) * 0.06, 0.0, 1.0),
 					Color(BREATH, 0.75 * wa * (1.0 - float(j) * 0.2)))
 
 

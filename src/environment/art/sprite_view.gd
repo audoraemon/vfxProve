@@ -80,6 +80,7 @@ func setup(sprite_set: Dictionary, left: Vector2, right: Vector2) -> SpriteView:
 	_mat = ShaderMaterial.new()
 	_mat.shader = SHADER
 	material = _mat
+	PixelAa.blend(self)
 	var m := -1.0 if sprite.mirror else 1.0
 	scale = Vector2(m, 1.0)
 	# In the sprite's own pixels a mirrored right corner is the left one.

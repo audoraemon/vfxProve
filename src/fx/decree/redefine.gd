@@ -209,8 +209,10 @@ class Words extends Node2D:
 	## Where each tag hangs (screen px), and how far it has moved up out of the way of the one below it, by its bearer's place in the list.
 	var _tags: PackedVector2Array = []
 	var _up := {}
+	var _letters: LawArt.Layer
 
 	func _ready() -> void:
+		_letters = LawArt.layer(self, _draw_words, true)
 		_text = String(WORDS[fx.mode])
 		_w = UiTheme.width(_text, SIZE)
 		match fx.mode:
@@ -229,6 +231,7 @@ class Words extends Node2D:
 			return
 		_hang(delta)
 		queue_redraw()
+		_letters.queue_redraw()
 
 	## Every tag over its bearer's head; where two would cover each other, the one farther back moves up over the nearer one.
 	func _hang(delta: float) -> void:
@@ -258,12 +261,18 @@ class Words extends Node2D:
 		var a := fx.shown()
 		if a <= 0.0:
 			return
-		var written := clampi(ceili(clampf(fx.t / WRITE, 0.0, 1.0) * float(_text.length())), 0, _text.length())
-		# Every tag first, then every word: one picture sheet, then one font.
+		# Every tag first, then every word (_draw_words): one picture sheet, then one font.
 		var a_tag := minf(a * 3.0, 1.0) if not fx.lifted else a
 		var broad := _w + 2.0 + LawArt.TAG_END * 2.0
 		for c in _tags:
 			LawArt.tag(self, c + Vector2(-broad * 0.5, -LawArt.TAG_H * 0.5), _w + 2.0, Color(_paper, _paper.a * a_tag))
 			LawArt.middle(self, &"wax", _seal, c + Vector2(broad * 0.5 - 7.0, LawArt.TAG_H * 0.5), Color(1.0, 1.0, 1.0, a_tag))
+
+	func _draw_words(on: CanvasItem) -> void:
+		var a := fx.shown()
+		if a <= 0.0:
+			return
+		var written := clampi(ceili(clampf(fx.t / WRITE, 0.0, 1.0) * float(_text.length())), 0, _text.length())
+		var a_tag := minf(a * 3.0, 1.0) if not fx.lifted else a
 		for c in _tags:
-			LawArt.ink(self, c + Vector2(-_w * 0.5, 4.0), _text.left(written), SIZE, a_tag, _ink)
+			LawArt.ink(on, c + Vector2(-_w * 0.5, 4.0), _text.left(written), SIZE, a_tag, _ink)

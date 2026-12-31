@@ -8,7 +8,6 @@ extends Node2D
 ## into the grass either side of the road and fading out at the camp and at the wall; the hill; the wood's dark floor; our camps' trodden corners;
 ## and, behind the wall, the besieged town (WarTown).
 
-const PIXEL_AA := preload("res://src/core/pixel_aa.gdshader")
 ## How far the ground reaches north, over the high land; the other ways it goes as far past the map as every town's ground (TownFloor.FILL_MARGIN). No corner of the
 ## camera's view leaves it (WarFieldCity.drawn()), so nothing past it is painted with care.
 const NORTH := 18.0
@@ -211,9 +210,8 @@ func _bake() -> void:
 	WarGround.build(self, vp, bounds.position, [scorch, decals], shapes, [wild])
 	_texture = vp.get_texture()
 	_origin = bounds.position
-	var mat := ShaderMaterial.new()
-	mat.shader = PIXEL_AA
-	material = mat
+	material = PixelAa.material()
+	PixelAa.blend(self)
 	river = WarRiver.new().setup(field, self)
 	add_child(river)
 	falls = WarFall.new().setup(field, self)

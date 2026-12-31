@@ -443,6 +443,7 @@ func build(env: EnvironmentField, parent: Node2D = null, state := "intact", page
 	if parent != null:
 		labels = Node2D.new()
 		labels.name = "ShowcaseLabels"
+		labels.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR  # letters
 		labels.z_index = 6
 		labels.z_as_relative = false  # absolute z 6: above the world (0), below the overhead layer (8).
 		labels.draw.connect(_draw_labels)

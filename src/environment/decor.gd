@@ -254,15 +254,18 @@ func _sync_glass() -> void:
 ## The material and, for a sprite_only stand-in, whether it shows (while sprites are on): both follow the art now.
 ## Trees and bunting keep their wind material either way (as before sprites: their polygons carry wind weights; a
 ## tree set is packed in an atlas, never a strip). Any other piece takes one only while it draws from a set (sprites
-## on); drawn procedurally it has none, so it batches with the materialless decor around it.
+## on), and one that stands still draws through PixelAa's; drawn procedurally it has none, so it batches with the materialless decor around it.
 func _art_state() -> void:
 	var n := DecorSprites.name_for(kind, seed_value, size, at) if not kind in [Kind.PILE, Kind.OAK, Kind.PINE] else ""
-	if n != "":
-		material = material_for(kind, DecorSprites.decor_set(n))
+	if n != "" or (kind == Kind.PILE and SpriteArt.on()):
+		material = material_for(kind, DecorSprites.decor_set(n)) if n != "" else null
+		if material == null:
+			material = PixelAa.material()
 	elif kind in [Kind.OAK, Kind.PINE, Kind.BUNTING]:
 		material = material_for(kind)
 	else:
 		material = null
+	PixelAa.blend(self)
 	if sprite_only:
 		visible = SpriteArt.on()
 

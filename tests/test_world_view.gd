@@ -299,10 +299,10 @@ static func _made_after_resize(t) -> void:
 		UiScale.apply(UiScale.layout(Vector2i(640, 360)))
 
 
-## People and animals draw nearest (sharp); the world viewport defaults to linear, so buildings, ground and props soften.
+## Whatever is painted in the world is drawn sharp: the viewport defaults to nearest, and what blends its own seams (PixelAa) asks for linear.
 static func _filters(t) -> void:
 	var wv: WorldView = await _view(t)
-	t.check(wv.viewport.canvas_item_default_texture_filter == Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_LINEAR, "the world defaults to linear")
+	t.check(wv.viewport.canvas_item_default_texture_filter == Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST, "the world defaults to nearest")
 	var person := Person.new()
 	var enemy := DummyEnemy.new()
 	var animal := Animal.new()
@@ -310,10 +310,52 @@ static func _filters(t) -> void:
 	t.check(person.texture_filter == CanvasItem.TEXTURE_FILTER_NEAREST, "a person draws nearest")
 	t.check(enemy.texture_filter == CanvasItem.TEXTURE_FILTER_NEAREST, "an enemy draws nearest")
 	t.check(animal.texture_filter == CanvasItem.TEXTURE_FILTER_NEAREST, "an animal draws nearest")
-	t.check(building.texture_filter == CanvasItem.TEXTURE_FILTER_PARENT_NODE, "a building inherits the world's linear")
+	t.check(building.texture_filter == CanvasItem.TEXTURE_FILTER_PARENT_NODE, "a building's flames take the world's nearest")
 	for n: Node in [person, enemy, animal, building]:
 		n.free()
 	_drop(wv)
+	_seams(t)
+	_soft(t)
+
+
+## A thing drawn through a shader that blends its pixels' seams (it includes pixel_aa.gdshaderinc) samples linear: nearest would show texels of
+## 2 and 3 screen pixels side by side.
+static func _seams(t) -> void:
+	var was := SpriteArt.on()
+	SpriteArt.set_enabled(true)
+	var view := SpriteView.new().setup(SpriteArt.sprite("cathedral"), Vector2(-32, -16), Vector2(32, -16))
+	var things: Array[CanvasItem] = [view]
+	for k in Decor.Kind.values():
+		var d := Decor.new().setup(k, Vector2.ZERO, Vector2.ONE, 3)
+		d._art_state()
+		things.append(d)
+	var seen := 0
+	for n in things:
+		var m := n.material as ShaderMaterial
+		if m != null and m.shader.code.contains("pixel_aa.gdshaderinc"):
+			seen += 1
+			t.check(n.texture_filter == CanvasItem.TEXTURE_FILTER_LINEAR, "%s blends its seams" % (n.get("kind") if n is Decor else "a building"))
+		n.free()
+	t.check(seen > 20, "the still things blend their seams (%d of %d)" % [seen, things.size()])
+	SpriteArt.set_enabled(was)
+
+
+## The little that is soft on purpose says so itself: scripts that write words on the world, and nothing else may ask for linear than this list.
+static func _soft(t) -> void:
+	const ALLOWED := ["core/pixel_aa.gd", "game/town/town_pools.gd", "game/cube/cube_art.gd", "game/town/gpt_showcase.gd",
+		"fx/decree/fenced_rule.gd", "fx/decree/redefine.gd", "fx/decree/the_sealed_verdict.gd"]
+	var dirs := ["res://src/"]
+	while not dirs.is_empty():
+		var at: String = dirs.pop_back()
+		for sub in DirAccess.get_directories_at(at):
+			if at + sub != "res://src/game/ui":  # the UI is not in the world
+				dirs.append(at + sub + "/")
+		for file in DirAccess.get_files_at(at):
+			if not file.ends_with(".gd"):
+				continue
+			var path := (at + file).trim_prefix("res://src/")
+			if FileAccess.get_file_as_string(at + file).contains("texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR"):
+				t.check(path in ALLOWED, "%s is drawn soft: is that on purpose? (PixelAa.blend() for painted things)" % path)
 
 
 static func _self_host(t) -> void:

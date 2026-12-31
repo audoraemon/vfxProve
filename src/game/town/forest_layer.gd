@@ -56,6 +56,7 @@ func _add_bands(list: Array, spread := false) -> void:
 		var band := Band.new()
 		band.trees = bands[k]
 		band.material = Decor.wind_material()
+		PixelAa.blend(band)
 		add_child(band)
 
 

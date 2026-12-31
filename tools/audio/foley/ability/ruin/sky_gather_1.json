@@ -1,6 +1,6 @@
-{"length": 5.5, "rms_db": -16.0, "reverb": {"rt60": 3.6, "mix": 0.3, "predelay_ms": 40, "damp": 4000}, "layers": [
-  {"src": "lib:oga/wind1/wind2.wav", "at": 0.0, "from": 10.0, "dur": 5.4, "hp": 80, "lp": 6000, "fade_in": 3000, "fade_out": 600},
-  {"src": "lib:oga/wind/wind/wind/Wind2.ogg", "at": 1.0, "from": 0.0, "dur": 4.4, "hp": 100, "lp": 7000, "gain_db": -4, "fade_in": 2000, "fade_out": 600},
-  {"src": "lib:oga/100-cc0-sfx-2/sfx_100_v2/sfx100v2_thunder_01.ogg", "at": 1.4, "from": 0.7, "dur": 3.0, "hp": 30, "lp": 600, "gain_db": -7, "fade_out": 1200},
-  {"src": "lib:oga/storm-siren/storm_3_siren.ogg", "at": 3.6, "from": 15.0, "dur": 1.9, "hp": 30, "lp": 900, "gain_db": -8, "fade_in": 20, "fade_out": 800}
+{"length": 6.0, "lufs": -15.0, "reverb": {"rt60": 2.8, "mix": 0.15, "predelay_ms": 18, "damp": 4200}, "drive": 2, "layers": [
+  {"src": "lib:wikimedia/Thunderstorm_after_hot_summer_day_17_minutes_02_of_04.flac", "at": 0.0, "cut": [96.7, 102.5], "hp": 25, "fade_in": 900, "fade_out": 1500},
+  {"src": "lib:wikimedia/Thunderstorm_after_hot_summer_day_17_minutes_01_of_04.flac", "at": 1.6, "cut": [166.7, 171.5], "pitch": -1, "gain_db": -1, "hp": 25, "fade_in": 500, "fade_out": 1500},
+  {"src": "lib:wikimedia/Killiney_Hill_Storm_Floris_20250804_1537.ogg", "at": 0.0, "cut": [8, 14], "pitch": -1, "gain_db": -4, "hp": 40, "lp": 5000, "fade_in": 1500, "fade_out": 1200, "env": [[0, -12], [4.6, 0], [6, -8]]},
+  {"src": "lib:wikimedia/Howling_wind.ogg", "at": 1.0, "cut": [20, 25], "pitch": -3, "gain_db": -15, "lp": 2500, "fade_in": 1800, "fade_out": 1300}
 ]}

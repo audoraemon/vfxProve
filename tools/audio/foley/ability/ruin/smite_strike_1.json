@@ -1,7 +1,8 @@
-{"length": 2.6, "rms_db": -13.4, "reverb": {"rt60": 3.6, "mix": 0.3, "predelay_ms": 40, "damp": 4000}, "layers": [
-  {"src": "lib:oga/35-wooden-crackshitsdestructions/wood_impact/crack01.mp3.flac", "at": 0.0, "onset": true, "pitch": 6, "hp": 1500, "lp": 15000, "fade_out": 80},
-  {"src": "lib:oga/sound-effects-from-monster-rpg-2/Monster RPG 2 Sound Effects - OGG/Monster RPG 2 Sound Effects - OGG/bolt.ogg", "at": 0.0, "onset": true, "dur": 0.35, "pitch": -1, "hp": 700, "lp": 12000, "gain_db": -5, "fade_out": 120},
-  {"src": "lib:oga/rain-long-thunder/rain-thunder.ogg", "at": 0.02, "from": 22.4, "dur": 2.4, "hp": 40, "lp": 6000, "gain_db": -2, "fade_in": 5, "fade_out": 900},
-  {"src": "lib:oga/5-break-crunch-impacts/impcrunch/impactcrunch01.mp3.flac", "at": 0.0, "onset": true, "pitch": -7, "hp": 40, "lp": 2500, "gain_db": -4, "fade_out": 200},
-  {"src": "lib:kenney/impact-sounds/Audio/impactPunch_heavy_001.ogg", "at": 0.0, "onset": true, "pitch": -8, "hp": 30, "lp": 900, "gain_db": -6, "fade_out": 60}
+{"length": 3.0, "lufs": -16.0, "env": [[0, 0], [0.12, 0], [0.62, -7], [2.12, -10.5]], "reverb": {"rt60": 1.8, "mix": 0.12, "predelay_ms": 18, "damp": 4200}, "drive": 1.5, "layers": [
+  {"src": "lib:wikimedia/Storm_thunderbolts.flac", "at": 0.0, "cut": [88.465, 90.6], "hp": 35, "fade_in": 1, "fade_out": 900},
+  {"src": "lib:oga/mechanical-explosion/mechanical_explosion.wav", "at": 0.0, "cut": [0.0, 0.6], "pitch": 2, "gain_db": -6, "hp": 1400, "fade_in": 1, "fade_out": 300},
+  {"src": "lib:oga/dynamite-sound-effect/Dynamite with sensor.wav", "at": 0.0, "cut": [1.626, 2.9], "pitch": 1.0, "gain_db": -3, "hp": 38, "lp": 260, "fade_in": 1, "fade_out": 600},
+  {"src": "lib:oga/cave-in/cave_in_-_starninjas_0.ogg", "at": 0.05, "cut": [0.3, 1.3], "pitch": -3, "gain_db": -13, "hp": 90, "lp": 5000, "fade_in": 3.0, "fade_out": 500},
+  {"src": "lib:oga/fire-staff-sound-effects/legit_audio_fire_staff_-_free_0/LEGIT Audio_FIRE STAFF - FREE/Wavs/LEGIT_FIR_Fire_Staff 11-Audio.wav", "at": 0.05, "cut": [0.0, 0.9], "pitch": -1, "gain_db": -11, "hp": 80, "fade_in": 3.0, "fade_out": 500},
+  {"src": "lib:oga/fire-staff-sound-effects/legit_audio_fire_staff_-_free_0/LEGIT Audio_FIRE STAFF - FREE/Wavs/LEGIT_FIR_Fire_Staff 24-Audio.wav", "at": 0.3, "cut": [2.0, 4.4], "pitch": 3, "gain_db": -23, "hp": 2600, "fade_in": 350, "fade_out": 1700}
 ]}

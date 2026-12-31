@@ -9,6 +9,7 @@ static func run(t) -> void:
 	_dials(t)
 	_follows(t)
 	_fires(t)
+	_power_fire(t)
 	_where(t)
 	_moment(t)
 	_grim(t)
@@ -101,6 +102,50 @@ static func _follows(t) -> void:
 	_free(parts)
 
 
+## A power's fire under an alarmed day sky: its own colours, its light on the streets, and a picture that never goes black.
+static func _power_fire(t) -> void:
+	var day: Dictionary = TownLook.grade(Town.Look.DAY)
+	var red := day.duplicate()
+	var at := TownMood.at_mood(3.0, false)
+	red.warm = (day.warm as Vector3) * (at.hi as Vector3)
+	red.cool = (day.cool as Vector3) * (at.lo as Vector3)
+	red.keep_fire = at.fire
+	var plain := red.duplicate()
+	plain.keep_fire = 0.0
+	var off := func(c: Color, g: Dictionary, near: float) -> float:
+		var o := TownGrade.grade_pixel(c, g, 0.2, near)
+		return Vector3(o.r - c.r, o.g - c.g, o.b - c.b).length()
+	var flame := Color(1.0, 0.75, 0.30)
+	var ember := Color(0.88, 0.29, 0.07)
+	t.check(off.call(flame, red, 1.0) < 0.12 and off.call(flame, plain, 1.0) > 0.25, "a power's flame keeps its colour under the red sky (%.2f, was %.2f)" % [off.call(flame, red, 1.0), off.call(flame, plain, 1.0)])
+	t.check(off.call(ember, red, 1.0) < 0.10 and off.call(ember, plain, 1.0) > 0.15, "and so does running lava")
+	t.check(TownGrade.grade_pixel(ember, red, 0.2, 0.0).is_equal_approx(TownGrade.grade_pixel(ember, plain, 0.2, 0.0)), "a red roof with no power near it takes the sky's colour")
+	var same := true
+	for c: Color in [Color(0.85, 0.78, 0.66), Color(1.0, 0.89, 0.76), Color(1.0, 0.90, 0.63), Color(0.20, 0.30, 0.62), Color(0.45, 0.60, 0.30), Color(0.35, 0.32, 0.30)]:
+		same = same and TownGrade.grade_pixel(c, red, 0.2, 1.0).is_equal_approx(TownGrade.grade_pixel(c, plain, 0.2, 1.0))
+	t.check(same, "paving, linen, a banner, grass and shade take the sky's colour even beside it")
+	t.check(TownMood.at_mood(0.0, false).fire == 0.0 and TownMood.at_mood(3.0, true).fire == 0.0, "a calm day and every night are as they were")
+	var src := FileAccess.get_file_as_string("res://src/game/town/town_grade.gdshader")
+	t.check(src.contains("smoothstep(0.50, 0.85, c.r) * smoothstep(0.38, 0.58, c.r - c.b)"), "the shader and grade_pixel() know fire by the same colours")
+	t.check(TownMood.back_for(0.0, 0.5, 1.0) == 0.0 and TownMood.back_for(3.0, 0.0, 0.0) == 0.0, "no light is given back in a calm town, nor without a power")
+	t.check(TownMood.back_for(3.0, 0.0, 1.0) > 0.5 and TownMood.back_for(2.0, 0.0, 1.0) < 0.15, "a storm gets light back under the red sky, hardly any under the cold one")
+	var m := TownMood.new()
+	m.grade = TownGrade.new()
+	var field := LightField.new()
+	m.grade.lights = field
+	field.pulse(Vector2(2, 2), 3.0, Color(1.0, 0.6, 0.2), 1.0, 5.0)
+	field.pulse(Vector2(9, 2), 3.0, Color(0.7, 0.8, 1.0), 1.0, 5.0)
+	t.check(m.power_blazes(1.0).size() == 1 and m.power_blazes(0.0).is_empty(), "a power's fire lights the street, a bolt's cold light does not")
+	for i in 6:
+		field.pulse(Vector2(i, 6), 3.0, Color(1.0, 0.6, 0.2), 1.0, 5.0)
+	t.check(m.power_blazes(1.0).size() == TownMood.POWER_BLAZES and TownMood.POWER_BLAZES < TownMood.BLAZES, "only the strongest, so burning houses keep their light")
+	m.night = true
+	t.check(m.power_blazes(1.0).is_empty() and m.light_back() == 0.0, "the night has its light map and needs neither")
+	field.free()
+	m.grade.free()
+	m.free()
+
+
 static func _fires(t) -> void:
 	var m := TownMood.new()
 	var crowd := Crowd.new()
@@ -156,7 +201,9 @@ static func _moment(t) -> void:
 	var left := GreatMoment.new().setup(night)
 	left.phase = GreatMoment.Phase.HOLD
 	night._bf.ctx.impact.set_base_time_scale(GreatMoment.SLOW)
-	t.check(is_equal_approx(Sfx.speed, GreatMoment.SLOW), "the sounds slow with the clock")
+	t.check(is_equal_approx(Sfx.speed, GreatMoment.SLOW), "the player's own slow motion takes the sounds all the way down")
+	night._bf.ctx.impact.set_base_time_scale(GreatMoment.SLOW, Impact.heard_at(GreatMoment.SLOW))
+	t.check(Sfx.speed > 0.8 and Sfx.speed < 1.0, "a great moment's slow clock only makes them heavier: the strike still cracks (%.2f)" % Sfx.speed)
 	left._exit_tree()
 	t.check(Engine.time_scale == 1.0 and Sfx.speed == 1.0 and not left.running(), "a mission left in the middle of one leaves no slow clock and no slow sounds")
 	for n: Node in [left.bars, left, night._bf.ctx.impact, night._bf, night]:

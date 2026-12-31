@@ -1,4 +1,4 @@
-{"length": 0.45, "rms_db": -21.0, "reverb": {"rt60": 1.4, "mix": 0.14, "predelay_ms": 14, "damp": 6000}, "layers": [
-  {"src": "lib:oga/air-whoosh/whoosh2_0.wav", "at": 0.0, "onset": true, "dur": 0.42, "reverse": true, "pitch": -0.75, "hp": 250, "lp": 9000, "fade_in": 60, "fade_out": 10},
-  {"src": "lib:oga/breaking-rock/rock_break_0.ogg", "at": 0.0, "onset": true, "dur": 0.42, "reverse": true, "pitch": -5.25, "hp": 100, "lp": 4000, "gain_db": -10, "fade_in": 80, "fade_out": 10}
+{"length": 0.55, "lufs": -19.3, "reverb": {"rt60": 0.9, "mix": 0.1, "predelay_ms": 18, "damp": 4200}, "layers": [
+  {"src": "lib:oga/explosions-4/explosion1_0.ogg", "at": 0.0, "cut": [0.03, 0.38], "gain_db": -2, "lp": 2600, "fade_in": 20, "fade_out": 12, "reverse": true},
+  {"src": "lib:wikimedia/Killiney_Hill_Storm_Floris_20250804_1537.ogg", "at": 0.0, "cut": [43, 43.4], "pitch": 3, "gain_db": -6, "hp": 200, "lp": 5000, "fade_in": 200, "fade_out": 25}
 ]}

@@ -51,6 +51,8 @@ static func grade_pixel(c: Color, g: Dictionary, around := -1.0, near := 0.0) ->
 	var glare := smoothstep(0.975, 0.995, c.r) * smoothstep(0.90, 0.96, c.g)  # white-hot light, and bright fire among light
 	var fire := smoothstep(0.94, 0.99, c.r) * smoothstep(0.20, 0.45, c.r - c.b) * smoothstep(0.62, 0.78, around if amt > 0.0 else 0.0)
 	ember = maxf(ember, maxf(glare, fire) * float(g.get("keep_glare", 0.0)) * near)
+	var flame := smoothstep(0.50, 0.85, c.r) * smoothstep(0.38, 0.58, c.r - c.b)  # TownMood: a power's fire under an alarmed day sky
+	ember = maxf(ember, flame * float(g.get("keep_fire", 0.0)) * near)
 	var src := Vector3(c.r, c.g, c.b)
 	var res := out.lerp(src, ember)
 	return Color(clampf(res.x, 0.0, 1.0), clampf(res.y, 0.0, 1.0), clampf(res.z, 0.0, 1.0), 1.0)

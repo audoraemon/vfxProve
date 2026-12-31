@@ -1,0 +1,7 @@
+{"length": 20.0, "lufs": -25.0, "stereo": true, "loop": true, "eq": [["highshelf", 2200, 6], ["hp", 30]], "reverb": {"rt60": 2.8, "mix": 0.14, "predelay_ms": 18, "damp": 4200}, "layers": [
+  {"src": "lib:oga/wind1/wind1.wav", "at": 0.0, "cut": [8, 30], "pitch": -3, "hp": 60, "lp": 2200, "fade_in": 2500, "fade_out": 2500},
+  {"src": "lib:oga/storm-arwen-2022/storm_arwen_2022.flac", "at": 0.0, "cut": [125, 146], "pitch": -1, "gain_db": -5, "hp": 40, "lp": 2500, "fade_in": 2500, "fade_out": 2500},
+  {"src": "lib:wikimedia/Howling_wind.ogg", "at": 3.0, "cut": [84, 98], "pitch": -6, "gain_db": -12, "lp": 1300, "fade_in": 3000, "fade_out": 3500},
+  {"src": "lib:wikimedia/Bones_breaking_wood_fire_ice_crackling.wav", "at": 0.0, "cut": [48, 69], "gain_db": -14, "hp": 300, "lp": 7000, "fade_in": 2000, "fade_out": 2500, "pan": -0.45},
+  {"src": "lib:wikimedia/Dry_grass_burning_in_open_fireplace.wav", "at": 0.0, "cut": [2, 23], "pitch": -1, "gain_db": -17, "hp": 400, "fade_in": 2000, "fade_out": 2500, "pan": 0.5}
+]}

@@ -1,0 +1,5 @@
+{"length": 5.0, "lufs": -20.0, "stereo": true, "reverb": {"rt60": 4.2, "mix": 0.45, "predelay_ms": 18, "damp": 4200}, "layers": [
+  {"src": "lib:wikimedia/Explosions-LS100152.ogg", "at": 0.0, "cut": [0.6, 2.8], "pitch": -3, "lp": 1500, "fade_in": 25, "fade_out": 1300, "pan": [[0, 0.7], [3.5, -0.6]]},
+  {"src": "lib:wikimedia/Explosion_10.ogg", "at": 0.38, "cut": [0.092, 2.0], "pitch": -5, "gain_db": -4, "lp": 900, "fade_in": 40, "fade_out": 1000, "pan": [[0, -0.7], [3.5, 0.6]]},
+  {"src": "lib:oga/dynamite-sound-effect/Dynamite with sensor.wav", "at": 0.8, "cut": [1.626, 3.3], "pitch": -4.0, "gain_db": -6, "hp": 38, "lp": 400, "fade_in": 60, "fade_out": 1000, "pan": [[0, 0.7], [3.5, -0.6]]}
+]}

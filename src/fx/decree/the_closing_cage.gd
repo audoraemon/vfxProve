@@ -732,6 +732,7 @@ class Furrows extends QuadFx:
 		f.set_param(&"outer", r)
 		f.set_param(&"inner", r)
 		f.set_param(&"bars", float(Cage.BARS))
+		DecreeParts.mark_water(f)
 		f.add_to_group(SolarisPit.GROUP)
 		on.ctx.ground.add_child(f)
 		return f

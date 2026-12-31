@@ -517,6 +517,9 @@ class Cracks extends Node2D:
 				# It wanders, one step after the other, and comes home to whom it is for.
 				off = off * 0.86 + (fposmod(float(k * k + i * 11) * 0.7548777, 1.0) - 0.5) * 0.26
 				var next := from + run * at + side * off * minf((1.0 - at) * 6.0, 1.0)
+				if DecreeParts.wet(next):
+					last = next
+					continue
 				_lines.append(last)
 				_lines.append(next)
 				_far.append(at)

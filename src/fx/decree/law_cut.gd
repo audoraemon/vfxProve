@@ -74,6 +74,7 @@ func _begin(on: FxTimeline, at: Vector2, extent: Vector2, seconds: float) -> voi
 	set_param(&"seed", floorf(fposmod(at.x * 7.31 + at.y * 13.7, 64.0)))
 	set_param(&"front", 0.0)
 	set_param(&"sign_front", 0.0)
+	DecreeParts.mark_water(self)
 	add_to_group(SolarisPit.GROUP)
 
 
@@ -129,6 +130,8 @@ func _chisel(k: float) -> void:
 		var at := Vector2(sin(a), -cos(a) * 0.5) * (radius - 0.12) * FxParts.PX_PER_UNIT_MAJOR
 		if run != Vector2.ZERO:
 			at = Iso.ground_to_screen(run * (k - 0.5) + run_side * side)
+		if DecreeParts.wet(Iso.screen_to_ground(Iso.ground_to_screen(position) + at)):
+			continue  # no stone there
 		if is_instance_valid(dust):
 			dust.burst(2, {"radius": 5.0, "offset": at, "speed": Vector2(4, 22), "alt": Vector2(0, 4), "alt_speed": Vector2(8, 34),
 				"life": Vector2(0.5, 1.1), "size": Vector2(2, 4), "size_end_mul": 1.7})

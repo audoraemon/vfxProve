@@ -4,6 +4,7 @@
 // (tools/dev/fx_sheets/law.py).
 shader_type canvas_item;
 #include "res://shaders/common.gdshaderinc"
+#include "res://shaders/on_water.gdshaderinc"
 
 uniform sampler2D sheet : filter_linear, repeat_disable;
 // The middle (world px), the ring's radius (ground units; 0: no ring) and the half width of the sign (ground units; 0: no sign).
@@ -135,43 +136,53 @@ vec3 cut(vec2 s) {
 void fragment() {
 	vec2 px = floor(v_world);
 	vec2 s = px + 0.5 - from;
-	vec3 c = cut(s);
-	if (c.x < -11.0) discard;
-	float live = heat * c.y * (c.z == 2.0 ? 1.0 : ring_heat);
-	// The light wanders slowly along the cut; it never blinks.
-	float breath = 0.93 + 0.30 * (vnoise(px * 0.060 + vec2(u_time * 0.34, -u_time * 0.19)) - 0.5) + 0.04 * sin(u_time * 1.7);
-	vec4 col;
-	if (c.x > 0.0) {
-		bool wall = cut(s - vec2(0.0, 1.0)).x <= 0.0;
-		bool under = !wall && cut(s - vec2(0.0, 2.0)).x <= 0.0;
-		bool left = cut(s - vec2(1.0, 0.0)).x <= 0.0;
-		float grain = hash21(px) * 0.09 - 0.045;
-		float deep = 0.44 + 0.10 * min(c.x, 3.6);
-		if (c.z == 1.0) deep = 0.52 + 0.07 * min(c.x, 2.4);
-		vec3 stone = vec3(0.36, 0.33, 0.30) + grain * 0.5;
-		if (wall) {
-			// The far wall, in its own shade; the light in the cut warms it.
-			col = vec4(mix(vec3(0.17, 0.145, 0.13), vec3(0.25, 0.12, 0.045), floor(live * 3.0) / 3.0), 1.0);
-		} else if ((under && c.z != 1.0) || left) {
-			col = vec4(mix(vec3(0.25, 0.225, 0.20), law_tone((deep - 0.20) * live * breath + grain), step(0.06, live)), 1.0);
-		} else {
-			col = vec4(mix(stone, law_tone(deep * live * breath + grain), step(0.06, live)), 1.0);
-		}
+	if (on_water(px)) {
+		// There is nothing to cut: the law lies on the water as light, which the ripples break up and carry to and fro.
+		s.x += floor(2.2 * sin(px.y * 0.85 + u_time * 2.1) + 0.5);
+		vec3 w = cut(s);
+		float on = heat * w.y * (w.z == 2.0 ? 1.0 : ring_heat) * fade;
+		float ripple = vnoise(vec2(px.x * 0.085 + u_time * 0.45, px.y * 0.93));
+		if (w.x < -1.5 || on < 0.06 || ripple < 0.36) discard;
+		COLOR = vec4(law_tone((0.40 + 0.09 * min(w.x, 3.0) + (ripple - 0.6) * 0.30) * on), w.x > 0.0 ? 0.80 : 0.30);
 	} else {
-		bool above = cut(s - vec2(0.0, 1.0)).x > 0.0;
-		bool beside = cut(s - vec2(1.0, 0.0)).x > 0.0;
-		if (above) {
-			col = vec4(mix(vec3(0.97, 0.94, 0.87), vec3(1.0, 0.90, 0.64), live), 0.62);  // the near lip, in the sun
-		} else if (beside) {
-			col = vec4(mix(vec3(0.93, 0.89, 0.81), vec3(1.0, 0.86, 0.56), live), 0.36);
+		vec3 c = cut(s);
+		if (c.x < -11.0) discard;
+		float live = heat * c.y * (c.z == 2.0 ? 1.0 : ring_heat);
+		// The light wanders slowly along the cut; it never blinks.
+		float breath = 0.93 + 0.30 * (vnoise(px * 0.060 + vec2(u_time * 0.34, -u_time * 0.19)) - 0.5) + 0.04 * sin(u_time * 1.7);
+		vec4 col;
+		if (c.x > 0.0) {
+			bool wall = cut(s - vec2(0.0, 1.0)).x <= 0.0;
+			bool under = !wall && cut(s - vec2(0.0, 2.0)).x <= 0.0;
+			bool left = cut(s - vec2(1.0, 0.0)).x <= 0.0;
+			float grain = hash21(px) * 0.09 - 0.045;
+			float deep = 0.44 + 0.10 * min(c.x, 3.6);
+			if (c.z == 1.0) deep = 0.52 + 0.07 * min(c.x, 2.4);
+			vec3 stone = vec3(0.36, 0.33, 0.30) + grain * 0.5;
+			if (wall) {
+				// The far wall, in its own shade; the light in the cut warms it.
+				col = vec4(mix(vec3(0.17, 0.145, 0.13), vec3(0.25, 0.12, 0.045), floor(live * 3.0) / 3.0), 1.0);
+			} else if ((under && c.z != 1.0) || left) {
+				col = vec4(mix(vec3(0.25, 0.225, 0.20), law_tone((deep - 0.20) * live * breath + grain), step(0.06, live)), 1.0);
+			} else {
+				col = vec4(mix(stone, law_tone(deep * live * breath + grain), step(0.06, live)), 1.0);
+			}
 		} else {
-			// Its light on the stones beside it, in steps their joints break up.
-			float g = exp(c.x * 0.27) * live * breath + (vnoise(px * 0.31) - 0.5) * 0.10;
-			float a = floor(clamp(g, 0.0, 1.0) * 5.0 + 0.30) / 5.0 * (c.z == 1.0 ? 0.0 : 0.40);
-			col = vec4(1.0, 0.66, 0.20, a);
+			bool above = cut(s - vec2(0.0, 1.0)).x > 0.0;
+			bool beside = cut(s - vec2(1.0, 0.0)).x > 0.0;
+			if (above) {
+				col = vec4(mix(vec3(0.97, 0.94, 0.87), vec3(1.0, 0.90, 0.64), live), 0.62);  // the near lip, in the sun
+			} else if (beside) {
+				col = vec4(mix(vec3(0.93, 0.89, 0.81), vec3(1.0, 0.86, 0.56), live), 0.36);
+			} else {
+				// Its light on the stones beside it, in steps their joints break up.
+				float g = exp(c.x * 0.27) * live * breath + (vnoise(px * 0.31) - 0.5) * 0.10;
+				float a = floor(clamp(g, 0.0, 1.0) * 5.0 + 0.30) / 5.0 * (c.z == 1.0 ? 0.0 : 0.40);
+				col = vec4(1.0, 0.66, 0.20, a);
+			}
 		}
+		col.a *= fade;
+		if (col.a <= 0.012) discard;
+		COLOR = col;
 	}
-	col.a *= fade;
-	if (col.a <= 0.012) discard;
-	COLOR = col;
 }

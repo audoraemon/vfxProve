@@ -262,6 +262,8 @@ class Loose extends Node2D:
 
 	## Open ground: nothing stands there for a slab to come up through.
 	func _open(g: Vector2) -> bool:
+		if DecreeParts.wet(g):
+			return false
 		if fx.ctx.env == null:
 			return true
 		for s in fx.ctx.env.near(g, 0.5):

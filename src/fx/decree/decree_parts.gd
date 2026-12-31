@@ -44,6 +44,23 @@ const STONE_DUST := [Color(0.80, 0.76, 0.68, 0.75), Color(0.72, 0.68, 0.61, 0.60
 const CHIPS := [Color("cbc4b6"), Color("b3ac9f"), Color("989186"), Color("7f796f")]
 
 
+## Tells `quad`'s shader where the town's river lies (shaders/on_water.gdshaderinc). The pockets (the battlefield, the Cube) have none here.
+static func mark_water(quad: QuadFx) -> void:
+	if City.current().pocket():
+		return
+	var rects := PackedVector4Array()
+	for r in TownMist.water_rects().slice(0, TownWater.MAX_WATERS):
+		rects.append(Vector4(r.position.x, r.position.y, r.end.x, r.end.y))
+	quad.set_param(&"waters", rects.size())
+	rects.resize(TownWater.MAX_WATERS)
+	quad.set_param(&"water", rects)
+
+
+## Whether there is water at ground point `g`.
+static func wet(g: Vector2) -> bool:
+	return not City.current().pocket() and TownFloor.wet(g)
+
+
 ## The law's own sign cut into the ground at `at` (LawCut): its edge at `radius`, `sign_of` in the middle. It takes the one number from the god's
 ## rng that proclaim() took.
 static func carve(fx: FxTimeline, at: Vector2, radius: float, sign_of: int, sign_r: float, gather: float) -> LawCut:

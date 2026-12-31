@@ -2,6 +2,7 @@
 // stone thrown up on both sides. Only as many go on as there are bars in the ring that is left.
 shader_type canvas_item;
 #include "res://shaders/common.gdshaderinc"
+#include "res://shaders/on_water.gdshaderinc"
 
 uniform vec2 from = vec2(0.0);
 uniform float outer = 12.0;
@@ -46,15 +47,23 @@ void fragment() {
 	float broad = 1.3 - 0.8 * old;
 	float grain = hash21(px);
 	float fresh = smoothstep(1.2, 0.0, r - inner);
-	vec4 c = vec4(0.0);
-	if (abs(screen_d) < broad) {
-		c = vec4(mix(vec3(0.20, 0.17, 0.15), vec3(0.46, 0.21, 0.06), floor(fresh * 3.0) / 3.0), 0.90 - floor(old * 3.0) * 0.14);
-	} else if (abs(screen_d) < broad + 1.0) {
-		c = screen_d < 0.0 ? vec4(0.30, 0.26, 0.22, 0.60 - 0.25 * old) : vec4(0.93, 0.89, 0.80, 0.50 - 0.20 * old);
-	} else if (abs(screen_d) < 5.5 && grain > 0.80 + 0.12 * old) {
-		c = grain > 0.95 ? vec4(0.86, 0.81, 0.72, 0.75) : vec4(0.36, 0.32, 0.27, 0.60);
+	if (on_water(px)) {
+		// A foot dragged through water leaves a short wake of foam, and the water closes over it.
+		float open = 1.0 + 5.0 * (r - inner);
+		float foam = vnoise(vec2(px.x * 0.30, px.y * 0.95 - u_time * 1.6));
+		if (fresh <= 0.0 || abs(abs(screen_d) - open) > 1.0 || foam < 0.30 + 0.35 * (1.0 - fresh)) discard;
+		COLOR = vec4(0.78, 0.89, 0.93, (0.30 + 0.45 * floor(fresh * 3.0) / 3.0) * fade);
+	} else {
+		vec4 c = vec4(0.0);
+		if (abs(screen_d) < broad) {
+			c = vec4(mix(vec3(0.20, 0.17, 0.15), vec3(0.46, 0.21, 0.06), floor(fresh * 3.0) / 3.0), 0.90 - floor(old * 3.0) * 0.14);
+		} else if (abs(screen_d) < broad + 1.0) {
+			c = screen_d < 0.0 ? vec4(0.30, 0.26, 0.22, 0.60 - 0.25 * old) : vec4(0.93, 0.89, 0.80, 0.50 - 0.20 * old);
+		} else if (abs(screen_d) < 5.5 && grain > 0.80 + 0.12 * old) {
+			c = grain > 0.95 ? vec4(0.86, 0.81, 0.72, 0.75) : vec4(0.36, 0.32, 0.27, 0.60);
+		}
+		c.a *= fade;
+		if (c.a <= 0.01) discard;
+		COLOR = c;
 	}
-	c.a *= fade;
-	if (c.a <= 0.01) discard;
-	COLOR = c;
 }

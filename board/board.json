@@ -1,9 +1,14 @@
 {
- "hash": "a99c2e8ed0f83f2f",
- "updated": "2026-12-31T14:00:19+07:00",
+ "hash": "e51b1b38cc0d14f0",
+ "updated": "2026-12-31T20:06:02+07:00",
  "changes": {
-  "date": "<t:1798700419:f>",
-  "items": []
+  "date": "<t:1798722362:f>",
+  "items": [
+   "Done: Crusade War: larger, detailed siege engines (visual round 1 of 6)",
+   "Done: Crusade War: the army marks the land",
+   "New: Real power sounds: twelve powers, echoes, the gods' voices, the drama heard",
+   "New: Crusade War: the men, not all alike (visual round 2 of 6) (in progress)"
+  ]
  },
  "snapshot": {
   "project": {
@@ -1596,6 +1601,15 @@
     "updated": "2026-11-17",
     "order": 221
    },
+   "real-power-sounds": {
+    "title": "Real power sounds: twelve powers, echoes, the gods' voices, the drama heard",
+    "status": "done",
+    "area": "Sound",
+    "needs_you": false,
+    "branch": "feat/power-sounds",
+    "updated": "2026-12-31",
+    "order": 980
+   },
    "ruin-smite-ember-adjust": {
     "title": "Smite drag-to-widen + Ember sets people alight, Fire Trail",
     "status": "done",
@@ -2883,21 +2897,31 @@
    },
    "war-engines-look": {
     "title": "Crusade War: larger, detailed siege engines (visual round 1 of 6)",
-    "status": "doing",
+    "status": "done",
     "area": "Soldiers",
     "version": "CW4",
-    "needs_you": true,
+    "needs_you": false,
     "branch": "feat/war-engines-look",
     "updated": "2026-12-31",
     "order": 1
    },
    "war-marks": {
     "title": "Crusade War: the army marks the land",
+    "status": "done",
+    "area": "Soldiers",
+    "version": "CW4",
+    "needs_you": false,
+    "branch": "feat/war-marks",
+    "updated": "2026-12-31",
+    "order": 1
+   },
+   "war-men-look": {
+    "title": "Crusade War: the men, not all alike (visual round 2 of 6)",
     "status": "doing",
     "area": "Soldiers",
     "version": "CW4",
-    "needs_you": true,
-    "branch": "feat/war-marks",
+    "needs_you": false,
+    "branch": "feat/war-men-look",
     "updated": "2026-12-31",
     "order": 1
    },
@@ -3027,6 +3051,62 @@
   },
   "branches": [
    {
+    "name": "ci/feat-war-men-look",
+    "ahead": 8,
+    "behind": 0,
+    "date": "2026-12-31",
+    "subject": "fix: a blade is never the colour of the coat",
+    "pushed": true
+   },
+   {
+    "name": "feat/war-men-look",
+    "ahead": 8,
+    "behind": 0,
+    "date": "2026-12-31",
+    "subject": "fix: a blade is never the colour of the coat",
+    "pushed": false
+   },
+   {
+    "name": "claude/objective-poincare-f7026e",
+    "ahead": 6,
+    "behind": 0,
+    "date": "2026-12-31",
+    "subject": "perf: Discord's straws and Madness Bloom's flowers go out in a few draw calls",
+    "pushed": false
+   },
+   {
+    "name": "feat/staging",
+    "ahead": 5,
+    "behind": 0,
+    "date": "2026-12-31",
+    "subject": "fix(sound): the master compressor no longer flattens every blow to one level",
+    "pushed": true
+   },
+   {
+    "name": "feat/power-sounds",
+    "ahead": 5,
+    "behind": 0,
+    "date": "2026-12-31",
+    "subject": "fix(sound): the master compressor no longer flattens every blow to one level",
+    "pushed": false
+   },
+   {
+    "name": "claude/jovial-ardinghelli-d37664",
+    "ahead": 2,
+    "behind": 0,
+    "date": "2026-12-31",
+    "subject": "fix: a law lies on the river as light, and the cage's bars leave a wake there, not furrows",
+    "pushed": false
+   },
+   {
+    "name": "ci/fix-fire-under-red-sky",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-31",
+    "subject": "fix: a power's fire keeps its colours under the red day sky",
+    "pushed": true
+   },
+   {
     "name": "ci/war-engines-lab-engines",
     "ahead": 1,
     "behind": 29,
@@ -3043,27 +3123,19 @@
     "pushed": true
    },
    {
-    "name": "feat/staging",
-    "ahead": 0,
+    "name": "ci/war-men-lab-men1",
+    "ahead": 1,
     "behind": 0,
     "date": "2026-12-31",
-    "subject": "fix: the light of a burning engine changes no battle",
+    "subject": "ci: battle lab men1",
     "pushed": true
    },
    {
-    "name": "feat/war-engines-look",
-    "ahead": 0,
+    "name": "fix/fire-under-red-sky",
+    "ahead": 1,
     "behind": 0,
     "date": "2026-12-31",
-    "subject": "fix: the light of a burning engine changes no battle",
-    "pushed": false
-   },
-   {
-    "name": "feat/war-marks",
-    "ahead": 0,
-    "behind": 29,
-    "date": "2026-12-31",
-    "subject": "feat: feet raise dust, mud flies, missed arrows stand, wheels cut ruts, and waders ring the water",
+    "subject": "fix: a power's fire keeps its colours under the red day sky",
     "pushed": false
    },
    {

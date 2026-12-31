@@ -8,10 +8,10 @@ extends FxTimeline
 ## going (DummyEnemy.fold()). Loads cross it too: the passage sits in EnemyField.portals, so whatever a power drops
 ## onto the way in (field.through()) comes down on the way out. And fire crosses: every FIRE_EVERY, if anything within
 ## FIRE_R of the way in is burning, the nearest thing within FIRE_R of the way out that can burn is lit. Nobody in the
-## town notices: no danger and no alarm. To the player each shows as a long glass with a hairline rim and glints
-## drifting along its edges, a faint reflection, a slow ripple, a sheen crossing it now and then, and a few motes; a
-## crossing flares both, with the walker drawn into the way in and let out of the way out in a scatter of light, and a
-## fire crossing throws embers off the way out. It is one way: the way out takes nobody back. Those already standing on
+## town notices: no danger and no alarm. To the player each shows as a pane of old silvered glass lying on the paving, with
+## the sky, the houses beside it and whoever walks by upside down in it (MirrorImages), and a sheen crossing it now and
+## then; a crossing sends one ring through both and a few bright drops off them, and a fire crossing throws embers off the
+## way out. It is one way: the way out takes nobody back. Those already standing on
 ## the way in when it is laid are left alone until they step off and back on. After MIRROR_TIME both are gone. It locks
 ## the other slots only while it is cast (busy).
 ##
@@ -37,14 +37,11 @@ const LIFT := 0.9
 ## A sheen crosses each surface every SHEEN_EVERY seconds, taking SHEEN seconds.
 const SHEEN_EVERY := 4.5
 const SHEEN := 1.2
-## Seconds a crossing's ripple runs, and its flare fades.
-const PULSE := 0.6
-const FLASH := 0.5
-## Local pixels per ground unit the glass is drawn at before it is laid flat into the iso ground.
-const QUAD_PX := 32.0
+## Seconds a crossing's ring runs through the glass.
+const PULSE := 0.9
 const SHADER := preload("res://shaders/mirror_fold.gdshader")
-const GLASS := [Color("f0faff"), Color("b8e4ff"), Color("78b8e0"), Color(0.35, 0.6, 0.8, 0.5)]
-const GLASS_LIGHT := Color(0.6, 0.85, 1.0)
+const GLASS := [Color("e6eeec"), Color("bccfd4"), Color("8fa9b4"), Color("6b8792")]
+const GLASS_LIGHT := Color(0.30, 0.40, 0.44)
 const GlassTwins := preload("res://src/fx/control/glass_twins.gd")
 
 ## Which way the lanes run, how long they are, and where the way out starts.
@@ -66,7 +63,7 @@ var _within := {}
 var _fire_in := FIRE_EVERY
 var _faces: Array[QuadFx] = []
 var _pulse_age: Array[float] = [PULSE, PULSE]
-var _flash_age: Array[float] = [FLASH, FLASH]
+var _images: Array[MirrorImages] = []
 
 
 ## The first Mirrorfold's oval (before Passage's second draft), kept for the god branch's scripted routes
@@ -165,30 +162,38 @@ func _build() -> void:
 	ctx.play(&"q_mirror", origin)
 	if not DominionParts.staged(self):
 		return
-	var side := side_of(dir)
-	var sx := Iso.ground_to_screen(dir)
-	var sy := Iso.ground_to_screen(side)
-	var size := Vector2(length, HALF * 2.0) * QUAD_PX
-	var size_px := Vector2(length * sx.length(), HALF * 2.0 * sy.length())
+	var night := PassageParts.by_night()
 	for start: Vector2 in [origin, exit]:
+		# A pane of silvered glass on the paving, under the people and the houses, and what stands beside it upside down in it.
 		var centre := start + dir * length * 0.5
-		# The glass is drawn as a flat rectangle and laid into the ground by the iso basis, so it lies exactly on the lane.
-		var q := FxParts.quad(self, SHADER, size, ctx.distort)
-		q.transform = Transform2D(sx / QUAD_PX, sy / QUAD_PX, Iso.ground_to_screen(centre))
-		q.set_param("size_px", size_px)
-		q.set_param("presence", 0.0)
+		var q := FxParts.quad(self, SHADER, Vector2.ONE * (length + HALF * 2.0 + 0.4) * 1.05, ctx.ground)
+		q.position = centre
+		q.z_index = 3
+		q.set_param("night", 1.0 if night else 0.0)
+		q.set_param("bright", 1.45 if night else 1.0)
 		_faces.append(q)
-		# A few motes drifting up off the glass along its length, so an eye can find it; a soft light under it as it is laid.
+		var images := MirrorImages.new().setup(self, start, dir, length, HALF)
+		images.z_index = 3
+		track(images, ctx.ground)
+		_images.append(images)
+		for k: Array in [["lane_at", start], ["lane_dir", dir], ["lane_long", length], ["lane_half", HALF], ["laid", 0.0]]:
+			_put(_faces.size() - 1, k[0], k[1])
+		# The light it throws on the walls beside it as it is laid.
 		var steps := maxi(ceili(length / 1.2), 1)
 		for i in steps:
 			var g := start + dir * length * (float(i) + 0.5) / float(steps)
-			var motes := FxParts.emitter(self, ctx.overhead, Iso.ground_to_screen(g), PixelParticles.Shape.SQUARE, GLASS,
-				1.6, lv_mirror_time - LIFT, {"radius": FxParts.particle_radius(HALF) * 0.9, "speed": Vector2(1, 4),
-				"alt": Vector2(0, 3), "alt_speed": Vector2(5, 12), "life": Vector2(1.0, 1.8), "size": Vector2(1, 1)})
-			motes.gravity = -4.0
-			var light := FxParts.ground_light(self, g, HALF * 1.6, GLASS_LIGHT, 0.0)
+			var light := PassageParts.light(self, g, HALF * 1.6, GLASS_LIGHT)
 			light.tween_param("intensity", 0.5, 0.0, LAY + 0.6, 0.0, Tween.TRANS_QUAD, Tween.EASE_OUT)
 			light.life = LAY + 0.65
+		PassageParts.dice(ctx, steps)
+
+
+## Sets a parameter of pane `i` and of the images in it.
+func _put(i: int, param: StringName, value: Variant) -> void:
+	if is_instance_valid(_faces[i]):
+		_faces[i].set_param(param, value)
+	if is_instance_valid(_images[i]):
+		_images[i].put(param, value)
 
 
 func _fx_process(delta: float) -> void:
@@ -206,7 +211,8 @@ func _fx_process(delta: float) -> void:
 		if _fire_in <= 0.0:
 			_fire_in += FIRE_EVERY
 			_fire_step()
-	var presence := clampf(minf(t / LAY, (lv_mirror_time - t) / LIFT), 0.0, 1.0)
+	var laid := smoothstep(0.0, 1.0, t / LAY)
+	var lifted := smoothstep(0.0, 1.0, 1.0 - (lv_mirror_time - t) / LIFT)
 	# The sheen crosses once as it is laid, once as it lifts, and now and then between.
 	var shimmer := 0.0
 	if t < LAY:
@@ -217,15 +223,15 @@ func _fx_process(delta: float) -> void:
 		var cycle := fmod(t - LAY, SHEEN_EVERY)
 		shimmer = cycle / SHEEN if cycle < SHEEN else 0.0
 	for i in _faces.size():
+		var ran := _pulse_age[i] < PULSE
 		_pulse_age[i] = minf(_pulse_age[i] + delta, PULSE)
-		_flash_age[i] = minf(_flash_age[i] + delta, FLASH)
-		var q := _faces[i]
-		if not is_instance_valid(q):
-			continue
-		q.set_param("presence", presence)
-		q.set_param("shimmer", shimmer)
-		q.set_param("pulse", _pulse_age[i] / PULSE)
-		q.set_param("flash", 1.0 - _flash_age[i] / FLASH)
+		if ran:
+			_put(i, "pulse", _pulse_age[i] / PULSE)
+		if t < LAY + 0.1 or lifted > 0.0:
+			_put(i, "laid", laid)
+			_put(i, "lifted", lifted)
+		if is_instance_valid(_faces[i]):
+			_faces[i].set_param("shimmer", shimmer)
 
 
 ## Everyone who has stepped onto the way in since the last step comes out of the way out, as far along and across.
@@ -318,44 +324,40 @@ func _lane_point_nearest(start: Vector2, s: Structure) -> Vector2:
 ## A crossing: both faces flare and ripple from where they stepped; light is drawn into the way in after the walker
 ## and scatters off the way out ahead of it.
 func _crossing(at: Vector2, from: Vector2, to: Vector2) -> void:
-	# Where on the glass, -1..1 along and across.
-	var on := Vector2(at.x / length * 2.0 - 1.0, at.y / HALF)
 	for i in _faces.size():
-		if is_instance_valid(_faces[i]):
-			_faces[i].set_param("pulse_at", on)
-			_pulse_age[i] = 0.0
-			_flash_age[i] = 0.0
+		_ring_from(i, (origin if i == 0 else exit) + dir * at.x + side_of(dir) * at.y)
 	ctx.play(&"q_mirror_hit", to)
 	if not DominionParts.staged(self):
 		return
-	var sink := FxParts.particles(self, ctx.overhead, Iso.ground_to_screen(from) + Vector2(0, -8), PixelParticles.Shape.STREAK, GLASS)
-	sink.drag = 1.0
-	sink.burst(14, {"radius": 12.0, "speed": Vector2(40, 90), "dir": PixelParticles.Dir.INWARD, "alt": Vector2(0, 14),
-		"alt_speed": Vector2(-30, -8), "life": Vector2(0.25, 0.45), "size": Vector2(1, 2)})
-	var rise := FxParts.particles(self, ctx.overhead, Iso.ground_to_screen(to), PixelParticles.Shape.SQUARE, GLASS)
-	rise.gravity = -30.0
-	rise.drag = 1.4
-	rise.burst(18, {"radius": 5.0, "speed": Vector2(10, 40), "dir": PixelParticles.Dir.OUTWARD, "alt": Vector2(0, 16),
-		"alt_speed": Vector2(10, 40), "life": Vector2(0.4, 0.8), "size": Vector2(1, 2)})
-	var glow := FxParts.bloom(self, Iso.ground_to_screen(to) + Vector2(0, -8), 18.0, GLASS_LIGHT, 0.8, 0.8)
-	glow.tween_param("intensity", 0.8, 0.0, 0.45, 0.0, Tween.TRANS_QUAD, Tween.EASE_OUT)
-	glow.life = 0.5
+	# Bright drops off the glass, where they went in and where they come out.
+	for g: Vector2 in [from, to]:
+		var drops := PassageParts.grains(self, ctx.world, Iso.ground_to_screen(g), PixelParticles.Shape.SQUARE, GLASS, folded * 2 + (1 if g == to else 0))
+		drops.gravity = 260.0
+		drops.drag = 0.8
+		drops.burst(9, {"radius": 5.0, "speed": Vector2(18, 55), "dir": PixelParticles.Dir.OUTWARD, "alt": Vector2(0, 2), "alt_speed": Vector2(40, 95),
+			"life": Vector2(0.3, 0.6), "size": Vector2(1, 1)})
+	PassageParts.dice(ctx, 2)
+
+
+## A ring runs through pane `i` from ground point `g`.
+func _ring_from(i: int, g: Vector2) -> void:
+	_pulse_age[i] = 0.0
+	if not _images.is_empty():
+		_put(i, "pulse_at", Iso.ground_to_screen(g).round())
+		_put(i, "pulse", 0.0)
 
 
 ## Fire crossing: the way out flares and throws embers at `at`, where the fire comes out.
 func _fire_crossing(at: Vector2) -> void:
-	if _faces.size() > 1 and is_instance_valid(_faces[1]):
-		var on := local(exit, dir, at)
-		_faces[1].set_param("pulse_at", Vector2(on.x / length * 2.0 - 1.0, 0.0))
-		_pulse_age[1] = 0.0
-		_flash_age[1] = 0.0
+	if _faces.size() > 1:
+		_ring_from(1, at)
 	ctx.play(&"q_mirror_hit", at)
 	if not DominionParts.staged(self):
 		return
 	var sp := Iso.ground_to_screen(at) + Vector2(0, -4)
 	FxParts.sparks(self, ctx.overhead, sp, 22, FxParts.FIRE_LIFE, Vector2(60, 220), Vector2(40, 160))
-	var glow := FxParts.bloom(self, sp, 22.0, Color("ff8a3a"), 0.9, 0.8)
-	glow.tween_param("intensity", 0.9, 0.0, 0.6, 0.0, Tween.TRANS_QUAD, Tween.EASE_OUT)
+	var glow := FxParts.bloom(self, sp, 22.0, Color("ff8a3a"), 0.5, 0.8)
+	glow.tween_param("intensity", 0.5, 0.0, 0.6, 0.0, Tween.TRANS_QUAD, Tween.EASE_OUT)
 	glow.life = 0.65
 
 

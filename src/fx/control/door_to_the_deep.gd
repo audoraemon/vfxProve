@@ -75,22 +75,12 @@ const MOUTH_R := 0.9
 const RIPPLE_EVERY := 1.5
 const DRIP_EVERY := 4.0
 const GULP_EVERY := 0.6
-## The look of the turning: the foam arms and flecks go round TURN radians a second at the rim and faster inside (as
-## RADIUS / r); the screen is bent into the hole out to FUNNEL_R from the mouth.
-const TURN := 0.6
-const FUNNEL_R := 2.3
-const SH_FLOOD := preload("res://shaders/flood_water.gdshader")
-const DEEP := Color(0.02, 0.03, 0.08)
-const PALE := Color(0.78, 0.9, 1.0)
-const SKY := Color(0.45, 0.75, 1.0)
-const WATER_DEEP := Color(0.02, 0.05, 0.12, 0.95)
-const WATER_BODY := Color(0.05, 0.11, 0.24, 0.93)
-const WATER_MID := Color(0.09, 0.2, 0.38, 0.9)
-const WATER_FOAM := Color(0.72, 0.86, 0.96, 0.85)
-const WATER_FOAM_SHADOW := Color(0.36, 0.56, 0.76, 0.8)
-const WET := Color(0.05, 0.07, 0.11, 0.6)
+const SH_DEEP := preload("res://shaders/deep_water.gdshader")
+const SH_SPLASH := preload("res://shaders/sea_splash.gdshader")
+## The sky in the water, on the walls that stand round it.
+const SHEEN := Color(0.20, 0.32, 0.42)
 const STEAM := [Color(0.96, 0.98, 1.0, 0.85), Color(0.86, 0.9, 0.95, 0.6), Color(0.75, 0.8, 0.88, 0.3), Color(0.7, 0.75, 0.82, 0.0)]
-const GLINT := [Color("ffffff"), Color("eaf6ff"), Color(0.8, 0.9, 1.0, 0.6), Color(0.7, 0.85, 1.0, 0.0)]
+const GLINT := [Color("eaf6ff"), Color("c5e0e4"), Color(0.659, 0.859, 0.847, 0.6), Color(0.58, 0.73, 0.78, 0.0)]
 
 ## Where the door is: the click, or where a Mirrorfold carries it.
 var mouth := Vector2.ZERO
@@ -115,7 +105,10 @@ var _flooded := false
 var _caught := {}
 var _gulp_at := -INF
 var _roar: Node
-var _ripple_in := 0.0
+var _water: QuadFx
+## The seconds the torrent has turned (they stand still when it does), and how far the paving has been wetted.
+var _run := 0.0
+var _wetted := 0.0
 var _glints: PixelParticles
 var _spray: PixelParticles
 
@@ -212,78 +205,19 @@ func _build() -> void:
 	if not DominionParts.staged(self):
 		return
 	var sp := Iso.ground_to_screen(mouth)
-	# The street darkens and stays dark where the water will lie: the wet ground, under everything else.
-	var wet_ground := FxParts.frost_ground(self, mouth, lv_radius + 0.2)
-	wet_ground.z_index = 1
-	wet_ground.set_param("plate", WET)
-	wet_ground.set_param("crack", Color(0.2, 0.28, 0.4, 0.12))
-	wet_ground.set_param("rim", Color(0.3, 0.4, 0.5, 0.3))
-	wet_ground.set_param("progress", 0.0)
-	wet_ground.tween_param("progress", 0.0, 1.0, SPREAD, T_OPEN, Tween.TRANS_QUAD, Tween.EASE_OUT)
-	wet_ground.tween_param("fade", 1.0, 0.0, 0.3, duration - 0.3)
-	var pool := Pool.new()
-	pool.fx = self
-	pool.position = mouth
-	pool.z_index = 2
-	track(pool, ctx.ground)
-	var side := (lv_radius + 1.0) * 2.0
-	var water := QuadFx.new().setup(SH_FLOOD, Vector2(side, side))
-	water.set_param("length", side)
-	water.set_param("width", side)
-	water.set_param("settle", 0.55)
-	water.set_param("seed", ctx.rng.randf() * 10.0)
-	water.set_param("deep", WATER_DEEP)
-	water.set_param("body", WATER_BODY)
-	water.set_param("mid", WATER_MID)
-	water.set_param("foam", WATER_FOAM)
-	water.set_param("foam_shadow", WATER_FOAM_SHADOW)
-	pool.add_child(water)
-	if standing:
-		# Left lying, the water settles calm, and fades as it soaks away.
-		water.tween_param("settle", 0.55, 1.0, DRAIN + 1.0, T_OPEN + lv_span, Tween.TRANS_SINE, Tween.EASE_OUT)
-		water.tween_param("fade", 1.0, 0.0, STAND_FADE, stand_end() - STAND_FADE, Tween.TRANS_QUAD, Tween.EASE_IN)
-	var shore := Shore.new()
-	shore.fx = self
-	shore.position = mouth
-	shore.z_index = 3
-	track(shore, ctx.ground)
-	# The turning: foam arms winding into the door, flecks riding them in, and the door itself over both.
-	var arms := Arms.new()
-	arms.fx = self
-	arms.position = mouth
-	arms.z_index = 3
-	track(arms, ctx.ground)
-	var flecks := Flecks.new()
-	flecks.fx = self
-	flecks.rng.seed = ctx.rng.randi()
-	flecks.position = mouth
-	flecks.z_index = 3
-	track(flecks, ctx.ground)
-	var door := Mouth.new()
-	door.fx = self
-	door.position = mouth
-	# Over the sheen and the rings: light does not reach into the hole, and a ring closing on it is gone at its lip.
-	door.z_index = 7
-	track(door, ctx.ground)
-	# The funnel: the screen itself is turned and drawn into the hole, harder as the water spreads, easing as it drains.
-	var funnel := FxParts.singularity(self, mouth, FUNNEL_R, FxParts.ICE)
-	funnel.set_param("strength", 0.0)
-	funnel.set_param("pinch", 0.0)
-	funnel.set_param("core_px", 0.0)
-	funnel.set_param("arm_alpha", 0.0)
-	funnel.set_param("rim_boost", 0.0)
-	funnel.set_param("tint", 0.0)
-	# A turn the other way round in the shader's own sense is clockwise on screen: the middle runs ahead of the rim.
-	funnel.tween_param("strength", 0.0, -1.1, SPREAD, T_OPEN, Tween.TRANS_QUAD, Tween.EASE_OUT)
-	funnel.tween_param("pinch", 0.0, 0.5, SPREAD, T_OPEN, Tween.TRANS_QUAD, Tween.EASE_OUT)
-	funnel.tween_param("arm_alpha", 0.0, 0.2, SPREAD, T_OPEN)
-	funnel.tween_param("strength", -1.1, 0.0, DRAIN, T_OPEN + lv_span, Tween.TRANS_QUAD, Tween.EASE_IN)
-	funnel.tween_param("pinch", 0.5, 0.0, DRAIN, T_OPEN + lv_span, Tween.TRANS_QUAD, Tween.EASE_IN)
-	funnel.tween_param("arm_alpha", 0.2, 0.0, DRAIN, T_OPEN + lv_span)
-	funnel.tween_param("alpha", 1.0, 0.0, 0.1, T_OPEN + lv_span + DRAIN - 0.1)
-	funnel.life = T_OPEN + lv_span + DRAIN + 0.05
-	# A cold sheen on the ground about the water, and pale sky glints on its surface.
-	var light := FxParts.ground_light(self, mouth, lv_radius * 1.1, SKY, 0.0)
+	# The hole in the paving, the water and the wet it leaves: one picture, driven each frame (_flow).
+	_water = PassageParts.well(self, mouth, MOUTH_R, SH_DEEP)
+	_water.size = Vector2.ONE * (lv_radius + 1.0) * 2.0
+	_water.z_index = 2
+	_water.set_param("below", Vector3(0.25, 0.45, 0.55))
+	_water.set_param("full", lv_radius)
+	_water.tween_param("loose", 0.0, 1.0, T_OPEN * 0.6)
+	_water.tween_param("fade", 1.0, 0.0, 0.3, duration - 0.3)
+	PassageParts.dice(ctx, 0, 2)
+	PassageParts.dice(ctx, 1)
+	PassageParts.stones(self, mouth, MOUTH_R * 0.8, 12, 3, Vector2(50, 150))
+	# The sky it gives back, on the walls about the water.
+	var light := PassageParts.light(self, mouth, lv_radius * 1.1, SHEEN)
 	light.tween_param("intensity", 0.0, 0.22, SPREAD, T_OPEN)
 	if standing:
 		# The standing water keeps a fainter sheen of sky, gone as it soaks away.
@@ -301,7 +235,7 @@ func _build() -> void:
 		"alt": Vector2(0, 2), "alt_speed": Vector2(14, 42), "life": Vector2(0.25, 0.5), "size": Vector2(1, 1)})
 	_spray.gravity = 220.0
 	_spray.emitting = false
-	_ripple_in = 0.3
+	_flow(0.0)
 
 
 ## The door is open: the water bursts out of it and begins to turn, and the circle is a danger the town knows.
@@ -318,22 +252,40 @@ func _open() -> void:
 	if is_instance_valid(_spray):
 		_spray.emitting = true
 	var sp := Iso.ground_to_screen(mouth)
-	var ring := FxParts.shockwave(self, mouth, FIRST_REACH + 1.2, FxParts.ICE_WAVE)
-	ring.set_param("thickness", 0.14)
-	ring.set_param("inner_heat", 0.0)
-	ring.tween_param("progress", 0.05, 1.0, 0.5, 0.0, Tween.TRANS_CUBIC, Tween.EASE_OUT)
-	ring.tween_param("fade", 1.0, 0.0, 0.3, 0.25)
-	ring.life = 0.6
-	var spray := FxParts.particles(self, ctx.overhead, sp, PixelParticles.Shape.SQUARE, Set2Parts.WATER_LIFE)
+	_splash(sp + Vector2(-20, 4), 120.0, 66.0, 0.9)
+	_splash(sp + Vector2(18, 14), 140.0, 84.0, 1.0)
+	var spray := FxParts.particles(self, ctx.overhead, sp, PixelParticles.Shape.SQUARE, Set2Parts.FOAM_LIFE)
 	spray.gravity = 320.0
 	spray.drag = 0.6
 	spray.burst(70, {"radius": FxParts.particle_radius(MOUTH_R), "speed": Vector2(20, 90), "dir": PixelParticles.Dir.OUTWARD,
-		"alt": Vector2(0, 10), "alt_speed": Vector2(60, 200), "life": Vector2(0.5, 1.1), "size": Vector2(1, 3)})
-	var foam := FxParts.particles(self, ctx.overhead, sp, PixelParticles.Shape.PUFF, Set2Parts.FOAM_LIFE)
-	foam.gravity = 260.0
-	foam.drag = 0.8
-	foam.burst(24, {"radius": FxParts.particle_radius(MOUTH_R * 0.6), "speed": Vector2(10, 40), "dir": PixelParticles.Dir.OUTWARD,
-		"alt": Vector2(0, 16), "alt_speed": Vector2(40, 140), "life": Vector2(0.5, 0.9), "size": Vector2(2, 4), "size_end_mul": 0.5})
+		"alt": Vector2(0, 10), "alt_speed": Vector2(60, 200), "life": Vector2(0.5, 1.1), "size": Vector2(1, 2)})
+	PassageParts.dice(ctx, 1)
+
+
+## Water thrown up at `at_px`, `wide` px across and `tall` px high: up in a third of `seconds`, and down again.
+func _splash(at_px: Vector2, wide: float, tall: float, seconds: float) -> void:
+	var q := FxParts.standing(self, SH_SPLASH, wide, tall * 1.25, ctx.world)
+	q.position = at_px.round()
+	q.set_param("size_px", q.size)
+	q.set_param("seed", fposmod(at_px.x * 0.13 + at_px.y * 0.37, 10.0))
+	q.tween_param("grow", 0.0, 1.0, seconds * 0.4, 0.0, Tween.TRANS_QUAD, Tween.EASE_OUT)
+	q.set_param("fall", 0.0)
+	q.tween_param("fall", 0.0, 1.0, seconds * 0.65, seconds * 0.35, Tween.TRANS_QUAD, Tween.EASE_IN)
+	q.life = seconds
+
+
+## The water as it stands now, handed to its picture.
+func _flow(delta: float) -> void:
+	if not is_instance_valid(_water):
+		return
+	var r := reach(t)
+	_run += delta * force(t)
+	_wetted = maxf(_wetted, r + 0.3 if r > 0.0 else 0.0)
+	_water.set_param("open", opening())
+	_water.set_param("reach", r)
+	_water.set_param("wet", _wetted)
+	_water.set_param("force", force(t))
+	_water.set_param("run", _run)
 
 
 ## The span is over: the water runs back into the door, and the torrent's roar dies with it.
@@ -372,17 +324,7 @@ func _fx_process(delta: float) -> void:
 	var r := reach(t)
 	if is_instance_valid(_glints):
 		_glints.spec["radius"] = FxParts.particle_radius(maxf(r - 0.3, 0.0))
-	_ripple_in -= delta
-	if r > MOUTH_R + 0.6 and t < T_OPEN + lv_span and _ripple_in <= 0.0:
-		# A ring of foam closing on the door: the water is going in, not out.
-		_ripple_in = RIPPLE_EVERY
-		var ripple := FxParts.shockwave(self, mouth, r, FxParts.ICE)
-		ripple.set_param("thickness", 0.05)
-		ripple.set_param("inner_heat", 0.0)
-		ripple.tween_param("progress", 0.95, MOUTH_R / r, 1.4, 0.0, Tween.TRANS_SINE, Tween.EASE_IN)
-		ripple.tween_param("fade", 0.0, 0.5, 0.5)
-		ripple.tween_param("fade", 0.5, 0.0, 0.3, 1.1)
-		ripple.life = 1.45
+	_flow(delta)
 
 
 ## One step of the torrent, `h` seconds ending at `now`: everyone in the water is carried toward the door and round
@@ -439,14 +381,9 @@ func _take(p: Person) -> void:
 		ctx.play(&"deep_take", mouth, -3.0)
 	if not DominionParts.staged(self):
 		return
-	# Where they went over the lip: a splash, and a ring closing on the hole.
+	# Where they went over the lip: a splash.
 	var sp := Iso.ground_to_screen(from)
-	var ring := FxParts.shockwave(self, mouth, MOUTH_R + 0.5, FxParts.ICE_WAVE)
-	ring.set_param("thickness", 0.1)
-	ring.set_param("inner_heat", 0.0)
-	ring.tween_param("progress", 1.0, 0.3, 0.45, 0.0, Tween.TRANS_QUAD, Tween.EASE_IN)
-	ring.tween_param("fade", 0.75, 0.0, 0.2, 0.25)
-	ring.life = 0.5
+	_splash(sp + Vector2(0, 5), 46.0, 40.0, 0.7)
 	var splash := FxParts.particles(self, ctx.overhead, sp, PixelParticles.Shape.SQUARE, Set2Parts.FOAM_LIFE)
 	splash.gravity = 300.0
 	splash.drag = 0.5
@@ -593,233 +530,3 @@ func _exit_tree() -> void:
 		(_roar as AudioStreamPlayer2D).stop()
 	_roar = null
 	super()
-
-
-## The water's shape at `r` from the door: a circle whose edge laps, in ground units.
-static func shore(r: float, time: float) -> PackedVector2Array:
-	var pts := PackedVector2Array()
-	for i in 72:
-		var a := float(i) / 72.0 * TAU
-		var w := r * (1.0 + 0.025 * sin(a * 5.0 + time * 2.1) + 0.018 * sin(a * 9.0 - time * 1.3) + 0.012 * sin(a * 3.0 + time * 0.7))
-		pts.append(Vector2(cos(a), sin(a)) * w)
-	return pts
-
-
-## The water's body on the ground: the circle of reach, lapping at its edge, with the flood drawn inside it (its
-## children are clipped to the shape).
-class Pool extends Node2D:
-	var fx: DoorToTheDeepFx
-
-	func _ready() -> void:
-		clip_children = CanvasItem.CLIP_CHILDREN_ONLY
-		visible = false
-
-	func _process(_delta: float) -> void:
-		if not is_instance_valid(fx) or fx.t > fx.visuals_end():
-			queue_free()  # done with, or its effect torn down first
-			return
-		# No water, no pool: a clipping parent that draws nothing would let the flood through whole.
-		visible = fx.reach(fx.t) > 0.02
-		queue_redraw()
-
-	func _draw() -> void:
-		if not is_instance_valid(fx):
-			return
-		var r := fx.reach(fx.t)
-		if r <= 0.02:
-			return
-		draw_colored_polygon(DoorToTheDeepFx.shore(r, fx.t), Color.WHITE)
-
-
-## The water's edge: a pale line lapping round the pool.
-class Shore extends Node2D:
-	var fx: DoorToTheDeepFx
-
-	func _process(_delta: float) -> void:
-		if not is_instance_valid(fx) or fx.t > fx.visuals_end():
-			queue_free()  # done with, or its effect torn down first
-			return
-		queue_redraw()
-
-	func _draw() -> void:
-		if not is_instance_valid(fx):
-			return
-		var r := fx.reach(fx.t)
-		if r <= 0.05:
-			return
-		var pts := DoorToTheDeepFx.shore(r, fx.t)
-		pts.append(pts[0])
-		draw_polyline(pts, Color(PALE, 0.4), 0.05)
-		draw_polyline(pts, Color(WATER_FOAM_SHADOW, 0.3), 0.1)
-
-
-## The torrent's foam arms: COUNT spirals of pale foam winding from the rim into the door, the way the water runs --
-## following one inward goes clockwise on screen. They turn TURN a second at the rim and the faster the nearer the
-## door (as RADIUS / r), so each arm winds itself tighter as it ages; before it is wound to nothing it fades, and a
-## fresh one, loosely wound, has faded in between its neighbours (two sets, half a LAP apart). Beads of brighter foam
-## run down each arm into the hole. Drawn in ground units about the mouth, out to the water's reach.
-class Arms extends Node2D:
-	const COUNT := 4
-	const SEGMENTS := 30
-	## How far an arm winds round the door for each e-fold nearer it, when half its age.
-	const WIND := 1.25
-	const LAP := 2.6
-	## The most the inside may run ahead of the rim, as a multiple of the rim's turn (it would be endless at the middle).
-	const LEAD_MOST := 3.5
-	var fx: DoorToTheDeepFx
-
-	func _process(_delta: float) -> void:
-		if not is_instance_valid(fx) or fx.t > fx.visuals_end():
-			queue_free()  # done with, or its effect torn down first
-			return
-		queue_redraw()
-
-	func _draw() -> void:
-		if not is_instance_valid(fx):
-			return
-		var outer := fx.reach(fx.t) - 0.08
-		var inner := MOUTH_R * fx.opening() * 0.8
-		if outer <= inner + 0.3:
-			return
-		var force := fx.force(fx.t)
-		for set_i in 2:
-			var age := fposmod(fx.t / LAP + 0.5 * float(set_i), 1.0)
-			var show := sin(PI * age)
-			show *= show * force
-			if show <= 0.02:
-				continue
-			for k in COUNT:
-				var a0 := TAU * (float(k) + 0.5 * float(set_i)) / float(COUNT) + TURN * fx.t
-				var pts := PackedVector2Array()
-				var cols := PackedColorArray()
-				var band := PackedColorArray()
-				for i in SEGMENTS + 1:
-					# Even steps in the logarithm: as many points to a turn near the door as at the rim.
-					var r := outer * pow(inner / outer, float(i) / float(SEGMENTS))
-					var lead := minf(fx.lv_radius / r - 1.0, LEAD_MOST)
-					var a := a0 + WIND * log(fx.lv_radius / r) + TURN * lead * (age - 0.5) * LAP
-					pts.append(Vector2(cos(a), sin(a)) * r)
-					# Faint at the rim, bright by the door; beads of foam running in along it.
-					var depth := clampf(1.0 - (r - inner) / (fx.lv_radius - inner), 0.0, 1.0)
-					var bead := 0.6 + 0.4 * sin(7.0 * log(fx.lv_radius / r) - 4.0 * fx.t + float(k) * 1.7)
-					var a_core := show * bead * lerpf(0.14, 0.95, depth)
-					cols.append(Color(PALE, a_core))
-					band.append(Color(WATER_FOAM_SHADOW, a_core * 0.4))
-				# A soft band of churned water, and the bright foam line along it.
-				draw_polyline_colors(pts, band, 0.17)
-				draw_polyline_colors(pts, cols, 0.06)
-
-
-## Flecks of foam riding the torrent: each goes round the door (TURN a second at the rim, faster inside, as the arms)
-## and in toward it, leaving a short streak behind along its way; at the door it is gone, and another starts at the
-## rim. They show the water's motion frame by frame; they follow the same way round as the people it carries.
-class Flecks extends Node2D:
-	const COUNT := 56
-	## How fast a fleck runs in, at the rim and at the mouth (ground units a second): quicker than the people, to be read.
-	const IN_RIM := 0.45
-	const IN_CORE := 1.7
-	## The streak behind a fleck: this many seconds of its way.
-	const TAIL := 0.16
-	var fx: DoorToTheDeepFx
-	var rng := RandomNumberGenerator.new()
-	var _r := PackedFloat32Array()
-	var _a := PackedFloat32Array()
-	var _age := PackedFloat32Array()
-
-	func _ready() -> void:
-		for i in COUNT:
-			_r.append(rng.randf_range(MOUTH_R * 0.6, fx.lv_radius))
-			_a.append(rng.randf() * TAU)
-			_age.append(1.0)
-
-	func _process(delta: float) -> void:
-		if not is_instance_valid(fx) or fx.t > fx.visuals_end():
-			queue_free()  # done with, or its effect torn down first
-			return
-		var reach := fx.reach(fx.t)
-		var force := fx.force(fx.t)
-		var gone := MOUTH_R * 0.55
-		for i in COUNT:
-			var r := _r[i] - _in(_r[i]) * force * delta
-			_age[i] += delta
-			if r < gone and reach > gone + 0.2:
-				r = reach * rng.randf_range(0.82, 1.0)
-				_a[i] = rng.randf() * TAU
-				_age[i] = 0.0
-			_r[i] = r
-			_a[i] = fposmod(_a[i] + _spin(r) * force * delta, TAU)
-		queue_redraw()
-
-	func _in(r: float) -> float:
-		return lerpf(IN_RIM, IN_CORE, clampf(1.0 - r / fx.lv_radius, 0.0, 1.0))
-
-	func _spin(r: float) -> float:
-		return TURN * fx.lv_radius / maxf(r, 0.45)
-
-	func _draw() -> void:
-		if not is_instance_valid(fx):
-			return
-		var reach := fx.reach(fx.t) - 0.1
-		var force := fx.force(fx.t)
-		if reach <= 0.2:
-			return
-		for i in COUNT:
-			var r := _r[i]
-			if r > reach:
-				continue
-			var a := _a[i]
-			var depth := clampf(1.0 - r / fx.lv_radius, 0.0, 1.0)
-			var alpha := clampf(_age[i] * 3.0, 0.0, 1.0) * force * lerpf(0.45, 0.95, depth)
-			var pts := PackedVector2Array()
-			var cols := PackedColorArray()
-			for j in 4:
-				var back := TAIL * float(j) / 3.0
-				var rj := minf(r + _in(r) * back, reach)
-				var aj := a - _spin(r) * back
-				pts.append(Vector2(cos(aj), sin(aj)) * rj)
-				cols.append(Color(1.0, 1.0, 1.0, alpha * (1.0 - float(j) / 3.0)))
-			draw_polyline_colors(pts, cols, 0.05)
-
-
-## The door in the street, the middle of the whirlpool: the water darkens as it slopes in to it, then a round black
-## hole MOUTH_R across each way, blacker to the middle, water going over its lip in turning streaks, a pale foam rim
-## with bright glints running round it the way the torrent turns.
-class Mouth extends Node2D:
-	var fx: DoorToTheDeepFx
-
-	func _process(_delta: float) -> void:
-		if not is_instance_valid(fx) or fx.t > fx.visuals_end():
-			queue_free()  # done with, or its effect torn down first
-			return
-		queue_redraw()
-
-	func _draw() -> void:
-		if not is_instance_valid(fx):
-			return
-		var o := fx.opening()
-		if o <= 0.01:
-			return
-		var r := MOUTH_R * o
-		var spin := fx.t * 2.4
-		# The slope: the water darker and darker toward the hole, no farther out than the water itself.
-		var slope := minf(fx.reach(fx.t), FUNNEL_R * 0.8)
-		for i in 5:
-			var sr := lerpf(slope, r * 1.1, float(i) / 4.0)
-			if sr > r:
-				draw_circle(Vector2.ZERO, sr, Color(DEEP, 0.09))
-		# The hole.
-		draw_circle(Vector2.ZERO, r, Color(0.005, 0.01, 0.03, 0.98))
-		draw_circle(Vector2.ZERO, r * 0.8, Color(0.0, 0.0, 0.01, 1.0))
-		draw_circle(Vector2.ZERO, r * 0.5, Color(0.0, 0.0, 0.0, 1.0))
-		# Water going over the lip and down: streaks turning in the throat, quicker the deeper.
-		for j in 5:
-			var a0 := spin * (1.0 + 0.35 * float(j)) + float(j) * 2.1
-			var rr := r * (0.92 - 0.14 * float(j))
-			draw_arc(Vector2.ZERO, rr, a0, a0 + 1.5 - 0.15 * float(j), 14, Color(SKY, 0.3 - 0.06 * float(j)), 0.04)
-		# The rim of foam, and the glints running round it.
-		draw_arc(Vector2.ZERO, r, 0.0, TAU, 48, Color(PALE, 0.6), 0.06)
-		draw_arc(Vector2.ZERO, r + 0.09, 0.0, TAU, 48, Color(SKY, 0.25), 0.04)
-		for j in 3:
-			var ga := spin * 0.9 + float(j) * TAU / 3.0
-			draw_arc(Vector2.ZERO, r, ga, ga + 0.75, 10, Color(1, 1, 1, 0.92), 0.085)
-			draw_arc(Vector2.ZERO, r + 0.12, ga - 0.5, ga + 0.2, 8, Color(PALE, 0.5), 0.05)

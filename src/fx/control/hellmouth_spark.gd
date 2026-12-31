@@ -24,8 +24,12 @@ const AFTER := 1.5
 const T_SHUT := 0.4
 const HOT := Color(1.0, 0.85, 0.55)
 const FLAME := Color(1.0, 0.55, 0.18)
-const DEEP_RED := Color(0.55, 0.06, 0.02)
-const WHITE_HOT := Color(1.0, 0.96, 0.85)
+## Its light on the walls and the paving: fire's own, never enough to turn a wall white.
+const LIGHT := Color(0.38, 0.19, 0.07)
+const BELOW := Vector3(0.98, 0.42, 0.09)
+const COLUMN := Vector2(150, 245)
+const SH_THROAT := preload("res://shaders/hell_throat.gdshader")
+const SH_COLUMN := preload("res://shaders/fire_column.gdshader")
 ## Wandering Mouth: how far from where it stands the mouth may be moved, and how fast it tears open at the new place.
 const WANDER := 4.0
 const MOVE_TEAR := 0.2
@@ -44,14 +48,14 @@ var _wander := false
 
 var _open := false
 var _threat := -1
-var _crack: Crack
+var _crack: QuadFx
 var _column: QuadFx
-var _core: QuadFx
 var _light: QuadFx
-var _rays: QuadFx
 var _haze: QuadFx
 var _embers: PixelParticles
-var _flames: PixelParticles
+var _licks: Array[FlameField] = []
+## How hard the last tick made it flare (1, dying in a quarter of a second).
+var _kick := 0.0
 var _breath: Node
 var _breath2: Node
 
@@ -87,22 +91,13 @@ func _build() -> void:
 
 ## The paving rumbles and the crack tears open at `at_pos` over `tear`: a dull red seam first, the ground under it warming.
 func _tear(at_pos: Vector2, tear: float) -> void:
-	_crack = Crack.new()
-	_crack.rng.seed = ctx.rng.randi()
-	_crack.radius = lv_radius * 0.8
-	_crack.position = at_pos
-	_crack.z_index = 4
-	_crack.build()
-	track(_crack, ctx.ground)
-	var tearing := create_tween()
-	tearing.tween_property(_crack, "open", 1.0, tear).from(0.0).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
-	_light = FxParts.ground_light(self, at_pos, lv_radius * 2.0, FLAME, 0.0)
+	PassageParts.dice(ctx, 1)
+	_crack = PassageParts.well(self, at_pos, lv_radius * 0.92, SH_THROAT)
+	_crack.set_param("below", BELOW)
+	_crack.tween_param("loose", 0.0, 1.0, tear * 0.7)
+	_crack.tween_param("open", 0.0, 1.0, tear * 0.75, tear * 0.25, Tween.TRANS_CUBIC, Tween.EASE_IN)
+	_light = FxParts.ground_light(self, at_pos, lv_radius * 2.0, LIGHT, 0.0)
 	_light.tween_param("intensity", 0.0, 0.8, tear, 0.0, Tween.TRANS_QUAD, Tween.EASE_IN)
-	var mark := FxParts.rings(self, at_pos, lv_radius, Color("ff7a3a"), 2, 20.0)
-	mark.set_param("scan", 0.0)
-	mark.tween_param("reveal", 0.0, 1.0, tear * 0.8, 0.0, Tween.TRANS_CUBIC, Tween.EASE_OUT)
-	mark.tween_param("fade", 1.0, 0.0, 0.3, tear)
-	mark.life = tear + 0.35
 	ctx.shake.add_trauma(0.12)
 	var sp := Iso.ground_to_screen(at_pos)
 	var dust := FxParts.particles(self, ctx.overhead, sp, PixelParticles.Shape.SQUARE, FxParts.DUST_LIFE)
@@ -130,28 +125,15 @@ func _pour(left: float) -> void:
 	ctx.shake.add_trauma(0.5)
 	ctx.impact.hitstop(0.05)
 	ctx.impact.aberration(2.0, 0.25)
-	# Light pouring up: a wide column and a white-hot core, flickering (see _fx_process), rays off the ground, the
-	# ground lit, the air over it shimmering.
-	_column = FxParts.standing(self, FxParts.SH_BEAM_ADD, 84.0, 380.0, ctx.overhead)
+	# Fire pouring up out of the throat, flames licking over its lip, the ground lit, the air over it shimmering.
+	_column = FxParts.standing(self, SH_COLUMN, COLUMN.x * lv_radius / RADIUS, COLUMN.y + 40.0, ctx.world)
+	_column.anchor = Vector2(0.5, (COLUMN.y + 20.0) / (COLUMN.y + 40.0))
 	_column.position = sp
-	_column.set_param("color", FLAME)
-	_column.set_param("intensity", 1.5)
-	_core = FxParts.standing(self, FxParts.SH_BEAM_ADD, 26.0, 340.0, ctx.overhead)
-	_core.position = sp
-	_core.set_param("color", WHITE_HOT)
-	_core.set_param("intensity", 1.6)
-	_rays = FxParts.ground_rays(self, mouth, lv_radius * 2.4, HOT, 48.0)
-	_rays.set_param("reach", 0.9)
-	_rays.set_param("intensity", 0.5)
+	_column.set_param("size_px", COLUMN * Vector2(lv_radius / RADIUS, 1.0))
+	_column.tween_param("grow", 0.1, 1.0, 0.3, 0.0, Tween.TRANS_CUBIC, Tween.EASE_OUT)
+	_lick(sp, left)
 	_haze = FxParts.heat_haze(self, sp, FxParts.particle_radius(lv_radius * 1.6), 2.4)
-	var halo := FxParts.bloom(self, sp + Vector2(0, -16), 48.0, FLAME, 1.0, 0.7)
-	halo.tween_param("intensity", 1.0, 0.0, 0.5, 0.0, Tween.TRANS_QUAD, Tween.EASE_OUT)
-	halo.life = 0.52
-	var ring := FxParts.shockwave(self, mouth, lv_radius + 1.2, FxParts.FIRE)
-	ring.set_param("thickness", 0.14)
-	ring.tween_param("progress", 0.05, 1.0, 0.4, 0.0, Tween.TRANS_EXPO, Tween.EASE_OUT)
-	ring.tween_param("fade", 1.0, 0.0, 0.2, 0.2)
-	ring.life = 0.42
+	PassageParts.dust_ring(self, mouth, lv_radius, 5, 34, Vector2(70, 150), Vector2(5, 9))
 	var air := FxParts.refract_ring(self, mouth, lv_radius + 1.8, HOT)
 	air.tween_param("progress", 0.05, 1.0, 0.5, 0.0, Tween.TRANS_CUBIC, Tween.EASE_OUT)
 	air.life = 0.52
@@ -161,12 +143,24 @@ func _pour(left: float) -> void:
 		"alt": Vector2(0, 10), "alt_speed": Vector2(40, 120), "life": Vector2(0.9, 1.8), "size": Vector2(1, 2)})
 	_embers.gravity = -45.0
 	_embers.drag = 0.6
-	_flames = FxParts.emitter(self, ctx.overhead, sp + Vector2(0, -2), PixelParticles.Shape.PUFF, FxParts.FIRE_LIFE, 40.0, left,
-		{"radius": FxParts.particle_radius(lv_radius * 0.6), "speed": Vector2(2, 10), "alt": Vector2(0, 6),
-		"alt_speed": Vector2(30, 90), "life": Vector2(0.3, 0.7), "size": Vector2(2, 5), "size_end_mul": 0.3})
-	_flames.gravity = -20.0
+	PassageParts.dice(ctx, 1)
 	FxParts.sparks(self, ctx.overhead, sp, 30, FxParts.FIRE_LIFE, Vector2(60, 220), Vector2(120, 320))
 	FxParts.debris(self, sp, 10, FxParts.particle_radius(lv_radius * 0.7), Vector2(40, 160), FxParts.HOT_ROCK, Vector2(1.5, 3.0), true)
+
+
+## Flames along the lip for `left` seconds: the far ones behind the column and whoever stands there, the near ones before them.
+func _lick(sp: Vector2, left: float) -> void:
+	_licks.clear()
+	var out := FxParts.particle_radius(lv_radius * 0.92)
+	for near in 2:
+		var row := FlameField.new()
+		row.position = sp + Vector2(0, out * 0.5 * (0.5 if near == 1 else -0.9))
+		track(row, ctx.world)
+		_licks.append(row)
+		for i in 11:
+			var a := PI * (float(i) + 0.2 + 0.6 * ArtKit.hash01(i, near)) / 11.0
+			var lip := Vector2(cos(a), sin(a) * 0.5 * (1.0 if near == 1 else -1.0)) * out * (0.92 + 0.14 * ArtKit.hash01(i, near + 5))
+			row.add(sp + lip - row.position, 12.0 + 20.0 * ArtKit.hash01(i, near + 9), left)
 
 
 ## Wandering Mouth: true at level 5 while the door is open and it has not yet been moved.
@@ -195,9 +189,8 @@ func follow_up(at_pos: Vector2, _extra: Dictionary) -> bool:
 	ctx.play(&"hm_ignite", mouth, 0.0)
 	_breath = ctx.play(&"hm_breath", mouth, -6.0)
 	if DominionParts.staged(self):
-		for e in [_embers, _flames]:
-			if is_instance_valid(e):
-				(e as PixelParticles).emitting = false
+		if is_instance_valid(_embers):
+			_embers.emitting = false
 		_close_visuals(was)
 		_tear(mouth, MOVE_TEAR)
 		_pour(left)
@@ -237,8 +230,7 @@ func _burn() -> void:
 	ctx.shake.add_trauma(0.07)
 	var sp := Iso.ground_to_screen(mouth)
 	FxParts.sparks(self, ctx.overhead, sp, 8, FxParts.FIRE_LIFE, Vector2(40, 140), Vector2(80, 220))
-	if is_instance_valid(_crack):
-		_crack.kick = 1.0
+	_kick = 1.0
 
 
 ## The roar is a loop that outlasts the door: the first voice gives way to a second halfway through.
@@ -266,16 +258,17 @@ func _close_visuals(at_pos: Vector2) -> void:
 	ctx.shake.add_trauma(0.25)
 	ctx.flash.call(Color(1.0, 0.7, 0.4, 0.1), 0.12)
 	if is_instance_valid(_crack):
-		var close := create_tween()
-		close.tween_property(_crack, "open", 0.0, T_SHUT).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
-		close.tween_callback(_crack.queue_free)
-	for q: QuadFx in [_column, _core]:
-		if is_instance_valid(q):
-			q.tween_param("intensity", 1.5, 0.0, T_SHUT, 0.0, Tween.TRANS_QUAD, Tween.EASE_IN)
-			q.life = q.age + T_SHUT + 0.02
-	if is_instance_valid(_rays):
-		_rays.tween_param("intensity", 0.5, 0.0, T_SHUT)
-		_rays.life = _rays.age + T_SHUT + 0.02
+		_crack.tween_param("open", 1.0, 0.0, T_SHUT, 0.0, Tween.TRANS_CUBIC, Tween.EASE_IN)
+		_crack.tween_param("loose", 1.0, 0.0, 1.0, T_SHUT)
+		_crack.life = _crack.age + T_SHUT + 1.02
+	if is_instance_valid(_column):
+		_column.tween_param("grow", 1.0, 0.05, T_SHUT, 0.0, Tween.TRANS_QUAD, Tween.EASE_IN)
+		_column.life = _column.age + T_SHUT
+	for row in _licks:
+		if is_instance_valid(row):
+			var out := row.create_tween()
+			out.tween_property(row, "modulate:a", 0.0, T_SHUT)
+			out.tween_callback(row.queue_free)
 	if is_instance_valid(_haze):
 		_haze.tween_param("strength", 2.4, 0.0, 1.0)
 		_haze.life = _haze.age + 1.02
@@ -284,11 +277,7 @@ func _close_visuals(at_pos: Vector2) -> void:
 		_light.life = _light.age + 1.22
 	var scorch := FxParts.decal(self, at_pos, lv_radius * 0.9, Color("ff6a1a"), Color("ffd27a"), Color(0.07, 0.05, 0.04, 0.9))
 	scorch.tween_param("heat", 1.0, 0.1, AFTER)
-	var ring := FxParts.shockwave(self, at_pos, lv_radius + 0.6, FxParts.FIRE)
-	ring.set_param("thickness", 0.1)
-	ring.tween_param("progress", 0.05, 1.0, 0.3, 0.0, Tween.TRANS_EXPO, Tween.EASE_OUT)
-	ring.tween_param("fade", 1.0, 0.0, 0.15, 0.15)
-	ring.life = 0.32
+	PassageParts.dust_ring(self, at_pos, lv_radius * 0.8, 9, 26, Vector2(30, 90), Vector2(3, 6))
 	FxParts.sparks(self, ctx.overhead, sp, 40, FxParts.FIRE_LIFE, Vector2(80, 260), Vector2(140, 340))
 	FxParts.smoke(self, sp, FxParts.particle_radius(lv_radius * 0.6), 18.0, 1.0, Vector2(25, 60), Vector2(3, 6), Vector2(1.0, 1.8), Color("ff7a2a"))
 
@@ -298,59 +287,10 @@ func _fx_process(_delta: float) -> void:
 	if not _open or not DominionParts.staged(self):
 		return
 	var flicker := 0.78 + 0.22 * sin(t * 23.0) * sin(t * 7.3) + 0.08 * sin(t * 41.0)
+	_kick = maxf(_kick - _delta * 4.0, 0.0)
 	if is_instance_valid(_column):
-		_column.set_param("intensity", 1.0 + 0.7 * flicker)
-	if is_instance_valid(_core):
-		_core.set_param("intensity", 1.1 + 0.7 * flicker)
+		_column.set_param("power", flicker + 0.35 * _kick)
 	if is_instance_valid(_light):
 		_light.set_param("intensity", 0.7 + 0.5 * flicker)
-	if is_instance_valid(_rays):
-		_rays.set_param("intensity", 0.3 + 0.3 * flicker)
 	if is_instance_valid(_crack):
-		_crack.pulse = flicker
-		_crack.kick = maxf(_crack.kick - _delta * 4.0, 0.0)
-		_crack.queue_redraw()
-
-
-## The mouth itself: a jagged crack in the paving, drawn on the ground layer in ground units, deep red at its lips,
-## white-orange at the middle. `open` 0..1 is how far it has torn, `pulse` the furnace's brightness.
-class Crack extends Node2D:
-	var rng := RandomNumberGenerator.new()
-	var radius := 1.2
-	var open := 0.0
-	var pulse := 1.0
-	var kick := 0.0
-	var _points: PackedVector2Array
-
-	## POINTS jagged points about the middle: a mouth longer across the screen than down it.
-	func build() -> void:
-		const POINTS := 11
-		_points = PackedVector2Array()
-		for i in POINTS:
-			var a := TAU * float(i) / float(POINTS)
-			var r := radius * rng.randf_range(0.55, 1.0)
-			# Longer along screen-x (ground (1, -1)), narrower along screen-y (ground (1, 1)).
-			var along := Vector2(1, -1).normalized() * cos(a) * r
-			var across := Vector2(1, 1).normalized() * sin(a) * r * 0.55
-			_points.append(along + across)
-
-	func _process(_d: float) -> void:
-		queue_redraw()
-
-	func _draw() -> void:
-		if open <= 0.01 or _points.is_empty():
-			return
-		var lips := PackedVector2Array()
-		var fire := PackedVector2Array()
-		var core := PackedVector2Array()
-		var k := open * (1.0 + 0.06 * kick)
-		for p in _points:
-			lips.append(p * k)
-			fire.append(p * k * 0.62)
-			core.append(p * k * 0.3)
-		var hot := clampf(pulse, 0.0, 1.0)
-		draw_colored_polygon(lips, Color(0.3, 0.03, 0.01, 0.95))
-		draw_colored_polygon(fire, Color(0.55 + 0.4 * hot, 0.08 + 0.3 * hot, 0.02, 1.0))
-		draw_colored_polygon(core, Color(1.0, 0.75 + 0.2 * hot, 0.45 + 0.4 * hot, 1.0))
-		for i in lips.size():
-			draw_line(lips[i], lips[(i + 1) % lips.size()], Color(0.12, 0.02, 0.01, 0.9), 0.04)
+		_crack.set_param("fierce", flicker + _kick)

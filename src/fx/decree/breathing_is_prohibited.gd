@@ -20,6 +20,8 @@ const T_LAND := 0.5
 const CLUTCH := 0.35
 ## The air comes back over this long once the law lifts (look only).
 const FADE := 0.6
+## The air itself, where it is seen to run (look only).
+const AIR := [Color(0.96, 0.98, 1.0, 0.75), Color(0.90, 0.94, 0.98, 0.45), Color(0.86, 0.90, 0.95, 0.20)]
 ## Leeway on the CHOKE seconds, for clocks summed frame by frame.
 const EPS := 0.0001
 
@@ -31,6 +33,7 @@ var law: LawZone
 ## Those choking where they stand (nowhere to run), so each is told once.
 var _rooted := {}
 var _hush: Hush
+var _cut: LawCut
 
 ## Level 5 twist (Nobody May Leave): a NO LEAVING law of STAY_TIME seconds laid with the air, so none can run until it
 ## lifts and the choking has run most of its course. Held by the cast; lifted at the end of the cast, at its early
@@ -63,11 +66,7 @@ func _build() -> void:
 	at(T_LAND + lv_hold_time, _lift)
 	ctx.play(&"br_hush", origin)
 	if DominionParts.staged(self):
-		DecreeParts.proclaim(self, origin, 50.0, 64.0, T_LAND, 0.9)
-		var mark := FxParts.rings(self, origin, lv_radius, DecreeParts.GILT, 2, 24.0)
-		mark.set_param("scan", 0.0)
-		mark.tween_param("reveal", 0.0, 1.0, T_LAND, 0.0, Tween.TRANS_CUBIC, Tween.EASE_OUT)
-		mark.life = T_LAND + 0.1
+		_cut = DecreeParts.carve(self, origin, lv_radius, LawCut.Sign.BREATH, minf(lv_radius * 0.52, 1.6), T_LAND)
 
 
 ## The air goes out.
@@ -89,18 +88,29 @@ func _land() -> void:
 	_void = ctx.play(&"br_void", origin)
 	if not DominionParts.staged(self):
 		return
-	_hush = Hush.new()
-	_hush.fx = self
-	_hush.position = Iso.ground_to_screen(origin).round()
-	_hush.z_index = 4
-	track(_hush, ctx.overhead_back)
-	# The air drawn out of it: a grey-gold ring thrown out to the edge, and a dull light that goes.
-	var out := FxParts.shockwave(self, origin, lv_radius * 1.15, DecreeParts.GILT_RAMP)
-	out.set_param("thickness", 0.12)
-	out.tween_param("progress", 0.05, 1.0, 0.45, 0.0, Tween.TRANS_CUBIC, Tween.EASE_OUT)
-	out.tween_param("fade", 1.0, 0.0, 0.2, 0.3)
-	out.life = 0.55
-	DominionParts.pulse(self, origin, lv_radius, Hush.HAZE_LIGHT, 0.5, 0.8)
+	_hush = Hush.over(self)
+	track(_hush, ctx.distort)
+	# The air goes out of it, and takes the dust of the street along.
+	_rush(1.0)
+	DecreeParts.pulse(self, origin, lv_radius, Hush.HAZE_LIGHT, 0.5, 0.8)
+
+
+## The air rushes out over the edge (`way` 1) or slams back into the middle (-1): dust along the ground, and streaks of it.
+func _rush(way: float) -> void:
+	var at := Iso.ground_to_screen(origin)
+	var far := lv_radius * FxParts.PX_PER_UNIT_MAJOR
+	var dir := PixelParticles.Dir.OUTWARD if way > 0.0 else PixelParticles.Dir.INWARD
+	var dust := DecreeParts.grains(self, ctx.overhead_back, at, PixelParticles.Shape.PUFF, DecreeParts.STONE_DUST)
+	dust.drag = 2.6
+	var streaks := DecreeParts.grains(self, ctx.overhead_back, at, PixelParticles.Shape.STREAK, AIR)
+	streaks.drag = 1.6
+	streaks.streak_len = 0.07
+	for i in 3:
+		var ring := far * ((0.35 + 0.3 * i) if way > 0.0 else (0.75 + 0.2 * i))
+		dust.burst(14, {"radius": ring, "dir": dir, "speed": Vector2(60, 170), "alt": Vector2(1, 5), "alt_speed": Vector2(4, 22),
+			"life": Vector2(0.5, 1.2), "size": Vector2(3, 6), "size_end_mul": 1.8})
+		streaks.burst(12, {"radius": ring, "dir": dir, "speed": Vector2(170, 320), "alt": Vector2(4, 26), "life": Vector2(0.18, 0.42),
+			"size": Vector2(0.7, 1.4)})
 
 
 ## The air comes back: the law is lifted, and whoever was choking breathes again.
@@ -117,7 +127,9 @@ func _lift() -> void:
 	if t >= T_LAND + lv_hold_time:
 		ctx.play(&"br_return", origin)
 	if DominionParts.staged(self):
-		DecreeParts.wave(self, origin, lv_radius * 1.2, 0.5, 0.05)
+		_rush(-1.0)
+		if _cut != null and is_instance_valid(_cut):
+			_cut.cool()
 
 
 ## The hush fades over `seconds`, if the voice is still this circle's.
@@ -237,38 +249,101 @@ func shown() -> float:
 	return clampf(1.0 - (t - T_LAND - lv_hold_time) / FADE, 0.0, 1.0)
 
 
-## The airless circle, drawn in screen space round its middle: a grey-gold haze on the ground with a still, thin
-## gilt rim and letters of law round it, motes of the last air rising and thinning, and a slow shimmer that moves out
-## over it. Over each one choking, a gilt arc that empties as his breath runs out. Its shapes are laid out once; each
-## frame only draws them.
-class Hush extends Node2D:
-	const HAZE := Color(0.5, 0.48, 0.42, 0.34)
+## The circle without air: what lies in it loses its colour and the air shivers at its edge (shaders/airless.gdshader); the dust still in the
+## air hangs where it was. Over each one choking, the air he has left: a bubble that empties. His breath is drawn out of him, over the edge.
+class Hush extends QuadFx:
+	const SH := preload("res://shaders/airless.gdshader")
 	const HAZE_LIGHT := Color(0.86, 0.8, 0.62)
-	const MOTES := 26
-	const LETTERS := 12
-	## A letter of law: three columns, four rows, a row per int, the high bit leftmost.
-	const GLYPHS := [[0b111, 0b010, 0b010, 0b111], [0b101, 0b111, 0b101, 0b101], [0b110, 0b101, 0b110, 0b100],
-		[0b111, 0b100, 0b110, 0b111]]
 	## How high over a person's feet his breath is shown.
-	const HEAD := 26.0
+	const HEAD := 27.0
+	const VAPOUR := [Color(0.95, 0.98, 1.0, 0.75), Color(0.90, 0.95, 1.0, 0.50), Color(0.86, 0.92, 1.0, 0.25)]
+	const VAPOUR_EVERY := 0.12
+	## The bubble's sizes: its picture's side, and how many steps it empties in.
+	const SIDE := 11
+	const STEPS := 9
+	static var _bubbles: ImageTexture
 	var fx: BreathFx
-	var _disc := PackedVector2Array()
-	## A unit ring (scaled when drawn as a hairline), and the rim in screen pixels (drawn unscaled, so its widths hold).
-	var _rim := PackedVector2Array()
-	var _rim_px := PackedVector2Array()
+	var _vapour: PixelParticles
+	var _next := 0.0
+	var _motes: Motes
 
 	## The ground circle's half width and half height on screen.
 	static func half_axes(r := RADIUS) -> Vector2:
 		return Vector2(r * 32.0 * sqrt(2.0), r * 16.0 * sqrt(2.0))
 
+	static func over(on: BreathFx) -> Hush:
+		var h := Hush.new()
+		var half := half_axes(on.lv_radius)
+		h.setup(SH, half * 2.26)
+		h.fx = on
+		h.position = Iso.ground_to_screen(on.origin).round()
+		h.set_param(&"from", h.position)
+		h.set_param(&"half_axes", half)
+		h.set_param(&"amount", 0.0)
+		return h
+
 	func _ready() -> void:
-		for i in 32:
-			_disc.append(Vector2.from_angle(TAU * float(i) / 32.0))
-		_rim = _disc.duplicate()
-		_rim.append(_disc[0])
-		var h := half_axes(fx.lv_radius)
-		for v in _rim:
-			_rim_px.append(v * h)
+		super()
+		_vapour = DecreeParts.grains(fx, fx.ctx.overhead_back, position, PixelParticles.Shape.PUFF, VAPOUR)
+		_vapour.auto_free = false
+		_vapour.drag = 0.4
+		_motes = Motes.new()
+		_motes.fx = fx
+		_motes.position = position
+		_motes.z_index = 1
+		fx.track(_motes, fx.ctx.distort)
+
+	func _process(delta: float) -> void:
+		super(delta)
+		if fx.t > fx.duration:
+			queue_free()
+			return
+		set_param(&"amount", fx.shown())
+		if fx.t < _next:
+			return
+		_next = fx.t + VAPOUR_EVERY
+		for body: Variant in fx.choking:
+			if not is_instance_valid(body):
+				continue
+			var at := (body as Person).foot_px() - position
+			var out := Vector2(at.x, at.y * 2.0).normalized() * 46.0
+			_vapour.burst(1, {"offset": at, "alt": Vector2(15, 19), "alt_speed": Vector2(3, 12), "velocity": Vector2(out.x, out.y * 0.5),
+				"life": Vector2(0.45, 0.9), "size": Vector2(1.6, 2.6), "size_end_mul": 2.0})
+
+	## A bubble of air in STEPS stages, from full to empty: a thin dark rim that pales toward the light, the air in it nearly clear, a glint on
+	## its upper left.
+	static func bubbles() -> ImageTexture:
+		if _bubbles != null:
+			return _bubbles
+		var img := Image.create_empty(SIDE * STEPS, SIDE, false, Image.FORMAT_RGBA8)
+		var mid := SIDE / 2
+		for n in STEPS:
+			var full := 1.0 - float(n) / float(STEPS - 1)
+			for y in SIDE:
+				for x in SIDE:
+					var d := Vector2(x - mid, y - mid).length()
+					if d > 5.3:
+						continue
+					var lit := x + y < SIDE - 3
+					var col := Color(0.72, 0.80, 0.86, 0.85) if lit else Color(0.12, 0.15, 0.20, 0.85)
+					if d <= 4.3:
+						# It empties from the top.
+						var level := (float(y - mid) + 4.5) / 9.0
+						if level >= 1.0 - full:
+							col = Color(0.62, 0.78, 0.88, 0.85) if d > 3.2 or x + y > SIDE + 1 else Color(0.84, 0.92, 0.97, 0.70)
+						else:
+							col = Color(0.10, 0.12, 0.17, 0.30)
+						if Vector2i(x, y) in [Vector2i(3, 3), Vector2i(4, 3), Vector2i(3, 4)]:
+							col = Color("ffffff")
+					img.set_pixel(n * SIDE + x, y, col)
+		_bubbles = ImageTexture.create_from_image(img)
+		return _bubbles
+
+
+## The dust that hung in the air when it went: it stays exactly where it was, and drops when the air is back. And the bubbles.
+class Motes extends Node2D:
+	const COUNT := 34
+	var fx: BreathFx
 
 	func _process(_delta: float) -> void:
 		if fx.t > fx.duration:
@@ -280,44 +355,22 @@ class Hush extends Node2D:
 		var a := fx.shown()
 		if a <= 0.0:
 			return
-		var h := half_axes(fx.lv_radius)
-		var now := fx.t
-		# The haze, and a little darker at its heart, where the air is thinnest.
-		draw_set_transform(Vector2.ZERO, 0.0, h)
-		draw_colored_polygon(_disc, Color(HAZE, HAZE.a * a))
-		draw_set_transform(Vector2.ZERO, 0.0, h * 0.55)
-		draw_colored_polygon(_disc, Color(0.22, 0.2, 0.18, 0.16 * a))
-		# The shimmer: two faint rings moving out over it, over and over.
-		for k in 2:
-			var s := fposmod(now * 0.45 + float(k) * 0.5, 1.0)
-			draw_set_transform(Vector2.ZERO, 0.0, h * lerpf(0.15, 1.0, s))
-			draw_polyline(_rim, Color(HAZE_LIGHT, 0.55 * a * (1.0 - s)), -1.0)
-		# The rim, ink under gilt, so it reads on any ground.
-		draw_set_transform(Vector2.ZERO)
-		draw_polyline(_rim_px, Color(DecreeParts.INK, 0.6 * a), 4.0)
-		draw_polyline(_rim_px, Color(DecreeParts.GILT, 0.95 * a), 2.0)
-		# Letters of law round the rim, turning slowly.
-		for i in LETTERS:
-			var ang := TAU * float(i) / float(LETTERS) + now * 0.08
-			var p := Vector2(h.x * 0.86 * cos(ang), h.y * 0.86 * sin(ang)).round()
-			var glyph: Array = GLYPHS[i % GLYPHS.size()]
-			for r in 4:
-				for c in 3:
-					if int(glyph[r]) & (1 << (2 - c)):
-						draw_rect(Rect2(p + Vector2(c - 1, r - 2), Vector2.ONE), Color(DecreeParts.GILT, 0.95 * a))
-		# The last of the air: motes laid out by order (a golden-angle spread), rising and thinning.
-		for i in MOTES:
+		var h := Hush.half_axes(fx.lv_radius)
+		var over := maxf(fx.t - T_LAND - fx.lv_hold_time, 0.0)
+		for i in COUNT:
 			var ang := TAU * fposmod(float(i) * 0.618034, 1.0)
-			var r := sqrt(fposmod(float(i) * 0.381966 + 0.11, 1.0))
-			var rise := fposmod(now * 0.35 + float(i) * 0.137, 1.0)
-			var p := Vector2(h.x * r * cos(ang), h.y * r * sin(ang) - rise * 22.0).round()
-			draw_rect(Rect2(p, Vector2(2.0, 2.0)), Color(HAZE_LIGHT, 0.7 * a * (1.0 - rise)))
-		# Over each one choking: his breath, an arc that empties as it runs out.
+			var r := sqrt(fposmod(float(i) * 0.381966 + 0.11, 1.0)) * 0.93
+			var up := 6.0 + 30.0 * fposmod(float(i) * 0.7548, 1.0)
+			var p := Vector2(h.x * r * cos(ang), h.y * r * sin(ang)).round()
+			up = maxf(up - 260.0 * over * over, 0.0)
+			var big := 2.0 if i % 4 == 0 else 1.0
+			draw_rect(Rect2(p, Vector2(big, 1.0)), Color(0.0, 0.0, 0.0, 0.28 * a))
+			draw_rect(Rect2(p - Vector2(0.0, roundf(up)), Vector2(big, big)), Color(0.96, 0.95, 0.90, 0.80 * a))
+		var tex := Hush.bubbles()
 		for body: Variant in fx.choking:
 			if not is_instance_valid(body):
 				continue
-			var p := body as Person
-			var left := clampf(1.0 - float(fx.choking[body]) / CHOKE, 0.0, 1.0)
-			var at := (p.foot_px() - position + Vector2(0.0, -HEAD)).round()
-			draw_arc(at, 3.5, -PI * 0.5, -PI * 0.5 + TAU * left, 12, Color(DecreeParts.INK, 0.7 * a), 3.0)
-			draw_arc(at, 3.5, -PI * 0.5, -PI * 0.5 + TAU * left, 12, Color(HAZE_LIGHT, 0.95 * a), 1.0)
+			var gone := clampf(float(fx.choking[body]) / CHOKE, 0.0, 1.0)
+			var at := ((body as Person).foot_px() - position + Vector2(0.0, -Hush.HEAD)).round()
+			draw_texture_rect_region(tex, Rect2(at - Vector2(Hush.SIDE / 2, Hush.SIDE), Vector2(Hush.SIDE, Hush.SIDE)),
+				Rect2(roundi(gone * (Hush.STEPS - 1)) * Hush.SIDE, 0, Hush.SIDE, Hush.SIDE), Color(1.0, 1.0, 1.0, a))

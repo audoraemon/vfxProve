@@ -39,6 +39,100 @@ static func proclaim(fx: FxTimeline, at: Vector2, radius_px: float, up: float, g
 		"size_end_mul": 0.4})
 
 
+## Stone dust, as a chisel throws it up, and the chips of the paving.
+const STONE_DUST := [Color(0.80, 0.76, 0.68, 0.75), Color(0.72, 0.68, 0.61, 0.60), Color(0.62, 0.58, 0.52, 0.40), Color(0.55, 0.52, 0.47, 0.20)]
+const CHIPS := [Color("cbc4b6"), Color("b3ac9f"), Color("989186"), Color("7f796f")]
+
+
+## The law's own sign cut into the ground at `at` (LawCut): its edge at `radius`, `sign_of` in the middle. It takes the one number from the god's
+## rng that proclaim() took.
+static func carve(fx: FxTimeline, at: Vector2, radius: float, sign_of: int, sign_r: float, gather: float) -> LawCut:
+	var c := LawCut.lay(fx, at, radius, sign_of, sign_r, gather)
+	_chisel(fx, c, at, FxParts.particles(fx, fx.ctx.overhead_back, Iso.ground_to_screen(at), PixelParticles.Shape.PUFF, STONE_DUST))
+	return c
+
+
+## The same without a number from the god's rng, for the places that never took one.
+static func engrave(fx: FxTimeline, at: Vector2, radius: float, sign_of: int, sign_r: float, gather: float) -> LawCut:
+	var c := LawCut.lay(fx, at, radius, sign_of, sign_r, gather)
+	_chisel(fx, c, at, grains(fx, fx.ctx.overhead_back, Iso.ground_to_screen(at), PixelParticles.Shape.PUFF, STONE_DUST))
+	return c
+
+
+static func _chisel(fx: FxTimeline, c: LawCut, at: Vector2, dust: PixelParticles) -> void:
+	c.dust = dust
+	c.dust.drag = 1.5
+	c.dust.wind = FxParts.WIND
+	c.dust.auto_free = false
+	c.chips = grains(fx, fx.ctx.overhead_back, Iso.ground_to_screen(at), PixelParticles.Shape.CHUNK, CHIPS)
+	c.chips.gravity = 420.0
+	c.chips.bounce = true
+	c.chips.drag = 0.6
+	c.chips.shadows = true
+	c.chips.auto_free = false
+
+
+## Dust and chips thrown off the ground at `at`: takes the two numbers from the god's rng that scatter() takes.
+static func chip_off(fx: FxTimeline, at: Vector2, count := 10, up := 4.0, bits: Array = CHIPS, haze: Array = STONE_DUST) -> void:
+	var sp := Iso.ground_to_screen(at) + Vector2(0, -up)
+	var chips := FxParts.particles(fx, fx.ctx.overhead, sp, PixelParticles.Shape.CHUNK, bits)
+	chips.gravity = 420.0
+	chips.bounce = true
+	chips.drag = 0.6
+	chips.shadows = true
+	chips.burst(count, {"radius": 5.0, "speed": Vector2(20, 90), "alt": Vector2(0, 6), "alt_speed": Vector2(50, 150),
+		"life": Vector2(0.6, 1.3), "size": Vector2(1, 2.6)})
+	var dust := FxParts.particles(fx, fx.ctx.overhead_back, sp, PixelParticles.Shape.PUFF, haze)
+	dust.drag = 1.6
+	dust.wind = FxParts.WIND
+	dust.burst(ceili(count * 0.5), {"radius": 6.0, "speed": Vector2(8, 36), "alt": Vector2(0, 6), "alt_speed": Vector2(6, 28),
+		"life": Vector2(0.6, 1.3), "size": Vector2(2, 4), "size_end_mul": 1.7})
+
+
+## A ring of dust driven out over the ground from the middle to `radius` as something lands there; asks the god's rng nothing.
+static func dust_ring(fx: FxTimeline, at: Vector2, radius: float, count := 36, size := Vector2(2, 5)) -> void:
+	var p := grains(fx, fx.ctx.overhead_back, Iso.ground_to_screen(at), PixelParticles.Shape.PUFF, STONE_DUST)
+	p.drag = 2.4
+	p.wind = FxParts.WIND
+	var far := radius * FxParts.PX_PER_UNIT_MAJOR
+	p.burst(count, {"radius": far * 0.55, "speed": Vector2(far * 0.5, far * 1.1), "dir": PixelParticles.Dir.OUTWARD, "alt": Vector2(0, 5),
+		"alt_speed": Vector2(6, 26), "life": Vector2(0.6, 1.4), "size": size, "size_end_mul": 1.8})
+
+
+## Lumps of something broken, which fall to the ground, bounce once, lie there a while and sink away (LawLumps). `pieces`: each [from (px from
+## `at` on the screen), velocity (px/s), spin (quarter turns a second), when it lands (s), half its breadth (px), any whole number].
+static func leave_lumps(fx: FxTimeline, at: Vector2, pieces: Array, colors: Array, fall: float, kind := PuffArt.Piece.SHARD, stay := 7.0) -> LawLumps:
+	var l := LawLumps.new()
+	l.position = at.round()
+	l.pieces = pieces.duplicate()
+	l.colors = colors
+	l.fall = fall
+	l.kind = kind
+	l.stay = stay
+	l.bed = fx.ctx.ground
+	l.add_to_group(SolarisPit.GROUP)
+	fx.ctx.overhead_back.add_child(l)
+	return l
+
+
+## Particles that ask the god's dice nothing: their own are seeded by the place.
+static func grains(fx: FxTimeline, parent: Node, screen_pos: Vector2, shape: PixelParticles.Shape, ramp: Array) -> PixelParticles:
+	var p := PixelParticles.new()
+	p.rng.seed = hash([screen_pos.round(), shape, fx.t])
+	p.shape = shape
+	p.ramp = PackedColorArray(ramp)
+	p.position = screen_pos
+	fx.track(p, parent)
+	return p
+
+
+## A soft light on the ground that dies away: the same lights the Decree's powers have always cast (the town's men mind a power's light).
+static func pulse(fx: FxTimeline, at: Vector2, radius: float, color: Color, strength := 0.7, seconds := 1.2) -> void:
+	var l := FxParts.ground_light(fx, at, radius, color, strength)
+	l.tween_param("intensity", strength, 0.0, seconds, 0.0, Tween.TRANS_QUAD, Tween.EASE_OUT)
+	l.life = seconds + 0.05
+
+
 ## Ink and gilt thrown off a place.
 static func scatter(fx: FxTimeline, at: Vector2, count := 14, up := 8.0) -> void:
 	var sp := Iso.ground_to_screen(at) + Vector2(0, -up)

@@ -10,7 +10,8 @@ extends FxTimeline
 ## - the way out is the farthest gate (EvacuationManager.choose), and no second thought turns him back (_recheck).
 ## None of it is a roll: the wrong choice is the worst by distance. Loud: a crooked bell tolls T_TOLL after the law
 ## lands, and that is when its danger lands (PowerBook.IMPACT), so the frightened it reaches already choose wrongly.
-## The law shows over the ground for its 15 s: a crooked gilt ring that will not sit level, and letters of law askew.
+## The law shows on the ground for its 15 s: a law cut crooked, its slabs knocked out of their places, over which the ground itself no longer
+## keeps its own law: paving stones hang in the air, dust falls upward, and the bell that tolls hangs mouth up. At the lift it all comes down.
 
 const RADIUS := 5.0
 const HOLD_TIME := 15.0
@@ -19,13 +20,12 @@ const T_LAND := 0.6
 const T_TOLL := 0.25
 ## The ring fades this long once the law lifts (look only).
 const FADE := 0.6
-## A crooked bell: the Decree's bell sign, knocked askew.
-const CROOKED_BELL: Array[int] = [0b00010, 0b00111, 0b01110, 0b11110, 0b01000]
 
 ## The law on the place (LawZone, DISORDER): laid at T_LAND, lifted at the end. null before.
 var law: LawZone
 
-var _ring: Askew
+var _cut: LawCut
+var _loose: Loose
 ## The two bowls beating out of tune while the law holds (a looping cue, faded at the lift).
 var _drone: Node
 
@@ -56,11 +56,8 @@ func _build() -> void:
 	at(T_LAND + lv_hold_time, _lift)
 	ctx.play(&"di_bell", origin)
 	if DominionParts.staged(self):
-		DecreeParts.proclaim(self, origin, 60.0, 70.0, T_LAND, 0.9)
-		var mark := FxParts.rings(self, origin, lv_radius, DecreeParts.GILT, 2, 24.0)
-		mark.set_param("scan", 0.0)
-		mark.tween_param("reveal", 0.0, 1.0, T_LAND, 0.0, Tween.TRANS_CUBIC, Tween.EASE_OUT)
-		mark.life = T_LAND + 0.1
+		_cut = DecreeParts.carve(self, origin, lv_radius, LawCut.Sign.BELL, minf(1.9, lv_radius * 0.42), T_LAND)
+		_cut.set_param(&"broken", 1.0)
 
 
 ## The law lands: from now on every choice made inside goes wrong.
@@ -74,21 +71,25 @@ func _land() -> void:
 	_drone = ctx.play(&"di_drone", origin)
 	if not DominionParts.staged(self):
 		return
-	_ring = Askew.new()
-	_ring.fx = self
-	_ring.position = Iso.ground_to_screen(origin).round()
-	_ring.z_index = 4
-	track(_ring, ctx.overhead_back)
+	_loose = Loose.new()
+	_loose.fx = self
+	_loose.z_index = 4
+	_loose.add_to_group(SolarisPit.GROUP)  # its stones lie there a while after the cast
+	# On the ground, under the houses: a stone that hangs behind a wall is behind it. Drawn in screen pixels.
+	_loose.transform = ctx.ground.transform.affine_inverse() * Transform2D(0.0, Iso.ground_to_screen(origin).round())
+	ctx.ground.add_child(_loose)
 
 
-## The crooked bell tolls: a gilt ring thrown out off-true, and the bell's sign hung askew over the middle.
+## The bell tolls, mouth up over the middle, and the light in the cut leaps.
 func _toll() -> void:
 	if not DominionParts.staged(self):
 		return
-	DecreeParts.wave(self, origin + Vector2(0.35, -0.2), lv_radius * 1.1, 0.7, 0.06)
-	var plate := DecreeParts.seal(self, origin, CROOKED_BELL, lv_hold_time - T_TOLL, 74.0, 4)
-	plate.shrink_at = 1.6
-	plate.shrink_px = 2
+	if is_instance_valid(_cut):
+		_cut.flare(0.45, 1.2)
+	var bell := Bell.new()
+	bell.position = Iso.ground_to_screen(origin).round()
+	bell.z_index = 8
+	track(bell, ctx.overhead)
 
 
 ## The law lifts: every choice goes right again.
@@ -102,8 +103,10 @@ func _lift() -> void:
 	_still(0.6)
 	if t >= T_LAND + lv_hold_time:
 		ctx.play(&"di_lift", origin)
-	if DominionParts.staged(self):
-		DecreeParts.wave(self, origin, lv_radius * 1.15, 0.5, 0.05)
+	if is_instance_valid(_cut):
+		_cut.cool()
+	if is_instance_valid(_loose):
+		_loose.drop()
 
 
 ## The drone fades over `seconds`, if the voice is still this law's.
@@ -184,85 +187,141 @@ func shown() -> float:
 	return clampf(1.0 - (t - T_LAND - lv_hold_time) / FADE, 0.0, 1.0)
 
 
-## Where the law holds, drawn in screen space round its middle: a faint ink wash, a gilt ring that will not sit true
-## (its rim dented by order, tilted and rocking slowly, set a little off its middle), a second ring off-true inside it
-## turning the other way, and letters of law round the rim, each knocked askew and some upside down, rocking as the
-## ring does. Its shapes are laid out once; each frame only draws them.
-class Askew extends Node2D:
-	const WASH := Color(0.07, 0.04, 0.11, 0.22)
-	const LETTERS := 14
-	## A letter of law: three columns, four rows, a row per int, the high bit leftmost.
-	const GLYPHS := [[0b111, 0b010, 0b010, 0b111], [0b101, 0b111, 0b101, 0b101], [0b110, 0b101, 0b110, 0b100],
-		[0b111, 0b100, 0b110, 0b111], [0b101, 0b101, 0b010, 0b010]]
-	## How far the rim is set off its middle, in screen pixels; how far it tilts and rocks, in radians.
-	const OFF := Vector2(5.0, -3.0)
-	const TILT := 0.09
-	const ROCK := 0.05
-	var fx: DisorderFx
-	var _disc := PackedVector2Array()
-	## The dented rim and the inner ring, in screen pixels round (0, 0).
-	var _rim := PackedVector2Array()
-	var _inner := PackedVector2Array()
-	## Each letter's place round the rim (0..1) and its own lean, laid out by order.
-	var _lean := PackedFloat32Array()
+## The bell, hung mouth up from nothing: it swings, its clapper standing in its mouth, tolls, and then falls -- upward, out of sight.
+class Bell extends Node2D:
+	const UP := 62.0
+	const RISES := 0.28
+	const HANGS := 1.7
+	const GONE := 0.8
+	var age := 0.0
 
-	## The ground circle's half width and half height on screen.
-	static func half_axes(r := RADIUS) -> Vector2:
-		return Vector2(r * 32.0 * sqrt(2.0), r * 16.0 * sqrt(2.0))
-
-	func _ready() -> void:
-		var h := half_axes(fx.lv_radius)
-		for i in 40:
-			var ang := TAU * float(i) / 40.0
-			_disc.append(Vector2.from_angle(ang))
-			# Dented by order: two slow lobes and a third, so the rim is nowhere quite round.
-			var dent := 1.0 + 0.045 * sin(ang * 2.0 + 0.7) + 0.03 * sin(ang * 3.0 + 2.1)
-			_rim.append(Vector2(cos(ang), sin(ang)) * h * dent)
-			_inner.append(Vector2(cos(ang), sin(ang)) * h * 0.72 * (1.0 + 0.05 * sin(ang * 2.0 + 2.4)))
-		_rim.append(_rim[0])
-		_inner.append(_inner[0])
-		for i in LETTERS:
-			var lean := 0.55 * sin(float(i) * 2.399963)
-			if i % 3 == 1:
-				lean += PI  # upside down
-			_lean.append(lean)
-
-	func _process(_delta: float) -> void:
-		if fx.t > fx.duration:
+	func _process(delta: float) -> void:
+		age += delta
+		if age > HANGS + GONE:
 			queue_free()
 			return
 		queue_redraw()
 
 	func _draw() -> void:
-		var a := fx.shown()
-		if a <= 0.0:
+		var come := 1.0 - pow(1.0 - clampf(age / RISES, 0.0, 1.0), 3.0)
+		var go := maxf(age - HANGS, 0.0)
+		var up := UP * come + 620.0 * go * go
+		var a := minf(clampf(age / 0.12, 0.0, 1.0), clampf((GONE - go) / 0.25, 0.0, 1.0))
+		var lean := 24.0 * sin(age * 5.2 + 0.9) * exp(-age * 0.55)
+		LawArt.shade(self, Vector2.ZERO, 28.0 - minf(up * 0.06, 14.0), 0.40 * a)
+		LawArt.bell(self, Vector2(0.0, -up), lean, true, Color(1.0, 1.0, 1.0, a))
+
+
+## What has come loose: slabs of the paving, lifted out of the ground where it is open, that hang and turn over their own shadows as long as the
+## law holds; grit and dust between them that fall upward. drop(): they weigh something again, fall, break and lie there a while. Nothing is
+## rolled: places, sizes and turns follow the order they were laid out in.
+class Loose extends Node2D:
+	const MOST := 40
+	const FALL := 760.0
+	const LIES := 6.0
+	const SINKS := 1.0
+	var fx: DisorderFx
+	## Each: [foot (px from this node), how high it hangs, kind, its own beat, when it comes loose].
+	var _slabs: Array = []
+	var _rising: PixelParticles
+	var _grit: PixelParticles
+	var _age := 0.0
+	var _dropped := -1.0
+	var _landed := PackedByteArray()
+	var _middle := Vector2.ZERO
+
+	func _ready() -> void:
+		var r := fx.lv_radius
+		_middle = Iso.ground_to_screen(fx.origin).round()
+		for i in 90:
+			if _slabs.size() >= MOST:
+				break
+			# Round the rim first, then inward, by the golden angle.
+			var rim := i % 3 != 2
+			var far := r * (0.90 - 0.10 * fposmod(float(i) * 0.381966, 1.0)) if rim else r * sqrt(0.08 + 0.56 * fposmod(float(i) * 0.754878, 1.0))
+			var g := fx.origin + Vector2.from_angle(float(i) * 2.399963) * far
+			if not _open(g):
+				continue
+			_slabs.append([Iso.ground_to_screen(g).round() - _middle, 9.0 + 25.0 * fposmod(float(i) * 0.569840, 1.0), i,
+				float(i) * 1.7, 0.45 * fposmod(float(i) * 0.618034, 1.0)])
+		_landed.resize(_slabs.size())
+		_rising = DecreeParts.grains(fx, fx.ctx.overhead_back, _middle, PixelParticles.Shape.PUFF, DecreeParts.STONE_DUST)
+		_rising.gravity = -70.0
+		_rising.auto_free = false
+		_grit = DecreeParts.grains(fx, fx.ctx.overhead_back, _middle, PixelParticles.Shape.CHUNK, DecreeParts.CHIPS)
+		_grit.gravity = -95.0
+		_grit.auto_free = false
+		_grit.shadows = true
+		var reach := r * FxParts.PX_PER_UNIT_MAJOR * 0.92
+		_rising.spec = {"radius": reach, "alt_speed": Vector2(1, 10), "life": Vector2(0.9, 1.6), "size": Vector2(1.5, 3), "size_end_mul": 0.7}
+		_grit.spec = {"radius": reach, "alt_speed": Vector2(0, 8), "life": Vector2(0.8, 1.35), "size": Vector2(1, 2.2)}
+		_rising.rate = 5.0 * r
+		_grit.rate = 7.0 * r
+		_rising.emitting = true
+		_grit.emitting = true
+
+	## Open ground: nothing stands there for a slab to come up through.
+	func _open(g: Vector2) -> bool:
+		if fx.ctx.env == null:
+			return true
+		for s in fx.ctx.env.near(g, 0.5):
+			if is_instance_valid(s) and not s.destroyed and s.footprint.grow(0.35).has_point(g):
+				return false
+		return true
+
+	func drop() -> void:
+		if _dropped >= 0.0:
 			return
-		var h := half_axes(fx.lv_radius)
-		var now := fx.t
-		var rock := TILT + ROCK * sin(now * 0.9)
-		# The wash, set true: where the law holds.
-		draw_set_transform(Vector2.ZERO, 0.0, h)
-		draw_colored_polygon(_disc, Color(WASH, WASH.a * a))
-		# The inner ring, off-true the other way, turning against the rim.
-		draw_set_transform(-OFF * 0.5, -rock * 1.4 + now * 0.03, Vector2.ONE)
-		draw_polyline(_inner, Color(DecreeParts.INK, 0.5 * a), 4.0)
-		draw_polyline(_inner, Color(DecreeParts.GILT, 0.6 * a), 2.0)
-		# The rim: ink under gilt, so it reads on any ground, set off its middle and tilted.
-		draw_set_transform(OFF, rock, Vector2.ONE)
-		draw_polyline(_rim, Color(DecreeParts.INK, 0.65 * a), 6.0)
-		draw_polyline(_rim, Color(DecreeParts.GILT, 0.95 * a), 3.0)
-		# Letters of law round the rim, each askew, rocking: gilt on an ink shadow, so they read on sand.
-		for i in LETTERS:
-			var ang := TAU * (float(i) + 0.5 * sin(float(i) * 1.3)) / float(LETTERS) - now * 0.05
-			var p := OFF + Vector2(h.x * 0.86 * cos(ang), h.y * 0.86 * sin(ang)).rotated(rock)
-			draw_set_transform(p.round(), _lean[i] + 0.25 * sin(now * 1.1 + float(i)), Vector2(3.0, 3.0))
-			var glyph: Array = GLYPHS[i % GLYPHS.size()]
-			for r in 4:
-				for c in 3:
-					if int(glyph[r]) & (1 << (2 - c)):
-						draw_rect(Rect2(Vector2(c - 1.2, r - 1.7), Vector2.ONE), Color(DecreeParts.INK, 0.7 * a))
-			for r in 4:
-				for c in 3:
-					if int(glyph[r]) & (1 << (2 - c)):
-						draw_rect(Rect2(Vector2(c - 1.5, r - 2.0), Vector2.ONE), Color(DecreeParts.GILT, 0.95 * a))
-		draw_set_transform(Vector2.ZERO)
+		_dropped = _age
+		for p: Variant in [_rising, _grit]:
+			if is_instance_valid(p):
+				(p as PixelParticles).emitting = false
+				(p as PixelParticles).gravity = FALL * 0.5
+
+	func _process(delta: float) -> void:
+		_age += delta
+		if _dropped < 0.0 and (not is_instance_valid(fx) or fx.finished):
+			drop()
+		if _dropped >= 0.0 and _age - _dropped > LIES:
+			queue_free()
+			return
+		if _dropped < 0.0 or _age - _dropped < 1.0 or _age - _dropped > LIES - SINKS:
+			queue_redraw()
+
+	func _height(i: int) -> float:
+		var s: Array = _slabs[i]
+		var since := _age - float(s[4])
+		if since <= 0.0:
+			return -1.0
+		var k := clampf(since / 0.9, 0.0, 1.0)
+		var h := float(s[1]) * (1.0 - pow(1.0 - k, 3.0) + 0.16 * sin(k * PI)) + 2.2 * sin(_age * 1.3 + float(s[3])) * k
+		if _dropped >= 0.0:
+			var f := _age - _dropped
+			h -= 0.5 * FALL * f * f
+			if h <= 0.0 and _landed[i] == 0:
+				_landed[i] = 1
+				if i % 2 == 0 and is_instance_valid(_rising):
+					_rising.burst(3, {"offset": s[0], "radius": 6.0, "speed": Vector2(10, 40), "alt_speed": Vector2(6, 22),
+						"life": Vector2(0.3, 0.6), "size": Vector2(2, 4), "size_end_mul": 1.6})
+		return maxf(h, 0.0)
+
+	func _draw() -> void:
+		var sink := 0.0
+		if _dropped >= 0.0:
+			sink = ceilf(clampf((_age - _dropped - LIES + SINKS) / SINKS, 0.0, 1.0) * 5.0) / 5.0
+		var heights := PackedFloat32Array()
+		# The holes they came out of, and their shadows there.
+		for i in _slabs.size():
+			var h := _height(i)
+			heights.append(h)
+			if h < 0.0:
+				continue
+			var foot: Vector2 = _slabs[i][0]
+			LawArt.shade(self, foot, 9.0 - minf(h * 0.12, 4.0), 0.46 * (1.0 - sink))
+		var turn_now := _age if _dropped < 0.0 else _dropped
+		for i in _slabs.size():
+			if heights[i] < 0.0:
+				continue
+			var s: Array = _slabs[i]
+			var turn := 0.05 * float(s[3]) + 0.06 * turn_now * (1.0 if i % 2 == 0 else -1.0)
+			LawArt.slab(self, int(s[2]), (s[0] as Vector2) + Vector2(0.0, -heights[i] - 5.0), turn, Color(1.0, 1.0, 1.0, 1.0 - sink))

@@ -72,6 +72,10 @@ var lv_radius := RADIUS
 var lv_hold_time := HOLD_TIME
 
 
+## The law cut into the paving under the fence (look only).
+var _cut: LawCut
+
+
 func _build() -> void:
 	lv_radius = float(PowerBook.stat(extra, "fenced", "RADIUS", RADIUS)) * float(extra.get("area", 1.0))
 	lv_hold_time = float(PowerBook.stat(extra, "fenced", "HOLD_TIME", HOLD_TIME))
@@ -92,12 +96,8 @@ func _build() -> void:
 		sigil = track(s, ctx.overhead) as Node2D
 	if not DominionParts.staged(self):
 		return
-	DecreeParts.proclaim(self, origin, 70.0, 76.0, T_DRIVE + 0.2, 0.6)
-	var mark := FxParts.rings(self, origin, lv_radius, DecreeParts.GILT, 2, 24.0)
-	mark.set_param("scan", 0.0)
-	mark.tween_param("reveal", 0.0, 1.0, T_LAND, 0.0, Tween.TRANS_CUBIC, Tween.EASE_OUT)
-	mark.life = T_LAND + 0.1
-	# The fence: its posts, rail and words, drawn from the first post's fall to the last one sinking.
+	_cut = DecreeParts.carve(self, origin, lv_radius, LawCut.Sign.FENCE, minf(1.5, lv_radius * 0.4), T_LAND)
+	# The fence: its posts, its rails and its notices, drawn from the first post's fall to the last one sinking.
 	var fence := Fence.new()
 	fence.fx = self
 	fence.position = Iso.ground_to_screen(origin).round()
@@ -117,10 +117,7 @@ func _land() -> void:
 	_hum = ctx.play(&"law_hum", origin)
 	if not DominionParts.staged(self):
 		return
-	DecreeParts.wave(self, origin, lv_radius * 1.05, 0.7, 0.05)
-	var plate := DecreeParts.seal(self, origin, DecreeParts.BARS, 2.2, 84.0, 4)
-	plate.shrink_at = 1.4
-	plate.shrink_px = 2
+	DecreeParts.dust_ring(self, origin, lv_radius, 40, Vector2(2, 4))
 
 
 ## The law lifts: both rules end, and whoever they held is let go.
@@ -133,8 +130,10 @@ func _lift() -> void:
 	_hush(0.6)
 	if t >= T_LAND + lv_hold_time:
 		ctx.play(&"fe_sink", origin)
+	if is_instance_valid(_cut):
+		_cut.cool()
 	if DominionParts.staged(self):
-		DecreeParts.wave(self, origin, lv_radius * 1.1, 0.5, 0.04)
+		DecreeParts.dust_ring(self, origin, lv_radius, 30, Vector2(2, 4))
 
 
 ## The hum fades over `seconds`, if the voice is still this fence's.
@@ -192,7 +191,8 @@ func follow_up(_at: Vector2, extra_data: Dictionary) -> bool:
 	if not law.kinds.has(kind):
 		law.kinds.append(kind)
 	if DominionParts.staged(self):
-		DecreeParts.wave(self, origin, lv_radius * 0.6, 0.5, 0.04)
+		if is_instance_valid(_cut):
+			_cut.flare()
 		ctx.play(&"fe_posts", origin)
 	return true
 
@@ -240,152 +240,111 @@ func shown() -> float:
 	return clampf(1.0 - (t - T_LAND - lv_hold_time) / FADE, 0.0, 1.0)
 
 
-## The fence, drawn in screen space round its middle (over the town, as every Decree mark is): a ring of iron posts on
-## the circle's rim, each driven down from above in its turn and struck home with a gilt spark, joined by an iron rail
-## low on the ground and drawn far ones first; inside it an ink wash and the two rules' words in gilt on ink plates laid
-## flat on the ground. Its shapes are laid out once; each frame only draws them.
+## The fence: a ring of wrought iron bars with spear heads (LawBars), each dropped from above in its turn and driven home into the cut with dust
+## and sparks, joined by two rails; and on its near side a notice for each rule, parchment nailed to the bars and sealed with wax, over every
+## roof, so that what the law forbids can be read whatever stands inside it.
 class Fence extends Node2D:
 	const POSTS := 36
-	## A post's height and half width, in screen pixels; how high it falls from as it is driven; how long its spark shows.
+	## A bar's height and half thickness, its spear's head, its two rails, how high it falls from as it is driven (px); how long it falls.
 	const HIGH := 34.0
-	const HALF := 3.5
+	const HALF := 2.0
+	const POINT := 11.0
+	const RAILS := Vector3(9.0, 27.0, -1.0)
 	const DROP := 60.0
 	const FALL := 0.12
-	const SPARK := 0.2
-	const WASH := Color(0.07, 0.04, 0.11, 0.24)
-	const IRON := Color(0.15, 0.15, 0.2)
-	const IRON_LIGHT := Color(0.5, 0.5, 0.58)
-	## The words' size, and how flat they lie on the ground.
-	const SIZE := 22
-	const FLAT := Vector2(2.0, 1.1)
+	## The notices' writing; how a new one is slapped on.
+	const SIZE := 16
+	const NAIL := 0.14
+	const SPARK := [Color("fff3c4"), Color("ffc24a"), Color("e07a1e"), Color("8a3d12")]
 	var fx: FencedFx
-	var _disc := PackedVector2Array()
-	## Each post's foot, in screen pixels round (0, 0), in its turn round the ring; and the order to draw them, far first.
-	var _feet := PackedVector2Array()
-	var _order := PackedInt32Array()
-	## The rail: the posts' feet, the ring closed.
-	var _rail := PackedVector2Array()
-	var _words := PackedStringArray()
-	var _widths := PackedFloat32Array()
-	var _third_word := ""
-	var _third_w := 0.0
+	var _bars: LawBars
+	var _dust: PixelParticles
+	var _sparks: PixelParticles
+	var _driven := 0
+	## Each notice: [its words, their width, where its middle hangs (px from this node), when it is nailed up].
+	var _notes: Array = []
 
 	## The ground circle's half width and half height on screen.
 	static func half_axes(r := RADIUS) -> Vector2:
 		return Vector2(r * 32.0 * sqrt(2.0), r * 16.0 * sqrt(2.0))
 
 	func _ready() -> void:
+		_bars = LawBars.ring_of(LawBars.IRON, HIGH, HALF)
+		_bars.set_param(&"hoops", RAILS)
+		_bars.set_param(&"hoop", 1.6)
+		_bars.set_param(&"point", POINT)
+		_bars.set_param(&"bars", float(POSTS))
+		_bars.set_param(&"drive", Vector4(T_DRIVE, T_LAND, DROP, FALL))
+		_bars.show_behind_parent = true
+		add_child(_bars)
+		_bars.stand(position, fx.lv_radius, DROP + POINT + 6.0)
+		_bars.position -= position
+		_dust = DecreeParts.grains(fx, fx.ctx.overhead_back, position, PixelParticles.Shape.PUFF, DecreeParts.STONE_DUST)
+		_dust.auto_free = false
+		_dust.drag = 1.8
+		_dust.wind = FxParts.WIND
+		_sparks = DecreeParts.grains(fx, fx.ctx.overhead_back, position, PixelParticles.Shape.SQUARE, SPARK)
+		_sparks.auto_free = false
+		_sparks.gravity = 260.0
+		for i in fx.rules.size():
+			_note(fx.rules[i], (float(i) - float(fx.rules.size() - 1) * 0.5) * 0.62, T_LAND + 0.12 * float(i))
+		_look()
+
+	## A notice of `rule` at `turn` (radians round from the ring's nearest point).
+	func _note(rule: String, turn: float, when: float) -> void:
 		var h := half_axes(fx.lv_radius)
-		for i in 40:
-			_disc.append(Vector2.from_angle(TAU * float(i) / 40.0))
-		var order: Array[int] = []
-		for i in POSTS:
-			# Driven in one after another in one sweep round the ring, from its left-hand end.
-			var ang := PI + TAU * float(i) / float(POSTS)
-			_feet.append(Vector2(cos(ang), sin(ang)) * h)
-			order.append(i)
-		order.sort_custom(func(a: int, b: int) -> bool: return _feet[a].y < _feet[b].y if _feet[a].y != _feet[b].y else a < b)
-		for i in order:
-			_order.append(i)
-		_rail = _feet.duplicate()
-		_rail.append(_feet[0])
-		for r in fx.rules:
-			_words.append(String(WORDS[r]))
-			_widths.append(UiTheme.width(String(WORDS[r]), SIZE))
+		var words := String(WORDS[rule])
+		_notes.append([words, UiTheme.width(words, SIZE), Vector2(sin(turn) * h.x, cos(turn) * h.y - HIGH * 0.52).round(), when])
+
+	func _look() -> void:
+		_bars.set_param(&"now", fx.t)
+		_bars.set_param(&"standing", fx.standing(0, POSTS) if fx.t >= T_LAND else 1.0)
+		_bars.set_param(&"glow", fx.shown() if fx.t >= T_LAND else 0.7)
 
 	func _process(_delta: float) -> void:
 		if fx.t > fx.duration:
 			queue_free()
 			return
+		_look()
+		var h := half_axes(fx.lv_radius)
+		while _driven < POSTS and fx.t >= FencedFx.driven_at(_driven, POSTS):
+			var foot := Vector2.from_angle(PI + TAU * float(_driven) / float(POSTS)) * h
+			_driven += 1
+			_dust.burst(3, {"offset": foot, "radius": 4.0, "speed": Vector2(8, 34), "alt_speed": Vector2(8, 26), "life": Vector2(0.5, 1.0),
+				"size": Vector2(2, 4), "size_end_mul": 1.7})
+			_sparks.burst(4, {"offset": foot, "radius": 1.0, "speed": Vector2(20, 80), "alt": Vector2(1, 4), "alt_speed": Vector2(30, 90),
+				"life": Vector2(0.15, 0.35), "size": Vector2(1, 1.6)})
+		if fx.third != "" and _notes.size() == fx.rules.size():
+			_note(fx.third, 0.0 if fx.rules.size() % 2 == 0 else 0.62, fx.third_at)
 		queue_redraw()
 
 	func _draw() -> void:
-		var now := fx.t
-		_draw_ground(now)
-		for i in _order:
-			_draw_post(i, now)
-
-	## The wash, the rail and the words: on the ground, under the posts.
-	func _draw_ground(now: float) -> void:
 		var a := fx.shown()
 		if a <= 0.0:
 			return
-		var h := half_axes(fx.lv_radius)
-		draw_set_transform(Vector2.ZERO, 0.0, h)
-		draw_colored_polygon(_disc, Color(WASH, WASH.a * a))
-		draw_set_transform(Vector2.ZERO)
-		draw_polyline(_rail, Color(DecreeParts.INK, 0.75 * a), 7.0)
-		draw_polyline(_rail, Color(IRON_LIGHT, 0.9 * a), 3.0)
-		draw_polyline(_rail, Color(DecreeParts.GILT, 0.6 * a), 1.0)
-		# The two rules' words, laid flat on the ground on ink plates: the first above the middle, the second below,
-		# each written in as its stroke runs under it.
-		var font := UiTheme.font_for(SIZE)
-		for k in _words.size():
-			var stroke := clampf((now - T_LAND - 0.15 * float(k)) / 0.35, 0.0, 1.0)
-			_draw_word(font, _words[k], _widths[k], (-0.3 if k == 0 else 0.3) * h.y, stroke, a)
-		# Third Clause: the added rule's words, written in below the two once it is added.
-		if fx.third != "":
-			if _third_word == "":
-				_third_word = String(WORDS[fx.third])
-				_third_w = UiTheme.width(_third_word, SIZE)
-			_draw_word(font, _third_word, _third_w, 0.7 * h.y, clampf((now - fx.third_at) / 0.35, 0.0, 1.0), a)
-		draw_set_transform(Vector2.ZERO)
-
-	## One rule's words on their ink plate, laid flat at `y`, its gilt stroke run `stroke` of the way.
-	func _draw_word(font: Font, word: String, w: float, y: float, stroke: float, a: float) -> void:
-		draw_set_transform(Vector2(0.0, y), 0.0, FLAT)
-		var at := Vector2(-w * 0.5, 7.0).round()
-		var plate := Rect2(at + Vector2(-5.0, -SIZE + 2.0), Vector2(w + 10.0, SIZE + 6.0))
-		draw_rect(plate.grow(1.0), Color(DecreeParts.GILT, 0.55 * a))
-		draw_rect(plate, Color(DecreeParts.INK, 0.72 * a))
-		draw_string(font, at + Vector2(1.0, 1.0), word, HORIZONTAL_ALIGNMENT_LEFT, -1, UiTheme.px(SIZE), Color(DecreeParts.INK, a))
-		draw_string(font, at, word, HORIZONTAL_ALIGNMENT_LEFT, -1, UiTheme.px(SIZE), Color(DecreeParts.GILT, a))
-		var line := at.y + 4.0
-		draw_line(Vector2(at.x - 3.0, line), Vector2(at.x - 3.0 + (w + 6.0) * stroke, line), Color(DecreeParts.GILT, 0.9 * a), 1.0)
-
-	## Post `i`: falling from above until it is driven home, a gilt spark at its foot as it strikes, then standing; it
-	## sinks as the law lifts.
-	func _draw_post(i: int, now: float) -> void:
-		var home := FencedFx.driven_at(i, POSTS)
-		var foot := _feet[i]
-		var drop := 0.0
-		var stand := fx.standing(i, POSTS)
-		if now < home:
-			var fall := (now - (home - FALL)) / FALL
-			if fall < 0.0:
-				return
-			drop = DROP * (1.0 - fall * fall)
-			stand = 1.0
-		if stand <= 0.0:
-			return
-		var high := HIGH * stand
-		var top := foot + Vector2(0.0, -high - drop)
-		var base := foot + Vector2(0.0, -drop)
-		# Its shadow on the ground once it is in.
-		if drop <= 0.0:
-			draw_line(foot + Vector2(-HALF, 1.5), foot + Vector2(HALF + 6.0, 1.5), Color(DecreeParts.INK, 0.6 * stand), 3.0)
-		draw_rect(Rect2(top + Vector2(-HALF - 1.5, -1.5), Vector2(HALF * 2.0 + 3.0, high + 3.0)), Color(DecreeParts.INK, 0.95))
-		draw_rect(Rect2(top + Vector2(-HALF, 0.0), Vector2(HALF * 2.0, high)), IRON)
-		draw_rect(Rect2(top + Vector2(-HALF, 0.0), Vector2(2.0, high)), IRON_LIGHT)
-		# A gilt finial: a flat cap and a spear point over it, the law's mark on every post.
-		draw_rect(Rect2(top + Vector2(-HALF - 1.5, -4.0), Vector2(HALF * 2.0 + 3.0, 3.0)), DecreeParts.GILT)
-		draw_rect(Rect2(top + Vector2(-1.5, -8.0), Vector2(3.0, 4.0)), DecreeParts.GILT)
-		draw_rect(Rect2(top + Vector2(-0.5, -10.0), Vector2(1.0, 2.0)), Color(1.0, 0.96, 0.82))
-		# Struck home: a gilt spark round its foot, thrown out and gone.
-		var since := now - home
-		if since >= 0.0 and since < SPARK:
-			var k := since / SPARK
-			var r := 4.0 + 14.0 * k
-			var c := Color(DecreeParts.GILT, 1.0 - k)
-			draw_line(base + Vector2(-r, 0.0), base + Vector2(-r * 0.4, -r * 0.35), c, 2.0)
-			draw_line(base + Vector2(r, 0.0), base + Vector2(r * 0.4, -r * 0.35), c, 2.0)
-			draw_line(base + Vector2(-r * 0.7, 1.0), base + Vector2(r * 0.7, 1.0), Color(DecreeParts.INK, 0.6 * (1.0 - k)), 3.0)
+		var sink := HIGH * (1.0 - fx.standing(0, POSTS))
+		for n: Array in _notes:
+			var since: float = fx.t - float(n[3])
+			if since < 0.0:
+				continue
+			var w := float(n[1]) + 6.0
+			var broad := w + LawArt.TAG_END * 2.0
+			# Slapped on from a little above, then still.
+			var at := ((n[2] as Vector2) + Vector2(-broad * 0.5, -LawArt.TAG_H * 0.5 - 9.0 * (1.0 - clampf(since / NAIL, 0.0, 1.0)) + sink)).round()
+			var c := Color(1.0, 1.0, 1.0, minf(a * 1.4, 1.0))
+			draw_rect(Rect2(at + Vector2(3.0, LawArt.TAG_H - 1.0), Vector2(broad - 4.0, 3.0)), Color(0.0, 0.0, 0.0, 0.35 * c.a))
+			LawArt.tag(self, at, w, c)
+			LawArt.middle(self, &"wax", 0, at + Vector2(broad - 9.0, LawArt.TAG_H), c)
+		for n: Array in _notes:
+			if fx.t >= float(n[3]) + NAIL:
+				LawArt.ink(self, (n[2] as Vector2) + Vector2(-float(n[1]) * 0.5, 5.0 + sink), n[0], SIZE, minf(a * 1.4, 1.0))
 
 
-## Third Clause's centre sigil (level 5): a small gilt clause mark on the ground at the fence's middle, where the order wheel
-## opens. A subject for Targeting (ground_pos, is_alive()); drawn only, no simulation state. It stands while the cast can take the
-## clause (the law holds, none added yet), and is freed with the cast.
+## Third Clause's place in the fence's middle (level 5): a leaf of parchment nobody has written on yet, its seal already set, hanging over the
+## sign, where the order wheel opens. A subject for Targeting (ground_pos, is_alive()); drawn only, no simulation state. It is there while the
+## cast can take the clause (the law holds, none added yet), and is freed with the cast.
 class Sigil extends Node2D:
+	const UP := 16.0
 	var fx: FencedFx
 	var ground_pos := Vector2.ZERO
 
@@ -401,11 +360,11 @@ class Sigil extends Node2D:
 		var a := clampf(fx.shown(), 0.0, 1.0)
 		if a <= 0.0:
 			return
-		var pulse := 0.65 + 0.35 * sin(fx.t * 4.0)
-		var g := Color(DecreeParts.GILT, a * pulse)
-		draw_set_transform(Vector2.ZERO, 0.0, Vector2(2.0, 1.0))
-		draw_arc(Vector2.ZERO, 7.0, 0.0, TAU, 20, Color(DecreeParts.INK, a * 0.8), 4.0)
-		draw_arc(Vector2.ZERO, 7.0, 0.0, TAU, 20, g, 2.0)
-		draw_set_transform(Vector2.ZERO)
-		draw_rect(Rect2(-1.0, -8.0, 2.0, 16.0), g)
-		draw_rect(Rect2(-8.0, -1.0, 16.0, 2.0), g)
+		var up := UP + roundf(1.5 * sin(fx.t * 2.0))
+		# Its shadow, and the light of the sign on its foot.
+		LawArt.shade(self, Vector2.ZERO, 22.0, 0.40 * a)
+		var warm := 1.0 + 0.14 * roundf(1.0 + sin(fx.t * 4.0))
+		LawArt.middle(self, &"leaf", 0, Vector2(0.0, -up - 12.0), Color(warm, warm * 0.99, warm * 0.94, a))
+		LawArt.middle(self, &"wax", 1, Vector2(15.0, -up - 1.0), Color(1.0, 1.0, 1.0, a))
+		# A line for the clause still to be written.
+		draw_rect(Rect2(-16.0, -up - 11.0, 25.0, 1.0), Color(LawArt.PARCHMENT_INK, 0.7 * a))

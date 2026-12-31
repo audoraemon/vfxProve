@@ -1,0 +1,89 @@
+extends RefCounted
+## The looks of the Decree's ten powers: docs/superpowers/specs/2026-12-31-power-visuals-decree.md. A look only: a cast draws as many numbers from
+## the god's dice as it always did, and what it lays down goes when it should.
+
+const FxStage := preload("res://tests/fx_stage.gd")
+
+
+static func run(t) -> void:
+	_sheets(t)
+	await t.process_frame  # the tree is live only now, and a power draws nothing outside it
+	await _cut(t)
+	await _dice(t)
+
+
+## Every cell of the sheet of things has something in it, and nothing runs over its own edge.
+static func _sheets(t) -> void:
+	t.check(LawArt.on(), "the Decree's sheet is there")
+	var img := LawArt.sheet.get_image()
+	if img.is_compressed():
+		img.decompress()
+	var whole := Rect2(Vector2.ZERO, img.get_size())
+	var bad := PackedStringArray()
+	for name: StringName in LawArt._cells:
+		for r: Rect2 in LawArt._cells[name]:
+			var n := 0
+			for y in range(int(r.position.y), int(r.end.y)):
+				for x in range(int(r.position.x), int(r.end.x)):
+					if img.get_pixel(x, y).a > 0.4:
+						n += 1
+			if not whole.encloses(r) or n < 8:
+				bad.append("%s %s" % [name, r])
+	t.check(bad.is_empty(), "every cell holds its picture (%s)" % ", ".join(bad))
+	t.check(LawArt.count(&"bell") == 7 and LawArt.count(&"bell_over") == 5 and LawArt.count(&"link") == 32 and LawArt.count(&"slab") == 24
+		and LawArt.count(&"shade") == LawArt._shades.size(), "seven leans of the bell, five of it mouth up, thirty-two links, twenty-four turns of a slab, and the shadows")
+	var law: Texture2D = LawCut.SHEET
+	t.check(law.get_size() == Vector2(640, 288), "the signs' sheet is as large as the shader thinks (%s)" % law.get_size())
+	t.check(LawCut.Sign.size() == 10, "ten signs, one a power")
+
+
+## A cut lies in the ground until its law is over, cools by itself when its cast is gone, and frees itself.
+static func _cut(t) -> void:
+	var bf: Battlefield = FxStage.make(6)
+	var made := bf.ctx
+	var fx := FxTimeline.new()
+	fx.ctx = made
+	bf.add_child(fx)
+	var c := LawCut.lay(fx, Vector2(3, 4), 2.0, LawCut.Sign.BARS, 1.0, 0.1)
+	t.check(c.get_parent() == made.ground and c.position == Vector2(3, 4) and c.is_in_group(SolarisPit.GROUP), "a cut lies on the ground at its place, and a restart clears it")
+	c._process(0.05)
+	t.check(not c.cooling(), "it is lit while its law holds")
+	fx.free()
+	c._process(0.05)
+	t.check(c.cooling(), "its cast gone, it goes cold")
+	c._process(LawCut.COOLS + LawCut.STAYS + LawCut.FILLS + 0.1)
+	t.check(c.is_queued_for_deletion(), "and is gone when the dust has filled it")
+	await t.process_frame
+	FxStage.drop(bf)
+
+
+## Every part a cast lays down in place of an older one takes as many numbers from the god's dice as that one did: none for a cut, dust or lumps,
+## one for a carved sign (the proclamation's), two for chips and dust (the scatter's).
+static func _dice(t) -> void:
+	var bf: Battlefield = FxStage.make(6)
+	var made := bf.ctx
+	var fx := FxTimeline.new()
+	fx.ctx = made
+	bf.add_child(fx)
+	var g := Vector2(2, 2)
+	var parts := {
+		"cut": [0, func() -> void: LawCut.lay(fx, g, 2.0, 0, 1.0, 0.2)],
+		"strip": [0, func() -> void: LawCut.lay_strip(fx, g, Vector2.RIGHT, 4.0, 1.0, 0.2)],
+		"engrave": [0, func() -> void: DecreeParts.engrave(fx, g, 2.0, 0, 1.0, 0.2)],
+		"carve": [1, func() -> void: DecreeParts.carve(fx, g, 2.0, 0, 1.0, 0.2)],
+		"chip_off": [2, func() -> void: DecreeParts.chip_off(fx, g, 8)],
+		"dust_ring": [0, func() -> void: DecreeParts.dust_ring(fx, g, 2.0)],
+		"pulse": [0, func() -> void: DecreeParts.pulse(fx, g, 2.0, Color.WHITE)],
+		"lumps": [0, func() -> void: DecreeParts.leave_lumps(fx, Vector2.ZERO, [[Vector2.ZERO, Vector2.ZERO, 1.0, 0.2, 3.0, 0]], [Color.WHITE], 400.0)],
+	}
+	for name: String in parts:
+		made.rng.seed = 77
+		(parts[name][1] as Callable).call()
+		var after: int = made.rng.state
+		made.rng.seed = 77
+		for i in int(parts[name][0]):
+			made.rng.randi()
+		t.check(after == made.rng.state, "%s takes %d numbers from the god's dice" % [name, int(parts[name][0])])
+	fx.free()
+	await t.process_frame
+	FxStage.drop(bf)

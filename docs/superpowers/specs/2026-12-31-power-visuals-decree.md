@@ -1,0 +1,45 @@
+# Power visuals, batch 2: Decree
+
+Batch 1 (`2026-12-30-power-visuals.md`) redrew Ruin and the shared fire, lightning, dust and soot. This batch does the ten powers of Decree. Drawing only: what a power does, when, to whom, and how many numbers it takes from the god's rng, and in which order, stay as they are.
+
+## The look (decided by the user, 2026-12-31)
+
+A law is **cut into the paving stones and glows from below**. A chisel nobody holds goes round the edge of the law and through the sign in its middle, dust and chips fly, light comes up out of the cut. While the law holds, the cut glows. When it is over the light dies, the cold cut stays in the stones for a while and fills with dust. It takes the place of the gold star in the air, the rings, the hoops and the flat amber discs.
+
+## The bar
+
+The eleven lines of batch 1 hold here too. For Decree above all:
+
+1. A law has an edge that matters (Leaving, Breathing, Fenced Rule, the Cage). The outer groove runs on the exact radius of the rule.
+2. The sign lies on the ground: people and houses stand over it.
+3. Gold is the light in the cut, not paint over the town. The people inside a law keep their own colours.
+4. What a law makes is a thing: resin, iron, chain, parchment, bronze.
+
+## The ten powers
+
+| Power | As it was | As it will be |
+|---|---|---|
+| Disorder | gold star, two gold hoops, a badge | the ring lies on slabs knocked out of their places, so the writing reads as nonsense, round a bell cut in the paving; paving stones hang in the air over their shadows, dust and grit fall upward; the bell that tolls hangs mouth up and then falls into the sky; at the end every stone drops and lies there a while |
+| Leaving Is Prohibited | flat yellow dome with wire ribs | a dome of real amber: thick at rim and foot, clear in the middle, veins and bubbles, a glint; it grows out of the cut, rings where someone is turned back, cracks and falls in lumps that lie there |
+| Breathing Is Prohibited | grey disc, gold hoop | the air rushes out and leaves dust hanging; colour drains inside; the edge shimmers where air meets none; breath leaves the choking as vapour; the air slams back with dust |
+| The Sealed Verdict | brown discs, straight gold lines, a page | one letter for each second cut round the place, going dark one by one; an hourglass in the paving; the ledger page and the seconds on parchment; the dark comes in from the edge while a bronze bell is let down on a chain; the great seal falls, stands and is drawn up, its face is left in the paving; cracks with light in them run to those it takes |
+| Fenced Rule | iron posts, a hoop, two sign boards | an iron fence with spear heads and two rails, driven in bar by bar with dust and sparks, standing in the cut; each rule on a parchment notice nailed to the near side of it, over every roof, so it can always be read |
+| The Closing Cage | nearly invisible bars, gold star | a real cage of round iron bars with riveted hoops, lit from the upper left; its feet plough furrows in the paving as it closes |
+| Erasing Distance | gold bar, black sticks | the ground folds like cloth towards a glowing tear; the crash and the dust stay; a healed seam is left in the paving |
+| Eminent Domain | gold lines, gold star | two long cuts with a mason's measure between them, a crown in the middle, a surveyor's stakes and cord down both sides that are torn out with everything else; the shove, the dust and the ruins stay |
+| Redefine | red plate over a head | a parchment tag with the word in ink under a wax seal; a small quill cut at his feet |
+| Bound in Law | thin yellow lines and hoops | a chain of iron links with a shadow on the ground, shackles at the ankles; the links glow as a fate passes along them |
+
+## How it is made
+
+- `assets/fx/law.png` (`tools/dev/fx_sheets/law.py`): ten signs and sixteen letters as distance fields, with the moment the chisel gets to each point.
+- `shaders/law_cut.gdshader` and `LawCut`: the cut itself, one quad on the ground layer; `lay()` a ring and a sign, `lay_strip()` two long grooves, `cool()` ends it, `flare()` makes it leap up once. It outlives its cast (`SolarisPit.GROUP`).
+- `assets/fx/decree.png` (`tools/dev/fx_sheets/decree.py`) and `LawArt`: chain links, cuffs, slabs that turn over, the bell in twelve leans, the great seal, parchment, wax, stakes, shadows. All worked out in the round, lit from the upper left. One sheet, one draw call a node.
+- `LawBars` (`shaders/law_bars.gdshader`): a ring of iron or brass bars, one quad however many bars: the Cage and the Fence. `shaders/furrows.gdshader`: what the Cage's feet plough.
+- `shaders/amber_cell.gdshader` with `amber_dye.gdshader` (Leaving), `airless.gdshader` (Breathing), `pleats.gdshader` (Erasing Distance), `verdict_dusk.gdshader` (the Sealed Verdict).
+- `DecreeParts.carve()` takes the one number `proclaim()` took, `chip_off()` the two `scatter()` took. `engrave()`, `grains()`, `dust_ring()`, `leave_lumps()` and `pulse()` take none.
+- The lights of the powers stay as they were (radius, strength, seconds): the men of a battle mind a light, so a new one can change a recorded mission.
+
+## Checks
+
+Dice digest old against new; the Decree suites and those of batch 1; frame times and draw calls old against new, eight runs each; day, night, `--mood=2`, `--mood=3`.

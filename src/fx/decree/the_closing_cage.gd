@@ -73,6 +73,8 @@ var _band := PackedInt32Array()
 var _doomed: Array = []
 var _grind: Node
 var _cage: Cage
+var _law_cut: LawCut
+var _furrow: Furrows
 ## When the bars' next clang on stone (a building cracked, one cut down) may sound: one at most every CLANG_SOUND_GAP, the
 ## first after the bars' own clang as they stand (cg_rise), none once the cage shuts (cg_shut).
 const CLANG_SOUND_GAP := 0.4
@@ -125,7 +127,7 @@ func _build() -> void:
 	ctx.play(&"cg_rise", origin)
 	if not DominionParts.staged(self):
 		return
-	DecreeParts.proclaim(self, origin, 90.0, 84.0, T_LAND, 0.7)
+	_law_cut = DecreeParts.carve(self, origin, lv_radius, LawCut.Sign.CAGE, 2.0, T_LAND)
 	_cage = Cage.new()
 	_cage.fx = self
 	_cage.position = Iso.ground_to_screen(origin).round()
@@ -148,10 +150,10 @@ func _land() -> void:
 	_grind = ctx.play(&"cg_grind", origin, -5.0)
 	if not DominionParts.staged(self):
 		return
-	DecreeParts.wave(self, origin, lv_radius * 1.04, 0.7, 0.04)
-	var plate := DecreeParts.seal(self, origin, DecreeParts.BARS, 2.4, 96.0, 4)
-	plate.shrink_at = 1.6
-	plate.shrink_px = 2
+	# The light goes from the ring into the bars, which carry the law's edge from now on.
+	if _law_cut != null and is_instance_valid(_law_cut):
+		_law_cut.tween_param(&"ring_heat", 1.0, 0.0, 2.2)
+	_furrow = Furrows.lay(self, _c, lv_radius)
 	ctx.shake.add_trauma(0.4)
 
 
@@ -363,7 +365,9 @@ func _shut() -> void:
 	ctx.impact.hitstop(0.05)
 	ctx.shake.add_trauma(0.7)
 	DecreeParts.scatter(self, _c, 18, 14.0)
-	DecreeParts.wave(self, _c, 2.4, 0.5, 0.1)
+	_dust_ring(_c, 1.4, 26)
+	if _law_cut != null and is_instance_valid(_law_cut):
+		_law_cut.cool()
 
 
 func _lift() -> void:
@@ -394,6 +398,14 @@ func follow_up(at_pos: Vector2, _extra: Dictionary) -> bool:
 	_drag_to = _c + d / dist * minf(DRAG_MAX, dist)
 	_drag_t0 = t
 	_drag_begin()
+	if _cage != null and is_instance_valid(_cage):
+		# The place it goes to is cut anew; the furrows it has ploughed stay behind.
+		if _law_cut != null and is_instance_valid(_law_cut):
+			_law_cut.cool()
+		_law_cut = LawCut.lay(self, _drag_to, 0.0, LawCut.Sign.CAGE, 2.0, DRAG_TIME)
+		if _furrow != null and is_instance_valid(_furrow):
+			_furrow.done = true
+		_furrow = null
 	return true
 
 
@@ -509,6 +521,8 @@ func _drag_frame(k: float, r: float) -> void:
 		_dr.clear()
 		_dband.clear()
 		_resurvey(r)
+		if _cage != null and is_instance_valid(_cage) and not shut:
+			_furrow = Furrows.lay(self, _c, r)
 
 
 ## The closing's sorted walk, taken again for the cage's new place: every standing building the bars still reach, farthest first.
@@ -554,6 +568,14 @@ func _clang(g: Vector2) -> void:
 		ctx.play(&"cg_clang", g)
 
 
+## Dust thrown out all round ground point `g` (look only).
+func _dust_ring(g: Vector2, r: float, count: int) -> void:
+	var dust := DecreeParts.grains(self, ctx.overhead_back, Iso.ground_to_screen(g), PixelParticles.Shape.PUFF, DecreeParts.STONE_DUST)
+	dust.drag = 2.0
+	dust.burst(count, {"radius": r * FxParts.PX_PER_UNIT_MAJOR, "dir": PixelParticles.Dir.OUTWARD, "speed": Vector2(30, 110),
+		"alt_speed": Vector2(6, 34), "life": Vector2(0.6, 1.3), "size": Vector2(3, 6), "size_end_mul": 1.8})
+
+
 ## Sparks where the bars cut, at ground point `g` (look only).
 func _spark_at(g: Vector2, count: int) -> void:
 	if _cage != null and is_instance_valid(_cage):
@@ -570,35 +592,37 @@ func standing() -> float:
 	return clampf(1.0 - (t - T_LAND - lv_close_time) / FADE, 0.0, 1.0)
 
 
-## The cage, drawn in screen space round its middle (over the town, as every Decree mark is), thin so the town shows
-## through: a ring of tall brass bars on the ring's ground circle, leaning in a little at the top like a bird cage's,
-## each carved with gilt marks of law and joined by a brass rail at the top and an amber one on the ground; the far bars
-## drawn first, dimmer. As the ring closes the bars are drawn sparser, so they never become a wall. They grind: each
-## shivers in place, and sparks fly from their feet in turn, and wherever they crack a building or cut someone down.
-## Everything is laid out once; each frame only moves and draws it.
+## How many bars stand in a ring of `r`: fewer as it closes, so they never become a wall.
+static func bars_at(r: float) -> int:
+	var round_px := TAU * r * 16.0 * sqrt(2.0) * sqrt(2.5)
+	var n := Cage.BARS
+	while n > 6 and round_px / float(n) < Cage.SPACING:
+		n >>= 1
+	return n
+
+
+## The cage (LawBars): a ring of round brass bars with two riveted hoops, standing over the town so that its edge is seen wherever it is; as it
+## gets small the bars bend together over the top and it is a bird cage. They grind: each shivers in its place, their feet throw sparks and
+## dust in turn, and sparks fly wherever they crack a building or cut someone down.
 class Cage extends Node2D:
 	const BARS := 96
-	## A bar's height and the share of its foot's offset its top keeps (the lean in), in screen pixels.
+	## A bar's height in screen pixels.
 	const HIGH := 56.0
-	const LEAN := 0.93
-	## Bars are drawn no closer together than this on screen (every 2nd, 4th ... when the ring is small).
-	const SPACING := 9.0
-	const BRASS := Color("c8963c")
-	const BRASS_DARK := Color("6e4a1c")
-	const BRASS_LIGHT := Color("ffe39a")
-	const WASH := Color(1.0, 0.72, 0.2, 0.05)
+	## Bars are drawn no closer together than this on screen (half as many whenever the ring is too small).
+	const SPACING := 13.0
+	## The roof closes from this radius on, and is whole at the other; how high it stands, against the ring's half width.
+	const ROOF_FROM := 6.0
+	const ROOF_AT := 2.6
+	const ROOF := 0.62
 	## Sparks: how many at once at most, how long each lives, how hard it falls, how often the bars throw one off.
 	const SPARKS := 96
 	const SPARK_LIFE := 0.4
 	const SPARK_G := 260.0
 	const GRIND_EVERY := 0.09
+	const EMBERS := [Color("fff3c4"), Color("ffc24a"), Color("e07a1e"), Color("8a3d12")]
 	var fx: CageFx
-	var _unit := PackedVector2Array()
-	var _disc := PackedVector2Array()
-	var _ground := PackedVector2Array()
-	var _tops := PackedVector2Array()
-	## Each bar's two carved marks, as shares of its height.
-	var _marks := PackedFloat32Array()
+	var _bars: LawBars
+	var _dust: PixelParticles
 	var _sp_pos := PackedVector2Array()
 	var _sp_vel := PackedVector2Array()
 	var _sp_age := PackedFloat32Array()
@@ -611,19 +635,20 @@ class Cage extends Node2D:
 		return Vector2(r * 32.0 * sqrt(2.0), r * 16.0 * sqrt(2.0))
 
 	func _ready() -> void:
-		for i in BARS:
-			var a := TAU * float(i) / float(BARS)
-			_unit.append(Vector2(cos(a), sin(a)))
-			_marks.append(0.25 + 0.3 * fposmod(float(i) * 0.618034, 1.0))
-			_marks.append(0.62 + 0.25 * fposmod(float(i) * 0.381966 + 0.3, 1.0))
-		for i in 48:
-			_disc.append(Vector2.from_angle(TAU * float(i) / 48.0))
-		_ground.resize(BARS + 1)
-		_tops.resize(BARS + 1)
 		_sp_pos.resize(SPARKS)
 		_sp_vel.resize(SPARKS)
 		_sp_age.resize(SPARKS)
 		_sp_age.fill(SPARK_LIFE)
+		_bars = LawBars.ring_of(LawBars.BRASS, HIGH, 2.5)
+		_bars.top_level = false
+		_bars.set_param(&"hoops", Vector3(HIGH * 0.34, HIGH - 2.0, -1.0))
+		_bars.show_behind_parent = true
+		add_child(_bars)
+		_dust = DecreeParts.grains(fx, fx.ctx.overhead_back, Vector2.ZERO, PixelParticles.Shape.PUFF, DecreeParts.STONE_DUST)
+		_dust.auto_free = false
+		_dust.drag = 1.6
+		_dust.wind = FxParts.WIND
+		_place()
 
 	## `count` sparks thrown from `at` (screen pixels from the middle), up and out, by order (no roll).
 	func spark(at: Vector2, count: int) -> void:
@@ -636,79 +661,91 @@ class Cage extends Node2D:
 			_sp_vel[i] = Vector2(cos(a), sin(a)) * speed
 			_sp_age[i] = 0.0
 
+	func _place() -> void:
+		var r := fx.radius
+		var close := clampf((ROOF_FROM - r) / (ROOF_FROM - ROOF_AT), 0.0, 1.0)
+		var roof := half_axes(r).x * ROOF * close
+		_bars.stand(position, r, roof + 16.0, roof)
+		# It is a child of this node, which is where the ring is.
+		_bars.position -= position
+		_bars.set_param(&"bars", float(CageFx.bars_at(r)))
+		_bars.set_param(&"standing", fx.standing())
+		_bars.set_param(&"now", fx.t)
+		_bars.set_param(&"shiver", 0.6 if fx.t >= T_LAND and not fx.shut else 0.0)
+		_bars.set_param(&"glow", clampf(fx.t / T_LAND, 0.0, 1.0) if not fx.shut else fx.standing())
+
 	func _process(delta: float) -> void:
 		if fx.t > fx.duration:
 			queue_free()
 			return
+		_place()
 		for i in SPARKS:
 			if _sp_age[i] < SPARK_LIFE:
 				_sp_age[i] += delta
 				_sp_vel[i] += Vector2(0.0, SPARK_G * delta)
 				_sp_pos[i] += _sp_vel[i] * delta
-		# The grind: the bars' feet throw sparks in turn while they close.
-		if fx.t >= T_LAND and not fx.shut:
+		# The grind: the bars' feet throw sparks and dust in turn while they close, and dust all round as they come up.
+		if not fx.shut:
 			_grind_in -= delta
 			if _grind_in <= 0.0:
 				_grind_in = GRIND_EVERY
 				_grind_k += 1
 				var h := half_axes(fx.radius)
-				spark(_unit[(_grind_k * 37) % BARS] * h, 2)
+				var n := CageFx.bars_at(fx.radius)
+				if fx.t >= T_LAND:
+					spark(Vector2.from_angle(PI + TAU * float((_grind_k * 37) % n) / float(n)) * h, 2)
+				for j in (2 if fx.t >= T_LAND else 8):
+					var foot := Vector2.from_angle(TAU * fposmod(float(_grind_k * 8 + j) * 0.618034, 1.0)) * h
+					_dust.burst(1, {"offset": position + foot, "radius": 4.0, "speed": Vector2(3, 16), "alt_speed": Vector2(6, 22),
+						"life": Vector2(0.6, 1.2), "size": Vector2(2, 4), "size_end_mul": 1.8})
 		queue_redraw()
 
+	## The sparks: two pixels each along their flight, cooling from white to a dull red.
 	func _draw() -> void:
-		var up := fx.standing()
-		var h := half_axes(fx.radius)
-		var now := fx.t
-		if up > 0.0:
-			# Every bar's foot and top, the rails closed round.
-			var step := 1
-			var round_px := TAU * sqrt((h.x * h.x + h.y * h.y) * 0.5)
-			while step < 16 and round_px / float(BARS / step) < SPACING:
-				step *= 2
-			for i in BARS:
-				var foot := _unit[i] * h
-				# The grind: each bar shivers a pixel in place while the ring closes.
-				if now >= T_LAND and not fx.shut:
-					foot.x += 0.6 * sin(now * 37.0 + float(i) * 1.7)
-				_ground[i] = foot
-				_tops[i] = foot * LEAN + Vector2(0.0, -HIGH * up)
-			_ground[BARS] = _ground[0]
-			_tops[BARS] = _tops[0]
-			# The ground inside: a faint amber wash; the ground rail, ink under amber.
-			draw_set_transform(Vector2.ZERO, 0.0, h)
-			draw_colored_polygon(_disc, Color(WASH, WASH.a * up))
-			draw_set_transform(Vector2.ZERO)
-			draw_polyline(_ground, Color(1.0, 0.72, 0.2, 0.22 * up), 10.0)
-			draw_polyline(_ground, Color(DecreeParts.INK, 0.55 * up), 5.0)
-			draw_polyline(_ground, Color(DecreeParts.AMBER_LIGHT, 0.85 * up), 2.0)
-			# The far bars first (behind the middle), dimmer; then the near ones.
-			for side in 2:
-				for i in range(0, BARS, step):
-					var far := _unit[i].y < 0.0
-					if far != (side == 0):
-						continue
-					_draw_bar(i, 0.6 if far else 1.0, up)
-			draw_polyline(_tops, Color(DecreeParts.INK, 0.5 * up), 4.0)
-			draw_polyline(_tops, Color(BRASS, 0.95 * up), 2.0)
-		# The sparks: short gilt streaks along their flight, fading to amber.
 		for i in SPARKS:
-			var age := _sp_age[i]
-			if age >= SPARK_LIFE:
+			var k := _sp_age[i] / SPARK_LIFE
+			if k >= 1.0:
 				continue
-			var k := age / SPARK_LIFE
-			var c := DecreeParts.GILT.lerp(DecreeParts.AMBER_DEEP, k)
-			draw_line(_sp_pos[i], _sp_pos[i] - _sp_vel[i] * 0.035, Color(c, 1.0 - k), 2.0)
+			var c: Color = EMBERS[mini(int(k * 4.0), 3)]
+			draw_rect(Rect2(_sp_pos[i].round(), Vector2(2.0, 2.0) if k < 0.4 else Vector2.ONE), c)
+			draw_rect(Rect2((_sp_pos[i] - _sp_vel[i] * 0.022).round(), Vector2.ONE), Color(c, 0.6))
 
-	## Bar `i`: a thin brass rod from its foot up to its top, lit down one side, two gilt marks of law carved on it.
-	func _draw_bar(i: int, light: float, up: float) -> void:
-		var foot := _ground[i]
-		var top := _tops[i]
-		var a := up * light
-		draw_line(foot, top, Color(DecreeParts.INK, 0.55 * a), 4.0)
-		draw_line(foot, top, Color(BRASS_DARK, a), 3.0)
-		draw_line(foot + Vector2(-0.5, 0.0), top + Vector2(-0.5, 0.0), Color(BRASS, a), 2.0)
-		draw_line(foot + Vector2(-1.0, 0.0), top + Vector2(-1.0, 0.0), Color(BRASS_LIGHT, 0.7 * a), 1.0)
-		for m in 2:
-			var at := foot.lerp(top, _marks[i * 2 + m]).round()
-			draw_rect(Rect2(at + Vector2(-1.5, 0.0), Vector2(3.0, 1.0)), Color(DecreeParts.GILT, a))
-		draw_rect(Rect2(top.round() + Vector2(-1.5, -1.5), Vector2(3.0, 3.0)), Color(BRASS_LIGHT, a))
+
+## What the bars plough as they come in: a furrow behind each foot, earth and broken stone thrown up on both sides of it
+## (shaders/furrows.gdshader). On the ground, under the people; it stays a while after the cage has gone.
+class Furrows extends QuadFx:
+	const SH := preload("res://shaders/furrows.gdshader")
+	const STAYS := 9.0
+	const FILLS := 5.0
+	var fx: CageFx
+	## Ploughed no further: the cage has been dragged off, or has shut.
+	var done := false
+	var _left := 0.0
+
+	static func lay(on: CageFx, at: Vector2, r: float) -> Furrows:
+		var f := Furrows.new()
+		f.setup(SH, Vector2.ONE * (r + 0.4) * 2.0)
+		f.fx = on
+		f.position = at
+		f.z_index = 2
+		f.set_param(&"from", Iso.ground_to_screen(at).round())
+		f.set_param(&"outer", r)
+		f.set_param(&"inner", r)
+		f.set_param(&"bars", float(Cage.BARS))
+		f.add_to_group(SolarisPit.GROUP)
+		on.ctx.ground.add_child(f)
+		return f
+
+	func _process(delta: float) -> void:
+		super(delta)
+		if not done:
+			if not is_instance_valid(fx) or fx.finished or fx.shut:
+				done = true
+			if is_instance_valid(fx):
+				set_param(&"inner", fx.radius)
+			return
+		_left += delta
+		if _left > STAYS:
+			set_param(&"fade", ceilf(clampf(1.0 - (_left - STAYS) / FILLS, 0.0, 1.0) * 6.0) / 6.0)
+			if _left > STAYS + FILLS:
+				queue_free()

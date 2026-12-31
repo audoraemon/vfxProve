@@ -164,6 +164,7 @@ const SUITES := [
 	"res://tests/test_decree_cage.gd",
 	"res://tests/test_decree_sealed.gd",
 	"res://tests/test_decree_area.gd",
+	"res://tests/test_decree_looks.gd",
 	"res://tests/test_law_mark.gd",
 	"res://tests/test_law_zone.gd",
 	"res://tests/test_law_rubble.gd",

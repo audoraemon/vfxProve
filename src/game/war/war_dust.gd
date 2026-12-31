@@ -1,7 +1,7 @@
 class_name WarDust
 extends MultiMeshInstance2D
 ## What feet, hooves and wheels throw up on the War Field: dust off dry ground, clods where men fight in mud, water where they wade. WarTread tells it
-## of every man who walks, fights or wades; without it (--tread=off, a test) a squad on the march leaves a trail behind its last rank. All of it lies
+## of every man who walks, fights or wades; without it (a test) a squad on the march leaves a trail behind its last rank. All of it lies
 ## under the figures, so it never hides a man. A puff is written once, when it is born: war_dust.gdshader moves, frays and fades it from its clock, so
 ## hundreds cost no more than one. No random number is drawn: everything comes of a puff's serial. Ground points in, screen drawn (Iso).
 

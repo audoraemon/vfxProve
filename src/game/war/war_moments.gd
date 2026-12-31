@@ -25,6 +25,14 @@ const STOP_CHAMPION := Vector2(1.0, 0.22)
 ## A blow's sparks come from one blow in this many (a melee of two hundred is a hail of them), and no clash is spawned off the screen.
 const CLASH_EVERY := 3
 const GLIDE_SECONDS := 1.6
+## An arrow that comes down has the men within COVER_REACH hold their shields up, or duck, for about COVER_SECONDS. Who stands beside one is looked up every COVER_LOOK seconds for all that fell
+## since (COVERS_A_LOOK at most): asked arrow by arrow, a volley cost more than drawing the men.
+const COVER_REACH := 1.5
+const COVER_SECONDS := 1.5
+const COVER_LOOK := 0.12
+const COVERS_A_LOOK := 8
+## Whose front is further off than this has nobody beside it (a front's men stand within half of it).
+const COVER_FAR := 16.0
 ## A won battle's view stays on our line until FOLLOW_FROM real seconds after the win, and by FOLLOW_TO has the fleeing host's rear third as near the middle as it may: it stops where our line's front
 ## is still in the view, FRONT_MARGIN px inside its edge. FOLLOW_EASE (a second) smooths the goal as men leave the field.
 const FOLLOW_FROM := 3.0
@@ -40,6 +48,8 @@ var heard: Array[StringName] = []
 var _dref: WeakRef
 var _ctx: FxContext
 var _clash_n := 0
+var _fell := PackedVector2Array()
+var _look_in := 0.0
 var _pulse := {}
 ## The camera's moves of a moment: [{to, dur}] one after another (the Champion's entrance goes out, holds, comes back; the ending goes out and stays), from `_glide_from`.
 var _glide: Array[Dictionary] = []
@@ -95,8 +105,31 @@ func _arrow_landed(from: Vector2, to: Vector2, kind: int) -> void:
 	var d := _director()
 	if d != null and d.arrow_in_engine(from, to):
 		return
+	if PeopleArt.war_looks and _fell.size() < COVERS_A_LOOK:
+		_fell.append(to)
 	if d != null and is_instance_valid(d._art) and d._art.arrows != null:
 		d._art.arrows.land(from, to, kind == WarShots.Kind.BOLT)
+
+
+## The men the arrows came down among cover themselves for a moment. For the eye alone.
+func _cover(d: CrusadeDirector) -> void:
+	var fallen := _fell
+	_fell = PackedVector2Array()
+	for list: Array in [d.halcyon, d.ours, d.host_reserve, d.wall_archers]:
+		for sq: WarSquad in list:
+			var ranked := is_instance_valid(sq.rank_layer)
+			var resting := is_instance_valid(sq.rest_layer)
+			var lead := sq.lead()
+			var near := PackedVector2Array()
+			for at in fallen:
+				if ranked:
+					sq.rank_layer.cover_at(at, COVER_REACH, COVER_SECONDS)
+				if resting:
+					sq.rest_layer.cover_at(at, COVER_REACH, COVER_SECONDS)
+				if lead.distance_squared_to(at) <= COVER_FAR * COVER_FAR:
+					near.append(at)
+			if not near.is_empty():
+				sq.cover_near(near, COVER_REACH, COVER_SECONDS)
 
 
 func _on_struck(e: DummyEnemy, by: DummyEnemy) -> void:
@@ -244,6 +277,10 @@ func _process(delta: float) -> void:
 		if _stop_in < 0.0 and _real():
 			_ctx.impact.hitstop(STOP_CHAMPION.x, STOP_CHAMPION.y)
 	var d := _director()
+	_look_in -= delta
+	if d != null and _look_in <= 0.0 and not _fell.is_empty():
+		_look_in = COVER_LOOK
+		_cover(d)
 	if d == null or d.phase != CrusadeDirector.Phase.BATTLE:
 		return
 	_pulses(d, delta)

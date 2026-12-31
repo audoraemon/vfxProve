@@ -9,6 +9,7 @@ static func run(t) -> void:
 	_trees(t)
 	_missing(t)
 	_paint(t)
+	_finer(t)
 	_runs(t)
 	_down(t)
 	_toggle(t)
@@ -218,7 +219,7 @@ static func _missing(t) -> void:
 
 static func _paint(t) -> void:
 	var fakes := _fake(["barrel_1"])
-	DecorSprites._sets["barrel_1"] = {"name": "barrel_1", "tex": _tex(10, 12), "size": Vector2(10, 12),
+	DecorSprites._sets["barrel_1"] = {"name": "barrel_1", "tex": _tex(10, 12), "size": Vector2(10, 12), "px": Vector2(10, 12),
 		"anchor": Vector2(5, 11), "segment": 0.0}
 	var seed_value := _seed_of(D.BARREL, "barrel_1")
 	ArtKit.begin()
@@ -246,9 +247,29 @@ static func _paint(t) -> void:
 	_unfake(fakes)
 
 
+## A picture in finer pixels than the world's ("scale"): its box, anchor and glass are world px, its texture is read whole.
+static func _finer(t) -> void:
+	var d := DecorSprites._build("finer", {"size": [20, 40], "scale": 0.75, "anchor": [5, 38], "glass": [12, 16, 4, 8], "glow": [8, 0]}, _tex(20, 40))
+	t.check(d.size == Vector2(15, 30) and d.px == Vector2(20, 40), "a finer picture of 20 x 40 is drawn 15 x 30 (got %s, %s)" % [d.size, d.px])
+	t.check(d.anchor == Vector2(4, 29) and d.glass == Rect2(9, 12, 3, 6) and d.glow == Vector2(6, 0), "its anchor, glass and glow are world px")
+	t.check(DecorSprites.source(d, Rect2(3, 6, 6, 9)) == Rect2(4, 8, 8, 12), "a part of it is read in its own px")
+	var fakes := _fake(["barrel_1"])
+	d.name = "barrel_1"
+	DecorSprites._sets["barrel_1"] = d
+	ArtKit.begin()
+	DecorSprites.paint(Decor.Kind.BARREL, Vector2(2, 3), Vector2.ZERO, _seed_of(D.BARREL, "barrel_1"), Iso.ground_to_screen(Vector2(2, 3)))
+	var pts: PackedVector2Array = ArtKit._segs[-1][3]
+	var uvs: PackedVector2Array = ArtKit._segs[-1][5]
+	t.check(pts[0] == Vector2(-4, -29) and pts[2] == Vector2(11, 1), "it is drawn at its size (got %s to %s)" % [pts[0], pts[2]])
+	t.check(uvs[0] == Vector2.ZERO and uvs[2] == Vector2.ONE, "with its whole picture")
+	ArtKit.begin()
+	DecorSprites._sets.erase("barrel_1")
+	_unfake(fakes)
+
+
 static func _runs(t) -> void:
 	var fakes := _fake(["fence_x"])
-	DecorSprites._sets["fence_x"] = {"name": "fence_x", "tex": _tex(32, 20), "size": Vector2(32, 20),
+	DecorSprites._sets["fence_x"] = {"name": "fence_x", "tex": _tex(32, 20), "size": Vector2(32, 20), "px": Vector2(32, 20),
 		"anchor": Vector2(0, 18), "segment": 1.0}
 	for c in [[Vector2(3.0, 0.0), 3], [Vector2(2.5, 0.0), 3], [Vector2(0.4, 0.0), 1], [Vector2(-2.0, 0.0), 2]]:
 		ArtKit.begin()
@@ -264,7 +285,7 @@ static func _runs(t) -> void:
 	t.check(q.size() == 2 and q[0] == Rect2(0, 0, 16, 20) and q[1] == Iso.ground_to_screen(Vector2(6, 5)) - Vector2(0, 18),
 		"an x run's last tile keeps its left half (got %s)" % [q])
 	fakes.append_array(_fake(["fence_y"]))
-	DecorSprites._sets["fence_y"] = {"name": "fence_y", "tex": _tex(32, 20), "size": Vector2(32, 20),
+	DecorSprites._sets["fence_y"] = {"name": "fence_y", "tex": _tex(32, 20), "size": Vector2(32, 20), "px": Vector2(32, 20),
 		"anchor": Vector2(32, 18), "segment": 1.0}
 	ArtKit.begin()
 	DecorSprites.paint(Decor.Kind.FENCE, Vector2(5, 5), Vector2(0.0, 1.5), 1, Vector2.ZERO)
@@ -328,7 +349,7 @@ static func _down(t) -> void:
 	_unforest(fakes)
 	ArtKit.begin()
 	var bfakes := _fake(["barrel_1"])
-	DecorSprites._sets["barrel_1"] = {"name": "barrel_1", "tex": _tex(10, 12), "size": Vector2(10, 12),
+	DecorSprites._sets["barrel_1"] = {"name": "barrel_1", "tex": _tex(10, 12), "size": Vector2(10, 12), "px": Vector2(10, 12),
 		"anchor": Vector2(5, 11), "segment": 0.0}
 	t.check(DecorSprites.paint(Decor.Kind.BARREL, Vector2(1, 1), Vector2.ZERO, 9, Vector2.ZERO, true)
 		and ArtKit.segments().is_empty(), "a knocked-over barrel draws nothing")
@@ -498,9 +519,9 @@ static func _mirror(t) -> void:
 	ArtKit.tex(tx, Rect2(2, 1, 4, 3), Vector2(10, 20))
 	t.check(not ArtKit.last_flip(), "a plain quad does not flip")
 	var fakes := _fake(["sheep_1", "barrel_1"])
-	DecorSprites._sets["sheep_1"] = {"name": "sheep_1", "tex": _tex(12, 9), "size": Vector2(12, 9),
+	DecorSprites._sets["sheep_1"] = {"name": "sheep_1", "tex": _tex(12, 9), "size": Vector2(12, 9), "px": Vector2(12, 9),
 		"anchor": Vector2(4, 8), "segment": 0.0}
-	DecorSprites._sets["barrel_1"] = {"name": "barrel_1", "tex": _tex(10, 12), "size": Vector2(10, 12),
+	DecorSprites._sets["barrel_1"] = {"name": "barrel_1", "tex": _tex(10, 12), "size": Vector2(10, 12), "px": Vector2(10, 12),
 		"anchor": Vector2(5, 11), "segment": 0.0}
 	var flips := {}
 	var placed := true
@@ -581,7 +602,7 @@ static func _floor(t) -> void:
 		% [DecorSprites.variants("flowers")])
 	var tx := _tex(10, 8)
 	var fakes := _fake(["floortest_1"])
-	DecorSprites._sets["floortest_1"] = {"name": "floortest_1", "tex": tx, "size": Vector2(10, 8), "anchor": Vector2(5, 7)}
+	DecorSprites._sets["floortest_1"] = {"name": "floortest_1", "tex": tx, "size": Vector2(10, 8), "px": Vector2(10, 8), "anchor": Vector2(5, 7)}
 	var at := Vector2(4.37, 2.11)
 	ArtKit.begin()
 	t.check(DecorSprites.paint_named("floortest", at, 77, Vector2.ZERO), "a floor set paints by its base name")
@@ -922,7 +943,7 @@ static func _plants(t) -> void:
 	var s0 := DecorSprites.plant_set(spots[0])
 	DecorSprites.paint_plant(spots[0], s0)
 	var q := ArtKit.last_quad()
-	t.check(q[0].size == s0.size and q[1] == (Iso.ground_to_screen(spots[0].at) - s0.anchor).round(),
+	t.check(q[0].size == s0.px and q[1] == (Iso.ground_to_screen(spots[0].at) - s0.anchor).round(),
 		"a shrub draws its atlas rect at its anchor (got %s)" % [q])
 	ArtKit.begin()
 	town.free()
@@ -1178,8 +1199,8 @@ static func _strips(t) -> void:
 		t.check(not s.is_empty() and is_equal_approx(float(s.get("fps", 0.0)), want[n]),
 			"%s steps at %s fps (got %s)" % [n, want[n], s.get("fps")])
 		var w := (s.get("tex") as Texture2D).get_width() if s.get("tex") != null else -1
-		t.check(not s.is_empty() and w == int((s.size as Vector2).x) * 4,
-			"%s's strip is 4 frames wide (%d = %s x 4)" % [n, w, s.get("size")])
+		t.check(not s.is_empty() and w == int((s.px as Vector2).x) * 4,
+			"%s's strip is 4 frames wide (%d = %s x 4)" % [n, w, s.get("px")])
 	# Every kind that draws these sets is animated, and a mirrored sheep draws the same strip material.
 	for k: int in [D.SHEEP, D.COW, D.SCARECROW, D.SHIP]:
 		t.check(DecorSprites.animated(k, 1), "kind %d draws an animated set" % k)

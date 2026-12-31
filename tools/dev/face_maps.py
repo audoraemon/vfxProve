@@ -30,6 +30,8 @@ THATCH = {"gpt_hut": [(26, 5), (56, 20), (45, 44), (9, 31)], "gpt_farmhouse": [(
 # Pieces that lie on the ground behind a low front this many px high: no walls, so the sun does not split them down the middle.
 GROUND = {"field_": 3, "dock": 3, "gpt_graveyard": 14, "gpt_pens": 9}
 MODELLED = ("citadel_", "town_tower", "town_gate", "town_wall", "town_postern")   # tools/dev/landmarks makes theirs from the model
+# Redrawn on their old outline and corners (2027-01-01) in colours roofish() does not know: the old art's map still fits, a new one loses the roof.
+KEPT = ("barn", "watermill", "windmill")
 SIDES = {"cathedral": right_faces}            # no one front corner: which pixels face right
 ROUND = ("tree_", "oak_", "gpt_oak", "gpt_tree", "stall_", "fountain", "well", "torch_post", "lamp_post", "street_lamp_", "gpt_orchard", "gpt_vineyard",
          "gpt_icehouse", "gpt_charcoal")
@@ -138,7 +140,7 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     done = []
     for name in args or sorted(man):
-        if name.startswith(MODELLED) or not os.path.exists(os.path.join(SETS, name, "intact.png")):
+        if name.startswith(MODELLED) or (name in KEPT and not args) or not os.path.exists(os.path.join(SETS, name, "intact.png")):
             continue
         Image.fromarray(face_map(name, man[name]), "RGBA").save(os.path.join(OUT, name + ".png"))
         done.append(name)

@@ -236,7 +236,8 @@ func _card(d: Decor, columns: Dictionary) -> Dictionary:
 	for c in _columns(rect):
 		for w: Dictionary in columns.get(c, []):
 			if w.y < at.y and (w.rect as Rect2).intersects(rect):
-				return {"s": d, "src": Rect2(Vector2.ZERO, art.size), "face": null, "art": art.tex, "anchor": art.anchor, "mirror": m,
+				return {"s": d, "src": Rect2(Vector2.ZERO, art.size), "face": null, "art": art.tex, "whole": (art.tex as Texture2D).get_size() * (art.size as Vector2) / (art.px as Vector2),
+					"anchor": art.anchor, "mirror": m,
 					"run": false, "rect": rect, "y": at.y, "flat": false, "name": "", "state": &"intact"}
 	return {}
 
@@ -251,7 +252,7 @@ func _make(i: int) -> void:
 	mat.shader = preload("res://src/game/town/relief_bake.gdshader")
 	for k: String in ["art", "face", "anchor", "mirror", "run"]:
 		mat.set_shader_parameter(k, d[k])
-	mat.set_shader_parameter("tex_size", (d.art as Texture2D).get_size())
+	mat.set_shader_parameter("tex_size", d.get("whole", (d.art as Texture2D).get_size()))
 	mat.set_shader_parameter("src_at", d.src.position)
 	mat.set_shader_parameter("src_size", box)
 	mat.set_shader_parameter("corner", foot.end)

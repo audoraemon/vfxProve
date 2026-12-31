@@ -10,6 +10,7 @@ Writes assets/pixellab/seasons/<autumn_a|autumn_b|winter>/<set>/<file>.png. Same
 """
 import glob, json, math, os, random, sys
 import numpy as np
+from scipy import ndimage
 from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -77,6 +78,83 @@ def leaves(name, a):
     near = sum(np.roll(np.roll(green, dy, 0), dx, 1).astype(int) for dy in range(-2, 3) for dx in range(-2, 3))
     bark = (r > g + 8) & (r < 200) & (near < 16)
     out |= m & (near >= 9) & ~bark
+    return out
+
+
+def blossomed(a):
+    """A bush whose flowers have fallen: where a flower was, the leaves around it."""
+    out = a.copy()
+    m = a[..., 3] > 127
+    r, g, b = (a[..., k].astype(int) for k in range(3))
+    green = m & (g > r * 1.10 + 2) & (g > b)
+    flower = m & ~green & (a[..., :3].max(-1) > 105)
+    flower |= m & ~green & (sum(np.roll(np.roll(flower, dy, 0), dx, 1).astype(int) for dy in (-1, 0, 1) for dx in (-1, 0, 1)) > 1)
+    for y, x in zip(*np.nonzero(flower)):
+        ys, xs = np.nonzero(green[max(y - 3, 0):y + 4, max(x - 3, 0):x + 4])
+        if len(ys):
+            ys, xs = ys + max(y - 3, 0), xs + max(x - 3, 0)
+            k = np.argmin((ys - y) ** 2 + (xs - x) ** 2 + 2 * (ys < y))   # the nearest leaf, a lower one first: a flower hides shade
+            out[y, x, :3] = a[ys[k], xs[k], :3]
+    return out
+
+
+def stems(name, a, dead):
+    """A bush in winter: a fan of thin stems up to where its leaves ended, forked, the lit ones in front; a few dead leaves (`dead`) low between them."""
+    m = a[..., 3] > 127
+    h, w = m.shape
+    fx, fy = foot_of(m)
+    rnd = random.Random(sum(map(ord, name)))
+    out = np.zeros_like(a)
+    xs = np.nonzero(m)[1]
+    wide = (xs.max() - xs.min()) / 2.0
+    mid = (xs.max() + xs.min()) / 2.0
+
+    def inside(x, y):
+        return 0 <= int(round(x)) < w and 0 <= int(round(y)) < h and m[int(round(y)), int(round(x))]
+
+    def grow_one(x, y, turn, long, tone, forks):
+        gone, bend = 0.0, rnd.uniform(-0.03, 0.03)
+        while gone < long and inside(x, y):
+            out[int(round(y)), int(round(x))] = (*tone, 255)
+            x, y, gone, turn = x + math.sin(turn), y - math.cos(turn), gone + 1.0, turn + bend
+            if forks and gone > long * 0.35 and rnd.random() < 0.24:
+                forks -= 1
+                grow_one(x, y, turn + rnd.choice((-0.62, 0.62)), long * 0.45, tone, 0)
+    tones = [(58, 47, 41), (88, 72, 60), (126, 106, 88)]          # behind, between, in front in the sun
+    for k, many in enumerate((int(wide * 0.7), int(wide * 0.6), int(wide * 0.5))):
+        for i in range(many):
+            t = (i + 0.5 + rnd.uniform(-0.35, 0.35)) / many * 2 - 1
+            if k == 2 and t > 0.45:                               # the sun is on the upper left
+                continue
+            grow_one(mid + t * wide * 0.42, fy - 1, t * 1.12, h * rnd.uniform(0.78, 1.15), tones[k], 2)
+    low = m & (np.mgrid[:h, :w][0] > fy - h * 0.30)
+    at = low & (np.array([[rnd.random() for _ in range(w)] for _ in range(h)]) < 0.45)
+    out[at] = dead[at]
+    return out
+
+
+def snowed(name, a):
+    """A rock or a log pile in winter: snow along its top edge and, on a rock, on the faces
+    turned to the sky, which are the lightest ones (a log's lightest part is its cut end)."""
+    rock = name.startswith("rock")
+    m = a[..., 3] > 127
+    h, w = m.shape
+    rnd = random.Random(name)
+    L = lum(a[..., :3].astype(float))
+    soft = ndimage.gaussian_filter(np.where(m, L, 0), 1.0) / np.maximum(ndimage.gaussian_filter(m.astype(float), 1.0), 0.01)
+    out = a.copy()
+    top = np.where(m.any(0), m.argmax(0), h)
+    waves = [rnd.uniform(0, 6.28) for _ in range(2)]
+    foot = np.nonzero(m)[0].max()
+    deep = np.array([3.2 + 1.3 * math.sin(x * 0.55 + waves[0]) + 0.8 * math.sin(x * 1.3 + waves[1]) for x in range(w)]) * h / 28.0 * (1.0 if rock else 0.75)
+    y = np.mgrid[:h, :w][0]
+    white = m & ((y < top[None] + deep[None]) | (rock & (soft > np.percentile(soft[m], 74)))) & (y < foot - h * 0.14)
+    if rock:
+        white = ndimage.binary_opening(ndimage.binary_closing(white, iterations=1) & m, iterations=1)
+    lit = np.clip((soft - soft[m].min()) / max(np.ptp(soft[m]), 1), 0, 1)
+    for k in range(3):
+        snow = (176, 190, 214)[k] + ((244, 247, 252)[k] - (176, 190, 214)[k]) * (0.35 + 0.65 * lit)
+        out[..., k] = np.where(white, np.clip(snow, 0, 255), out[..., k])
     return out
 
 
@@ -327,15 +405,23 @@ def main():
         a = np.array(Image.open(f).convert("RGBA"))
         if name in ("bush_1", "bush_3", "bush_5"):
             fade = ("turning", fade[1])
+        fallen = blossomed(a) if name.startswith("bush") else a
         for s, way in (("autumn_a", fade[0]), ("winter", fade[1])):
             d = os.path.join(OUT, s, name)
             os.makedirs(d, exist_ok=True)
-            out = autumn(name, a, way)
+            src = a if s != "winter" and name == "bush_4" else fallen   # its berries stay until winter
+            out = autumn(name, src, way)
             if s == "winter":      # no flower is left
-                m = (a[..., 3] > 127) & ~leaves(name, a)
+                m = (src[..., 3] > 127) & ~leaves(name, src)
                 if not name.startswith("reeds"):
                     out[m, :3] = np.clip(lum(out[m, :3].astype(float))[:, None] * 0.45 + 30, 0, 255) * np.array((1.0, 0.92, 0.82))
+                if name.startswith("bush"):
+                    out = stems(name, a, out)
             Image.fromarray(out).save(os.path.join(d, "intact.png"))
+    for f in sorted(glob.glob(os.path.join(ART, "decor", "rock_*", "intact.png")) + glob.glob(os.path.join(ART, "decor", "logs_[12]", "intact.png"))):
+        name = os.path.basename(os.path.dirname(f))
+        os.makedirs(os.path.join(OUT, "winter", name), exist_ok=True)
+        Image.fromarray(snowed(name, np.array(Image.open(f).convert("RGBA")))).save(os.path.join(OUT, "winter", name, "intact.png"))
     sheet = next((s.split("=", 1)[1] for s in sys.argv if s.startswith("--sheet=")), "")
     rows = []
     for name in sorted(TURNS):

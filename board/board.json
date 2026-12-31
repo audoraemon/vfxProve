@@ -1,9 +1,13 @@
 {
- "hash": "30634c10d4e384b8",
- "updated": "2026-12-31T04:55:05+07:00",
+ "hash": "4758f49961e34459",
+ "updated": "2026-12-31T07:08:08+07:00",
  "changes": {
-  "date": "<t:1798667705:f>",
-  "items": []
+  "date": "<t:1798675688:f>",
+  "items": [
+   "New: A more dramatic town: mood, great moments, aftermath (in progress)",
+   "New: People at work: every trade with its own tool",
+   "New: Crusade War: larger, detailed siege engines (visual round 1 of 6) (in progress)"
+  ]
  },
  "snapshot": {
   "project": {
@@ -569,6 +573,15 @@
     "branch": "feat/god-progression",
     "updated": "2026-11-04",
     "order": 205
+   },
+   "dramatic-town": {
+    "title": "A more dramatic town: mood, great moments, aftermath",
+    "status": "doing",
+    "area": "Town",
+    "needs_you": false,
+    "branch": "feat/drama",
+    "updated": "2026-12-31",
+    "order": 977
    },
    "ember-trail-fire": {
     "title": "Ember: clearer burning man + real Fire Trail (trail fire hurts who crosses)",
@@ -1461,6 +1474,15 @@
     "needs_you": false,
     "updated": "2026-11-10",
     "order": 185
+   },
+   "people-at-work": {
+    "title": "People at work: every trade with its own tool",
+    "status": "done",
+    "area": "Town",
+    "needs_you": false,
+    "branch": "fix/strange-animations",
+    "updated": "2026-12-31",
+    "order": 976
    },
    "people-hd-playtest": {
     "title": "Play test: sharper people in the town",
@@ -2846,6 +2868,16 @@
     "updated": "2026-11-05",
     "order": 200
    },
+   "war-engines-look": {
+    "title": "Crusade War: larger, detailed siege engines (visual round 1 of 6)",
+    "status": "doing",
+    "area": "Soldiers",
+    "version": "CW4",
+    "needs_you": false,
+    "branch": "feat/war-engines-look",
+    "updated": "2026-12-31",
+    "order": 1
+   },
    "war-marks": {
     "title": "Crusade War: the army marks the land",
     "status": "doing",
@@ -2983,19 +3015,43 @@
   "branches": [
    {
     "name": "claude/power-visuals-65ace4",
-    "ahead": 4,
+    "ahead": 6,
     "behind": 6,
     "date": "2026-12-31",
-    "subject": "fix: rolling dust without terraces; the storm keeps people visible by night",
+    "subject": "fix: the dragon's breath keeps its long flames and comes out of the throat",
     "pushed": false
    },
    {
+    "name": "feat/war-engines-look",
+    "ahead": 4,
+    "behind": 0,
+    "date": "2026-12-31",
+    "subject": "feat: siege engines twice as large, with crews, arrows, fire and wrecks; stakes and a barricade of the same make",
+    "pushed": false
+   },
+   {
+    "name": "ci/fix-strange-animations",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-31",
+    "subject": "feat: everyone at work does his own job, with the tool in his hands",
+    "pushed": true
+   },
+   {
     "name": "feat/staging",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-31",
+    "subject": "feat: everyone at work does his own job, with the tool in his hands",
+    "pushed": true
+   },
+   {
+    "name": "feat/drama",
     "ahead": 0,
     "behind": 0,
     "date": "2026-12-31",
     "subject": "feat: feet raise dust, mud flies, missed arrows stand, wheels cut ruts, and waders ring the water",
-    "pushed": true
+    "pushed": false
    },
    {
     "name": "feat/war-marks",

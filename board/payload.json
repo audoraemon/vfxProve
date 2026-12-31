@@ -7,12 +7,12 @@
    "embeds": [
     {
      "title": "KAK project board",
-     "description": "**v0.12** is the latest release (`kak-sight-calm`)\n**13** in progress · **45** to do · **273** done\n**348** active branches besides Develop-Main",
+     "description": "**v0.12** is the latest release (`kak-sight-calm`)\n**12** in progress · **45** to do · **274** done\n**348** active branches besides Develop-Main\n\n**Since the last update** (<t:1798755532:f>)\n• Done: The town's objects redrawn with more detail (four groups)",
      "color": 15249483,
      "footer": {
       "text": "Updated"
      },
-     "timestamp": "2027-01-01T05:08:24+07:00"
+     "timestamp": "2027-01-01T05:18:52+07:00"
     },
     {
      "title": "ci/feat-war-men-look",
@@ -40,23 +40,23 @@
      "color": 5016537
     },
     {
+     "title": "feat/staging",
+     "description": "4 commits not in Develop-Main · last commit today\n> fix: the redrawn street lamps have face maps of their own size\n\n**To do** (5)\n• Play test the three higher Awaken rites — **needs you**\n• Play test: sharper people in the town — **needs you**\n• Play test: the new UI font — **needs you**\n• Play test: Tarot Mission Cards (oil paintings) — **needs you**\n• Staging: wishes_t1.tsv rows stale (14 bad, 4 flips)",
+     "color": 5016537
+    },
+    {
      "title": "feat/rich-objects",
-     "description": "4 commits not in Develop-Main · last commit today · local only\n> fix: the redrawn street lamps have face maps of their own size\n\n**In progress** (1)\n• The town's objects redrawn with more detail (four groups) — **needs you**",
+     "description": "4 commits not in Develop-Main · last commit today · local only\n> fix: the redrawn street lamps have face maps of their own size\n\n_No Ledger task points at this branch._",
+     "color": 5016537
+    },
+    {
+     "title": "feat/living-town-sound",
+     "description": "2 commits not in Develop-Main · last commit today · local only\n> chore: the living town's recipe script drops a recording it does not use\n\n_No Ledger task points at this branch._",
      "color": 5016537
     },
     {
      "title": "ci/war-men-lab-men3",
      "description": "1 commit not in Develop-Main · last commit today\n> ci: battle lab men3\n\n_No Ledger task points at this branch._",
-     "color": 5016537
-    },
-    {
-     "title": "feat/living-town-sound",
-     "description": "1 commit not in Develop-Main · last commit today · local only\n> feat: the living town is heard, each thing from where it stands\n\n_No Ledger task points at this branch._",
-     "color": 5016537
-    },
-    {
-     "title": "feat/staging",
-     "description": "merged into Develop-Main · last commit today\n> fix: the Voice of God's command word keeps smooth letters under the sharp default\n\n**To do** (5)\n• Play test the three higher Awaken rites — **needs you**\n• Play test: sharper people in the town — **needs you**\n• Play test: the new UI font — **needs you**\n• Play test: Tarot Mission Cards (oil paintings) — **needs you**\n• Staging: wishes_t1.tsv rows stale (14 bad, 4 flips)",
      "color": 5016537
     }
    ]
@@ -2006,7 +2006,7 @@
    "embeds": [
     {
      "title": "Recently done",
-     "description": "• Every object in the town sharp _(01-01)_\n• Real power sounds: twelve powers, echoes, the gods' voices, the drama heard _(01-01)_\n• Dominion's ten powers redrawn (power visuals 2 of 5) _(01-01)_\n• The Cube's gateways, arches, stone and statue stand in a steady light _(12-31)_\n• Ruin's seven powers redrawn (power visuals 1 of 5) _(12-31)_\n• A more dramatic town: mood, great moments, aftermath _(12-31)_\n• People at work: every trade with its own tool _(12-31)_\n• Seasons _(12-31)_",
+     "description": "• Every object in the town sharp _(01-01)_\n• Real power sounds: twelve powers, echoes, the gods' voices, the drama heard _(01-01)_\n• The town's objects redrawn with more detail (four groups) _(01-01)_\n• Dominion's ten powers redrawn (power visuals 2 of 5) _(01-01)_\n• The Cube's gateways, arches, stone and statue stand in a steady light _(12-31)_\n• Ruin's seven powers redrawn (power visuals 1 of 5) _(12-31)_\n• A more dramatic town: mood, great moments, aftermath _(12-31)_\n• People at work: every trade with its own tool _(12-31)_",
      "color": 10185686
     }
    ]

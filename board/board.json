@@ -1,9 +1,11 @@
 {
- "hash": "a0f7f9d6bd63ec60",
- "updated": "2027-01-01T05:08:24+07:00",
+ "hash": "c3cf17a014c1cd6e",
+ "updated": "2027-01-01T05:18:52+07:00",
  "changes": {
-  "date": "<t:1798754904:f>",
-  "items": []
+  "date": "<t:1798755532:f>",
+  "items": [
+   "Done: The town's objects redrawn with more detail (four groups)"
+  ]
  },
  "snapshot": {
   "project": {
@@ -1625,7 +1627,7 @@
    },
    "rich-objects": {
     "title": "The town's objects redrawn with more detail (four groups)",
-    "status": "doing",
+    "status": "done",
     "area": "Town",
     "needs_you": true,
     "branch": "feat/rich-objects",
@@ -3122,6 +3124,14 @@
     "pushed": false
    },
    {
+    "name": "feat/staging",
+    "ahead": 4,
+    "behind": 0,
+    "date": "2027-01-01",
+    "subject": "fix: the redrawn street lamps have face maps of their own size",
+    "pushed": true
+   },
+   {
     "name": "feat/rich-objects",
     "ahead": 4,
     "behind": 0,
@@ -3130,27 +3140,19 @@
     "pushed": false
    },
    {
+    "name": "feat/living-town-sound",
+    "ahead": 2,
+    "behind": 0,
+    "date": "2027-01-01",
+    "subject": "chore: the living town's recipe script drops a recording it does not use",
+    "pushed": false
+   },
+   {
     "name": "ci/war-men-lab-men3",
     "ahead": 1,
     "behind": 0,
     "date": "2027-01-01",
     "subject": "ci: battle lab men3",
-    "pushed": true
-   },
-   {
-    "name": "feat/living-town-sound",
-    "ahead": 1,
-    "behind": 0,
-    "date": "2027-01-01",
-    "subject": "feat: the living town is heard, each thing from where it stands",
-    "pushed": false
-   },
-   {
-    "name": "feat/staging",
-    "ahead": 0,
-    "behind": 0,
-    "date": "2027-01-01",
-    "subject": "fix: the Voice of God's command word keeps smooth letters under the sharp default",
     "pushed": true
    },
    {

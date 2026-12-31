@@ -348,6 +348,8 @@ func stick(from: Vector2) -> void:
 	var k := float((arrows.size() * 5) % 7) / 7.0
 	back = back.rotated(0.9 * (k - 0.5))  # (no two came down alike)
 	var tail := (back * (6.4 + 1.8 * k) + Vector2(0.0, -2.8 - 2.2 * k)).round()
+	if absf(tail.x) < 5.0:  # (one shot along the viewer's line would be a dot, and an upright one is lost among the planks)
+		tail.x = 5.0 if tail.x > 0.0 or (tail.x == 0.0 and arrows.size() % 2 == 0) else -5.0
 	var place := arrows.size()
 	if kind == "tower":  # (the wall it leans on hides its foot, and it is there that it is shot at: the upper ones first)
 		var list: Array = range(ARROWS)

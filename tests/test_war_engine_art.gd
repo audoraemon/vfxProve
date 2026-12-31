@@ -21,6 +21,7 @@ static func run(t) -> void:
 	_catapult(t)
 	_tower(t)
 	_beside(t)
+	_shafts(t)
 	_fire(t)
 	_struck(t)
 	_wreck(t)
@@ -260,6 +261,18 @@ static func _beside(t) -> void:
 	layer.free()
 	RT._done(s)
 	t.check(WarEngineBody.standing.is_empty(), "engine order: an engine that is gone is forgotten")
+
+
+## Wherever it is shot from, an arrow that stands in an engine shows a shaft: one shot along the viewer's line would be a dot, and an upright one is lost among the planks.
+static func _shafts(t) -> void:
+	for k in 8:
+		var s: Dictionary = RT._ram_world()
+		s.ram._take_body()
+		var body: WarEngineBody = s.ram.body
+		for i in WarEngineBody.ARROWS:
+			body.stick(s.ram.ground_pos + Vector2.from_angle(TAU * float(k) / 8.0) * 8.0)
+		t.check(body.arrows.size() > 7 and body.arrows.all(func(a: Array) -> bool: return absf(a[1].x) >= 5.0 and a[1].length() <= 14.0), "engine arrows: every one shows its shaft (shot from %d eighths)" % k)
+		RT._done(s)
 
 
 ## A wreck's flames light the night round it, and take their light with them, however they end.

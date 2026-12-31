@@ -14,7 +14,7 @@ const DIRS := [["", ""], ["autumn_a", "autumn_b"], ["winter", "winter"]]
 ## Ends the name of a set in its second autumn colour.
 const SECOND := "@b"
 ## The sprite families that have pictures of their own for a season (tools/dev/make_season_trees.py).
-const FAMILIES: Array[String] = ["tree_", "oak_", "forest_oak_", "town_oak_", "bush_", "shrub_", "flowerbed_", "flowers_", "reeds_",
+const FAMILIES: Array[String] = ["tree_", "oak_", "forest_oak_", "town_oak_", "bush_", "rock_", "logs_", "shrub_", "flowerbed_", "flowers_", "reeds_",
 	"field_", "garden_", "gpt_vineyard", "gpt_orchard"]
 ## The ground's colours (GroundSkin). What grew as flowers are fallen leaves in autumn, and nothing in winter.
 const GROUND := {

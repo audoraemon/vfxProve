@@ -351,6 +351,8 @@ static func sprite(n: String) -> Dictionary:
 		"glass": Rect2(m.glass[0], m.glass[1], m.glass[2], m.glass[3]) if m.has("glass") else Rect2(),
 		"damaged_shift": Vector2(m.damaged_shift[0], m.damaged_shift[1]) if m.has("damaged_shift") else Vector2.ZERO,
 	}
+	if m.has("scale"):  # painted in the people's finer pixels (a street lamp): drawn this much smaller, as a set worn at another size is
+		built["fit"] = float(m.scale)
 	_sets[key] = built
 	return built
 

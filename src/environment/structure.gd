@@ -1468,7 +1468,7 @@ func _post_flame_tip() -> Vector2:
 	if sprite.mirror:
 		var w := 1.0 if art_tag != &"lamp" else (sprite.glass as Rect2).size.x
 		p.x = -p.x - w
-	return p
+	return p * float(sprite.get("fit", 1.0))
 
 
 ## A sprite street torch's flame (the procedural torch's, on its bowl's rim) or a sprite lamp's lantern glow (filling its
@@ -1479,7 +1479,7 @@ func _draw_post_flame() -> void:
 		if String(sprite.get("name", "")).begins_with("street_lamp"):  # its pane shows the sky while it is unlit, and faces front: no bar
 			if GroundSkin.lamps_lit():
 				var step := lamp_glass_step(_time, rng.seed)
-				_flame.draw_rect(Rect2(tip, (sprite.glass as Rect2).size), COL_FLAME[1] if step != 0 else COL_FLAME[2])
+				_flame.draw_rect(Rect2(tip, (sprite.glass as Rect2).size * float(sprite.get("fit", 1.0))), COL_FLAME[1] if step != 0 else COL_FLAME[2])
 				_flame.draw_rect(Rect2(tip + Vector2.ONE, Vector2(1, 2)), COL_FLAME[0])
 			return
 		var glass: Rect2 = sprite.get("glass", Rect2())

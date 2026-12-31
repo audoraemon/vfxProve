@@ -137,7 +137,7 @@ class Eddy extends Node2D:
 			var at := (foot + Vector2(0, -up)).round()
 			var a := floorf(minf(minf(k / 0.12, (1.0 - k) / 0.22), 1.0) * 4.0 + 0.5) / 4.0
 			if int(b[4]) == 2 and PuffArt.on():
-				PuffArt.draw_puff(self, at, 6.0 + 6.0 * k, fposmod(float(b[6]), 1.0), k, Color(0.74, 0.67, 0.62, 0.52 * a))
+				PuffArt.draw_puff(self, at, 3.5 + 3.5 * k, fposmod(float(b[6]), 1.0), k, Color(0.74, 0.67, 0.62, 0.42 * a))
 				continue
 			draw_rect(Rect2(foot.round(), Vector2(2, 1)), Color(0.05, 0.03, 0.06, 0.30 * a))
 			var col: Color = b[5]

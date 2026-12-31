@@ -10,6 +10,8 @@ render_mode blend_premul_alpha;
 uniform float gain = 1.0;
 // More by night, whose own tone lies over the ground.
 uniform float bright = 1.0;
+// No light is brighter than this: past it the glow pass makes one white blot of all the panes.
+uniform float most = 0.76;
 uniform float shade = 0.3;
 uniform float margin = 1.2;
 // Read by the LightField, which lights the walls and the people with it.
@@ -42,7 +44,7 @@ void fragment() {
 	// The light goes over into the glass's own colour and never past it: added up it would burn out, and the glow pass would spread it.
 	float lit = min(v, 1.4) * 0.46;
 	s = mix(s, lit, min(v * 1.6, 1.0));
-	vec3 rgb = l.rgb * min(0.94 * lit * bright, 0.76);
+	vec3 rgb = l.rgb * min(0.94 * lit * bright, most);
 	if (s <= 0.0 && v <= 0.0) discard;
 	COLOR = vec4(rgb, clamp(s, 0.0, 0.9));
 }

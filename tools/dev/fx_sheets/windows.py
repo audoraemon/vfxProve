@@ -201,7 +201,7 @@ def quarries(w):
     """Anathema's: plain diamond glass in a round window, parted by a broad cross of stone."""
     lattice(w, 0.1700, 0.850, [STRAW, STRAW, HONEY, CLEAR, AMBER, STRAW], lambda x, y: w.rng.random() * 0.8)
     w.d = np.minimum(w.d, 0.850 - w.r)
-    w.d = np.minimum(w.d, np.minimum(np.abs(w.x - w.y), np.abs(w.x + w.y)) * 0.7071 - 0.024)
+    w.d = np.minimum(w.d, np.minimum(np.abs(w.x), np.abs(w.y)) - 0.030)
     w.rim(44, 0.880, 0.998, [STRAW, HONEY, CLEAR, AMBER], 0.85)
 
 

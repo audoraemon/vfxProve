@@ -9,6 +9,8 @@ render_mode blend_premul_alpha;
 uniform float gain = 1.0;
 // More by night, whose own tone lies over the picture.
 uniform float bright = 1.0;
+// How much of what lies behind a shaft the lit dust takes away. Low over a house by day: its colours stay, only brighter.
+uniform float veil = 0.70;
 uniform float shade = 0.10;
 uniform float tall = 220.0;
 uniform vec2 half_size = vec2(4.0);
@@ -84,6 +86,6 @@ void fragment() {
 	t = clamp(t, 0.0, 1.0);
 	// Over into the light's own colour and never past it, as on the ground.
 	float c = t * 0.40;
-	vec3 rgb = tint * 0.96 * c * bright + (glint > 0.3 ? vec3(0.42, 0.38, 0.28) * min(gain, 1.0) * min(v * 4.0, 1.0) : vec3(0.0));
-	COLOR = vec4(rgb, max(c * 0.70, shade * t));
+	vec3 rgb = tint * 0.96 * min(c * bright, 0.45) + (glint > 0.3 ? vec3(0.42, 0.38, 0.28) * min(gain, 1.0) * min(v * 4.0, 1.0) : vec3(0.0));
+	COLOR = vec4(rgb, max(c * veil, shade * t));
 }

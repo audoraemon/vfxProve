@@ -38,6 +38,7 @@ static func fall(owner: FxTimeline, at: Vector2, half: Vector2, kind: Kind, glas
 	w.ground.set_param("margin", MARGIN)
 	w.ground.set_param("shade", 0.16 if night else 0.34)
 	w.ground.set_param("bright", 1.75 if night else 1.0)  # (the night's own tone lies over the ground and takes most of it back)
+	w.ground.set_param("most", 0.56 if night else 0.76)
 	if tall > 0.0:
 		var foot := Vector2(half.x * 45.255, half.x * 22.627) if half.x == half.y else Vector2((half.x + half.y) * 32.0, (half.x + half.y) * 16.0)
 		var up := FALL * tall
@@ -89,6 +90,18 @@ func close(seconds: float, delay := 0.0) -> void:
 	for q: QuadFx in [ground, air]:
 		if is_instance_valid(q):
 			q.life = q.age + delay + seconds + 0.05
+
+
+## Call it with glow(), for the same time: by night a registered light lifts the town's darkness from the ground it falls on, so the window's own
+## answer to that darkness must give way as long as it burns, or every pane turns white.
+func give_way(seconds: float) -> void:
+	if not by_night():
+		return
+	if is_instance_valid(ground):
+		ground.tween_param("bright", 1.3, 1.75, seconds, 0.0, Tween.TRANS_QUAD, Tween.EASE_IN)
+		ground.tween_param("most", 0.50, 0.56, seconds, 0.0, Tween.TRANS_QUAD, Tween.EASE_IN)
+	if is_instance_valid(air):
+		air.tween_param("bright", 1.0, 1.3, seconds, 0.0, Tween.TRANS_QUAD, Tween.EASE_IN)
 
 
 ## What the walls and the people take of a blow of light: the pulse of light the powers always gave them (DominionParts.pulse()), without its pool on

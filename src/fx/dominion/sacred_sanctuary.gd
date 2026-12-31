@@ -177,10 +177,11 @@ func _raise() -> void:
 	for p in guards:
 		_rays.add(p, HALLOW)
 	# The wall stands: the light flares, then it lies there quietly for as long as the wall does.
-	_window.ground.tween_param("gain", 1.25, 0.72, 2.2, 0.0, Tween.TRANS_QUAD, Tween.EASE_OUT)
+	_window.ground.tween_param("gain", 1.25, 0.72 if WindowLight.by_night() else 0.95, 2.2, 0.0, Tween.TRANS_QUAD, Tween.EASE_OUT)
 	_window.air.tween_param("gain", 1.7, 0.45, 3.0, 0.0, Tween.TRANS_QUAD, Tween.EASE_OUT)
 	_window.close(1.0, lv_span - 0.6)
 	WindowLight.glow(self, site, CIRCLE_R + 1.0, HALLOW, 0.7, 1.5)
+	_window.give_way(1.5)
 
 
 ## A guard is sent to its place (or sent back to it).

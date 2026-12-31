@@ -8,6 +8,8 @@ uniform vec2 size_px = vec2(40.0, 52.0);
 uniform float tall = 26.0;
 uniform float wide = 6.0;
 uniform float fade = 1.0;
+// By night the town's darkness is laid over the flame as well: this much of it is given back.
+uniform float bright = 1.0;
 // px its tip trails across the screen and down it.
 uniform vec2 lean = vec2(0.0);
 uniform vec4 pale : source_color = vec4(0.80, 0.97, 0.90, 1.0);
@@ -40,5 +42,5 @@ void fragment() {
 	// Blue at the very foot, where gas burns first.
 	if (h < 0.10 && heart <= 0.0) col = mix(col, vec3(0.24, 0.46, 0.80), 0.6);
 	a *= fade;
-	COLOR = vec4(col * a, a * 0.80);
+	COLOR = vec4(min(col * bright, vec3(1.0)) * a, a * 0.80);
 }

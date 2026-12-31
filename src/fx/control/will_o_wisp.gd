@@ -42,6 +42,7 @@ const REGOAL_SLICES := 4
 const TAKE_GAP := 0.4
 
 var _light: QuadFx
+var _pool: QuadFx
 var _flame: QuadFx
 ## px the flame's tip trails behind, and where the light was a frame ago.
 var _lean := Vector2.ZERO
@@ -198,16 +199,26 @@ func _build_enthrall() -> void:
 
 ## The flame itself; and (ENTHRALL) the dew its cold leaves on the ground where its hold ends.
 func _burn() -> void:
+	# The town and the crowd ask about _light, which stays as it was but unseen; the pool one sees is softer, so pale stones do not burn out in it.
+	_light.visible = false
+	_pool = FxParts.quad(self, FxParts.SH_LIGHT, Vector2.ONE * (5.6 if _enthrall else 3.6), ctx.ground)
+	_pool.z_index = 6
+	_pool.set_param("color", LIGHT)
+	_pool.set_param("soft", true)
+	_pool.set_param("intensity", 0.0)
 	var size := Vector2(56, 70) if _enthrall else Vector2(44, 54)
 	_flame = FxParts.quad(self, SH_WISP, size, ctx.overhead, Vector2(0.5, (size.y - 12.0) / size.y))
 	_flame.set_param("size_px", size)
 	_flame.set_param("tall", 36.0 if _enthrall else 26.0)
 	_flame.set_param("wide", 7.5 if _enthrall else 5.5)
 	_flame.set_param("fade", 0.0)
+	_flame.set_param("bright", 1.32 if WindowLight.by_night() else 1.0)
 	if _enthrall:
 		var dew := Dew.new()
 		dew.fx = self
 		dew.z_index = 3
+		dew.glints = Node2D.new()
+		track(dew.glints, ctx.overhead)
 		track(dew, ctx.ground)
 
 
@@ -391,6 +402,9 @@ func _fx_process(delta: float) -> void:
 			_take()
 	if is_instance_valid(_light):
 		_light.set_param("intensity", (0.65 if _enthrall else 0.4) * _fade() * (0.85 + 0.15 * sin(t * 6.0)))
+	if is_instance_valid(_pool):
+		_pool.position = light_at
+		_pool.set_param("intensity", (0.34 if _enthrall else 0.26) * _fade() * (0.88 + 0.12 * sin(t * 6.0)))
 	if is_instance_valid(_flame):
 		var way := (Iso.ground_to_screen(light_at) - Iso.ground_to_screen(_was)) / maxf(delta, 0.001)
 		_was = light_at
@@ -402,9 +416,11 @@ func _fx_process(delta: float) -> void:
 
 ## Dew on the ground where the light's hold ends: drops and frosted joints that catch it by turns, thickest on the line itself.
 class Dew extends Node2D:
-	const DROPS := 210
+	const DROPS := 300
 	var fx: WillOWisp
-	## [px from the light, tone, when it glints]
+	## The drops lie on the ground, under everyone's feet; what glints is drawn over the night, or nobody would see it.
+	var glints: Node2D
+	## [px from the light, 0 to 1 how near the line, when it glints]
 	var _drops: Array = []
 
 	func _ready() -> void:
@@ -414,24 +430,35 @@ class Dew extends Node2D:
 		for i in DROPS:
 			var a := TAU * (float(i) + dice.randf()) / DROPS
 			var off := dice.randf_range(-1.0, 1.0)
-			var r := ENTHRALL_R + off * absf(off) * 0.34
-			_drops.append([Iso.ground_to_screen(Vector2.from_angle(a) * r), 1.0 - absf(off), dice.randf() * TAU])
+			var r := ENTHRALL_R + off * absf(off) * 0.30
+			_drops.append([Iso.ground_to_screen(Vector2.from_angle(a) * r).round(), 1.0 - absf(off), dice.randf() * TAU])
+		glints.draw.connect(_draw_glints)
 
 	func _process(_delta: float) -> void:
-		position = Iso.BASIS.affine_inverse() * Iso.ground_to_screen(fx.light_at).round()
+		var at := Iso.ground_to_screen(fx.light_at).round()
+		position = Iso.BASIS.affine_inverse() * at
+		glints.position = at
 		queue_redraw()
+		glints.queue_redraw()
 
 	func _draw() -> void:
 		var fade := fx._fade()
 		if fade <= 0.0:
 			return
 		for d: Array in _drops:
-			var at: Vector2 = (d[0] as Vector2).round()
 			var near: float = d[1]
+			# The wet stone, and the drop on it, lit from the upper left.
+			draw_rect(Rect2((d[0] as Vector2) - Vector2(1, 0), Vector2(5 if near > 0.5 else 3, 2)), Color(0.04, 0.10, 0.14, 0.40 * fade))
+			draw_rect(Rect2(d[0], Vector2(2 if near > 0.5 else 1, 1)), Color(GLOW[0] if near > 0.5 else GLOW[1], (0.45 + 0.40 * near) * fade))
+
+	func _draw_glints() -> void:
+		var fade := fx._fade()
+		if fade <= 0.0:
+			return
+		for d: Array in _drops:
 			var glint := sin(fx.t * 1.9 + float(d[2]))
-			draw_rect(Rect2(at + Vector2(0, 1), Vector2(2, 1)), Color(0.05, 0.12, 0.13, 0.34 * fade))
-			if glint > 0.72 and near > 0.35:
-				draw_rect(Rect2(at, Vector2(2, 1)), Color(GLOW[0], 0.95 * fade))
-				draw_rect(Rect2(at + Vector2(0, -1), Vector2(1, 1)), Color(GLOW[0], 0.7 * fade))
-			else:
-				draw_rect(Rect2(at, Vector2(2 if near > 0.6 else 1, 1)), Color(GLOW[1] if near > 0.45 else GLOW[2], (0.38 + 0.30 * near) * fade))
+			if glint > 0.62 and float(d[1]) > 0.30:
+				var a := floorf(minf((glint - 0.62) / 0.16, 1.0) * 3.0 + 0.5) / 3.0 * 0.72 * fade
+				glints.draw_rect(Rect2(d[0], Vector2(2, 1)), Color(GLOW[1], a))
+				if glint > 0.93:
+					glints.draw_rect(Rect2((d[0] as Vector2) - Vector2(0, 1), Vector2(1, 3)), Color(GLOW[0], a * 0.8))

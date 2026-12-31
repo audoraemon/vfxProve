@@ -122,6 +122,7 @@ func _hypnotize() -> void:
 	_window.air.tween_param("gain", 1.8, 0.55, 3.0, 0.0, Tween.TRANS_QUAD, Tween.EASE_OUT)
 	_window.close(1.2, lv_trance_time - 0.8)
 	WindowLight.glow(self, origin, lv_radius, CALM, 0.6, 1.5)
+	_window.give_way(1.5)
 	var wave := FxParts.shockwave(self, origin, lv_radius, VoiceOfGodFx.SOLAR)
 	wave.set_param("thickness", 0.05)
 	wave.tween_param("progress", 0.05, 1.0, 0.7, 0.0, Tween.TRANS_SINE, Tween.EASE_OUT)

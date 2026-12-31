@@ -39,3 +39,20 @@ Judged from photographs of the version before (`41345b936`), by day and by night
 1. The window light on one power (Sacred Sanctuary), shown to the user as a picture before anything else follows.
 2. The other powers that carry the sign, then the three that do not.
 3. Dice digest old against new, tests, frame times, draw calls, a film side by side, the user's yes, the full check on GitHub, landing.
+
+## As built
+
+- **`WindowLight`** (`src/fx/dominion/window_light.gd`) lays one window: `fall(owner, at, half, kind, glass, tall)` gives its light on the ground and
+  its shafts, `drive()` / `put()` move both, `close()` draws the cloud over it. `rays(owner)` lays a short ray on each person a power takes. Eight
+  windows are baked as distance fields in `assets/fx/windows.png` by `tools/dev/fx_sheets/windows.py`; the palettes are GOLD, PALE, BLOOD and COLD.
+- **Light that cannot burn out.** The picture has 8 bits and the glow pass blooms everything over 0.8, so an added light turns pale paving into one
+  white blot. The window's light goes over into the glass's own colour instead and stops at `most` (0.76 by day, 0.56 by night, where the town's
+  darkness is laid over it afterwards and `bright` lifts it).
+- **Kept for the game's sake.** Crowd, war and town ask about the lights a power registers. Every old pulse of light is still registered with the
+  same place, radius, colour, strength and life, only unseen: `WindowLight.glow()`. No light was added.
+- Anathema's window is a round lattice parted by a cross of stone. A lattice along the ground's own axes lies as diamonds on the screen; one turned
+  by 45 degrees lies as bricks and reads as a drawn grid.
+- The Schism's window breaks along the crack: the halves drift apart, one gold, one blood red. The crack is `CrackNet`'s, with the same number of
+  draws from the god's dice as the ribbon before.
+- Will-o'-Wisp, Madness Bloom and Discord carry no window: a cold flame with a ring of dew, dark flowers, an eddy of straw and scraps.
+- Mind Whisper is unchanged.

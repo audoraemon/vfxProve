@@ -127,6 +127,7 @@ func _decide() -> void:
 		_rays.add(p, col)
 		DominionParts.motes(self, p.ground_pos, DominionParts.GOLD_LIFE if mode == "saint" else [Color("ffd0d0"), NOOSE, Color("8a1010"), Color(0.3, 0.05, 0.05, 0.5)], 5)
 	WindowLight.glow(self, chosen.ground_pos, lv_radius, col, 0.7, 1.5)
+	_window.give_way(1.5)
 	var wave := FxParts.shockwave(self, chosen.ground_pos, lv_radius, VoiceOfGodFx.SOLAR if mode == "saint" else FxParts.FIRE)
 	wave.set_param("thickness", 0.06)
 	wave.tween_param("progress", 0.05, 1.0, 0.6, 0.0, Tween.TRANS_CUBIC, Tween.EASE_OUT)

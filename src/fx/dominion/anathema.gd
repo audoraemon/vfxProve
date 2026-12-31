@@ -107,7 +107,7 @@ func _lay() -> void:
 	else:
 		# Pane by pane the light dies, and the shade between them deepens before it lifts.
 		_window.drive("dead", 0.0, 1.0, 1.7, 0.15)
-		_window.ground.tween_param("shade", 0.16 if WindowLight.by_night() else 0.34, 0.50, 1.2)
+		_window.ground.tween_param("shade", 0.16 if WindowLight.by_night() else 0.34, 0.44, 1.2)
 		_window.close(1.8, 2.2)
 		_ash = PixelParticles.new()
 		_ash.ramp = PackedColorArray(ASH)
@@ -121,6 +121,7 @@ func _lay() -> void:
 	for s in buildings:
 		_show(s, lv_span)
 	WindowLight.glow(self, origin, lv_radius, col, 0.7, 1.5)
+	_window.give_way(1.5)
 	var wave := FxParts.shockwave(self, origin, lv_radius, VoiceOfGodFx.SOLAR if mark == HALLOWED else ASHEN)
 	wave.set_param("thickness", 0.06)
 	wave.tween_param("progress", 0.05, 1.0, 0.7, 0.0, Tween.TRANS_CUBIC, Tween.EASE_OUT)
@@ -134,9 +135,12 @@ func _show(s: Structure, life: float) -> void:
 	var glyph: Array[int] = []
 	glyph.assign(DominionParts.HALO if mark == HALLOWED else DAMNED)
 	if mark == HALLOWED:
-		var w := WindowLight.fall(self, s.center(), s.footprint.size * 0.5 + Vector2.ONE * 0.55, WindowLight.Kind.SMALL, WindowLight.GOLD, s.height + 130.0)
+		var w := WindowLight.fall(self, s.center(), s.footprint.size * 0.5 + Vector2.ONE * 0.55, WindowLight.Kind.HALL, WindowLight.GOLD, s.height + 130.0)
 		w.ground.set_param("gain", 1.0 if WindowLight.by_night() else 1.25)
-		w.air.set_param("gain", 0.75 if WindowLight.by_night() else 0.6)
+		w.air.set_param("gain", 0.75 if WindowLight.by_night() else 0.42)
+		if not WindowLight.by_night():
+			w.air.set_param("veil", 0.12)
+			w.air.set_param("shade", 0.0)
 		w.drive("reveal", 0.0, 1.0, 1.0, 0.2, Tween.TRANS_QUAD, Tween.EASE_IN)
 		w.close(1.0, life - 0.6)
 	else:

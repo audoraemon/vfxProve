@@ -20,6 +20,12 @@ const OUT := 34.0
 const COLD := 80.0
 const GOES_DOWN := 1.4
 const FPS := 15.0
+## The engines on the field and their wrecks by their instance ids, for the squads whose men are drawn in one batch (WarRankLayer._set_asides); and the part of the screen where a man's feet are when the
+## picture and he may meet.
+static var standing := {}
+var cover := Rect2()
+const MAN_HIGH := 18.0
+const MAN_WIDE := 7.0
 ## The group of what outlives its engine on the field (CrusadeDirector.teardown() frees it).
 const LEFT := &"war_engine_left"
 const OVER := preload("res://src/game/war/war_engine_over.gdshader")
@@ -60,6 +66,11 @@ var _look := 0.0
 var _to := Vector2.ZERO
 var _spin := 0.0
 var _roped := []
+var _left := 0.0
+var _right := 0.0
+var _high := 0.0
+var _back := 0.0
+var _fore := 0.0
 ## The crew as they last were (instance ids): when helpers go, as many fall as men of the crew died; the others only leave.
 var _crew := PackedInt64Array()
 var _crew_in := 0.0
@@ -190,6 +201,7 @@ func setup(engine: DummyEnemy, engine_kind: String) -> WarEngineBody:
 		_flying.body = self
 		add_child(_flying)
 	_cut()
+	standing[get_instance_id()] = self
 	return self
 
 
@@ -214,13 +226,24 @@ func _cut() -> void:
 		_slices.append(s)
 		add_child(s)
 		x += SLICE
+	_left = _slices[0].x0
+	_right = _slices[-1].x1
+	_high = INF
+	for key: String in ["base", "part", "wreck"]:
+		for f: Array in e.frames[key]:
+			_high = minf(_high, float(f[5]))
+	_back = INF
+	_fore = -INF
+	for q in _slices:
+		_back = minf(_back, q.position.y)
+		_fore = maxf(_fore, q.position.y)
 	_shade.queue_redraw()
 	if _top != null:
-		_top.position.y = _slices.map(func(q: Slice) -> float: return q.position.y).max() + 0.5
+		_top.position.y = _fore + 0.5
 	if _ready_stones != null:
 		_ready_stones.position = WarEngineArt.point(kind, side, "heap").round()
 		_ready_stones.queue_redraw()
-		_flying.position.y = _slices.map(func(q: Slice) -> float: return q.position.y).max() + 0.6
+		_flying.position.y = _fore + 0.6
 
 
 ## How it leans and shakes, its foot at `origin`.
@@ -232,6 +255,32 @@ func lean(origin: Vector2) -> Transform2D:
 func ground_y(x: float) -> float:
 	var ground: Array = WarEngineArt.engine(kind, side).ground
 	return roundf(float(ground[clampi(int((x - float(ground[0][0])) * 0.5), 0, ground.size() - 1)][1]))
+
+
+## The same on the screen, for a man whose feet are at column `x` of it: he stands behind the engine if they are higher.
+func line_y(x: float) -> float:
+	var at := foot()
+	return at.y + ground_y(x - at.x)
+
+
+## A place in the draw order behind the whole engine, and one before it.
+func behind_y() -> float:
+	return foot().y + _back - 1.0
+
+
+func before_y() -> float:
+	return foot().y + _fore + 1.0
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		standing.erase(get_instance_id())
+
+
+## Its foot on the field: an engine's body hangs from the engine, a wreck's from the field itself.
+func foot() -> Vector2:
+	var up := get_parent() as DummyEnemy
+	return position + up.position if up != null else position
 
 
 ## Draws the columns `x0` to `x1` on `ci`, the engine's foot at `origin` in its coordinates.
@@ -257,7 +306,7 @@ static func _arrow(ci: CanvasItem, p: Vector2, tail: Vector2) -> void:
 		ci.draw_rect(Rect2(q + Vector2(0.0, 1.0), Vector2.ONE), Color(0.07, 0.05, 0.08, 0.55))
 		ci.draw_rect(Rect2(q, Vector2.ONE), SHAFT)
 	ci.draw_rect(Rect2(p.round(), Vector2.ONE), WarArrows.WOOD)
-	ci.draw_rect(Rect2(end.round() + Vector2(signf(tail.x), -1.0), Vector2(1.0, 2.0)), WarArrows.FLETCH)
+	ci.draw_rect(Rect2(end.round() + Vector2(minf(signf(tail.x), 0.0), -1.0), Vector2(2.0, 2.0)), WarArrows.FLETCH)
 	ci.draw_rect(Rect2(end.round() + Vector2(0.0, -1.0), Vector2.ONE), WarArrows.FLETCH_DARK)
 
 
@@ -267,7 +316,7 @@ func stick(from: Vector2) -> void:
 		return
 	var back := Iso.ground_to_screen(from - _ground).normalized()
 	var k := float((arrows.size() * 5) % 7) / 7.0
-	arrows.append([arrows.size(), (back * (4.2 + k) + Vector2(0.0, -2.4 - 1.8 * k)).round()])
+	arrows.append([arrows.size(), (back * (6.0 + 1.6 * k) + Vector2(0.0, -2.8 - 2.2 * k)).round()])
 	_redraw()
 
 
@@ -301,6 +350,11 @@ func _process(delta: float) -> void:
 		follow(delta)
 		return
 	_burn(delta)
+	_cover(gone < 0.0)
+
+
+func _cover(meets: bool) -> void:
+	cover = Rect2(foot() + Vector2(_left - MAN_WIDE, _high), Vector2(_right - _left + 2.0 * MAN_WIDE, _fore + MAN_HIGH - _high)) if meets else Rect2()
 
 
 ## Takes the engine's pose now, and draws again what it changed.
@@ -335,6 +389,7 @@ func follow(delta := 0.0) -> void:
 		if at != _flying.at:
 			_flying.at = at
 			_flying.queue_redraw()
+	_cover(not up)
 	_behind.position.y = minf(ground_y(-4096.0), ground_y(4096.0)) - 12.0
 	var rope: Variant = _eng.get("rope")
 	var roped := [(rope as WarRope).signature(), rope_at()] if rope != null else []

@@ -7223,6 +7223,8 @@ func _hazards_report(_out: Dictionary) -> void:
 const CREW_SHOW := 0.25
 ## A crew figure no further than this from his place (px) is drawn at it, and goes there and back at this pace (px a second).
 const CREW_ASIDE := 90.0
+## Over this last stretch of its way (ground units) an arrow is low enough to meet an engine that stands in it.
+const ARROW_LAST := 3.0
 const CREW_ASIDE_PX := 48.0
 ## Who is drawn so (id -> the turn he last was), and the turn.
 var _crew_shown := {}
@@ -7879,10 +7881,14 @@ func _ground_gone(at: Vector2) -> bool:
 
 ## An arrow that flew from `from` came down at `to`: whether it struck one of the engines, where it sticks (looks only).
 func arrow_in_engine(from: Vector2, to: Vector2) -> bool:
+	var last := (from - to) * minf(ARROW_LAST / maxf(from.distance_to(to), 0.01), 0.5)
 	for e: Variant in [ram, tower, catapult]:
-		if e != null and is_instance_valid(e) and e.body != null and is_instance_valid(e.body) and e.body.covers(to, 0.25):
-			e.body.stick(from)
-			return true
+		if e == null or not is_instance_valid(e) or e.body == null or not is_instance_valid(e.body) or to.distance_to(e.ground_pos) > ARROW_LAST + 3.0:
+			continue
+		for k in 4:
+			if e.body.covers(to + last * float(k) / 3.0, 0.4):
+				e.body.stick(from)
+				return true
 	return false
 
 

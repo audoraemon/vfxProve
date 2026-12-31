@@ -20,6 +20,7 @@ static func run(t) -> void:
 	_drawn(t)
 	_catapult(t)
 	_tower(t)
+	_beside(t)
 	_struck(t)
 	_wreck(t)
 	_sinks(t)
@@ -154,6 +155,15 @@ static func _drawn(t) -> void:
 		d._crew_turn += 1
 		d._crew_released(0.05)
 	t.check(men[2].elbow == Vector2.ZERO and d._crew_shown.is_empty(), "engine crew: and is back")
+	var r: Dictionary = RT._ram_world()
+	d.ram = r.ram
+	d.ram._take_body()
+	d.ram.body.follow()
+	var g := d.ram.ground_pos
+	t.check(d.arrow_in_engine(g + Vector2(12.0, 0.0), g) and d.arrow_in_engine(g + Vector2(0.0, 12.0), g + Vector2(0.0, -2.0)) and d.ram.body.arrows.size() == 2, "engine arrows: one that comes down on the ram, or through it, sticks in it")
+	t.check(not d.arrow_in_engine(g + Vector2(12.0, 5.0), g + Vector2(0.0, 5.0)) and d.ram.body.arrows.size() == 2, "engine arrows: one that passes it does not")
+	d.ram = null
+	RT._done(r)
 	d.teardown()
 	if d is Object and not d is RefCounted:
 		d.free()
@@ -212,6 +222,43 @@ static func _tower(t) -> void:
 		if is_instance_valid(body):
 			body.free()
 		SQ._done(s)
+
+
+## A squad is drawn in one batch with one place in the draw order. Whoever of it passes an engine on its other side is drawn apart, so that nobody walks over a roof.
+static func _beside(t) -> void:
+	var s: Dictionary = RT._ram_world()
+	var ram: WarRam = s.ram
+	ram._take_body()
+	ram.body.follow()
+	var layer := WarRankLayer.new()
+	s.world.add_child(layer)
+	var foot := ram.position
+	var line := ram.body.ground_y(0.0)
+	t.check(ram.body in WarEngineBody.standing.values() and ram.body.cover.has_point(foot + Vector2(0.0, line)), "engine order: the engine is known to the squads")
+	# (feet, relative to the ram's: behind it, before it, and far from it)
+	var feet := PackedVector2Array([Vector2(0.0, line - 6.0), Vector2(0.0, line + 6.0), Vector2(400.0, 0.0)])
+	for front: float in [40.0, -90.0]:
+		var at := foot + Vector2(0.0, front)
+		layer.position = at
+		layer._rel = PackedVector2Array()
+		for f in feet:
+			layer._rel.append(foot + f - at)
+		layer._order = PackedInt32Array([0, 1, 2])
+		var near: Array[WarEngineBody] = [ram.body]
+		layer._sort_out(near)
+		var odd := 0 if front > 0.0 else 1
+		var a := layer._asides[odd]
+		t.check(layer.at_home(layer._order) == PackedInt32Array([1 - odd, 2]), "engine order: only the man on the other side leaves his batch (front %.0f)" % front)
+		var key := layer.position.y + a.position.y
+		t.check(a.men.order == PackedInt32Array([odd]) and (key < ram.body._slices.map(func(q: Node2D) -> float: return ram.position.y + q.position.y).min() if odd == 0 else key > ram.body._slices.map(func(q: Node2D) -> float: return ram.position.y + q.position.y).max()),
+			"engine order: he is drawn on his side of the whole engine")
+		t.check(a.position + a.men.position == Vector2.ZERO, "engine order: and on the spot where he stands")
+	var none: Array[WarEngineBody] = []
+	layer._sort_out(none)
+	t.check(layer.at_home(layer._order) == layer._order and layer._asides.all(func(a: Node2D) -> bool: return a.men.order.is_empty()), "engine order: past the engine all are one batch again")
+	layer.free()
+	RT._done(s)
+	t.check(WarEngineBody.standing.is_empty(), "engine order: an engine that is gone is forgotten")
 
 
 static func _struck(t) -> void:

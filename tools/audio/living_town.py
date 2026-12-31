@@ -41,7 +41,6 @@ ANVIL = OGA + "hammer-on-anvil/forger_0.ogg"  # three blows: 0.083, 0.363 and 0.
 METAL = [OGA + f"75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_metal_hit_0{i}.ogg" for i in range(1, 7)]
 CRACK = [OGA + f"35-wooden-crackshitsdestructions/wood_impact/crack{i:02d}.mp3.flac" for i in range(1, 11)]
 CREAK = OGA + "tree-creaking/tree_creak.flac"
-POLE = pd("Hitting_wooden_pole")
 SPLASH = [OGA + f"40-cc0-water-splash-slime-sfx/water-splash-slime-sfx/splash_{i:02d}.ogg" for i in range(1, 16)]
 BUBBLE = [OGA + f"40-cc0-water-splash-slime-sfx/water-splash-slime-sfx/bubble_0{i}.ogg" for i in (1, 2, 3)]
 VISTULA = OGA + "sea-and-river-wave-sounds/VistulaShort_0.mp3"

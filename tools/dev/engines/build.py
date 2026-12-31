@@ -64,12 +64,18 @@ def cut(pic, keep):
     return out, x0, y0
 
 
+def whole(keep, least=12):
+    """`keep` without its lone specks: a pixel that only changed its shade is no part of what moves, and the drawbridge is drawn once more over the wall."""
+    lab, n = nd.label(keep, np.ones((3, 3))); size = np.bincount(lab.ravel(), minlength=n + 1); size[0] = 0
+    return size[lab] >= least
+
+
 def sheet(name, flip, got):
     p = SPEC[name]; w, h = p["size"]; ax, ay = p["at"]; foot = np.array([ax, ay]) + spot(p["foot"], flip); fx, fy = np.round(foot).astype(int)
     W = [got[name, flip, "wheels", i] for i in range(STEPS)]; still = np.all([np.all(q[0] == W[0][0], -1) for q in W], 0); frames = {"base": [cut(W[0][0], still)], "wheels": [cut(q[0], ~still) for q in W]}
     frames["part"] = []
     for i in range(len(p["part"])):
-        q = got[name, flip, "part", i]; frames["part"].append(cut(q[0], np.any(q[0] != W[0][0], -1) & ~(q[1] & W[0][1])))
+        q = got[name, flip, "part", i]; frames["part"].append(cut(q[0], whole(np.any(q[0] != W[0][0], -1) & ~(q[1] & W[0][1]) & (q[0][..., 3] > 0))))
     if name == "tower":                                                     # the near side of its breastwork, drawn again over the men who stand behind it
         rest = p["rest"](0, True); who = render(rest, p["size"], p["at"], flip)[1]; near = np.array([bool(s.get("rim")) and s["c"][0] + s["c"][1] > 0 for s in turned(rest, flip)] + [False])[who]
         frames["fore"] = [cut(got[name, flip, "part", 0][0], near & np.all([np.all(got[name, flip, "part", i][0] == got[name, flip, "part", 0][0], -1) for i in range(len(p["part"]))], 0))]

@@ -61,7 +61,34 @@ class Strip:
 	var stale := true
 
 	func _draw() -> void:
-		layer._draw_rows(self, order, -position)
+		layer._draw_rows(self, layer.at_home(order), -position)
+
+
+## The men of a batch who pass a large engine (WarEngineBody) on its other side than the batch does, by its one sort key: they are drawn apart, all behind it or all before it, as Persons there would be.
+## `key` is their place in the draw order; the drawing hangs from it by a child, so that it follows both the men and the engine without being recorded again.
+class Aside:
+	extends Node2D
+	var men: AsideMen
+
+	func _init(of: WarRankLayer) -> void:
+		men = AsideMen.new()
+		men.layer = of
+		men.material = of.material
+		add_child(men)
+
+	func put(key: float) -> void:
+		if position.y != key:
+			position.y = key
+			men.position.y = -key
+
+
+class AsideMen:
+	extends Node2D
+	var layer: WarRankLayer
+	var order := PackedInt32Array()
+
+	func _draw() -> void:
+		layer._draw_rows(self, order, Vector2.ZERO)
 
 
 ## The ranks drawn in the last `_draw`, and the shadow under each of them: [its rect about the feet, its colour], a Person's own (Person.foot_shadow).
@@ -83,6 +110,8 @@ var _soon := false
 var lights: LightField
 ## Per rank: the light of torches and blasts on it, as a share of the world's own. Empty while none reaches the block.
 var _lit := PackedColorArray()
+## Whether that light is for show only (LightField.add_static): it must leave the ranks' places alone.
+var _lit_shown := false
 ## The look and the light of the world the last record was drawn in: the shadows and the fires' share are made for them.
 var _look_rec: Variant = null
 var _cast_rec := true
@@ -112,6 +141,9 @@ var _key_off := 0.0
 var _rel := PackedVector2Array()
 var _order := PackedInt32Array()
 var _strips: Array[Strip] = []  # left to right across the company; empty for every other squad
+## Those drawn apart beside an engine: two for each engine near (behind it, before it), and per rank the one he is in (0: none). `_aside_of` is empty while nobody is.
+var _asides: Array[Aside] = []
+var _aside_of := PackedByteArray()
 ## What the last record was made from (_rebuild: a record of the same men on the same ground is the same record), and the strip each man is in.
 var _pos_rec := PackedVector2Array()
 var _state_rec := PackedByteArray()
@@ -221,6 +253,79 @@ func _redraw() -> void:
 	for strip in _strips:
 		strip.stale = false
 		strip.queue_redraw()
+	_redraw_asides()
+
+
+func _redraw_asides() -> void:
+	if not _aside_of.is_empty():
+		for a in _asides:
+			a.men.queue_redraw()
+
+
+## Those of `order` who are not drawn apart.
+func at_home(order: PackedInt32Array) -> PackedInt32Array:
+	if _aside_of.is_empty():
+		return order
+	var out := PackedInt32Array()
+	for i in order:
+		if _aside_of[i] == 0:
+			out.append(i)
+	return out
+
+
+## Sorts out who passes a large engine on its other side than his batch (Aside), each frame while one is near.
+func _set_asides() -> void:
+	var near: Array[WarEngineBody] = []
+	if not WarEngineBody.standing.is_empty() and not _order.is_empty() and _lead_rec != Vector2.INF:
+		var g := Rect2(_box.position + (_sq.lead() if not _ranks.detached() else _ranks.frame_lead()) - _lead_rec, _box.size)
+		var seen := Rect2((g.position.x - g.end.y) * 32.0, (g.position.x + g.position.y) * 16.0, (g.size.x + g.size.y) * 32.0, (g.size.x + g.size.y) * 16.0).grow(4.0)
+		for b: WarEngineBody in WarEngineBody.standing.values():
+			if b.cover.intersects(seen):
+				near.append(b)
+	if not near.is_empty() or not _aside_of.is_empty():
+		_sort_out(near)
+
+
+func _sort_out(near: Array[WarEngineBody]) -> void:
+	var of := PackedByteArray()
+	var lists: Array[PackedInt32Array] = []
+	for k in near.size() * 2:
+		lists.append(PackedInt32Array())
+	if not near.is_empty():
+		of.resize(_rel.size())
+		var any := false
+		for i in _order:
+			var at := position + _rel[i]
+			var home := position.y + (_strips[_strip_of[i]].position.y if not _strips.is_empty() else 0.0)
+			for k in near.size():
+				if not near[k].cover.has_point(at):
+					continue
+				var line := near[k].line_y(at.x)
+				if (at.y < line) != (home < line):
+					var to := k * 2 + (0 if at.y < line else 1)
+					of[i] = to + 1
+					lists[to].append(i)
+					any = true
+					break
+		if not any:
+			of = PackedByteArray()
+	while _asides.size() < lists.size() and not of.is_empty():
+		var a := Aside.new(self)
+		_asides.append(a)
+		add_child(a)
+		y_sort_enabled = true
+	if of != _aside_of:
+		_aside_of = of
+		queue_redraw()
+		for strip in _strips:
+			strip.queue_redraw()
+	for k in _asides.size():
+		var list := lists[k] if k < lists.size() else PackedInt32Array()
+		if k < lists.size():
+			_asides[k].put((near[k / 2].behind_y() if k % 2 == 0 else near[k / 2].before_y()) - position.y)
+		if _asides[k].men.order != list:
+			_asides[k].men.order = list
+			_asides[k].men.queue_redraw()
 
 
 ## What all the men of a record are drawn by, whoever they are: the clip and its frame, the way they look, the world's look.
@@ -253,6 +358,8 @@ func _redraw_changed() -> void:
 				_stirred = true
 		if _stirred:
 			queue_redraw()  # (it draws none of them itself: it counts them)
+	if _stirred:
+		_redraw_asides()
 	_stirred = false
 
 
@@ -281,6 +388,7 @@ func record_now() -> void:
 	records += 1
 	last_record_tick = _tick
 	_redraw()
+	_set_asides()
 
 
 ## Records once before this frame is drawn, however many ask (Crusade War 4 A6 fix 1: the men who rest or wake in one frame, at a look, a stone or a power, cost one record, not one each): at the
@@ -388,6 +496,7 @@ func tick(delta: float) -> void:
 		position = at
 	var turn := (_tick + _sq.index) % EVERY == 0
 	var glow := false
+	var shown := false
 	if TownLook.active != _look_rec or Structure.cast_shadows != _cast_rec:
 		_pending = true  # (another look: the shadows under the ranks are its own from this frame on, as a Person's are)
 		_force = true
@@ -395,17 +504,19 @@ func tick(delta: float) -> void:
 		var amb := lights.ambient
 		if amb != _amb_rec and not _lit.is_empty():
 			_pending = true  # (the world's light is in the layer's modulate: a fire's share of it is another now)
-			_force = true
+			_force = _force or not _lit_shown
 		modulate = Color(amb * lights.tint.r, amb * lights.tint.g, amb * lights.tint.b)
 		if turn or _force:
-			glow = lights.reaches(Rect2(_box.position + lead - _lead_rec, _box.size)) if _lead_rec != Vector2.INF else true
-			if glow or not _lit.is_empty():
+			var box := Rect2(_box.position + lead - _lead_rec, _box.size)
+			glow = lights.reaches(box) if _lead_rec != Vector2.INF else true
+			shown = not glow and lights.reaches(box, true)
+			if glow or shown or not _lit.is_empty():
 				_pending = true  # (a light flickers, moves and fades: the block under it records at every turn, and once more when it is gone)
 	if (_geom_dirty or _pending) and (_force or turn):
 		_force = false
 		if _geom_dirty:
 			_rebuild()
-		_light_ranks(glow)
+		_light_ranks(glow, shown)
 		_look_rec = TownLook.active
 		_cast_rec = Structure.cast_shadows
 		_amb_rec = lights.ambient if lights != null else 1.0
@@ -413,6 +524,7 @@ func tick(delta: float) -> void:
 		records += 1
 		last_record_tick = _tick
 		_redraw_changed()
+	_set_asides()
 
 
 ## What _on_foot() was asked last, and its answer.
@@ -436,15 +548,18 @@ func _on_foot() -> bool:
 	return _foot_near
 
 
-## The light of torches and blasts on each rank, when any reaches the block.
-func _light_ranks(glow: bool) -> void:
-	if not glow:
+## The light of torches and blasts on each rank, when any reaches the block. By one for show only (`shown`) they are lit where their points were last made: making them anew here would change where the
+## next man steps out of the block.
+func _light_ranks(glow: bool, shown := false) -> void:
+	_lit_shown = shown
+	if not glow and not shown:
 		if not _lit.is_empty():
 			_lit = PackedColorArray()
 		return
-	sync_geometry()
-	_ranks.refresh()
-	var n := _ranks.size()
+	if glow:
+		sync_geometry()
+		_ranks.refresh()
+	var n := mini(_ranks.size(), _ranks.pos.size())
 	_lit.resize(n)
 	var amb := maxf(lights.ambient, 0.01)
 	var t := lights.tint
@@ -1020,7 +1135,7 @@ func _draw() -> void:
 	if _ranks == null or _info.is_empty():
 		return
 	if _strips.is_empty():
-		_draw_rows(self, _order, Vector2.ZERO)
+		_draw_rows(self, at_home(_order), Vector2.ZERO)
 	drawn_last = _order.size()
 
 

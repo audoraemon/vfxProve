@@ -97,6 +97,10 @@ func setup(f: WarField, town := "") -> WarFieldArt:
 	_bulk(&"front", 0, Iso.ground_to_screen(Vector2(34.0, 34.0)))
 	# The farmland: the low flat things (hedges, walls, stakes, posts) under everyone; each steading and haystack stands in the sorted world at its own foot.
 	_bulk(&"farm", BACK_Z, Vector2.ZERO)
+	if not WarEngineArt.works().is_empty():
+		for i in WarFarm.STAKE_YS.size():
+			var row := WarWorkRow.new().setup(Vector2(WarFarm.STAKE_X, WarFarm.STAKE_YS[i] - 1.12), Vector2(WarFarm.STAKE_X, WarFarm.STAKE_YS[i] + 1.05), 3, i * 3)
+			add_child(row.put_all(&"bar"))
 	# The road's dressing (WarFarm.dressing): the low pieces in one flat layer, each tall one (wagon, cross, ruin, watchtower) sorted with the figures at its own foot.
 	_bulk(&"dress", BACK_Z, Vector2.ZERO)
 	for i in dress.size():
@@ -266,7 +270,7 @@ static func farm_items() -> Array[Dictionary]:
 	for w: Dictionary in WarFarm.WALLS:
 		for g: Vector2 in WarFarm.wall_points(w):
 			out.append({"set": "stone_wall_x" if w.axis == "x" else "stone_wall_y", "at": g})
-	for y: float in WarFarm.STAKE_YS:
+	for y: float in (WarFarm.STAKE_YS if WarEngineArt.works().is_empty() else ([] as Array[float])):  # (the new ones are rows of their own: WarWorkRow)
 		out.append({"set": "militia_barricade_y", "at": Vector2(WarFarm.STAKE_X, y - 1.2)})
 	for g: Vector2 in WarFarm.TORCH_POSTS:
 		out.append({"set": "torch_post", "at": g})

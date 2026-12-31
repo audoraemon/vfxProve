@@ -1236,6 +1236,7 @@ func _draw_rows(ci: CanvasItem, order: PackedInt32Array, off: Vector2) -> void:
 	var idle_fps: float = PeopleArt.FPS_AT[ANIM_IDLE]
 	var idle_t := floorf(_clock * idle_fps) / idle_fps
 	var marked := not faces.is_empty()
+	var stand := PeopleArt.stand_table()
 	for i in order:
 		var a := _anim  # (src_of(), with what is the same for all of them read once)
 		var face := _face_idx
@@ -1260,7 +1261,7 @@ func _draw_rows(ci: CanvasItem, order: PackedInt32Array, off: Vector2) -> void:
 				else:
 					a = PeopleArt.UNDER_ARROWS
 			elif a == ANIM_IDLE:
-				beat = beat & 3 if held else PeopleArt.stand_frame(looks[i], beat)
+				beat = beat & 3 if held else stand[(looks[i] & 7) * PeopleArt.STAND_ROUND + ((beat + looks[i] * 37) & (PeopleArt.STAND_ROUND - 1))]  # (PeopleArt.stand_frame(), without the call)
 		var list := cells if a == _anim and face == _face_idx else _clip(clips, a * 4 + face, size)
 		var src := list[beat % list.size()]
 		if many > 0:

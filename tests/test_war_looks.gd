@@ -17,6 +17,7 @@ static func run(t) -> void:
 	_keeps(t)
 	_lies(t)
 	_covers(t)
+	_volley(t)
 	_same_battle(t)
 	_old(t)
 
@@ -267,6 +268,38 @@ static func _covers(t) -> void:
 			if sq.ranks.is_living(i) and sq.ranks.detached() and layer.src_of(i).position.x - PeopleArt.info(PeopleArt.look_name(sq.ranks.design, sq.ranks.look[i]))[0].x >= 4 * 32.0:
 				idle += 1
 	t.check(sq.ranks.detached() and idle == 0, "men on their knees by a god's word neither lift a weapon nor a shield (%d)" % idle)
+	Rig.done(s)
+
+
+## Arrows that land on the field: at the next look, and not arrow by arrow, the men beside them cover themselves, in the ranks and out of them.
+static func _volley(t) -> void:
+	var s := Rig.world()
+	var sq := Rig.block(s)
+	Rig.run_for(s, 0.5)
+	var d := CrusadeDirector.new()
+	d.halcyon.append(sq)
+	var m := WarMoments.new().setup(d, null)
+	(Engine.get_main_loop() as SceneTree).root.add_child(m)
+	m.set_process(false)
+	m._process(0.02)
+	var p := (s.d as Rig.RigDirector).war_host.wake(sq, 8, WarSquad.Wake.POWER)
+	p.mind = Person.Mind.HOLD
+	var at := p.ground_pos
+	for k in 20:
+		m._arrow_landed(at + Vector2(9.0, 0.0), at + Vector2(0.01 * float(k), 0.0), WarShots.Kind.ARROW)
+	var beside := range(sq.ranks.size()).filter(func(i: int) -> bool: return sq.ranks.is_living(i) and sq.ranks.pos[i].distance_to(at) <= 1.4)
+	var hid := func() -> int: return beside.filter(func(i: int) -> bool: return sq.rank_layer.covers(i)).size()
+	t.check(not beside.is_empty() and hid.call() == 0 and p._sprite_pose_code() >> 7 < 4, "nobody is looked for while the arrows fall")
+	m._process(0.02)
+	t.check(hid.call() == beside.size() and p._sprite_pose_code() >> 7 == PeopleArt.Alive.COVER and m._fell.is_empty(), "at the next look the %d men beside them cover themselves, and so does the one out of the ranks" % beside.size())
+	m._arrow_landed(at + Vector2(9.0, 0.0), at, WarShots.Kind.ARROW)
+	m._process(0.02)
+	var waits := m._fell.size() == 1
+	m._process(WarMoments.COVER_LOOK)
+	t.check(waits and m._fell.is_empty(), "the look after that comes %.2f s later" % WarMoments.COVER_LOOK)
+	m.teardown()
+	m.free()
+	d.halcyon.clear()
 	Rig.done(s)
 
 

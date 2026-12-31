@@ -518,6 +518,7 @@ var shot_layer: WarShots = null
 var shot_kind := 0
 var _design_wanted_seen := ""
 var _war_look_seen := -1
+var _wears_look := false
 ## A compulsion's pace (a run: Voice of God's Flee), its pose (&"kneel") and its mark's glyph.
 var _compel_run := false
 var compel_pose := &""
@@ -4270,6 +4271,7 @@ func _design() -> String:
 			_design_name = PeopleArt.dyed(_design_name, stagger_key())  # (who has a part to play wears what he is known by)
 		if war_look >= 0:
 			_design_name = PeopleArt.look_name(_design_name, war_look)
+		_wears_look = "~" in _design_name
 		_design_info = PeopleArt.info(_design_name)
 		_leg_rate = (LEGS_CHILD if is_child() else LEGS_GROWN) / 8.0
 		_design_taller = PeopleArt.extra_height(_design_name)
@@ -4417,8 +4419,9 @@ func _sprite_pose_code() -> int:
 		_design()
 		frame = mini(frame, _design_info[4][anim * 4 + facing] - 1)
 	elif war_look >= 0 and anim <= 1:
-		_design()
-		if "~" in _design_name:
+		if war_look != _war_look_seen:
+			_design()
+		if _wears_look:
 			return _soldier_frame(frame, anim, facing)
 	return frame << 7 | anim << 2 | facing
 

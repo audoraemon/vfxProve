@@ -3014,6 +3014,18 @@ func members() -> Array[Person]:
 	return live
 
 
+## Arrows came down at `points`: its men out of the ranks who stand within `reach` of one and are not at the blade cover themselves. For the eye alone.
+func cover_near(points: PackedVector2Array, reach: float, seconds: float) -> void:
+	for p in _members:
+		if not is_instance_valid(p) or p.mind == Person.Mind.FIGHT or p.parked or p.state == DummyEnemy.State.DEAD:
+			continue
+		var g := p.ground_pos
+		for at in points:
+			if g.distance_squared_to(at) <= reach * reach:
+				p.cover(seconds)
+				break
+
+
 ## Whether `p` is one of members().
 func has_living(p: Person) -> bool:
 	return p.is_alive() and _members.has(p)

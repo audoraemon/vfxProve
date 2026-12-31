@@ -1,9 +1,16 @@
-{"length": 3.4, "rms_db": -15.32, "reverb": {"rt60": 2.0, "mix": 0.22, "predelay_ms": 20, "damp": 4200}, "eq": [["lowshelf", 120, 1.0], ["peak", 2800, 1.0, 0.9]], "layers": [
-  {"src": "lib:oga/low-rumbling/low-rumbling-176033.mp3", "from": 7.0, "dur": 1.6, "pitch": -3, "lp": 900, "hp": 30, "fade_in": 60, "fade_out": 700, "gain_db": -5},
-  {"src": "lib:oga/earthquake-and-open-sesame/shake.flac", "at": 0.0, "dur": 1.4, "pitch": -4, "lp": 2600, "hp": 40, "fade_in": 30, "fade_out": 600, "gain_db": -8, "from": 1.0},
-  {"src": "lib:oga/wind-hit-time-morph/qubodup-timehitwind/qubodup-megaswosh2.wav", "at": 0.15, "onset": true, "pitch": -6, "lp": 5000, "hp": 90, "fade_in": 20, "fade_out": 300, "gain_db": -2},
-  {"src": "lib:oga/rpg-sound-pack/rpg_sound_pack/RPG Sound Pack/inventory/cloth-heavy.wav", "at": 0.6, "onset": true, "pitch": -8, "lp": 4000, "hp": 120, "fade_out": 150, "gain_db": -3},
-  {"src": "lib:oga/rpg-sound-pack/rpg_sound_pack/RPG Sound Pack/inventory/cloth-heavy.wav", "at": 1.15, "onset": true, "pitch": -7, "lp": 3800, "hp": 120, "fade_out": 150, "gain_db": -4},
-  {"src": "lib:oga/80-cc0-rpg-sfx/80-CC0-RPG-SFX_0/book_03.ogg", "at": 0.7, "onset": true, "pitch": -6, "lp": 5000, "hp": 300, "fade_out": 300, "gain_db": -12},
-  {"src": "lib:oga/wind/wind/wind/Wind.ogg", "at": 0.3, "from": 1.4, "dur": 3.0, "pitch": -3, "lp": 3200, "hp": 100, "fade_in": 400, "fade_out": 1200, "gain_db": -6}
+{"length": 3.8, "lufs": -16.6, "eq": [["highshelf", 2200, 5], ["hp", 30]], "reverb": {"rt60": 2.4, "mix": 0.18, "predelay_ms": 18, "damp": 4200}, "drive": 3, "layers": [
+  {"src": "lib:wikimedia/385098_morganpurkis_volcano.ogg", "at": 0.0, "cut": [14, 17.8], "pitch": 10.0, "gain_db": -6.0, "hp": 48, "fade_in": 150, "fade_out": 1400, "env": [[0, -8], [0.9, 0], [3.8, -10]]},
+  {"src": "lib:oga/earthquake-and-open-sesame/shake.flac", "at": 0.0, "cut": [0.2, 2.6], "pitch": -5, "gain_db": -5, "lp": 1200, "fade_in": 200, "fade_out": 1000},
+  {"src": "lib:oga/breaking-rock/rock_break_0.ogg", "at": 0.55, "onset": true, "pitch": -7, "gain_db": -3, "fade_in": 3.0, "fade_out": 200},
+  {"src": "lib:oga/75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_rock_breaking_02.ogg", "at": 0.8, "onset": true, "pitch": -6, "gain_db": -4, "fade_in": 3.0, "fade_out": 300},
+  {"src": "lib:oga/sand-spell/sand-spell.flac", "at": 0.5, "cut": [0.0, 2.16], "pitch": -4, "gain_db": -5, "hp": 120, "lp": 6000, "fade_in": 200, "fade_out": 500},
+  {"src": "lib:oga/rpg-sound-pack/rpg_sound_pack/RPG Sound Pack/inventory/cloth-heavy.wav", "at": 0.6, "onset": true, "pitch": -9, "gain_db": -4, "hp": 50, "lp": 5000, "fade_in": 80, "fade_out": 300},
+  {"src": "lib:oga/rpg-sound-pack/rpg_sound_pack/RPG Sound Pack/inventory/cloth-heavy.wav", "at": 1.58, "onset": true, "pitch": -12, "gain_db": -4, "hp": 40, "lp": 4000, "fade_in": 80, "fade_out": 300},
+  {"src": "lib:oga/cave-in/cave_in_-_starninjas_0.ogg", "at": 0.5, "cut": [0.8, 2.72], "pitch": -5, "gain_db": -6, "hp": 60, "lp": 3500, "fade_in": 300, "fade_out": 600},
+  {"src": "lib:oga/ghost-monster-voice-moaning-growling/qubodup-GhostMoans/qubodup-GhostMoans/wav/qubodup-GhostMoan04.wav", "at": 0.9, "onset": true, "pitch": -8, "gain_db": -7, "lp": 1200, "fade_in": 300, "fade_out": 900},
+  {"src": "lib:oga/ghost-breath/ghostbreath.flac", "at": 1.0, "onset": true, "pitch": -5, "gain_db": -9, "hp": 200, "fade_in": 300, "fade_out": 900},
+  {"src": "lib:oga/75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_rock_falling_05.ogg", "at": 1.0, "onset": true, "pitch": -3.0, "gain_db": -13.0, "hp": 60, "lp": 7000.0, "fade_in": 3.0, "fade_out": 180},
+  {"src": "lib:oga/75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_rock_falling_07.ogg", "at": 1.387, "onset": true, "pitch": -2.0, "gain_db": -16.0, "hp": 60, "lp": 6000.0, "fade_in": 3.0, "fade_out": 180},
+  {"src": "lib:oga/75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_rock_falling_09.ogg", "at": 2.02, "onset": true, "pitch": -4.0, "gain_db": -19.0, "hp": 60, "lp": 5000.0, "fade_in": 3.0, "fade_out": 180},
+  {"src": "lib:oga/75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_rock_falling_02.ogg", "at": 2.8, "onset": true, "pitch": -3.0, "gain_db": -22.0, "hp": 60, "lp": 4000.0, "fade_in": 3.0, "fade_out": 180}
 ]}

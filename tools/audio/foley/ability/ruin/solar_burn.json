@@ -1,6 +1,8 @@
-{"length": 6.0, "loop": true, "rms_db": -17.0, "reverb": {"rt60": 3.0, "mix": 0.24, "predelay_ms": 26, "damp": 5000}, "layers": [
-  {"src": "repo:tools/audio/music/render/solar_choir_burn.wav", "at": 0.0, "from": 0.0, "dur": 6.0, "hp": 80, "lp": 12000, "fade_in": 0, "fade_out": 0},
-  {"src": "lib:oga/fire-staff-sound-effects/legit_audio_fire_staff_-_free_0/LEGIT Audio_FIRE STAFF - FREE/Wavs/LEGIT_FIR_Fire_Staff 22-Audio.wav", "at": 0.0, "from": 5.0, "dur": 6.0, "hp": 80, "lp": 7000, "gain_db": -4, "fade_in": 0, "fade_out": 0},
-  {"src": "lib:oga/fire-staff-sound-effects/legit_audio_fire_staff_-_free_0/LEGIT Audio_FIRE STAFF - FREE/Wavs/LEGIT_FIR_Fire_Staff 23-Audio.wav", "at": 0.0, "from": 5.0, "dur": 6.0, "hp": 2500, "lp": 10000, "gain_db": -12, "fade_in": 0, "fade_out": 0},
-  {"src": "lib:oga/low-rumbling/low-rumbling-176033.mp3", "at": 0.0, "from": 14.0, "dur": 6.0, "hp": 30, "lp": 300, "gain_db": -8, "fade_in": 0, "fade_out": 0}
+{"length": 10.0, "lufs": -17.8, "loop": true, "eq": [["highshelf", 2200, 8], ["hp", 30]], "reverb": {"rt60": 2.0, "mix": 0.14, "predelay_ms": 18, "damp": 4200}, "drive": 3, "layers": [
+  {"src": "lib:oga/fire-staff-sound-effects/legit_audio_fire_staff_-_free_0/LEGIT Audio_FIRE STAFF - FREE/Wavs/LEGIT_FIR_Fire_Staff 25-Audio.wav", "at": 0.0, "cut": [0.15, 9.2], "pitch": -3, "hp": 28, "fade_in": 600, "fade_out": 900},
+  {"src": "lib:oga/fire-staff-sound-effects/legit_audio_fire_staff_-_free_0/LEGIT Audio_FIRE STAFF - FREE/Wavs/LEGIT_FIR_Fire_Staff 24-Audio.wav", "at": 0.0, "cut": [0.4, 10.9], "pitch": -1, "gain_db": -5, "hp": 60, "fade_in": 500, "fade_out": 500},
+  {"src": "lib:wikimedia/385098_morganpurkis_volcano.ogg", "at": 0.0, "cut": [12, 22.6], "pitch": 9.0, "gain_db": -6.0, "hp": 48, "fade_in": 500, "fade_out": 600},
+  {"src": "lib:oga/fire-staff-sound-effects/legit_audio_fire_staff_-_free_0/LEGIT Audio_FIRE STAFF - FREE/Wavs/LEGIT_FIR_Fire_Staff 22-Audio.wav", "at": 0.0, "cut": [0.5, 11.0], "pitch": 3, "gain_db": -12, "hp": 1200, "fade_in": 500, "fade_out": 500},
+  {"src": "repo:tools/audio/music/render/solar_choir_burn.wav", "at": 0.0, "cut": [0.1, 5.8], "gain_db": -15, "fade_in": 900, "fade_out": 1300},
+  {"src": "repo:tools/audio/music/render/solar_choir_burn.wav", "at": 4.9, "cut": [0.1, 5.8], "gain_db": -15, "fade_in": 900, "fade_out": 1300}
 ]}

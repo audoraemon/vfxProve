@@ -1,4 +1,12 @@
-{"length": 1.6, "peak_db": -1.67, "reverb": {"rt60": 1.2, "mix": 0.1, "predelay_ms": 15, "damp": 6000}, "layers": [
-  {"src": "lib:oga/wind/wind/wind/Wind2.ogg", "gain_db": -3, "dur": 1.6, "at": 0.0, "pitch": -1.25},
-  {"src": "lib:oga/sound-effects-from-monster-rpg-2/Monster RPG 2 Sound Effects - OGG/Monster RPG 2 Sound Effects - OGG/Twister.ogg", "gain_db": -7, "onset": true, "at": 0.062, "pitch": -1.0}
+{"length": 3.6, "lufs": -15.9, "eq": [["highshelf", 2200, 8], ["hp", 30]], "reverb": {"rt60": 2.0, "mix": 0.13, "predelay_ms": 18, "damp": 4200}, "drive": 4, "layers": [
+  {"src": "lib:wikimedia/Killiney_Hill_Storm_Floris_20250804_1537.ogg", "at": 0.0, "cut": [26, 29.6], "pitch": -3, "hp": 30, "lp": 5000, "fade_in": 300, "fade_out": 1300, "env": [[0, -14], [1.2, 0], [3.6, -8]]},
+  {"src": "lib:oga/wind1/wind1.wav", "at": 0.0, "cut": [16, 19], "pitch": -3, "gain_db": -3, "hp": 60, "fade_in": 300, "fade_out": 1200, "env": [[0, -12], [1.2, 0], [3.0, -8]]},
+  {"src": "lib:wikimedia/Howling_wind.ogg", "at": 0.0, "cut": [61, 64.6], "pitch": -6, "gain_db": -9, "lp": 2500, "fade_in": 600, "fade_out": 1300, "env": [[0, -16], [1.3, 0], [3.6, -10]]},
+  {"src": "lib:wikimedia/385098_morganpurkis_volcano.ogg", "at": 0.0, "cut": [21, 24.6], "pitch": 11.0, "gain_db": -6.0, "hp": 48, "fade_in": 300, "fade_out": 1300, "env": [[0, -14], [1.2, 0], [3.6, -8]]},
+  {"src": "lib:oga/dynamite-sound-effect/Dynamite with sensor.wav", "at": 1.15, "cut": [1.626, 2.9], "pitch": -4.0, "gain_db": -6, "hp": 38, "lp": 200, "fade_in": 20, "fade_out": 900},
+  {"src": "lib:oga/75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_rock_falling_05.ogg", "at": 1.3, "onset": true, "gain_db": -15.0, "hp": 60, "lp": 7000.0, "fade_in": 3.0, "fade_out": 180},
+  {"src": "lib:oga/75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_rock_falling_07.ogg", "at": 1.544, "onset": true, "pitch": 1.0, "gain_db": -17.25, "hp": 60, "lp": 6250.0, "fade_in": 3.0, "fade_out": 180},
+  {"src": "lib:oga/75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_rock_falling_09.ogg", "at": 1.944, "onset": true, "pitch": -1.0, "gain_db": -19.5, "hp": 60, "lp": 5500.0, "fade_in": 3.0, "fade_out": 180},
+  {"src": "lib:oga/75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_rock_falling_02.ogg", "at": 2.436, "onset": true, "gain_db": -21.75, "hp": 60, "lp": 4750.0, "fade_in": 3.0, "fade_out": 180},
+  {"src": "lib:oga/75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_rock_falling_04.ogg", "at": 3.0, "onset": true, "pitch": 1.0, "gain_db": -24.0, "hp": 60, "lp": 4000.0, "fade_in": 3.0, "fade_out": 180}
 ]}

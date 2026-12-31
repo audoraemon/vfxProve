@@ -1,0 +1,3 @@
+{"length": 2.6, "lufs": -24.0, "reverb": {"rt60": 3.0, "mix": 0.3, "predelay_ms": 18, "damp": 4200}, "layers": [
+  {"src": "lib:wikimedia/American_Crow.ogg", "at": 0.0, "cut": [0.05, 0.75], "pitch": -2, "hp": 350, "lp": 5000, "fade_in": 15, "fade_out": 300}
+]}

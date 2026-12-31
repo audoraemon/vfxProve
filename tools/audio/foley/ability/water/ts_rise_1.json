@@ -1,3 +1,6 @@
-{"length": 1.4, "peak_db": -1.0, "reverb": {"rt60": 1.2, "mix": 0.1, "predelay_ms": 15, "damp": 6000}, "layers": [
-  {"src": "lib:oga/beach-ocean-waves/wave_04_cc0-18363__jasinski__alkaibeach.flac", "gain_db": -3, "dur": 1.4, "fade_out": 300, "from": 0.4, "at": 0.0}
+{"length": 2.8, "lufs": -15.9, "eq": [["highshelf", 2200, 5], ["hp", 30]], "reverb": {"rt60": 1.8, "mix": 0.13, "predelay_ms": 18, "damp": 4200}, "drive": 4, "layers": [
+  {"src": "lib:oga/sea-and-river-wave-sounds/VistulaShort_0.mp3", "at": 0.0, "cut": [154.0, 155.6], "pitch": -9, "hp": 30, "fade_in": 200, "fade_out": 1100, "env": [[0, -10], [0.75, 0], [2.6, -8]]},
+  {"src": "lib:oga/sea-and-river-wave-sounds/VistulaShort_0.mp3", "at": 0.0, "cut": [157.0, 159.2], "pitch": -3, "gain_db": -6, "hp": 300, "fade_in": 250, "fade_out": 1100, "env": [[0, -10], [0.8, 0], [2.6, -10]]},
+  {"src": "lib:wikimedia/385098_morganpurkis_volcano.ogg", "at": 0.0, "cut": [14, 16.8], "pitch": 10.0, "gain_db": -5.0, "hp": 48, "fade_in": 150, "fade_out": 1200, "env": [[0, -8], [0.8, 0], [2.8, -8]]},
+  {"src": "lib:oga/dynamite-sound-effect/Dynamite with sensor.wav", "at": 0.7, "cut": [1.626, 2.9], "pitch": -4.0, "gain_db": -6, "hp": 38, "lp": 180, "fade_in": 30, "fade_out": 900}
 ]}

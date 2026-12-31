@@ -1,0 +1,10 @@
+{"length": 5.0, "lufs": -20.0, "stereo": true, "reverb": {"rt60": 4.2, "mix": 0.45, "predelay_ms": 18, "damp": 4200}, "layers": [
+  {"src": "lib:oga/cave-in/cave_in_-_starninjas_0.ogg", "at": 0.0, "cut": [0.8, 3.6], "pitch": -6, "hp": 40, "lp": 1600, "fade_in": 120, "fade_out": 1500, "pan": [[0, 0.7], [3.5, -0.6]]},
+  {"src": "lib:oga/75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_rock_breaking_02.ogg", "at": 0.35, "onset": true, "pitch": -7, "gain_db": -4, "lp": 1800, "fade_in": 3.0, "fade_out": 300, "pan": -0.7},
+  {"src": "lib:wikimedia/Thunderstorm_after_hot_summer_day_17_minutes_03_of_04.flac", "at": 0.0, "cut": [115.2, 119.0], "gain_db": -7, "lp": 500, "fade_in": 200, "fade_out": 2000},
+  {"src": "lib:oga/75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_rock_falling_05.ogg", "at": 0.8, "onset": true, "pitch": -4.0, "gain_db": -10.0, "hp": 60, "lp": 7000.0, "fade_in": 3.0, "fade_out": 180, "pan": 0.8},
+  {"src": "lib:oga/75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_rock_falling_07.ogg", "at": 1.173, "onset": true, "pitch": -3.0, "gain_db": -12.25, "hp": 60, "lp": 6250.0, "fade_in": 3.0, "fade_out": 180, "pan": -0.8},
+  {"src": "lib:oga/75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_rock_falling_09.ogg", "at": 1.785, "onset": true, "pitch": -5.0, "gain_db": -14.5, "hp": 60, "lp": 5500.0, "fade_in": 3.0, "fade_out": 180, "pan": 0.8},
+  {"src": "lib:oga/75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_rock_falling_02.ogg", "at": 2.538, "onset": true, "pitch": -4.0, "gain_db": -16.75, "hp": 60, "lp": 4750.0, "fade_in": 3.0, "fade_out": 180, "pan": -0.8},
+  {"src": "lib:oga/75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_rock_falling_04.ogg", "at": 3.4, "onset": true, "pitch": -3.0, "gain_db": -19.0, "hp": 60, "lp": 4000.0, "fade_in": 3.0, "fade_out": 180, "pan": 0.8}
+]}

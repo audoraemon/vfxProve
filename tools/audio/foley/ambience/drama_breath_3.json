@@ -1,0 +1,4 @@
+{"length": 2.4, "lufs": -22.0, "stereo": true, "reverb": {"rt60": 3.0, "mix": 0.3, "predelay_ms": 18, "damp": 4200}, "layers": [
+  {"src": "lib:wikimedia/Thunderstorm_after_hot_summer_day_17_minutes_02_of_04.flac", "at": 0.0, "cut": [103.0, 105.0], "lp": 500, "fade_in": 900, "fade_out": 60, "reverse": true},
+  {"src": "lib:wikimedia/Killiney_Hill_Storm_Floris_20250804_1537.ogg", "at": 0.0, "cut": [42, 44], "pitch": -3, "gain_db": -6, "hp": 60, "lp": 2500, "fade_in": 1500, "fade_out": 80}
+]}

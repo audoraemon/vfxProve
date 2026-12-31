@@ -1,0 +1,5 @@
+{"length": 0.85, "lufs": -19.0, "layers": [
+  {"src": "lib:oga/australwaves-nature/australwaves_cc0_ambience_pack/AustralWaves_CC0_Ambience_Pack/11_Footsteps_In_Forest.mp3", "at": 0.0, "cut": [44.4, 45.1], "hp": 700, "lp": 6000, "fade_in": 60, "fade_out": 200, "env": [[0, -14], [0.18, 0], [0.42, -3], [0.7, -22]]},
+  {"src": "lib:wikimedia/Pouring_particles_like_grain/Pouring_particles_like_grain.wav", "at": 0.03, "cut": [47.4, 48.05], "gain_db": -5, "hp": 900, "lp": 5500, "fade_in": 80, "fade_out": 250, "env": [[0, -16], [0.2, 0], [0.62, -20]]},
+  {"src": "lib:oga/saw-or-wood-impact/saw_-_starninjas_0.ogg", "at": 0.02, "cut": [1.04, 1.38], "pitch": -2, "gain_db": -12, "hp": 500, "lp": 3000, "fade_in": 80, "fade_out": 150}
+]}

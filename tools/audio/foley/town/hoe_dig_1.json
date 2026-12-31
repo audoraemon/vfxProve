@@ -1,0 +1,5 @@
+{"length": 0.7, "lufs": -19.0, "layers": [
+  {"src": "lib:oga/100-cc0-sfx-2/sfx_100_v2/sfx100v2_stones_01.ogg", "at": 0.0, "onset": true, "pitch": -7, "gain_db": -3, "hp": 90, "lp": 2600, "fade_in": 2, "fade_out": 120},
+  {"src": "lib:oga/australwaves-nature/australwaves_cc0_ambience_pack/AustralWaves_CC0_Ambience_Pack/11_Footsteps_In_Forest.mp3", "at": 0.02, "cut": [20.35, 20.85], "gain_db": -3, "hp": 250, "lp": 4500, "fade_in": 8, "fade_out": 250},
+  {"src": "lib:wikimedia/Pouring_particles_like_grain/Pouring_particles_like_grain.wav", "at": 0.09, "cut": [35.0, 35.4], "gain_db": -13, "hp": 500, "lp": 5000, "fade_in": 30, "fade_out": 250}
+]}

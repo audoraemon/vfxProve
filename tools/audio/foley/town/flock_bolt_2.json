@@ -1,0 +1,6 @@
+{"length": 3.4, "lufs": -19.0, "reverb": {"rt60": 0.9, "mix": 0.12, "predelay_ms": 18, "damp": 4200}, "layers": [
+  {"src": "lib:wikimedia/Herd_of_goats_bleating/Herd_of_goats_bleating.wav", "at": 0.0, "cut": [7.7, 9.9], "hp": 220, "lp": 5200, "fade_in": 20, "fade_out": 500},
+  {"src": "lib:wikimedia/Sheep_bleating/Sheep_bleating.ogg", "at": 0.25, "cut": [5.55, 6.9], "pitch": 2, "gain_db": -6, "hp": 230, "lp": 5000, "fade_in": 30, "fade_out": 250},
+  {"src": "lib:oga/horse-trotting/Trot.ogg", "at": 0.1, "cut": [4.2, 7.2], "pitch": -2, "gain_db": -3, "hp": 70, "lp": 1800, "fade_in": 120, "fade_out": 900},
+  {"src": "lib:oga/horse-trotting/Trot.ogg", "at": 0.23, "cut": [9.3, 12.2], "pitch": 1, "gain_db": -6, "hp": 80, "lp": 1800, "fade_in": 120, "fade_out": 900}
+]}

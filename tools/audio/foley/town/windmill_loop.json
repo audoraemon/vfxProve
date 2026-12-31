@@ -1,0 +1,14 @@
+{"length": 16.0, "lufs": -23.0, "loop": true, "layers": [
+  {"src": "lib:wikimedia/Stone_age_mill/Stone_age_mill.wav", "at": 0.0, "cut": [5, 21.6], "pitch": -3, "gain_db": -7, "hp": 110, "lp": 1900, "fade_in": 600, "fade_out": 600},
+  {"src": "lib:oga/mild-wind-background-noise/wind background noise 2.wav", "at": 0.0, "cut": [4, 20.6], "gain_db": -10, "hp": 140, "lp": 1600, "fade_in": 600, "fade_out": 600},
+  {"src": "lib:oga/park-ambiences/park_ambience_wind.wav", "at": 0.0, "cut": [30, 32.4], "gain_db": -7, "hp": 140, "lp": 1300, "fade_in": 200, "fade_out": 300, "env": [[0, -24], [0.9, 0], [2.4, -24]]},
+  {"src": "lib:oga/park-ambiences/park_ambience_wind.wav", "at": 2.0, "cut": [37, 39.4], "gain_db": -8, "hp": 140, "lp": 1300, "fade_in": 200, "fade_out": 300, "env": [[0, -24], [0.9, 0], [2.4, -24]]},
+  {"src": "lib:oga/park-ambiences/park_ambience_wind.wav", "at": 4.0, "cut": [44, 46.4], "gain_db": -9, "hp": 140, "lp": 1300, "fade_in": 200, "fade_out": 300, "env": [[0, -24], [0.9, 0], [2.4, -24]]},
+  {"src": "lib:oga/park-ambiences/park_ambience_wind.wav", "at": 6.0, "cut": [51, 53.4], "gain_db": -10, "hp": 140, "lp": 1300, "fade_in": 200, "fade_out": 300, "env": [[0, -24], [0.9, 0], [2.4, -24]]},
+  {"src": "lib:oga/park-ambiences/park_ambience_wind.wav", "at": 8.0, "cut": [58, 60.4], "gain_db": -7, "hp": 140, "lp": 1300, "fade_in": 200, "fade_out": 300, "env": [[0, -24], [0.9, 0], [2.4, -24]]},
+  {"src": "lib:oga/park-ambiences/park_ambience_wind.wav", "at": 10.0, "cut": [65, 67.4], "gain_db": -8, "hp": 140, "lp": 1300, "fade_in": 200, "fade_out": 300, "env": [[0, -24], [0.9, 0], [2.4, -24]]},
+  {"src": "lib:oga/park-ambiences/park_ambience_wind.wav", "at": 12.0, "cut": [72, 74.4], "gain_db": -9, "hp": 140, "lp": 1300, "fade_in": 200, "fade_out": 300, "env": [[0, -24], [0.9, 0], [2.4, -24]]},
+  {"src": "lib:oga/park-ambiences/park_ambience_wind.wav", "at": 14.0, "cut": [79, 81.4], "gain_db": -10, "hp": 140, "lp": 1300, "fade_in": 200, "fade_out": 300, "env": [[0, -24], [0.9, 0], [2.4, -24]]},
+  {"src": "lib:oga/tree-creaking/tree_creak.flac", "at": 0.8, "cut": [0.2, 1.7], "pitch": -5, "gain_db": -11, "hp": 110, "lp": 1900, "fade_in": 60, "fade_out": 500},
+  {"src": "lib:oga/tree-creaking/tree_creak.flac", "at": 8.7, "cut": [0.5, 2.1], "pitch": -6, "gain_db": -12, "hp": 110, "lp": 1800, "fade_in": 80, "fade_out": 500}
+]}

@@ -52,13 +52,35 @@ def redraw(frame):
     return Image.fromarray(np.uint8(out * 255 + 0.5), "RGBA")
 
 
+def quench(f):
+    """The clip spat a little flame of its own out of the open jaws, always the same way. The breath is the game's (flame_stream.gdshader) and turns, so
+    this one is painted out: what lies round it closes over it, with the glow of the throat where it began."""
+    from scipy import ndimage
+    a = np.asarray(f).astype(np.float32); jaws = np.zeros((BIG, BIG), bool); jaws[215:300, 255:325] = True
+    hot = (a[..., 0] > 225) & (a[..., 1] > 150) & (a[..., 3] > 0) & jaws
+    lab, n = ndimage.label(hot, np.ones((3, 3)))
+    sizes = [(lab == i + 1).sum() if np.where(lab == i + 1)[0].min() < 245 else 0 for i in range(n)]
+    if not sizes or max(sizes) < 90:
+        return f
+    flame = lab == 1 + int(np.argmax(sizes)); ys, xs = np.where(flame); root = np.array([ys.min() + 2, xs[ys <= ys.min() + 3].mean()])
+    skin = (a[..., 0] > 150) & (a[..., 1] > 60) & jaws  # the orange edge of it
+    flame = ndimage.binary_dilation(flame, np.ones((3, 3)), 3, mask=skin | flame)
+    gy, gx = np.mgrid[0:BIG, 0:BIG]; far = np.hypot(gy - root[0], gx - root[1])
+    flame |= ndimage.binary_dilation(flame, np.ones((3, 3)), 3) & (far > 15) & (gx - root[1] > 8)  # past the teeth its dark rim goes too
+    near = ndimage.distance_transform_edt(flame, return_distances=False, return_indices=True)
+    out = a[near[0], near[1]].copy(); smooth = ndimage.median_filter(out, (7, 7, 1)); out[flame] = smooth[flame]  # the wing goes on under it
+    for reach, tone in ((10, 4), (6, 5), (3, 6)):
+        out[flame & (far < reach) & (out[..., 3] > 0), :3] = TONES[tone] * 255
+    return Image.fromarray(np.uint8(out + 0.5), "RGBA")
+
+
 if __name__ == "__main__":
     src, dst = os.path.join(ROOT, "assets", "pixellab", "dragon_video"), os.path.join(ROOT, "assets", "fx"); looks = []
     for name in ("dragon_idle", "dragon_roar"):
         strip = Image.open(os.path.join(src, name + ".png")); n = strip.width // FRAME
         sheet = Image.new("RGBA", (BIG * ACROSS, BIG * -(-n // ACROSS)))
         for i in range(n):
-            f = redraw(strip.crop((i * FRAME, 0, (i + 1) * FRAME, FRAME))); sheet.paste(f, (i % ACROSS * BIG, i // ACROSS * BIG))
+            f = redraw(strip.crop((i * FRAME, 0, (i + 1) * FRAME, FRAME))); f = quench(f) if name == "dragon_roar" else f; sheet.paste(f, (i % ACROSS * BIG, i // ACROSS * BIG))
             if i == 5:
                 looks += [strip.crop((i * FRAME, 0, (i + 1) * FRAME, FRAME)).resize((BIG, BIG), Image.NEAREST), f]
         sheet.save(os.path.join(dst, name + ".png"), optimize=True); print(name, n, sheet.size, os.path.getsize(os.path.join(dst, name + ".png")) // 1024, "KB")

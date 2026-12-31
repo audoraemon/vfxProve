@@ -13,11 +13,14 @@ void vertex() {
 	v_world = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy;
 }
 
-// The gas's lumps at `p` (px along and across), rushing on; they grow as it goes.
-float lumps(vec2 p, float x) {
-	float run = u_time * 230.0;
+// The gas's lumps at `p` (px along and across), rushing on; they grow as it goes. The way along is stretched first and only then moved: moved first,
+// the lumps would be squeezed together more with every second.
+float lumps(vec2 p) {
+	float x = p.x / length_px;
 	float s = mix(1.6, 0.75, x);
-	return vnoise(vec2((p.x - run) * 0.040 * s + seed, p.y * 0.070 * s)) * 0.62 + vnoise(vec2((p.x - run * 1.15) * 0.095 * s, p.y * 0.16 * s + seed)) * 0.38;
+	float along = p.x * (1.6 - 0.425 * x);  // the sum of `s` from the lips to here
+	float run = u_time * 230.0;
+	return vnoise(vec2((along - run) * 0.024 + seed, p.y * 0.075 * s)) * 0.62 + vnoise(vec2((along - run * 1.15) * 0.060, p.y * 0.17 * s + seed)) * 0.38;
 }
 
 void fragment() {
@@ -25,13 +28,14 @@ void fragment() {
 	float x = uv.x;
 	if (x < 0.0 || x > 1.0) discard;
 	vec2 p = vec2(x * length_px, (uv.y - 0.5) * width_px);
-	float n = lumps(p, x);
-	float up = lumps(p + vec2(-2.0, -3.5), x);  // toward the light
+	float n = lumps(p);
+	float up = lumps(p + vec2(-2.0, -3.5));  // toward the light
 	float wide = mix(0.13, 0.86, pow(x, 0.72)) * (0.72 + 0.56 * n);
 	float off = abs((uv.y - 0.5) * 2.0 + (vnoise(vec2(x * 3.0 - u_time * 3.0, seed)) - 0.5) * 0.22 * x) / wide;
 	if (off > 1.0) discard;
 	float v = (1.0 - pow(off, 1.3)) * (1.10 - 0.62 * x) + (n - 0.5) * (0.45 + 0.95 * x) + (n - up) * 2.2 * x;
-	v *= smoothstep(-0.02, 0.03, x) * fade + 0.0;
+	v = max(v, 0.26 * smoothstep(0.75, 0.45, off));  // no hole in its middle
+	v *= smoothstep(-0.02, 0.03, x) * fade;
 	if (v < 0.14) {
 		// Soot at the skin of the far half.
 		float soot = smoothstep(0.35, 0.8, x) * step(0.40, n) * fade;

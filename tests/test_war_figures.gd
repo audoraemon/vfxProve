@@ -273,8 +273,8 @@ static func _new_moves(t) -> void:
 	var same := true
 	for i in old.size():
 		same = same and PeopleArt.ANIMS[i] == old[i]
-	t.check(same and PeopleArt.ANIMS.size() == 20 and PeopleArt.ANIMS[17] == &"push" and PeopleArt.ANIMS[18] == &"haul" and PeopleArt.ANIMS[19] == &"load", "the 17 old moves keep their indices; push, haul and load come after")
-	t.check(PeopleArt.FPS_AT.size() == 20 and PeopleArt.ONCE_AT.size() == 20 and PeopleArt.FPS[&"push"] == PeopleArt.FPS_AT[17] and PeopleArt.ONCE_AT[19] and not PeopleArt.ONCE_AT[17] and not PeopleArt.ONCE_AT[18], "each new move has its rate and hold flag (the load plays once)")
+	t.check(same and PeopleArt.ANIMS.size() == 25 and PeopleArt.ANIMS[17] == &"push" and PeopleArt.ANIMS[18] == &"haul" and PeopleArt.ANIMS[19] == &"load", "the 17 old moves keep their indices; push, haul and load come after")
+	t.check(PeopleArt.FPS_AT.size() == 25 and PeopleArt.ONCE_AT.size() == 25 and PeopleArt.FPS[&"push"] == PeopleArt.FPS_AT[17] and PeopleArt.ONCE_AT[19] and not PeopleArt.ONCE_AT[17] and not PeopleArt.ONCE_AT[18], "each new move has its rate and hold flag (the load plays once)")
 	SpriteArt.set_enabled(true)
 	var made := _setup()
 	var crowd: Crowd = made[0]

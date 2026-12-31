@@ -9,10 +9,10 @@ signal closed
 const TITLE := "OPTIONS"
 ## [settings key, label]
 const ROWS := [["music", "Music"], ["sfx", "Sounds"], ["ui", "Interface"], ["zoom_out", "Zoom out"], ["short_transitions", "Short transitions"],
-	["town_talk", "Town talk"],
+	["town_talk", "Town talk"], ["great_moments", "Great moments"],
 	["tips", "Tips"], ["tips_reset", "Show tips again"]]
 ## The rows that are a tick box (a Settings bool), not a bar: a click on the row's box or Enter flips it.
-const TOGGLES := ["short_transitions", "town_talk", "tips"]
+const TOGGLES := ["short_transitions", "town_talk", "great_moments", "tips"]
 ## The rows that are a button, not a bar or a tick box: Enter or a click asks first (ASK), and only Yes does it.
 const ACTIONS := ["tips_reset"]
 const ASK := "Show every tip again?"
@@ -25,7 +25,7 @@ const BAR_LEFT := 250.0
 const BAR_WIDTH := 220.0
 const BAR_TOP := 92.0
 const BAR_HEIGHT := 14.0
-const ROW_GAP := 25.0
+const ROW_GAP := 22.0
 
 ## The row the keys act on.
 var row := 0

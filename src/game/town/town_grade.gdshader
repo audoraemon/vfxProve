@@ -105,6 +105,16 @@ global uniform float idle_time;
 uniform float cloud = 0.0;
 // How far the clouds have drifted (ground units; TownAir keeps it: the idle clock starts over now and then, and they would jump).
 uniform vec2 cloud_drift = vec2(0.0);
+// The town's mood (TownMood). cloud_wide: how much more of the ground the clouds shade. blaze_at: the town's fires [world px x, y, reach px, strength],
+// whose light falls on the streets round them. ash, embers 0-1: flakes that sink and sparks that rise through the picture. pall 0-1: a haze of pall_col.
+uniform float cloud_wide = 0.0;
+const int BLAZES = 8;
+uniform int blaze_count = 0;
+uniform vec4 blaze_at[BLAZES];
+uniform float ash = 0.0;
+uniform float embers = 0.0;
+uniform float pall = 0.0;
+uniform vec3 pall_col = vec3(0.5);
 uniform float overcast = 0.0;
 uniform float rain = 0.0;
 // A mission's sky (TownSky). storm 0-1: the sky darker, the rain harder and on a slant. snow 0-1: flakes falling. glow 0-1: a far lightning's
@@ -200,7 +210,7 @@ float cloud_at(vec2 screen_uv) {
 	vec2 g = vec2(wp.x / 32.0 + wp.y / 16.0, wp.y / 16.0 - wp.x / 32.0) * 0.5;
 	vec2 q = (g - cloud_drift) / 8.5;
 	float n = 0.68 * inoise(q) + 0.24 * inoise(q * 2.7 + 5.0) + 0.08 * inoise(q * 7.0 + 11.0);
-	return smoothstep(0.54, 0.64, n);
+	return smoothstep(0.54 - cloud_wide, 0.64 - cloud_wide, n);
 }
 
 // Rain falling through the picture: thin slanting streaks, near ones longer and brighter, and small splashes where drops strike.
@@ -236,6 +246,68 @@ vec3 rain_on(vec3 o, vec2 screen_uv, float dark) {
 		}
 	}
 	return mix(o, mix(vec3(0.86, 0.91, 0.94), vec3(0.48, 0.57, 0.76), dark), a);
+}
+
+// The light of the town's fires here, 0 and up: round each on the ground, a little up the walls behind it, unsteady as fire is.
+float blaze_on(vec2 screen_uv) {
+	vec2 wp = (screen_uv * view_size - view_origin) / view_zoom;
+	float sum = 0.0;
+	for (int i = 0; i < blaze_count; i++) {
+		vec2 d = (wp - blaze_at[i].xy) / blaze_at[i].z;
+		d.y *= d.y > 0.0 ? 1.8 : 1.9;
+		float far = dot(d, d);
+		if (far < 1.0) {
+			float own = blaze_at[i].x * 0.013 + blaze_at[i].y * 0.029;
+			float beat = 0.90 + 0.06 * sin(idle_time * 9.0 + own) + 0.04 * sin(idle_time * 23.0 + own * 3.0);
+			sum += pow(1.0 - far, 2.6) * blaze_at[i].w * beat;
+		}
+	}
+	return sum;
+}
+
+// Ash sinking through the picture, slow and swaying, dark flakes and pale; and embers that rise on the hot air and go out.
+vec3 ash_on(vec3 o, vec2 screen_uv) {
+	float k;
+	vec2 c = world_cell(screen_uv, k);
+	for (int i = 0; i < 2; i++) {
+		float far = float(i);
+		vec2 size = mix(vec2(34.0, 28.0), vec2(21.0, 17.0), far);
+		vec2 p = c + vec2(-idle_time * mix(9.0, 5.0, far), -idle_time * mix(17.0, 10.0, far)) + far * 57.0;
+		p.x += floor(sin(idle_time * 0.7 + floor(p.y / size.y) * 2.1 + far * 3.0) * 5.0);
+		vec2 cell = floor(p / size);
+		float own = ihash(cell + far * 211.0);
+		if (own < 0.60 * ash) {
+			vec2 at = floor(size * (0.15 + 0.7 * vec2(ihash(cell + 5.0 + far), ihash(cell + 9.0 + far))));
+			vec2 d = floor(p - cell * size) - at;
+			if (d.y == 0.0 && d.x >= 0.0 && d.x <= (i == 0 ? 1.0 : 0.0)) {
+				o = mix(o, fract(own * 37.0) < 0.55 ? vec3(0.62, 0.59, 0.57) : vec3(0.16, 0.14, 0.15), mix(0.85, 0.55, far));
+			}
+		}
+	}
+	if (embers > 0.0) {
+		vec2 size = vec2(29.0, 41.0);
+		vec2 p = c + vec2(-idle_time * 13.0, idle_time * 34.0);
+		p.x += floor(sin(idle_time * 1.9 + floor(p.y / size.y) * 1.3) * 4.0);
+		vec2 cell = floor(p / size);
+		float own = ihash(cell + 401.0);
+		if (own < 0.55 * embers) {
+			vec2 at = floor(size * (0.15 + 0.7 * vec2(ihash(cell + 15.0), ihash(cell + 19.0))));
+			vec2 d = floor(p - cell * size) - at;
+			if (d == vec2(0.0) || (d == vec2(0.0, 1.0) && fract(own * 91.0) < 0.5)) {
+				float glowing = 0.55 + 0.45 * sin(idle_time * 6.0 + own * 40.0);
+				o = mix(o, mix(vec3(0.86, 0.30, 0.10), vec3(1.0, 0.74, 0.32), glowing), 0.45 + 0.5 * glowing);
+			}
+		}
+	}
+	return o;
+}
+
+// The haze of a pall of smoke or of a pale morning: broad, soft, slowly drifting.
+vec3 pall_on(vec3 o, vec2 screen_uv) {
+	vec2 wp = (screen_uv * view_size - view_origin) / view_zoom;
+	vec2 g = vec2(wp.x / 32.0 + wp.y / 16.0, wp.y / 16.0 - wp.x / 32.0) * 0.5;
+	float n = 0.65 * inoise((g - cloud_drift * 1.6) / 7.0) + 0.35 * inoise((g - cloud_drift * 2.6) / 2.6 + 9.0);
+	return mix(o, pall_col, pall * (0.35 + 0.95 * smoothstep(0.30, 0.75, n)));
 }
 
 // Snow falling through the picture: single pixels, the near ones two wide, each column of cells swaying as it comes down.
@@ -376,6 +448,16 @@ void fragment() {
 			g = mix(g, lit, a);
 		}
 	}
+	// The town's own fires light the streets under a dark sky, as the lamps do.
+	if (blaze_count > 0) {
+		float b = blaze_on(SCREEN_UV);
+		if (b > 0.0) {
+			// Firelight has no blue in it: the thing's own colour under an orange lamp, hotter close by; never darker than it was.
+			vec3 own = mix(c, vec3(dot(c, vec3(0.299, 0.587, 0.114))), 0.45);
+			vec3 lit = max(own, vec3(0.05)) * mix(vec3(1.38, 0.68, 0.27), vec3(1.58, 0.92, 0.38), smoothstep(0.45, 1.3, b));
+			g = mix(g, max(g * vec3(1.0, 0.78, 0.50), lit), 1.0 - exp(-b * 2.3));
+		}
+	}
 	float ember = smoothstep(0.6, 0.9, c.r) * smoothstep(0.2, 0.45, c.r - c.b) * keep_lit;
 	// The white-hot heart of a beam, a bolt or a blast is a light too: only what is drawn at (almost) full red and nearly
 	// full green, which no lit wall, cloth or foam is. Without this it turned blue-grey at night, and dull beige by day.
@@ -398,6 +480,12 @@ void fragment() {
 		o = mix(o, dot(o, vec3(0.299, 0.587, 0.114)) * vec3(0.985, 1.0, 1.045), 0.62 * pale * by_day * (1.0 - overcast));
 	}
 	o = atmosphere(o, SCREEN_UV);
+	if (pall > 0.0) {
+		o = pall_on(o, SCREEN_UV);
+	}
+	if (ash > 0.0 || embers > 0.0) {
+		o = ash_on(o, SCREEN_UV);
+	}
 	if (rain > 0.0) {
 		o = rain_on(o, SCREEN_UV, night_sky);
 	}

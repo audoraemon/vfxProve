@@ -18,6 +18,8 @@ var zoom_out := ZOOM_OUT_DEFAULT
 var short_transitions := false
 ## Town Talk (Options): the marks and words over citizens who talk.
 var town_talk := true
+## Great moments (Options; GreatMoment, Aftermath): the bars, the camera and the slow clock at a great strike, the bell and the last blow, and the quiet last view.
+var great_moments := true
 
 ## The tutorial's tip cards: on until the player turns them off (Options, or the card's own Esc), and the account-wide cards seen (TipBook.GLOBAL).
 var tips := true
@@ -36,6 +38,8 @@ const ZOOM_OUT_STEPS := 10
 static var live_zoom_out := ZOOM_OUT_DEFAULT
 ## Town Talk's switch as the game reads it (TownTalk, the mission's layer), live, as live_zoom_out is.
 static var live_talk := true
+## The great moments' switch as the game reads it: off until a Settings is apply()'d (Game's), so a headless run has none.
+static var live_moments := false
 
 
 ## Read `path`; a missing or damaged file, or a value that is not a number, leaves the default (1.0); numbers clamp to 0..1.
@@ -46,6 +50,7 @@ func load_from(path := PATH) -> Settings:
 	zoom_out = ZOOM_OUT_DEFAULT
 	short_transitions = false
 	town_talk = true
+	great_moments = true
 	tips = true
 	tips_seen = PackedStringArray()
 	var cf := ConfigFile.new()
@@ -58,6 +63,8 @@ func load_from(path := PATH) -> Settings:
 	short_transitions = st if typeof(st) == TYPE_BOOL else false  # anything but a bool is damage: the default
 	var talk: Variant = cf.get_value(VIEW_SECTION, "town_talk", true)
 	town_talk = talk if typeof(talk) == TYPE_BOOL else true  # anything but a bool is damage: on
+	var gm: Variant = cf.get_value(VIEW_SECTION, "great_moments", true)
+	great_moments = gm if typeof(gm) == TYPE_BOOL else true  # anything but a bool is damage: on
 	var tp: Variant = cf.get_value(VIEW_SECTION, "tips", true)
 	tips = tp if typeof(tp) == TYPE_BOOL else true  # anything but a bool is damage: on
 	var seen: Variant = cf.get_value(TIPS_SECTION, "seen", PackedStringArray())
@@ -80,6 +87,7 @@ func save_to(path := PATH) -> void:
 	cf.set_value(VIEW_SECTION, "zoom_out", snappedf(zoom_out, 0.001))
 	cf.set_value(VIEW_SECTION, "short_transitions", short_transitions)
 	cf.set_value(VIEW_SECTION, "town_talk", town_talk)
+	cf.set_value(VIEW_SECTION, "great_moments", great_moments)
 	cf.set_value(VIEW_SECTION, "tips", tips)
 	cf.set_value(TIPS_SECTION, "seen", tips_seen)
 	cf.save(path)
@@ -89,6 +97,7 @@ func save_to(path := PATH) -> void:
 func apply() -> void:
 	live_zoom_out = zoom_out
 	live_talk = town_talk
+	live_moments = great_moments
 	for key: String in BUSES:
 		var i := AudioServer.get_bus_index(BUSES[key])
 		if i >= 0:

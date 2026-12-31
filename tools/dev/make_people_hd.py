@@ -2,6 +2,7 @@
 
 Usage (from the project root):
   python tools/dev/make_people_hd.py --import resident_a=DIR     (DIR: an unzipped PixelLab character download)
+  python tools/dev/make_people_hd.py --import farmer=DIR --states work,trade     (only these moves, and of them only the views DIR holds)
   python tools/dev/make_people_hd.py --animal hound=DIR          (the same for an animal; its sheet is packed at once, make_animal_sheet.py)
   python tools/dev/make_people_hd.py                             (pack assets/pixellab/people_hd/frames)
 
@@ -37,12 +38,20 @@ FOOT = (16, 29)  # where every design's feet stand in the cell
 COLS = 8
 # PeopleArt.ANIMS, in order.
 ANIMS = ["idle", "walk", "run", "stumble", "death", "scream", "lurch", "swing", "getup", "pray", "point", "lookup", "cower", "talk", "work",
-         "dig", "douse", "push", "haul", "load"]
+         "dig", "douse", "push", "haul", "load", "trade", "chop", "sweep", "crook", "lean"]
 DIRS = ["south-east", "south-west", "north-east", "north-west"]
 MIRROR = {"south-east": "south-west", "south-west": "south-east", "north-east": "north-west", "north-west": "north-east"}
 # Atlas rows kept: push, haul and load are never drawn here (PeopleArt takes the work row for them), and they are the last three.
 PACKED = ANIMS[:17]
-CREW = ANIMS[17:]  # (but a design with a siege crew's moves has their rows too: the slot under its own is kept free for them)
+CREW = ANIMS[17:20]  # (but a design with a siege crew's moves has their rows too: the slot under its own is kept free for them)
+# A townsman's own trade (the farmer's hoe, the smith's hammer ...). It is packed in the row of a move that only soldiers have, so the atlas stays as it
+# is: the manifest's "moved" says so (PeopleArt.rows_of), and that move shows his idle.
+TRADE, TRADE_ROW = "trade", "dig"
+# Moves of a few designs, packed under the atlas in the design's own columns (pack_annex()): splitting wood and sweeping, which are drawn from the front only
+# (whoever works at home faces us: HouseChores), and a shepherd walking with his crook and standing with it.
+ANNEX = ["chop", "sweep", "crook", "lean"]
+# A reaper with his scythe: moves on cells of their own, as the scythe reaches further than a cell (pack_reap()).
+REAP = {"cell": 48, "foot": (24, 37), "moves": [["reap", "south-east"], ["carry", "south-east"], ["carry", "north-east"]]}
 ACROSS = 6  # designs side by side in the atlas
 SEATED = ("look", "scratch", "wash", "sleep")  # an animal's clips that were begun from the last frame of its `sit`: laid exactly over it
 LOOSE = ("douse", "dig")  # moves with drops of water or earth in the air: their loose pixels stay
@@ -248,7 +257,8 @@ def is_reference(frame, rot):
     return sum(1 for x, y in zip(a.tobytes(), b.tobytes()) if x != y) <= 6
 
 
-def import_design(design, src, root=None):
+def import_design(design, src, root=None, only=None):
+    """`only`: just these moves are read, and what `src` does not hold of them stays as it is."""
     home, size, foot = place_of(design)
     root = root or home
     state_dir = next(iter(glob.glob(os.path.join(src, "*", "rotations"))), None)
@@ -256,15 +266,16 @@ def import_design(design, src, root=None):
         sys.exit("no rotations under " + src)
     base = Path(state_dir).parent
     out = root / design
-    if out.exists():
+    if out.exists() and not only:
         shutil.rmtree(out)  # (this tool's own output)
-    out.mkdir(parents=True)
-    rots = {d: solid(Image.open(base / "rotations" / (d + ".png"))) for d in DIRS}
-    for d in ("south-west", "north-west") if BIG["designs"].get(design, {}).get("west") else ("south-east", "north-east"):  # (the side his weapon shows on)
+    out.mkdir(parents=True, exist_ok=True)
+    dirs = [d for d in DIRS if not only or (base / "rotations" / (d + ".png")).exists()]
+    rots = {d: solid(Image.open(base / "rotations" / (d + ".png"))) for d in dirs}
+    for d in () if only else ("south-west", "north-west") if BIG["designs"].get(design, {}).get("west") else ("south-east", "north-east"):  # (the side his weapon shows on)
         on_cell(rots[d], rots[d], design + " rotation", size, foot).save(out / ("rot_%s.png" % d))
-    clips = clips_of(design)
+    clips = {s: c for s, c in clips_of(design).items() if not only or s in only}
     for state, choices in clips.items():
-        for d in DIRS:
+        for d in dirs:
             # A back view drawn again by itself is called <clip>_ne: it goes before the clip's own back view.
             named = [(c + e, keeps[-1] if d.startswith("north") else keeps[0]) for c, *keeps in choices for e in (["_ne", ""] if d.startswith("north") else [""])]
             for clip, keep in named:
@@ -284,6 +295,8 @@ def import_design(design, src, root=None):
                 first = 1 if is_reference(frames[0], rots[d]) else 0
                 picked = [i for i in (keep if keep is not None else range(first, len(frames))) if i < len(frames)]
                 (out / state).mkdir(exist_ok=True)
+                for old in (out / state).glob(d + "_*.png"):
+                    old.unlink()
                 sat = sorted((out / "sit").glob(d + "_*.png")) if root == ANIMAL_FRAMES and state in SEATED else []
                 for n, i in enumerate(picked[:COLS]):
                     label = "%s/%s/%s_%d" % (design, state, d, i)
@@ -335,7 +348,7 @@ def breathing(rot):
 
 # The moves in which a foot is always on the ground: each picture stands on it. The others may leave it for a moment (a run, a jump of fright), but
 # not from their first picture to their last.
-GROUNDED = {"walk", "lurch", "talk", "work", "pray", "point", "lookup", "cower", "stumble"}
+GROUNDED = {"walk", "lurch", "talk", "work", "trade", "chop", "sweep", "crook", "lean", "pray", "point", "lookup", "cower", "stumble"}
 
 
 def grounded(design, state, frames):
@@ -388,7 +401,7 @@ def drawn_frames(design, state, d):
     got = [Image.open(p).convert("RGBA") for p in sorted((root / design / state).glob(d + "_*.png"))]
     if not got:
         got = [flip(Image.open(p).convert("RGBA"), design) for p in sorted((root / design / state).glob(MIRROR[d] + "_*.png"))]
-    return got
+    return breathing(got[0]) if state == "lean" and got else got  # (standing with the crook is one picture)
 
 
 def stand_in(design, state, d):
@@ -425,7 +438,8 @@ def clothes_of(design):
     known |= set(all_of)
     # Hair, skin and a hood: what is mostly up at the head, but for the outline.
     head = {c for c, n in high.items() if n >= all_of[c] * 0.6 and light(c) > 30} - sure - shade
-    return {"known": sorted(known), "sure": sure, "shade": shade, "head": head, "top": light(rgb(about["bright"])), "seen": {}}
+    return {"known": sorted(known), "sure": sure, "shade": shade, "head": head, "top": light(rgb(about["bright"])), "warm": about.get("warm", False),
+            "tool": {rgb(c) for c in about.get("tool", "").split()}, "seen": {}}
 
 
 def clothes(im, about, strict=False):
@@ -438,6 +452,9 @@ def clothes(im, about, strict=False):
             r, g, b, a = px[x, y]
             if a:
                 c = (r, g, b)
+                # What he holds is not dyed: a tool's own colours, and by a shirt of undyed linen whatever is as grey as steel.
+                if c in about["tool"] or (about["warm"] and b > r - 14):
+                    continue
                 if c not in about["seen"]:
                     about["seen"][c] = min(about["known"], key=lambda k: sum((i - j) ** 2 for i, j in zip(k, c)))
                 near = about["seen"][c]
@@ -476,9 +493,10 @@ def clothes(im, about, strict=False):
 def pack_clothes(atlas, manifest, room):
     """The clothes of the townspeople, for PeopleArt's dyes: the moves a design has, front and back view (the other two are their mirror image), put in
     the columns the atlas has left (`room`: [x, y, height], a block wide), so that they cost no memory."""
-    for design in sorted(CLIPS["cloth"], key=lambda d: -sum(bool(own_frames(d, s, "south-east")) for s in PACKED)):
+    moves = PACKED + [TRADE]
+    for design in sorted(CLIPS["cloth"], key=lambda d: -sum(bool(own_frames(d, s, "south-east")) for s in moves)):
         about = clothes_of(design)
-        held = [s for s in PACKED if all(own_frames(design, s, d) for d in DIRS)]
+        held = [s for s in moves if all(own_frames(design, s, d) for d in DIRS)]
         if "idle" not in held:
             held.insert(0, "idle")
         high = len(held) * 2 * CELL
@@ -495,7 +513,8 @@ def pack_clothes(atlas, manifest, room):
         # The row of each move: one it has not shows what its body shows (stand_in()).
         other = {"walk": "run", "run": "walk"}
         rows = [held.index(s if s in held else other[s] if other.get(s) in held else "idle") for s in PACKED]
-        manifest["designs"][design]["cloth"] = {"at": [x, y], "rows": rows + [rows[PACKED.index("work")]] * len(CREW)}
+        work = rows[PACKED.index("work")]
+        manifest["designs"][design]["cloth"] = {"at": [x, y], "rows": rows + [work] * len(CREW) + [held.index(TRADE) if TRADE in held else work] + [work] * len(ANNEX)}
         print("clothes", design, [x, y], len(held), "moves")
 
 
@@ -521,6 +540,72 @@ def pack_cheer(atlas, manifest):
     return out
 
 
+def pack_annex(atlas, manifest, free):
+    """The moves of ANNEX, under the atlas: each in the columns of its design's own block and silhouettes, and its clothes in the columns of its other
+    clothes, so that a row number is all a figure needs to find it ("annex": the move's first row, counted from the block's; two rows if it is drawn
+    from the front only, else four). The clothes' rows go by twos, as theirs do. Right of `free` the strip under the atlas is still empty."""
+    high, taken, parts = 2 * CELL, {x: free[1] if x >= free[0] else atlas.height for x in range(0, atlas.width, COLS * CELL)}, []
+    for design, about in sorted(manifest["designs"].items()):
+        for state in ANNEX:
+            got = [own_frames(design, state, d) for d in DIRS]
+            if not got[0]:
+                continue
+            seen = 4 if got[2] else 2
+            y = max(taken[x] for x in (about["block"][0], about["sil"][0]))  # (both on the same rows)
+            for x in (about["block"][0], about["sil"][0]):
+                taken[x] = y + seen * CELL
+            about.setdefault("annex", {})[state] = [(y - about["block"][1]) // CELL, seen]
+            about["own"] |= 1 << ANIMS.index(state)
+            about["frames"][state] = {d: len(got[j % seen]) for j, d in enumerate(DIRS)}
+            for j in range(seen):
+                parts += [(f, about["block"][0] + i * CELL, y + j * CELL, None) for i, f in enumerate(got[j])]
+                parts += [(f, about["sil"][0] + i * CELL, y + j * CELL, "white") for i, f in enumerate(got[j])]
+            if "cloth" in about:
+                x, y0 = about["cloth"]["at"]
+                y = taken[x]
+                y += (y0 - y) % high
+                taken[x] = y + high
+                about["cloth"]["rows"][ANIMS.index(state)] = (y - y0) // high
+                of = clothes_of(design)
+                parts += [(clothes(f, of), x + i * CELL, y + j * CELL, None) for j in range(seen // 2) for i, f in enumerate(got[j * 2])]
+    if not parts:
+        return atlas
+    out = Image.new("RGBA", (atlas.width, max(atlas.height, *taken.values())), (0, 0, 0, 0))
+    out.paste(atlas, (0, 0))
+    for f, x, y, how in parts:
+        if how:
+            white = Image.new("RGBA", f.size, (255, 255, 255, 255))
+            white.putalpha(f.getchannel("A"))
+            f = white
+        out.paste(f, (x, y))
+    print("annex", {d: a["annex"] for d, a in manifest["designs"].items() if "annex" in a}, out.size)
+    return out
+
+
+def pack_reap(atlas, manifest):
+    """The reapers' own moves (REAP: mowing, and walking with the scythe on the shoulder), beside the cheers under the atlas: a row a move, the frames in its
+    columns, and the clothes in greys for the dyes in as many columns more."""
+    size = REAP["cell"]
+    x = max([d["cheer"]["at"][0] + d["cheer"]["cell"][0] * d["cheer"]["frames"] for d in manifest["designs"].values() if "cheer" in d], default=0)
+    y = max([d["cheer"]["at"][1] for d in manifest["designs"].values() if "cheer" in d], default=atlas.height)
+    for design in sorted(manifest["designs"]):
+        if not (FRAMES / design / "reap").is_dir():
+            continue
+        got = [[Image.open(p).convert("RGBA") for p in sorted((FRAMES / design / s).glob(d + "_*.png"))] for s, d in REAP["moves"]]
+        wide = max(map(len, got)) * size
+        if x + wide * 2 > atlas.width or y + size * len(got) > atlas.height:
+            sys.exit("no room for the reaping of " + design)
+        about = clothes_of(design)
+        for j, frames in enumerate(got):
+            for i, f in enumerate(frames):
+                atlas.paste(f, (x + i * size, y + j * size))
+                atlas.paste(clothes(f, about), (x + wide + i * size, y + j * size))
+        manifest["designs"][design]["reap"] = {"at": [x, y], "cloth": [x + wide, y], "cell": [size, size], "foot": list(REAP["foot"]), "frames": [len(f) for f in got]}
+        print("reap", design, [x, y])
+        x += wide * 2
+    return x, y
+
+
 def flip(im, design):
     """Mirrored about the foot, so both sides stand on the same point."""
     _, size, foot = place_of(design)
@@ -540,7 +625,8 @@ def pack():
     designs = sorted(p.name for p in FRAMES.iterdir() if p.is_dir())
     block_w, block_h = COLS * CELL, len(PACKED) * 4 * CELL
     slots, taken, k = {}, set(), 0
-    for design in sorted(designs, key=lambda d: not (FRAMES / d / "push").is_dir()) + ["white"]:  # (the white square: shadows are painted from the atlas
+    under = {d: sum(4 if own_frames(d, s, "north-east") else 2 for s in ANNEX if own_frames(d, s, "south-east")) for d in designs}  # (pack_annex()'s: spread evenly)
+    for design in sorted(designs, key=lambda d: (not (FRAMES / d / "push").is_dir(), -under[d])) + ["white"]:  # (the white square: shadows are painted from the atlas
         while k in taken:                                                                        # itself, so a crowd stays one draw batch)
             k += 1
         slots[design] = k
@@ -554,10 +640,13 @@ def pack():
         x, y = (k % ACROSS) * 2 * block_w, (k // ACROSS) * block_h
         block, sil = (x, y), (x + block_w, y)
         counts, own, all_frames = {}, 0, {}
-        for si, state in enumerate(ANIMS if (FRAMES / design / "push").is_dir() else PACKED):
+        crew, trade = (FRAMES / design / "push").is_dir(), (FRAMES / design / TRADE).is_dir()
+        for si, state in enumerate(PACKED + CREW if crew else PACKED):
+            if trade and state == TRADE_ROW:
+                state = TRADE
             drawn = [own_frames(design, state, d) for d in DIRS]
             if all(drawn):
-                own |= 1 << si
+                own |= 1 << ANIMS.index(state)
             counts[state] = {}
             for dj, d in enumerate(DIRS):
                 frames = (drawn[dj] if all(drawn) else stand_in(design, state, d))[:COLS]
@@ -570,10 +659,16 @@ def pack():
                     white.putalpha(f.getchannel("A"))
                     atlas.paste(white, (sil[0] + at[0], sil[1] + at[1]))
                 counts[state][d] = len(frames)
+        for state in ANNEX:
+            for j, d in enumerate(DIRS):
+                all_frames[(state, d)] = own_frames(design, state, d) or own_frames(design, state, DIRS[j % 2])
         bb = bbox(rotation(design, "south-east"))
         old = today.get(design)
         manifest["designs"][design] = {"block": list(block), "sil": list(sil), "foot": list(FOOT), "frames": counts, "own": own,
                                        "taller": max(0, (bb[3] - bb[1]) - 17) if old else 0, **stands(design, all_frames, FOOT)}
+        if trade:
+            counts[TRADE_ROW] = counts["idle"]
+            manifest["designs"][design]["moved"] = {TRADE: PACKED.index(TRADE_ROW), TRADE_ROW: 0}
         if design in WAR["host"] + WAR["militia"]:
             manifest["designs"][design]["size"] = WAR["size"]
         print("packed", design, "own", [a for i, a in enumerate(ANIMS) if own >> i & 1], "taller", manifest["designs"][design]["taller"])
@@ -585,6 +680,7 @@ def pack():
     room = [[x, white[1], block_h] for x in range(white[0] + block_w, atlas.width, block_w)] + [[white[0], white[1] + CELL, block_h - CELL]]
     pack_clothes(atlas, manifest, room)
     atlas = pack_cheer(atlas, manifest)
+    atlas = pack_annex(atlas, manifest, pack_reap(atlas, manifest))
     atlas.save(HD / "atlas.png")
     manifest["big"] = pack_big()
     (HD / "manifest.json").write_bytes(json.dumps(manifest, indent=1).encode("utf-8"))
@@ -632,11 +728,12 @@ def pack_big():
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--import", dest="imports", action="append", default=[], metavar="DESIGN=DIR")
+    ap.add_argument("--states", default="", metavar="MOVE,MOVE")
     ap.add_argument("--animal", dest="animals", action="append", default=[], metavar="BREED=DIR")
     args = ap.parse_args()
     for one in args.imports:
         name, folder = one.split("=", 1)
-        import_design(name, folder)
+        import_design(name, folder, only=[s for s in args.states.split(",") if s])
     for one in args.animals:
         name, folder = one.split("=", 1)
         import_animal(name, folder)

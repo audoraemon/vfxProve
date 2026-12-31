@@ -114,6 +114,9 @@ var _bf: Battlefield
 ## The zoom readout at the screen's right edge (shown after each wheel zoom; the Discord idea "Zoom cap").
 var _zoom_readout: ZoomReadout
 var _town: Town
+## The bars and the camera at a great moment (GreatMoment), and the quiet view a night in a town ends on (Aftermath); null without.
+var _moments: GreatMoment
+var _aftermath: Aftermath
 var _grid: WalkGrid
 var _crowd: Crowd
 var _rules: Rules
@@ -530,6 +533,7 @@ func start(powers: PackedStringArray, seed_value: int) -> void:
 	# shader prewarm (~80 frames) with no town, and on a path with no Fader over it the bare green showed all that time; Game leaves the
 	# night sky up until here (descend transition, never green). A mission started from _ready() (autostart) sets it in the same frame.
 	RenderingServer.set_default_clear_color(CLEAR)
+	_drop_moments()
 	_mission_tips = null
 	_tip_wishes = -1
 	Tips.screen_gone(self)  # a restart is a new night for the tips: the old one's card closes, the next intro's end opens it again
@@ -819,6 +823,7 @@ func _build_act(loadout: PackedStringArray) -> void:
 	if _descent != null:
 		_descent.attach(_rules, _director)
 	_wire_responses()
+	_hear_moments()
 
 	_aim = Targeting.new()
 	_aim.name = "Targeting"
@@ -1061,6 +1066,48 @@ func _wire_responses() -> void:
 			_mission_sound(&"msn_doom", _crowd.rite.centre if _crowd.rite != null else Vector2.INF))
 
 
+## The great moments' ears on this act's town.
+func _hear_moments() -> void:
+	if _scripted or remembrance != "" or _bf == null or _bf.ctx == null:
+		return  # they slow the clock and move the camera: a scripted run has none
+	if not is_instance_valid(_moments):
+		_moments = GreatMoment.new().setup(self)
+		add_child(_moments)
+		_bf.ui_parent().add_child(_moments.bars)
+	_moments.listen(_crowd, _bf.ctx.field, _bf.ctx.env)
+
+
+func _drop_moments() -> void:
+	for n: Variant in [_moments.bars if is_instance_valid(_moments) else null, _moments, _aftermath]:
+		if is_instance_valid(n):
+			(n as Node).queue_free()
+	_moments = null
+	_aftermath = null
+
+
+## Whether a great moment may begin: the night is under way, and the player is neither aiming nor reading.
+func moment_allowed() -> bool:
+	return started() and not _scripted and not _ending and not in_intro() and not ui_hidden and not _pause_hidden and not _pressing \
+		and not info_open() and not legend_open() and Tips.current() == &"" and is_instance_valid(_aim) and _aim.slot < 0 and Battlefield.key_pan_dir() == Vector2.ZERO
+
+
+func battlefield() -> Battlefield:
+	return _bf
+
+
+func crowd() -> Crowd:
+	return _crowd
+
+
+func town() -> Town:
+	return _town
+
+
+## `at` (screen px) kept where the camera may stand at its zoom of now.
+func keep_view(at: Vector2) -> Vector2:
+	return clamp_view(at, _bf.camera.zoom.x, get_viewport().get_visible_rect().size)
+
+
 ## A mission cue at a ground point through the battlefield's FX context; nothing with no context, an unknown cue or Vector2.INF.
 func _mission_sound(cue: StringName, at: Vector2) -> void:
 	if is_instance_valid(_bf) and _bf.ctx != null and Sfx.CATALOG.has(cue) and at != Vector2.INF:
@@ -1178,6 +1225,7 @@ func next_act(powers: PackedStringArray, path := "") -> void:
 	# The town rises to the act's (never lowers): what turned on is wired for its banners and announced.
 	var raised := _crowd.raise_profile(_act.town(_night))
 	_wire_responses()
+	_hear_moments()
 	Engine.time_scale = 1.0
 	_bf.ctx.impact.set_base_time_scale(1.0)
 	_ending = false
@@ -1573,6 +1621,41 @@ func _mission_god() -> String:
 	return tip_god_type()
 
 
+## Whether the last blow and the quiet view are this end's: a town's, with no scene or length of its own (a rite, an ascent, the Crusade).
+func _ends_quietly(ended: Rules) -> bool:
+	return is_instance_valid(_moments) and GreatMoment.on() and not _rite_won() and not ended.ascended and not City.current().pocket() \
+		and (ended.director == null or ended.director.ending_seconds() <= 0.0)
+
+
+## The quiet last view (Aftermath) of a night in a town. False when another night began meanwhile: this one has nothing left to say.
+func _show_aftermath(ended: Rules) -> bool:
+	if not _ends_quietly(ended):
+		if is_instance_valid(_moments):
+			_moments.release()
+		return true
+	var blow := _moments.last_place()
+	_moments.release(true)  # (the bars stay, and the HUD away: only the town is left to see)
+	_aftermath = Aftermath.new().setup(self, ended.stability.total(), blow)
+	var over: Node = _bf.ctx.env.fx_back
+	over.add_child(_aftermath)
+	if is_instance_valid(_aftermath.smokes):
+		over.add_child(_aftermath.smokes)
+	if is_instance_valid(_town.mood):
+		_town.mood.end_with(_aftermath.grim)
+	_bf.ctx.impact.set_base_time_scale(Aftermath.PACE)
+	while not _aftermath.over():
+		await get_tree().process_frame
+		if not is_inside_tree():
+			return false
+		if ended != _rules or not is_instance_valid(_aftermath):
+			return false
+		if can_process():
+			_aftermath.step(minf(get_process_delta_time() / maxf(Engine.time_scale, 0.001), ENDING_MAX_STEP))
+	_bf.ctx.impact.set_base_time_scale(1.0)
+	_moments.release()
+	return true
+
+
 func _play_ending(reason: String) -> void:
 	if _mission_talk != null:
 		_talk_layer.look()  # the last line is judged on the screen of this moment
@@ -1589,6 +1672,11 @@ func _play_ending(reason: String) -> void:
 	_ending_skip = false
 	set_ui_hidden(false)  # the ending's banner and the result are never hidden
 	_aim.unfocus()
+	if _ends_quietly(_rules):
+		_moments.last_blow(_moments.last_place())
+		_moments.say(ResultsScreen.title_for(_rules.won, reason, _def))
+	elif is_instance_valid(_moments):
+		_moments.release()
 	var ended := _rules
 	var early := {}
 	if report_on_decision and (_night == null or _act.is_last()):
@@ -1636,12 +1724,15 @@ func _play_ending(reason: String) -> void:
 		_bf.ctx.impact.set_base_time_scale(1.0)
 	if _mission_talk != null:
 		_mission_talk.clear()  # the ending lets go, and the last line with it
+	if early.is_empty() and (_night == null or _act.is_last()):
+		early = _final_result()
 	if not early.is_empty():
+		if not await _show_aftermath(ended):
+			return
 		finished.emit(early)
 		return
-	if _night == null or _act.is_last():
-		finished.emit(_final_result())
-		return
+	if is_instance_valid(_moments):
+		_moments.release()
 	var res := _rules.result()
 	_night.record(_act.id, res, _crowd)
 	res["cast"] = cast_keys()
@@ -1689,11 +1780,22 @@ func _unhandled_input(event: InputEvent) -> void:
 	if _ending:
 		if is_instance_valid(_ending_scene) and bool(_ending_scene.call(&"press", event)):
 			get_viewport().set_input_as_handled()
+		elif is_instance_valid(_aftermath):
+			if (event is InputEventKey or event is InputEventMouseButton) and event.is_pressed() and not event.is_echo():
+				_aftermath.skip()
+				if is_inside_tree():
+					get_viewport().set_input_as_handled()
 		elif skips_ending(event):
 			_ending_skip = true
 			if is_inside_tree():
 				get_viewport().set_input_as_handled()
 		return  # the mission is over; nothing to aim or pause
+	if is_instance_valid(_moments) and _moments.running() and event.is_pressed() and not event.is_echo() and (event is InputEventKey or event is InputEventMouseButton):
+		_moments.cut()  # a key still does its work; a click only ends the moment, since what it was aimed at has moved
+		if event is InputEventMouseButton:
+			if is_inside_tree():
+				get_viewport().set_input_as_handled()
+			return
 	if toggles_ui(event):
 		if is_inside_tree():
 			get_viewport().set_input_as_handled()
@@ -2065,7 +2167,7 @@ func _process(delta: float) -> void:
 			_land()
 		return  # the camera is the intro's until it lands: no panning, no aiming
 	var pan := Battlefield.key_pan_dir()
-	if pan != Vector2.ZERO:
+	if pan != Vector2.ZERO and not (_ending and _ends_quietly(_rules)):  # (that view is the ending's)
 		# Pan in real time regardless of hit-stop, faster when zoomed out.
 		var real_delta := delta / maxf(Engine.time_scale, 0.001)
 		_pan(pan.normalized() * PAN_SPEED * real_delta / _bf.camera.zoom.x)

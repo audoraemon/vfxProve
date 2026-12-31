@@ -4409,8 +4409,8 @@ func _sprite_pose_code() -> int:
 	return frame << 7 | anim << 2 | facing
 
 
-## The talk or work this one shows standing (interaction art), or -1: a calm citizen arrived at a work or errand stop
-## works, at a leisure stop talks; filling a bucket at the water works; a soldier standing at its post talks one loop
+## The talk or work this one shows standing (interaction art), or -1: a calm citizen arrived at a work stop is at his own trade
+## where his design has it drawn (else he works, as at an errand stop), at a leisure stop talks; filling a bucket at the water works; a soldier standing at its post talks one loop
 ## every TALK_EVERY seconds (its phase from its seed, so a garrison does not move as one).
 func _interact_anim() -> int:
 	if mind == Mind.ASSIST and assist_at_water and not has_goal():
@@ -4427,11 +4427,34 @@ func _interact_anim() -> int:
 		return 13 if fmod(_life_t + float(posmod(rng.seed, 89)) / 10.0, every) < TALK_WINDOW else -1
 	if mind != Mind.CALM or has_goal():
 		return -1
+	if last_place == RoutineManager.Place.WORK and _own_art(TRADE_ANIM) and _at_trade():
+		return TRADE_ANIM
 	if last_place == RoutineManager.Place.WORK or last_place == RoutineManager.Place.ERRAND:
 		return 14 if _own_art(14) else -1
 	if last_place == RoutineManager.Place.LEISURE:
 		return 13 if _own_art(13) else -1
 	return 13 if talking and _own_art(13) else -1
+
+
+## The move of his own trade (PeopleArt.ANIMS): the farmer's hoe, the smith's hammer, the merchant's book.
+const TRADE_ANIM := 20
+## How far from a field's edge a farmer still hoes it, in units.
+const FIELD_NEAR := 1.6
+var _trade_for := Vector2.INF
+var _trade := false
+
+
+## Whether the trade his looks show is what he does where he works: not one who only wears another's looks (the watchman the bell keeper's, the Mayor a
+## merchant's), and a farmer in a field, not at the mill. Asked every frame, worked out once a place.
+func _at_trade() -> bool:
+	if _trade_for == anchor:
+		return _trade
+	_trade_for = anchor
+	var role: int = profile.role if profile != null else -1
+	_trade = not role in [CitizenProfile.Role.WATCHMAN, CitizenProfile.Role.MAYOR, CitizenProfile.Role.NOBLE]
+	if role == CitizenProfile.Role.FARMER:
+		_trade = City.current().fields().any(func(r: Rect2) -> bool: return r.grow(FIELD_NEAR).has_point(anchor))
+	return _trade
 
 
 ## The move asked of him, or the talk where his design has no art of it (a guard has no pray), or -1.
@@ -4449,6 +4472,13 @@ func act_on(anim: int) -> void:
 	acting = anim
 	_act_from = _life_t
 	queue_redraw()
+
+
+## The scream, the start or the flinch it is in ends here (the aftermath: nobody cries out any more).
+func fall_silent() -> void:
+	_scream_left = 0.0
+	_startle_left = 0.0
+	_flinch_left = 0.0
 
 
 func act_off() -> void:

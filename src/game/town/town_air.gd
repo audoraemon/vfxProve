@@ -77,6 +77,8 @@ var _rolls: Array[float] = []
 ## Seconds left of the rain now falling, or until the next is due.
 var raining := false
 var left := 0.0
+## How far something else than the weather closes the sky (TownMood: an alarmed town), 0-1.
+var closing := 0.0
 var grade: TownGrade
 var ground_wet: Polygon2D
 ## The leaves in the air, and the same ones lying on the ground.
@@ -277,6 +279,7 @@ func step(delta: float) -> void:
 		_burns = town_burns()
 		_drop_fallen()
 	if _force == "off":
+		overcast = move_toward(overcast, closing, delta / DULL)
 		return
 	if _force == "quick":
 		delta *= HASTE
@@ -292,7 +295,7 @@ func step(delta: float) -> void:
 				raining = true
 				left = DULL + _length()
 	var closed: float = SKIES[sky].closed if sky != TownSky.FAIR else 0.0
-	overcast = move_toward(overcast, maxf(closed, 1.0 if raining and sky != TownSky.SNOW else 0.0), delta / (DULL if raining or not _burns else FIRE_GO))
+	overcast = move_toward(overcast, maxf(maxf(closed, closing), 1.0 if raining and sky != TownSky.SNOW else 0.0), delta / (DULL if raining or not _burns else FIRE_GO))
 	if sky == TownSky.SNOW:
 		_step_snow(delta)
 		return

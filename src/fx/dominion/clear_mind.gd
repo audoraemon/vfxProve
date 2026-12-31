@@ -23,6 +23,8 @@ const TRANCE: Array[int] = [0b11111, 0b00001, 0b11101, 0b10101, 0b11111]
 var entranced := {}
 var taken := 0
 
+var _window: WindowLight
+var _rays: WindowLight.Rays
 var _join_in := 0.0
 var _pulse_in := 0.0
 ## This cast's circle and trance at its ability level (RADIUS and TRANCE_TIME at level 1).
@@ -45,11 +47,12 @@ func _build() -> void:
 	ctx.play(&"q_clearmind", origin)
 	if not DominionParts.staged(self):
 		return
-	DominionParts.sky_sigil(self, origin, 100.0, 100.0, CALM, T_CAST, 1.6)
-	var icon := DominionParts.icon(self, origin, TRANCE, Color("f0f4ff"), T_CAST + 2.5, 100.0)
-	icon.px = 4
-	# The circle drawn in, held soft on the ground for as long as the trance holds.
-	DominionParts.ground_sigil(self, origin, lv_radius, CALM, T_CAST, lv_trance_time - 0.5)
+	# Pale daylight through bull's-eye glass: it opens while the god speaks, and ripples there for as long as the trance holds.
+	_rays = WindowLight.rays(self)
+	_window = WindowLight.fall(self, origin, Vector2.ONE * lv_radius, WindowLight.Kind.ROUNDELS, WindowLight.PALE, 170.0)
+	_window.put("ripple", 1.0)
+	_window.put("gain", 0.9)
+	_window.drive("reveal", 0.0, 1.0, T_CAST, 0.0, Tween.TRANS_QUAD, Tween.EASE_IN)
 
 
 ## Whether the trance holds now.
@@ -115,12 +118,10 @@ func _hypnotize() -> void:
 	ctx.play(&"dom_trance", origin)
 	if not DominionParts.staged(self):
 		return
-	var spiral := Spiral.new()
-	spiral.fx = self
-	spiral.position = origin
-	spiral.z_index = 4
-	track(spiral, ctx.ground)
-	DominionParts.pulse(self, origin, lv_radius, CALM, 0.6, 1.5)
+	_window.ground.tween_param("gain", 1.35, 0.8, 2.4, 0.0, Tween.TRANS_QUAD, Tween.EASE_OUT)
+	_window.air.tween_param("gain", 1.8, 0.55, 3.0, 0.0, Tween.TRANS_QUAD, Tween.EASE_OUT)
+	_window.close(1.2, lv_trance_time - 0.8)
+	WindowLight.glow(self, origin, lv_radius, CALM, 0.6, 1.5)
 	var wave := FxParts.shockwave(self, origin, lv_radius, VoiceOfGodFx.SOLAR)
 	wave.set_param("thickness", 0.05)
 	wave.tween_param("progress", 0.05, 1.0, 0.7, 0.0, Tween.TRANS_SINE, Tween.EASE_OUT)
@@ -153,6 +154,7 @@ func _join() -> void:
 			p.set_badge(TRANCE, CALM, left)
 			if DominionParts.staged(self):
 				DominionParts.motes(self, p.ground_pos, CALM_LIFE, 6)
+				_rays.add(p, CALM)
 
 
 func _fx_process(delta: float) -> void:
@@ -169,26 +171,4 @@ func _fx_process(delta: float) -> void:
 	_pulse_in -= delta
 	if _pulse_in <= 0.0:
 		_pulse_in = 4.0
-		DominionParts.pulse(self, origin, lv_radius * 0.8, CALM, 0.3, 2.0)
-
-
-## The hypnotist's wheel on the ground: three thin arcs turning slowly, one way and the other, while the trance holds.
-class Spiral extends Node2D:
-	var fx: ClearMindFx
-
-	func _process(_delta: float) -> void:
-		if fx.t > T_CAST + fx.lv_trance_time + 0.4:
-			queue_free()
-			return
-		queue_redraw()
-
-	func _draw() -> void:
-		var a := clampf(minf((fx.t - T_CAST) / 0.6, (T_CAST + fx.lv_trance_time + 0.3 - fx.t) / 0.8), 0.0, 1.0)
-		if a <= 0.0:
-			return
-		for i in 3:
-			var r := fx.lv_radius * (0.35 + 0.3 * float(i))
-			var turn := fx.t * (0.3 if i % 2 == 0 else -0.22) + float(i) * 1.3
-			for k in 3:
-				var a0 := turn + TAU * float(k) / 3.0
-				draw_arc(Vector2.ZERO, r, a0, a0 + 1.3, 12, Color(CALM, (0.45 - 0.1 * float(i)) * a), 0.07)
+		WindowLight.glow(self, origin, lv_radius * 0.8, CALM, 0.3, 2.0)

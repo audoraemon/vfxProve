@@ -39,7 +39,11 @@ var hunters := 0
 var passed_to: Person
 
 var _rethink_in := 0.0
-var _links: DominionParts.Links
+var _window: WindowLight
+var _rays: WindowLight.Rays
+## The shaft that stays on the chosen, and where it lies now.
+var _shaft: WindowLight
+var _shaft_at := Vector2.ZERO
 ## This cast's circle and span at its ability level (RADIUS and SPAN at level 1).
 var lv_radius := RADIUS
 var lv_span := SPAN
@@ -73,12 +77,15 @@ func _build() -> void:
 		ctx.play(&"dom_sinner", origin)
 	if not DominionParts.staged(self):
 		return
-	var col := HALO if mode == "saint" else NOOSE
-	DominionParts.sky_sigil(self, chosen.ground_pos, 110.0, 110.0, col, T_CAST, 1.8)
-	var glyph: Array[int] = []
-	glyph.assign(DominionParts.HALO if mode == "saint" else DominionParts.NOOSE)
-	var icon := DominionParts.icon(self, chosen, glyph, Color("fff6d8") if mode == "saint" else Color("ffd0d0"), T_CAST + 2.5, 110.0)
-	icon.px = 4
+	# The light of a medallion window, as wide as the circle it asks: gold for the saint, blood-red for the sinner.
+	_rays = WindowLight.rays(self)
+	_window = WindowLight.fall(self, chosen.ground_pos, Vector2.ONE * lv_radius, WindowLight.Kind.MEDALLION, _glass(), 190.0)
+	_window.put("gain", 0.85)
+	_window.drive("reveal", 0.0, 1.0, T_CAST * 0.95, 0.0, Tween.TRANS_QUAD, Tween.EASE_IN)
+
+
+func _glass() -> Array:
+	return WindowLight.GOLD if mode == "saint" else WindowLight.BLOOD
 
 
 func _decide() -> void:
@@ -106,11 +113,20 @@ func _decide() -> void:
 	ctx.play(&"dom_bind", chosen.ground_pos)
 	if not DominionParts.staged(self):
 		return
-	_links = DominionParts.links(self)
+	# Its light draws together on the one it was given to, and stays there: from now he walks in a shaft of it.
+	_window.drive("squeeze", 1.0, 0.16, 0.55, 0.1, Tween.TRANS_CUBIC, Tween.EASE_IN)
+	_window.drive("gain", 1.1, 1.5, 0.65)
+	for q: QuadFx in [_window.ground, _window.air]:
+		q.life = q.age + 0.68
+	_shaft_at = chosen.ground_pos
+	_shaft = WindowLight.fall(self, _shaft_at, Vector2.ONE * 1.05, WindowLight.Kind.SMALL, _glass(), 190.0)
+	_shaft.drive("reveal", 0.0, 1.0, 0.3, 0.45)
+	_shaft.drive("gain", 1.7, 1.0, 1.6, 0.6, Tween.TRANS_QUAD, Tween.EASE_OUT)
+	_shaft.close(0.8, lv_span - 0.4)
 	for p in people:
-		_links.add(p, chosen, col)
+		_rays.add(p, col)
 		DominionParts.motes(self, p.ground_pos, DominionParts.GOLD_LIFE if mode == "saint" else [Color("ffd0d0"), NOOSE, Color("8a1010"), Color(0.3, 0.05, 0.05, 0.5)], 5)
-	DominionParts.pulse(self, chosen.ground_pos, lv_radius, col, 0.7, 1.5)
+	WindowLight.glow(self, chosen.ground_pos, lv_radius, col, 0.7, 1.5)
 	var wave := FxParts.shockwave(self, chosen.ground_pos, lv_radius, VoiceOfGodFx.SOLAR if mode == "saint" else FxParts.FIRE)
 	wave.set_param("thickness", 0.06)
 	wave.tween_param("progress", 0.05, 1.0, 0.6, 0.0, Tween.TRANS_CUBIC, Tween.EASE_OUT)
@@ -171,6 +187,7 @@ func _guard() -> void:
 func _fx_process(delta: float) -> void:
 	if t < T_CAST or chosen == null or not is_instance_valid(chosen):
 		return
+	_follow(delta)
 	if mode == "sinner" and _twist and not _passed and hunters > 0 and not chosen.is_alive():
 		_pass_mark()
 	if mode != "saint":
@@ -187,6 +204,16 @@ func _fx_process(delta: float) -> void:
 		_rethink_in = RETHINK
 		_guard()
 		_ring()
+
+
+## The shaft goes with the chosen (and over to the next one, when the mark passes); no light falls on him indoors.
+func _follow(delta: float) -> void:
+	if _shaft == null or not is_instance_valid(_shaft.ground):
+		return
+	_shaft_at = _shaft_at.lerp(chosen.ground_pos, 1.0 - exp(-9.0 * delta))
+	_shaft.move(_shaft_at)
+	_shaft.ground.visible = not chosen.inside
+	_shaft.air.visible = not chosen.inside
 
 
 ## Passed Mark (SINNER, level 5): the first frame the chosen is dead, the mark goes to the nearest living person in the
@@ -216,7 +243,10 @@ func _pass_mark() -> void:
 		p.fight(chosen, left, Person.SOLDIER_BLOW if p.soldier else CIVIL_BLOW, Person.FightRule.TARGET_ONLY, GUARD_SIGHT, &"sinner")
 		p.set_badge(DominionParts.BLADE, NOOSE, left)
 	if DominionParts.staged(self):
-		if _links != null:
-			for p in people:
-				_links.add(p, chosen, NOOSE)
-		DominionParts.pulse(self, chosen.ground_pos, 2.0, NOOSE, 0.6, 1.2)
+		if _shaft != null:
+			_shaft.drive("gain", 1.7, 1.0, 1.2, 0.0, Tween.TRANS_QUAD, Tween.EASE_OUT)
+		if _rays != null:
+			for p in people:  # untyped: some may have been freed
+				if is_instance_valid(p):
+					_rays.add(p, NOOSE)
+		WindowLight.glow(self, chosen.ground_pos, 2.0, NOOSE, 0.6, 1.2)

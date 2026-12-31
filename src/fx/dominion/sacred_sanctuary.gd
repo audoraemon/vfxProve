@@ -43,6 +43,8 @@ var raised := false
 var pressed := 0
 
 var _rethink_in := 0.0
+var _window: WindowLight
+var _rays: WindowLight.Rays
 ## This cast's guard cap, pickup reach and span at its ability level (MAX_GUARDS, PICK_R and SPAN at level 1).
 var lv_max_guards := MAX_GUARDS
 var lv_pick_r := PICK_R
@@ -133,12 +135,14 @@ func _build() -> void:
 	ctx.play(&"q_sanctuary", site)
 	if not DominionParts.staged(self):
 		return
-	DominionParts.sky_sigil(self, site, 120.0, 120.0, HALLOW, T_CAST, 2.0)
-	DominionParts.ground_sigil(self, origin, lv_pick_r, HALLOW, T_CAST * 0.8, 0.6)
-	var glyph: Array[int] = []
-	glyph.assign(SHIELD)
-	var icon := DominionParts.icon(self, site, glyph, Color("fff6d8"), T_CAST + 2.5, 120.0)
-	icon.px = 4
+	# A ray on each one the click takes; and where the wall will stand, a window's light opens, pane by pane, its rim the wall's own line.
+	_rays = WindowLight.rays(self)
+	for p in guards:
+		_rays.add(p, HALLOW)
+	_window = WindowLight.fall(self, site, RECT * 0.5 if shape == "rect" else Vector2.ONE * CIRCLE_R,
+		WindowLight.Kind.HALL if shape == "rect" else WindowLight.Kind.CLOISTER)
+	_window.drive("reveal", 0.0, 1.0, T_CAST * 1.15, 0.0, Tween.TRANS_QUAD, Tween.EASE_IN)
+	_window.put("gain", 0.85)
 
 
 ## The wall is raised: the places are set, the hypnotized sent to them, and who stands inside is taken under it.
@@ -170,15 +174,13 @@ func _raise() -> void:
 	ctx.play(&"dom_wall", site)
 	if not DominionParts.staged(self):
 		return
-	var ground := Ground.new()
-	ground.fx = self
-	ground.position = site
-	ground.z_index = 3
-	track(ground, ctx.ground)
-	var links := DominionParts.links(self)
 	for p in guards:
-		links.add(p, Iso.ground_to_screen(site) + Vector2(0, -120), HALLOW)
-	DominionParts.pulse(self, site, CIRCLE_R + 1.0, HALLOW, 0.7, 1.5)
+		_rays.add(p, HALLOW)
+	# The wall stands: the light flares, then it lies there quietly for as long as the wall does.
+	_window.ground.tween_param("gain", 1.25, 0.72, 2.2, 0.0, Tween.TRANS_QUAD, Tween.EASE_OUT)
+	_window.air.tween_param("gain", 1.7, 0.55, 3.0, 0.0, Tween.TRANS_QUAD, Tween.EASE_OUT)
+	_window.close(1.0, lv_span - 0.6)
+	WindowLight.glow(self, site, CIRCLE_R + 1.0, HALLOW, 0.7, 1.5)
 
 
 ## A guard is sent to its place (or sent back to it).
@@ -264,36 +266,3 @@ func _press(p: Person) -> void:
 	_post(p, place)
 	if DominionParts.staged(self):
 		DominionParts.pulse(self, p.ground_pos, 1.0, HALLOW, 0.5, 0.8)
-
-
-## How much of the sanctuary shows: in as the wall is raised, out as it falls.
-func shown() -> float:
-	return clampf(minf((t - T_CAST) / 0.6, (T_CAST + lv_span + 0.4 - t) / 0.8), 0.0, 1.0)
-
-
-## The hallowed ground: the shape filled soft and edged in light, breathing; drawn in ground units.
-class Ground extends Node2D:
-	var fx: SacredSanctuaryFx
-
-	func _process(_delta: float) -> void:
-		if fx.t > T_CAST + fx.lv_span + 0.5:
-			queue_free()
-			return
-		queue_redraw()
-
-	func _draw() -> void:
-		var a := fx.shown()
-		if a <= 0.0:
-			return
-		var breathe := 0.85 + 0.15 * sin(fx.t * 1.4)
-		if fx.shape == "rect":
-			var r := Rect2(-RECT * 0.5, RECT)
-			draw_rect(r, Color(HALLOW, 0.1 * a * breathe))
-			draw_rect(r, Color(0.05, 0.04, 0.02, 0.6 * a), false, 0.22)
-			draw_rect(r, Color(HALLOW, 0.9 * a), false, 0.09)
-			draw_rect(r.grow(-0.35), Color(HALLOW, 0.3 * a * breathe), false, 0.05)
-		else:
-			draw_circle(Vector2.ZERO, CIRCLE_R, Color(HALLOW, 0.1 * a * breathe))
-			draw_arc(Vector2.ZERO, CIRCLE_R, 0.0, TAU, 72, Color(0.05, 0.04, 0.02, 0.6 * a), 0.22)
-			draw_arc(Vector2.ZERO, CIRCLE_R, 0.0, TAU, 72, Color(HALLOW, 0.9 * a), 0.09)
-			draw_arc(Vector2.ZERO, CIRCLE_R - 0.35, 0.0, TAU, 72, Color(HALLOW, 0.3 * a * breathe), 0.05)

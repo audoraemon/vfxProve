@@ -28,7 +28,11 @@ const CURSED := &"cursed"
 const HALLOWED := &"hallowed"
 const CURSE := Color("9a5cff")
 const HALLOW := Color("ffe9a8")
-const CURSE_LIFE := [Color("c8a0ff"), Color("7a3cf0"), Color("3b1470"), Color(0.1, 0.03, 0.18, 0.55)]
+## What lifts off a cursed house: ash, hardly coloured.
+const ASH := [Color(0.74, 0.71, 0.78, 0.9), Color(0.55, 0.52, 0.60, 0.9), Color(0.36, 0.33, 0.41, 0.8), Color(0.18, 0.16, 0.22, 0.6)]
+const SH_BLIGHT := preload("res://shaders/cursed_ground.gdshader")
+## How far from a cursed house's walls its shade reaches (ground units).
+const BLIGHT_ROOM := 1.25
 ## The curse's sign: a cross struck through.
 const DAMNED: Array[int] = [0b10001, 0b01010, 0b00100, 0b01010, 0b10001]
 
@@ -39,6 +43,10 @@ var moved := 0
 ## Level 5 (Spreading Mark): the buildings the mark spread to.
 var spread: Array[Structure] = []
 
+var _window: WindowLight
+var _ash: PixelParticles
+var _ash_in := 0.0
+var _looks := RandomNumberGenerator.new()
 var _shun_in := 0.0
 var _motes_in := 0.0
 ## This cast's district and span at its ability level (RADIUS and SPAN at level 1).
@@ -72,13 +80,11 @@ func _build() -> void:
 		ctx.play(&"q_anathema", origin)
 	if not DominionParts.staged(self):
 		return
-	var col := HALLOW if mark == HALLOWED else CURSE
-	DominionParts.sky_sigil(self, origin, 130.0, 130.0, col, T_CAST, 2.0)
-	DominionParts.ground_sigil(self, origin, lv_radius, col, T_CAST, 1.5)
-	var glyph: Array[int] = []
-	glyph.assign(DominionParts.HALO if mark == HALLOWED else DAMNED)
-	var icon := DominionParts.icon(self, origin, glyph, Color("fff6d8") if mark == HALLOWED else Color("e0d0ff"), T_CAST + 2.5, 130.0)
-	icon.px = 4
+	_looks.seed = hash(origin)
+	# The light of a lattice window over the district: gold, or a winter's grey.
+	_window = WindowLight.fall(self, origin, Vector2.ONE * lv_radius, WindowLight.Kind.QUARRIES, WindowLight.GOLD if mark == HALLOWED else WindowLight.COLD, 200.0)
+	_window.put("gain", 0.85)
+	_window.drive("reveal", 0.0, 1.0, T_CAST * 0.95, 0.0, Tween.TRANS_QUAD, Tween.EASE_IN)
 
 
 func _lay() -> void:
@@ -92,9 +98,27 @@ func _lay() -> void:
 	if not DominionParts.staged(self):
 		return
 	var col := HALLOW if mark == HALLOWED else CURSE
+	if mark == HALLOWED:
+		_window.ground.tween_param("gain", 1.4, 0.8, 1.6, 0.0, Tween.TRANS_QUAD, Tween.EASE_OUT)
+		_window.air.tween_param("gain", 2.0, 0.6, 1.8, 0.0, Tween.TRANS_QUAD, Tween.EASE_OUT)
+		_window.close(1.6, 1.4)
+	else:
+		# Pane by pane the light dies, and the shade between them deepens before it lifts.
+		_window.drive("dead", 0.0, 1.0, 1.7, 0.15)
+		_window.ground.tween_param("shade", 0.34, 0.58, 1.2)
+		_window.close(1.8, 2.2)
+		_ash = PixelParticles.new()
+		_ash.ramp = PackedColorArray(ASH)
+		_ash.rng.seed = _looks.randi()
+		_ash.gravity = -5.0
+		_ash.drag = 0.5
+		_ash.wind = 9.0
+		_ash.auto_free = false
+		_ash.z_index = 6
+		track(_ash, ctx.overhead)
 	for s in buildings:
 		_show(s, lv_span)
-	DominionParts.pulse(self, origin, lv_radius, col, 0.7, 1.5)
+	WindowLight.glow(self, origin, lv_radius, col, 0.7, 1.5)
 	var wave := FxParts.shockwave(self, origin, lv_radius, VoiceOfGodFx.SOLAR if mark == HALLOWED else FxParts.VOID)
 	wave.set_param("thickness", 0.06)
 	wave.tween_param("progress", 0.05, 1.0, 0.7, 0.0, Tween.TRANS_CUBIC, Tween.EASE_OUT)
@@ -102,16 +126,26 @@ func _lay() -> void:
 	wave.life = 0.8
 
 
-## The mark shown on one building: its shroud and its sign.
+## The mark shown on one building: a shaft of sunlight that rests on it, or the shade that creeps from its walls; and its small sign.
 func _show(s: Structure, life: float) -> void:
 	var col := HALLOW if mark == HALLOWED else CURSE
 	var glyph: Array[int] = []
 	glyph.assign(DominionParts.HALO if mark == HALLOWED else DAMNED)
-	var shroud := Shroud.new()
-	shroud.fx = self
-	shroud.rect = s.footprint.grow(0.12)
-	shroud.z_index = 3
-	track(shroud, ctx.ground)
+	if mark == HALLOWED:
+		var w := WindowLight.fall(self, s.center(), s.footprint.size * 0.5 + Vector2.ONE * 0.55, WindowLight.Kind.SMALL, WindowLight.GOLD, s.height + 130.0)
+		w.put("gain", 0.75)
+		w.drive("reveal", 0.0, 1.0, 1.0, 0.2, Tween.TRANS_QUAD, Tween.EASE_IN)
+		w.close(1.0, life - 0.6)
+	else:
+		var q := FxParts.quad(self, SH_BLIGHT, s.footprint.size + Vector2.ONE * BLIGHT_ROOM * 2.0, ctx.ground)
+		q.position = s.center()
+		q.z_index = 3
+		q.set_param("half_size", s.footprint.size * 0.5)
+		q.set_param("room", BLIGHT_ROOM)
+		q.set_param("seed", fposmod(s.center().x * 3.7 + s.center().y * 1.9, 40.0))
+		q.tween_param("grow", 0.0, 1.0, 2.6, 0.3, Tween.TRANS_SINE, Tween.EASE_OUT)
+		q.tween_param("fade", 1.0, 0.0, 1.0, life - 0.6)
+		q.life = life + 0.45
 	DominionParts.icon(self, s.center(), glyph, col, life, s.height + 16.0)
 
 
@@ -152,7 +186,7 @@ func _spread() -> void:
 		return
 	for s in fresh:
 		_show(s, left)
-	DominionParts.pulse(self, origin, lv_radius + SPREAD_R, HALLOW if mark == HALLOWED else CURSE, 0.5, 1.0)
+	WindowLight.glow(self, origin, lv_radius + SPREAD_R, HALLOW if mark == HALLOWED else CURSE, 0.5, 1.0)
 
 
 ## HALLOWED: every citizen among `folk` is sent into the nearest of `among` that takes people; with none, to the
@@ -221,31 +255,15 @@ func _fx_process(delta: float) -> void:
 			var s := buildings[ctx.rng.randi() % buildings.size()]
 			if is_instance_valid(s) and not s.destroyed:
 				var c := s.center() + Vector2(ctx.rng.randf_range(-0.5, 0.5), ctx.rng.randf_range(-0.5, 0.5)) * s.footprint.size
-				DominionParts.motes(self, c, DominionParts.GOLD_LIFE if mark == HALLOWED else CURSE_LIFE, 5)
-
-
-## How much of the marks show: in as they are laid, out as they lift.
-func shown() -> float:
-	return clampf(minf((t - T_CAST) / 0.6, (T_CAST + lv_span + 0.4 - t) / 0.8), 0.0, 1.0)
-
-
-## The mark on one building's ground: its footprint edged and washed in the mark's colour, breathing.
-class Shroud extends Node2D:
-	var fx: AnathemaFx
-	var rect := Rect2()
-
-	func _process(_delta: float) -> void:
-		if fx.t > T_CAST + fx.lv_span + 0.5:
-			queue_free()
-			return
-		queue_redraw()
-
-	func _draw() -> void:
-		var a := fx.shown()
-		if a <= 0.0:
-			return
-		var col := HALLOW if fx.mark == HALLOWED else CURSE
-		var breathe := 0.8 + 0.2 * sin(fx.t * 1.6 + rect.position.x)
-		draw_rect(rect, Color(col, 0.16 * a * breathe))
-		draw_rect(rect, Color(0.05, 0.03, 0.08, 0.7 * a), false, 0.2)
-		draw_rect(rect, Color(col, 0.95 * a * breathe), false, 0.08)
+				DominionParts.motes(self, c, DominionParts.GOLD_LIFE if mark == HALLOWED else ASH, 5)
+	_ash_in -= delta
+	if _ash_in <= 0.0 and is_instance_valid(_ash) and not buildings.is_empty():
+		_ash_in = 0.9 / buildings.size()
+		var s := buildings[_looks.randi() % buildings.size()]
+		if is_instance_valid(s) and not s.destroyed:
+			# Off the foot of its walls, somewhere round it.
+			var half := s.footprint.size * 0.5 + Vector2.ONE * 0.15
+			var side := Vector2.from_angle(_looks.randf() * TAU)
+			side /= maxf(absf(side.x), absf(side.y))
+			_ash.burst(2, {"offset": Iso.ground_to_screen(s.center() + side * half), "radius": 5.0, "speed": Vector2(1, 5), "alt": Vector2(0, 14),
+				"alt_speed": Vector2(7, 20), "life": Vector2(1.4, 3.0), "size": Vector2(1, 1.6)})

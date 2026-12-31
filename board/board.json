@@ -1,9 +1,12 @@
 {
- "hash": "4e124e3ffc41681f",
- "updated": "2027-01-01T01:37:43+07:00",
+ "hash": "4630b2bf5db050ba",
+ "updated": "2027-01-01T02:16:52+07:00",
  "changes": {
-  "date": "<t:1798742263:f>",
-  "items": []
+  "date": "<t:1798744612:f>",
+  "items": [
+   "New: The town's objects redrawn with more detail (four groups) (in progress)",
+   "New: Every object in the town sharp"
+  ]
  },
  "snapshot": {
   "project": {
@@ -1623,6 +1626,15 @@
     "updated": "2026-12-31",
     "order": 980
    },
+   "rich-objects": {
+    "title": "The town's objects redrawn with more detail (four groups)",
+    "status": "doing",
+    "area": "Town",
+    "needs_you": true,
+    "branch": "feat/rich-objects",
+    "updated": "2027-01-01",
+    "order": 980
+   },
    "ruin-smite-ember-adjust": {
     "title": "Smite drag-to-widen + Ember sets people alight, Fire Trail",
     "status": "done",
@@ -1679,6 +1691,15 @@
     "needs_you": false,
     "updated": "2026-10-15",
     "order": 32
+   },
+   "sharp-objects": {
+    "title": "Every object in the town sharp",
+    "status": "done",
+    "area": "Town",
+    "needs_you": true,
+    "branch": "fix/sharp-objects",
+    "updated": "2027-01-01",
+    "order": 981
    },
    "sharp-people": {
     "title": "Sharp pixel art at any window size (people, buildings, floor)",
@@ -3064,6 +3085,14 @@
   },
   "branches": [
    {
+    "name": "feat/war-men-look",
+    "ahead": 26,
+    "behind": 0,
+    "date": "2027-01-01",
+    "subject": "fix: the Voice of God's command word keeps smooth letters under the sharp default",
+    "pushed": false
+   },
+   {
     "name": "claude/jovial-ardinghelli-d37664",
     "ahead": 21,
     "behind": 0,
@@ -3072,12 +3101,20 @@
     "pushed": false
    },
    {
-    "name": "ci/fix-sharp-objects",
+    "name": "feat/staging",
     "ahead": 15,
     "behind": 0,
     "date": "2027-01-01",
     "subject": "fix: the Voice of God's command word keeps smooth letters under the sharp default",
     "pushed": true
+   },
+   {
+    "name": "claude/nostalgic-snyder-0415af",
+    "ahead": 15,
+    "behind": 0,
+    "date": "2027-01-01",
+    "subject": "feat: worn roads, hoarfrost, a doorway's light, a rent in the sky and a burning gate for Passage",
+    "pushed": false
    },
    {
     "name": "feat/rich-objects",
@@ -3085,38 +3122,6 @@
     "behind": 0,
     "date": "2027-01-01",
     "subject": "fix: the Voice of God's command word keeps smooth letters under the sharp default",
-    "pushed": false
-   },
-   {
-    "name": "fix/sharp-objects",
-    "ahead": 15,
-    "behind": 0,
-    "date": "2027-01-01",
-    "subject": "fix: the Voice of God's command word keeps smooth letters under the sharp default",
-    "pushed": false
-   },
-   {
-    "name": "claude/nostalgic-snyder-0415af",
-    "ahead": 14,
-    "behind": 0,
-    "date": "2027-01-01",
-    "subject": "feat: a true mirror, a wall of folded glass, a whirlpool and a burning throat for Passage",
-    "pushed": false
-   },
-   {
-    "name": "feat/staging",
-    "ahead": 12,
-    "behind": 0,
-    "date": "2026-12-31",
-    "subject": "docs: the graphics card's share in Divine Schism",
-    "pushed": true
-   },
-   {
-    "name": "feat/war-men-look",
-    "ahead": 10,
-    "behind": 1,
-    "date": "2026-12-31",
-    "subject": "docs: the men's plan page as built",
     "pushed": false
    },
    {

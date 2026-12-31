@@ -84,6 +84,21 @@ static var _hd_white := Rect2()
 static var _hd_big_cell := Vector2(78, 78)
 static var _hd_big: Texture2D
 static var _hd_big_white := Rect2()
+## The Crusade War's foot soldiers are not all alike (docs/superpowers/specs/2026-12-31-kak-war-men-look-design.md): each kind in several looks (head, shield, cloth, height) on a sheet of its own
+## (looks.png, tools/dev/men/make_looks.py). A design may name one after a "~" ("militia_spear~3"): his frames, silhouettes and cheers are that look's, all else is his kind's. Read when the
+## first of them is asked for: a town has none. `-- --men=old` has every man of a kind in one look again.
+static var war_looks := not "--men=old" in OS.get_cmdline_user_args()
+static var _looks := {}
+static var _looks_atlas: Texture2D
+static var _looks_white := Rect2()
+static var _looks_read := false
+## What a man of the looks does standing, beside his breath (frames 0..3): he looks round, shifts his feet, lifts his weapon, holds his shield over his head (or ducks, who has none).
+enum Alive { LOOK = 4, SHIFT, LIFT, COVER }
+## The walk under arrows lies in the row of a move no soldier has.
+const UNDER_ARROWS := 12  # cower
+## When he does it: a round of STAND_ROUND quarter seconds for each of eight kinds of men, everybody somewhere else in it.
+const STAND_ROUND := 256
+static var _stand := PackedByteArray()
 ## ready(), worked out once per manifest load: every person asks it every frame.
 static var _ready := false
 ## Each design's frame table, read out of the manifest once (info()), and the manifest's load count, so a person that
@@ -129,6 +144,9 @@ static func _load_hd() -> void:
 	_hd_designs = {}
 	_hd_atlas = null
 	_hd_big = null
+	_looks = {}
+	_looks_atlas = null
+	_looks_read = false
 	if not hd or not FileAccess.file_exists(HD_DIR + "manifest.json") or not ResourceLoader.exists(HD_DIR + "atlas.png"):
 		return
 	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(HD_DIR + "manifest.json"))
@@ -148,7 +166,88 @@ static func _load_hd() -> void:
 ## The design without its dye.
 static func plain(design: String) -> String:
 	var at := design.find("#")
+	if at < 0:
+		at = design.find("~")
 	return design if at < 0 else design.left(at)
+
+
+## The table of the looks, read once: a town at peace never asks.
+static func _read_looks() -> void:
+	manifest()
+	if _looks_read:
+		return
+	_looks_read = true
+	if _hd_designs.is_empty() or not FileAccess.file_exists(HD_DIR + "looks.json") or not ResourceLoader.exists(HD_DIR + "looks.png"):
+		return
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(HD_DIR + "looks.json"))
+	if parsed is Dictionary:
+		_looks = parsed.designs
+		_looks_atlas = load(HD_DIR + "looks.png")
+		_looks_white = Rect2(Vector2(parsed.white[0], parsed.white[1]) + Vector2(3, 3), Vector2.ONE)
+
+
+## How many looks men of the design have (1: they are all alike).
+static func looks_of(design: String) -> int:
+	if not war_looks:
+		return 1
+	_read_looks()
+	return (_looks[plain(design)].looks as Array).size() if _looks.has(plain(design)) else 1
+
+
+## `design` as the man of number `look` (0..255, WarRanks.look_for; under 0: no number) wears it.
+static func look_name(design: String, look: int) -> String:
+	var n := looks_of(design) if look >= 0 else 1
+	return design if n == 1 else "%s~%d" % [plain(design), look % n]
+
+
+## The look a design names ({} when it names none).
+static func _look_in(design: String) -> Dictionary:
+	var at := design.find("~")
+	if at < 0:
+		return {}
+	_read_looks()
+	return _looks[design.left(at)].looks[int(design.substr(at + 1))] if _looks.has(design.left(at)) else {}
+
+
+## Where each look of the design starts on the sheet, against the first (empty: they are all alike).
+static func looks_at(design: String) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	if looks_of(design) > 1:
+		var all: Array = _looks[plain(design)].looks
+		for l: Dictionary in all:
+			out.append(Vector2(l.block[0] - all[0].block[0], l.block[1] - all[0].block[1]))
+	return out
+
+
+## The frame of his idle row that the man of number `look` shows standing, `beat` quarter seconds on in his own time: mostly his breath, and now and then an Alive.
+static func stand_frame(look: int, beat: int) -> int:
+	if _stand.is_empty():
+		_make_stand()
+	return _stand[(look & 7) * STAND_ROUND + ((beat + look * 37) & (STAND_ROUND - 1))]
+
+
+static func stand_table() -> PackedByteArray:
+	if _stand.is_empty():
+		_make_stand()
+	return _stand
+
+
+static func _make_stand() -> void:
+	var out := PackedByteArray()
+	for man in 8:
+		var at := 0
+		var n := 0
+		while at < STAND_ROUND:
+			var h := absi((man * 73856093) ^ (n * 19349663) ^ 83492791) % 1009
+			for k in mini(14 + h % 23, STAND_ROUND - at):  # (three and a half to nine seconds of nothing but breath)
+				out.append(at & 3)
+				at += 1
+			var does: int = [Alive.LOOK, Alive.SHIFT, Alive.LOOK, Alive.LIFT, Alive.SHIFT][h / 23 % 5]
+			for k in mini({Alive.LOOK: 5 + h % 4, Alive.SHIFT: 3 + h % 3, Alive.LIFT: 3}[does], STAND_ROUND - at):
+				out.append(does)
+				at += 1
+			n += 1
+	_stand = out
 
 
 ## `design` in the clothes of its `n`-th wearer: people who come one after another are given colours far apart. A design without clothes of its own to
@@ -194,6 +293,12 @@ static func dst(design_info: Array, at: Vector2) -> Rect2:
 ## How far above its feet the top of the design's cell is drawn: what a shimmer or a grey reads as its height.
 static func head_y(design: String) -> float:
 	return foot(design).y * scale_of(design)
+
+
+## Every man of a kind in his own look, or all in one (tests and photographs: what is drawn already keeps what it has).
+static func set_war_looks(on: bool) -> void:
+	war_looks = on
+	generation += 1
 
 
 static func set_hd_scale(s: float) -> void:
@@ -347,7 +452,8 @@ static func has_anim(design: String, anim: int) -> bool:
 ## is the design's own art, generated or mirrored, not its idle standing in), the texture it is all in (the people atlas, or
 ## the war atlas for a 48 px design), how large it is drawn (scale_of()), what its flat shapes are painted from (paint_of()), the atlas row of each ANIMS index * 4 + facing
 ## (rows_of()), where its clothes start (Vector2.INF: nothing to dye), the row of its clothes for each ANIMS index, its dye, where its feet are
-## (by the same rows) and how wide its shadow is (under())]. The same numbers as frame_rect(),
+## (by the same rows), how wide its shadow is (under()), and the frames on the sheet by the same rows: as many as the counts, but
+## that a soldier's idle row holds his Alive frames behind his breath, for those who know of them]. The same numbers as frame_rect(),
 ## silhouette_rect(), foot() and frame_count(), which look them up in the manifest's dictionaries call by call (and
 ## allocate their defaults): a person on screen needs them a few times a second, a crowd ~0.4 ms a frame.
 static func info(design: String) -> Array:
@@ -361,10 +467,13 @@ static func info(design: String) -> Array:
 			counts.append(frame_count(design, anim, f))
 	var made := [Vector2(d.block[0], d.block[1]), Vector2(d.sil[0], d.sil[1]), foot(design), cell_of(design), counts,
 		int(d.get("own", 0)), atlas_for(design), scale_of(design), paint_of(design), rows_of(design),
-		Vector2.INF, PackedInt32Array(), Color.WHITE, PackedFloat32Array(), 0.0]
+		Vector2.INF, PackedInt32Array(), Color.WHITE, PackedFloat32Array(), 0.0, counts]
 	for x: float in d.get("feet", []):
 		made[13].append(x * (made[7] as float))
 	made[14] = float(d.get("under", 0.0)) * (made[7] as float)
+	var look := _look_in(design)
+	if not look.is_empty():
+		_wear_look(made, look, _looks[plain(design)].rows)
 	var dye := design.get_slice("#", 1) if "#" in design else ""
 	if d.has("cloth") and DYES.has(dye):
 		made[10] = Vector2(d.cloth.at[0], d.cloth.at[1])
@@ -372,6 +481,35 @@ static func info(design: String) -> Array:
 		made[12] = DYES[dye]
 	_info[design] = made
 	return made
+
+
+## The table `made` of a kind becomes that of one of its looks: his frames on their own sheet, a row a move he has; every other move is his idle.
+static func _wear_look(made: Array, look: Dictionary, moves: Array) -> void:
+	made[0] = Vector2(look.block[0], look.block[1])
+	made[1] = Vector2(look.sil[0], look.sil[1])
+	made[6] = _looks_atlas
+	made[8] = [_looks_atlas, _looks_white]
+	var rows := PackedInt32Array()
+	var counts: PackedInt32Array = (made[4] as PackedInt32Array).duplicate()
+	var feet: PackedFloat32Array = (made[13] as PackedFloat32Array).duplicate()
+	for a in ANIMS.size():
+		var move := String(ANIMS[a])
+		var row := moves.find("walk" if move == "run" else move)
+		if a == UNDER_ARROWS:
+			row = maxi(moves.find("under"), moves.find("walk"))
+		for f in DIR_NAMES.size():
+			rows.append(maxi(row, 0) * 4 + f)
+			if a == UNDER_ARROWS:  # (it is his walk but for his arms)
+				counts[a * 4 + f] = counts[4 + f]
+				if feet.size() > a * 4 + f:
+					feet[a * 4 + f] = feet[4 + f]
+	made[4] = counts
+	made[9] = rows
+	made[13] = feet
+	var held := counts.duplicate()
+	for f in DIR_NAMES.size():
+		held[f] = Alive.COVER + 1
+	made[15] = held
 
 
 ## The shadow under the design `design_info` is of, in the move and facing of `row` (ANIMS index * 4 + facing): `r`, the one shadow every figure had
@@ -388,7 +526,18 @@ static func under(design_info: Array, row: int, r: Rect2) -> Rect2:
 
 ## The design's cheer clip ({} when it has none): {at, cell, foot, frames} in its own atlas, a row a facing and a column a frame (tools/dev/war_cheer_art.py; the Crusade War's ending draws it).
 static func cheer_of(design: String) -> Dictionary:
+	var look := _look_in(design)
+	if look.has("cheer"):
+		return look.cheer
 	return _hd_designs[plain(design)].get("cheer", {}) if in_hd(design) else {}
+
+
+## The hat a man of that look can throw, its rect in his standing frame for the facing (no area: his look has none to throw); `ever` is what his kind's has when it names no look.
+static func hat_of(design: String, facing: int, ever: Array) -> Rect2:
+	if "~" in design:
+		var hat: Array = _look_in(design).get("hat", [])
+		return Rect2(hat[facing][0], hat[facing][1], hat[facing][2], hat[facing][3]) if not hat.is_empty() else Rect2()
+	return ever[facing]
 
 
 ## The dyed clothes over a body just drawn on `dst` from the design's table `design_info`: the same frame (`row` = ANIMS index * 4 + facing), as high as

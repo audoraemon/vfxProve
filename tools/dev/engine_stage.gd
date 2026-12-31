@@ -1,6 +1,6 @@
 extends SceneTree
 ## Dev: the three siege engines on a bare ground, without a battle: rolling, at work, stuck with arrows, burning, fallen in. Quick to look at (about 20 s).
-##   <Godot> --path . --windowed --resolution 1280x720 --fixed-fps 60 -s tools/dev/engine_stage.gd -- --out=<dir> [--prefix=<p>] [--look=night] [--engines=old] [--works=1: the stakes and the barricade instead]
+##   <Godot> --path . --windowed --resolution 1280x720 --fixed-fps 60 -s tools/dev/engine_stage.gd -- --out=<dir> [--prefix=<p>] [--look=night] [--works=1: the stakes and the barricade instead]
 
 const SQ := preload("res://tests/test_war_squad.gd")
 const DT := 1.0 / 60.0

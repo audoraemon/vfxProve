@@ -52,6 +52,8 @@ var _next_pass := 0.0
 var joiners: Array = []
 ## This cast's twist (PowerBook.twist_at), read once in _build.
 var _twist := false
+## The sign of the two rings in the paving, lit for as long as the bond holds.
+var _cut: LawCut
 ## Joiners a cast takes at most.
 const JOIN_MAX := 2
 
@@ -311,6 +313,8 @@ func _unlink() -> void:
 		return
 	linked = false
 	ended_at = t
+	if is_instance_valid(_cut):
+		_cut.cool()
 	for s in _ends:
 		if not is_instance_valid(s.p):
 			continue
@@ -347,7 +351,7 @@ func forged() -> float:
 ## The binding: the sign of the two rings cut small into the paving between them, rust and dust off each as the cuffs shut, and the chain.
 func _show() -> void:
 	var mid := (a as Person).ground_pos.lerp((b as Person).ground_pos, 0.5)
-	DecreeParts.engrave(self, mid, 0.0, LawCut.Sign.RINGS, 0.8, FORGE)
+	_cut = DecreeParts.engrave(self, mid, 0.0, LawCut.Sign.RINGS, 0.8, FORGE)
 	for p: Variant in [a, b]:
 		DecreeParts.chip_off(self, (p as Person).ground_pos, 6, Chain.WAIST, [Color("e2e7ef"), Color("a9b0bf"), Color("767c8c"), Color("4a4e5c")])
 	var chain := Chain.new()

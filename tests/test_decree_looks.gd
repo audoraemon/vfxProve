@@ -3,12 +3,15 @@ extends RefCounted
 ## the god's dice as it always did, and what it lays down goes when it should.
 
 const FxStage := preload("res://tests/fx_stage.gd")
+const Bound := preload("res://tests/test_decree_bound.gd")
+const Breath := preload("res://tests/test_decree_breath.gd")
 
 
 static func run(t) -> void:
 	_sheets(t)
 	await t.process_frame  # the tree is live only now, and a power draws nothing outside it
 	await _cut(t)
+	await _bond(t)
 	await _dice(t)
 
 
@@ -55,6 +58,31 @@ static func _cut(t) -> void:
 	t.check(c.is_queued_for_deletion(), "and is gone when the dust has filled it")
 	await t.process_frame
 	FxStage.drop(bf)
+
+
+## Bound in Law: the two rings in the paving are lit while the bond holds, and go cold with it, however early it ends.
+static func _bond(t) -> void:
+	var town: Array = Breath._setup()
+	var pair: Array = Bound._pair(town)
+	var bf: Battlefield = FxStage.make(6)
+	var made := bf.ctx
+	var own := made.field
+	made.field = town[3]
+	var fx := FxTimeline.cast(load(Bound.PATH), made, (pair[0] as Person).ground_pos, {"to": (pair[1] as Person).ground_pos})
+	var cut: LawCut = fx.get("_cut")
+	t.check(bool(fx.get("linked")) and cut != null, "a bond cuts its two rings")
+	if cut != null:
+		fx._process(1.0)
+		cut._process(1.0)
+		t.check(not cut.cooling(), "they are lit while it holds")
+		made.field.kill(pair[0], &"frenzy")
+		fx._process(0.1)
+		t.check(not bool(fx.get("linked")) and cut.cooling() and not fx.finished, "one dies: the bond is over, and the rings go cold at once")
+	fx.end_now()
+	made.field = own
+	await t.process_frame
+	FxStage.drop(bf)
+	Breath._done(town)
 
 
 ## Every part a cast lays down in place of an older one takes as many numbers from the god's dice as that one did: none for a cut, dust or lumps,

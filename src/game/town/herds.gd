@@ -210,6 +210,14 @@ func _exit_tree() -> void:
 		_crowd.danger_landed.disconnect(_on_danger)
 
 
+## Every beast of every herd (TownSounds reads where they are and what they do).
+func beasts() -> Array[Beast]:
+	var out: Array[Beast] = []
+	for h in _herds:
+		out.append_array(h.beasts)
+	return out
+
+
 func count() -> int:
 	var n := 0
 	for h in _herds:

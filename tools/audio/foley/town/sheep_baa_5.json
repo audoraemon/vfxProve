@@ -1,0 +1,3 @@
+{"length": 1.9000000000000015, "lufs": -19.0, "reverb": {"rt60": 0.8, "mix": 0.1, "predelay_ms": 18, "damp": 4200}, "layers": [
+  {"src": "lib:wikimedia/Corner_of_a_sheep_field_in_summer/Corner_of_a_sheep_field_in_summer.wav", "at": 0.0, "cut": [24.0, 25.6], "pitch": 1, "hp": 230, "lp": 5200, "fade_in": 20, "fade_out": 160}
+]}

@@ -409,7 +409,7 @@ func _add_air(grade: TownGrade, ground: Node2D) -> void:
 ## House Life (docs/superpowers/specs/2026-12-01-kak-house-life-design.md): in the DAY and NIGHT looks while HouseLife.on, builds
 ## the HouseRegistry over `crowd` (just spawned: Crowd.spawn() calls this last), hands it to the crowd (Crowd.houses), and adds
 ## the house nodes as look nodes, each set up with the registry and this town: HouseLife, HouseDayLife, HouseDogs and HouseHover
-## in the y-sorted world (under the town headless), HouseSounds under the town. In CURRENT, or with HouseLife.on off, the crowd
+## in the y-sorted world (under the town headless), HouseSounds and TownSounds under the town. In CURRENT, or with HouseLife.on off, the crowd
 ## gets no registry and nothing is added. A second call (a respawn) replaces the first.
 func attach_houses(crowd: Crowd) -> void:
 	_detach_houses()
@@ -451,6 +451,7 @@ func attach_houses(crowd: Crowd) -> void:
 	var sounds := HouseSounds.new().setup(houses, self)
 	sounds.name = "HouseSounds"
 	_add_look_node(sounds)
+	_add_look_node(TownSounds.new().setup(crowd, self))
 
 
 ## Takes the House Life registry back from the crowd and frees the house nodes (attach_houses(), teardown()).
@@ -464,7 +465,7 @@ func _detach_houses() -> void:
 	house_life = null
 	marks = null
 	for n in _look_nodes.duplicate():
-		if n is HouseLife or n is HouseDayLife or n is HouseMarks or n is HouseDoors or n is HouseDogs or n is HouseHover or n is HouseSounds:
+		if n is HouseLife or n is HouseDayLife or n is HouseMarks or n is HouseDoors or n is HouseDogs or n is HouseHover or n is HouseSounds or n is TownSounds:
 			_look_nodes.erase(n)
 			_free(n)
 

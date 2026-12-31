@@ -1,0 +1,5 @@
+{"length": 22.0, "lufs": -23.0, "loop": true, "layers": [
+  {"src": "lib:wikimedia/Fountain_in_toulouse/Fountain_in_toulouse.wav", "at": 0.0, "cut": [8, 30.6], "hp": 300, "lp": 7500, "fade_in": 600, "fade_out": 600},
+  {"src": "lib:wikimedia/La_fontaine_de_la_place/La_fontaine_de_la_place.wav", "at": 0.0, "cut": [3, 25.6], "gain_db": -9, "hp": 600, "lp": 7000, "fade_in": 600, "fade_out": 600},
+  {"src": "lib:wikimedia/Water_flowing_pouring_trickling/Water_flowing_pouring_trickling.wav", "at": 0.0, "cut": [60, 82.6], "gain_db": -14, "hp": 900, "lp": 8000, "fade_in": 600, "fade_out": 600}
+]}

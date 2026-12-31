@@ -1,0 +1,5 @@
+{"length": 40.0, "lufs": -23.0, "loop": true, "stereo": true, "layers": [
+  {"src": "lib:oga/australwaves-nature/australwaves_cc0_ambience_pack/AustralWaves_CC0_Ambience_Pack/08_Autumn_Forest_Morasko.mp3", "at": 0.0, "cut": [38, 78.6], "hp": 130, "fade_in": 600, "fade_out": 600},
+  {"src": "lib:oga/australwaves-nature/australwaves_cc0_ambience_pack/AustralWaves_CC0_Ambience_Pack/11_Footsteps_In_Forest.mp3", "at": 0.0, "cut": [20, 60.6], "gain_db": -17, "hp": 1500, "lp": 7000, "fade_in": 600, "fade_out": 600},
+  {"src": "lib:oga/park-ambiences/park_ambience_wind.wav", "at": 0.0, "cut": [60, 100.6], "gain_db": -8, "hp": 140, "lp": 1500, "fade_in": 600, "fade_out": 600}
+]}

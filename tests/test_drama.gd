@@ -141,7 +141,8 @@ static func _moment(t) -> void:
 	Settings.live_moments = false
 	t.check(not GreatMoment.on(PackedStringArray()), "none in a headless run")
 	Settings.live_moments = true
-	t.check(GreatMoment.on(PackedStringArray()) and not GreatMoment.on(PackedStringArray(["--moments=off"])), "on by default, and off by the flag")
+	t.check(GreatMoment.on(PackedStringArray()) and not GreatMoment.on(PackedStringArray(["--moments=off"])) and not GreatMoment.on(PackedStringArray(["--flow-test"])),
+		"on by default, and off by the flag and in the play-through test")
 	t.check(not GreatMoment.is_great("smite") and not GreatMoment.is_great("whisper") and not GreatMoment.is_great("no such power"), "a small power is no great moment")
 	var great := 0
 	for key in PowerBook.keys():

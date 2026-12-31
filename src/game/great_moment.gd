@@ -82,7 +82,7 @@ var _last_in := 0.0
 
 
 static func on(args := OS.get_cmdline_user_args()) -> bool:
-	return Settings.live_moments and not "--moments=off" in args
+	return Settings.live_moments and not "--moments=off" in args and not "--flow-test" in args  # (FLOW times its endings, as it has no transitions)
 
 
 func setup(m: Mission) -> GreatMoment:

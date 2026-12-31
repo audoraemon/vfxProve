@@ -417,11 +417,16 @@ func _fx_process(delta: float) -> void:
 ## Dew on the ground where the light's hold ends: drops and frosted joints that catch it by turns, thickest on the line itself.
 class Dew extends Node2D:
 	const DROPS := 300
+	const GLINT_HZ := 20.0
 	var fx: WillOWisp
 	## The drops lie on the ground, under everyone's feet; what glints is drawn over the night, or nobody would see it.
 	var glints: Node2D
 	## [px from the light, 0 to 1 how near the line, when it glints]
 	var _drops: Array = []
+	## The places and moments of those that can glint.
+	var _spots := PackedVector2Array()
+	var _when := PackedFloat32Array()
+	var _beat := -1
 
 	func _ready() -> void:
 		transform = Iso.BASIS.affine_inverse()
@@ -432,33 +437,35 @@ class Dew extends Node2D:
 			var off := dice.randf_range(-1.0, 1.0)
 			var r := ENTHRALL_R + off * absf(off) * 0.30
 			_drops.append([Iso.ground_to_screen(Vector2.from_angle(a) * r).round(), 1.0 - absf(off), dice.randf() * TAU])
+			if 1.0 - absf(off) > 0.30:
+				_spots.append(_drops[-1][0])
+				_when.append(_drops[-1][2])
 		glints.draw.connect(_draw_glints)
 
 	func _process(_delta: float) -> void:
 		var at := Iso.ground_to_screen(fx.light_at).round()
 		position = Iso.BASIS.affine_inverse() * at
 		glints.position = at
-		queue_redraw()
-		glints.queue_redraw()
+		# The drops are drawn once and only fade; what glints is drawn anew GLINT_HZ times a second.
+		modulate.a = fx._fade()
+		glints.modulate.a = modulate.a
+		var beat := int(fx.t * GLINT_HZ)
+		if beat != _beat:
+			_beat = beat
+			glints.queue_redraw()
 
 	func _draw() -> void:
-		var fade := fx._fade()
-		if fade <= 0.0:
-			return
 		for d: Array in _drops:
 			var near: float = d[1]
 			# The wet stone, and the drop on it, lit from the upper left.
-			draw_rect(Rect2((d[0] as Vector2) - Vector2(1, 0), Vector2(5 if near > 0.5 else 3, 2)), Color(0.04, 0.10, 0.14, 0.40 * fade))
-			draw_rect(Rect2(d[0], Vector2(2 if near > 0.5 else 1, 1)), Color(GLOW[0] if near > 0.5 else GLOW[1], (0.45 + 0.40 * near) * fade))
+			draw_rect(Rect2((d[0] as Vector2) - Vector2(1, 0), Vector2(5 if near > 0.5 else 3, 2)), Color(0.04, 0.10, 0.14, 0.40))
+			draw_rect(Rect2(d[0], Vector2(2 if near > 0.5 else 1, 1)), Color(GLOW[0] if near > 0.5 else GLOW[1], 0.45 + 0.40 * near))
 
 	func _draw_glints() -> void:
-		var fade := fx._fade()
-		if fade <= 0.0:
-			return
-		for d: Array in _drops:
-			var glint := sin(fx.t * 1.9 + float(d[2]))
-			if glint > 0.62 and float(d[1]) > 0.30:
-				var a := floorf(minf((glint - 0.62) / 0.16, 1.0) * 3.0 + 0.5) / 3.0 * 0.72 * fade
-				glints.draw_rect(Rect2(d[0], Vector2(2, 1)), Color(GLOW[1], a))
+		for i in _spots.size():
+			var glint := sin(fx.t * 1.9 + _when[i])
+			if glint > 0.62:
+				var a := floorf(minf((glint - 0.62) / 0.16, 1.0) * 3.0 + 0.5) / 3.0 * 0.72
+				glints.draw_rect(Rect2(_spots[i], Vector2(2, 1)), Color(GLOW[1], a))
 				if glint > 0.93:
-					glints.draw_rect(Rect2((d[0] as Vector2) - Vector2(0, 1), Vector2(1, 3)), Color(GLOW[0], a * 0.8))
+					glints.draw_rect(Rect2(_spots[i] - Vector2(0, 1), Vector2(1, 3)), Color(GLOW[0], a * 0.8))

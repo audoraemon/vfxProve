@@ -370,6 +370,9 @@ func _speak_show() -> void:
 class Word extends Node2D:
 	var fx: VoiceOfGodFx
 
+	func _ready() -> void:
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR  # written words: soft
+
 	func _process(_delta: float) -> void:
 		queue_redraw()
 

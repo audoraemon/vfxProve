@@ -713,7 +713,7 @@ static func _motion(t) -> void:
 	live.free()
 	live = Decor.new().setup(D.BARREL, Vector2(1, 1), Vector2.ZERO, 3)
 	live._ready()
-	t.check(live.material == null, "a live barrel has no material")
+	t.check(live.material == PixelAa.material(), "a live barrel stands still, its pixels' seams blended")
 	live.free()
 	# F7 off: a piece drawn procedurally takes no material (so it batches with its materialless neighbours), but
 	# trees and bunting keep the wind material their polygons sway with.

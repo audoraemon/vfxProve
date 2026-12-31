@@ -311,49 +311,51 @@ def sunk(im, by=1, belt=9):
     return out
 
 
-def turned(m):
-    """He looks round: from the side to us, or from behind a little farther off."""
+def bare_head(m):
+    """The pixels of his head with what he wears on it, without the weapon before it: {(x, y): colour}."""
     x0, y0, x1, y1 = m.head
-    im, out = m.im, m.im.copy()
-    brow = m.box[3]
-    for y in range(max(0, y0), y1 + 1):
-        by = 2 if m.view == SE and y > brow - (3 if m.kind in ("crossbowman", "flagellant", "militia_archer") else 0) else 1
-        for x in range(x0 - 1, x1 + 2):
-            if (x, y) in m.front:
-                continue
-            paint(out, x, y, rgba("#") if (x + by, y) in m.front and at(im, x, y)[3] else at(im, x + by, y) if (x + by, y) not in m.front and x + by <= x1 + 1 else CLEAR)
+    return {(x, y): at(m.im, x, y) for y in range(max(0, y0), y1 + 1) for x in range(x0 - 1, x1 + 2) if (x, y) not in m.front and at(m.im, x, y)[3]}
+
+
+def turned(m, front, own):
+    """He looks round, his head a quarter turn from where he faces: from the side to the other side, and from behind to the side. `front`: he, seen from the side, in a frame where
+    nothing stands before his head; `own`: the same from where he is seen now (himself, when his weapon is nowhere near it)."""
+    out = m.im.copy()
+    dx, dy = m.box[0] - own.box[0], m.box[1] - own.box[1]
+    was = {(x + dx, y + dy): c for (x, y), c in bare_head(own).items()}
+    gone = {q for q, c in was.items() if q not in m.front and at(m.im, *q) == c}
+    head = bare_head(front)
+    if m.view == SE:
+        head = {(-x, y): c for (x, y), c in head.items()}
+    mid = lambda px: (min(x for x, _ in px) + max(x for x, _ in px)) / 2
+    dx, dy = round(mid(was) - mid(head) + 0.01), m.chin - front.chin
+    for q in gone:
+        paint(out, *q, CLEAR)
+    for (x, y), c in head.items():
+        q = (x + dx, y + dy)
+        if q[1] >= 0 and not at(out, *q)[3]:
+            paint(out, *q, c)
     return out
 
 
-def shifted(m):
-    """His weight on the other foot: the feet a little apart."""
-    im, low, foot = m.im, hd.FOOT[1] - 4, hd.FOOT[1]
-    out = sunk(im)
-    held = {x for x, y in m.front if y >= low}
-    xs = [x for y in range(low, foot) for x in range(im.width) if at(im, x, y)[3] and x not in held and 8 <= x <= 22]
-    if not xs:
-        return out
-    mid = (min(xs) + max(xs)) // 2
-    for y in range(low, foot):
-        for x in range(im.width - 1, mid, -1):
-            if x not in held and x - 1 not in held:
-                paint(out, x, y, at(im, x - 1, y))
+# Where his head stands free, if it does not when he stands.
+FREE = {"crusader_footman": ("swing", 6), "militia_spear": ("swing", 1), "pikeman": ("swing", 1)}
+
+
+def pike_up(m, by=3):
+    """The pike behind his shoulder a little higher."""
+    out = m.im.copy()
+    for x in range(m.box[0] - 2, m.box[0] + 1):
+        for y in range(m.chin - by):
+            paint(out, x, y, at(m.im, x, y + by))
     return out
 
 
-def lifted(m):
-    """His weapon a little higher in his hand."""
-    im, part, by = m.im, m.front, 2
-    if not part:
-        return im
-    out = im.copy()
-    held = hd.FOOT[1] - 11
-    for x in {x for x, _ in part}:
-        ys = [y for a, y in part if a == x]
-        for y in range(max(0, min(ys) - by), min(max(ys), held) + 1):
-            if (x, y + by) in part and y + by <= max(ys):
-                paint(out, x, y, at(im, x, y + by))
-    return out
+# The frame of his walk that is a step on the spot, and the one of his strike in which he takes his weapon up, seen from the front and from behind.
+STEP = {"crossbowman": (1, 1), "crusader_footman": (3, 1), "flagellant": (1, 1), "militia_archer": (1, 3), "militia_spear": (4, 3), "pikeman": (2, 3), "shield_veteran": (1, 1),
+        "zealot_brawler": (2, 2)}
+TAKES = {"crossbowman": (0, 0), "crusader_footman": (1, 1), "flagellant": (3, 3), "militia_archer": (1, 0), "militia_spear": (0, 1), "pikeman": (0, 1), "shield_veteran": (1, 1),
+         "zealot_brawler": (1, 1)}
 
 
 def ducked(m, by=2):
@@ -414,7 +416,11 @@ def block(job):
               for s in ["walk", "swing", "death"] + (CREW if kind == "crusader_footman" else [])}
         got = {s: [m.im for m in ms] for s, ms in of.items()}
         m = Man(hd.dressed(kind, hd.rotation(kind, view)), kind, view, "idle", 0, look)
-        got["idle"] = [m.im, m.im, sunk(m.im), sunk(m.im), turned(m), shifted(m), lifted(m), covered(m)]
+        own = of[FREE[kind][0]][FREE[kind][1]] if kind in FREE and view == SE else m
+        front = own if view == SE else front
+        v = (SE, NE).index(view)
+        got["idle"] = [m.im, m.im, sunk(m.im), sunk(m.im), turned(m, front, own), got["walk"][STEP[kind][v]],
+                       pike_up(m) if kind == "pikeman" and view == NE else got["swing"][TAKES[kind][v]], covered(m)]
         got["under"] = [covered(f) for f in of["walk"]]
         for s in got:
             if s != "death":

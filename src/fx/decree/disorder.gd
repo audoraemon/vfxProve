@@ -248,7 +248,7 @@ class Loose extends Node2D:
 		_rising = DecreeParts.grains(fx, fx.ctx.overhead_back, _middle, PixelParticles.Shape.PUFF, DecreeParts.STONE_DUST)
 		_rising.gravity = -70.0
 		_rising.auto_free = false
-		_grit = DecreeParts.grains(fx, fx.ctx.overhead_back, _middle, PixelParticles.Shape.CHUNK, DecreeParts.CHIPS)
+		_grit = DecreeParts.grains(fx, fx.ctx.overhead_back, _middle, PixelParticles.Shape.SQUARE, DecreeParts.CHIPS)
 		_grit.gravity = -95.0
 		_grit.auto_free = false
 		_grit.shadows = true

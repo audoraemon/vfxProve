@@ -140,10 +140,10 @@ void fragment() {
 		// There is nothing to cut: the law lies on the water as light, which the ripples break up and carry to and fro.
 		s.x += floor(2.2 * sin(px.y * 0.85 + u_time * 2.1) + 0.5);
 		vec3 w = cut(s);
-		float on = heat * w.y * (w.z == 2.0 ? 1.0 : ring_heat) * fade;
+		float on = heat * w.y * (w.z == 2.0 ? 1.0 : ring_heat);
 		float ripple = vnoise(vec2(px.x * 0.085 + u_time * 0.45, px.y * 0.93));
 		if (w.x < -1.5 || on < 0.06 || ripple < 0.36) discard;
-		COLOR = vec4(law_tone((0.40 + 0.09 * min(w.x, 3.0) + (ripple - 0.6) * 0.30) * on), w.x > 0.0 ? 0.80 : 0.30);
+		COLOR = vec4(law_tone((0.46 + 0.09 * min(w.x, 3.0) + (ripple - 0.6) * 0.30) * on), (w.x > 0.0 ? 0.80 : 0.30) * fade);
 	} else {
 		vec3 c = cut(s);
 		if (c.x < -11.0) discard;

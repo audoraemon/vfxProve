@@ -102,15 +102,15 @@ func _rush(way: float) -> void:
 	var dir := PixelParticles.Dir.OUTWARD if way > 0.0 else PixelParticles.Dir.INWARD
 	var dust := DecreeParts.grains(self, ctx.overhead_back, at, PixelParticles.Shape.PUFF, DecreeParts.STONE_DUST)
 	dust.drag = 2.6
-	var streaks := DecreeParts.grains(self, ctx.overhead_back, at, PixelParticles.Shape.STREAK, AIR)
-	streaks.drag = 1.6
-	streaks.streak_len = 0.07
+	var streaks := Streaks.new()
+	streaks.position = at.round()
+	streaks.far = far
+	streaks.way = way
+	track(streaks, ctx.overhead_back)
 	for i in 3:
 		var ring := far * ((0.35 + 0.3 * i) if way > 0.0 else (0.75 + 0.2 * i))
 		dust.burst(14, {"radius": ring, "dir": dir, "speed": Vector2(60, 170), "alt": Vector2(1, 5), "alt_speed": Vector2(4, 22),
 			"life": Vector2(0.5, 1.2), "size": Vector2(3, 6), "size_end_mul": 1.8})
-		streaks.burst(12, {"radius": ring, "dir": dir, "speed": Vector2(170, 320), "alt": Vector2(4, 26), "life": Vector2(0.18, 0.42),
-			"size": Vector2(0.7, 1.4)})
 
 
 ## The air comes back: the law is lifted, and whoever was choking breathes again.
@@ -338,6 +338,40 @@ class Hush extends QuadFx:
 					img.set_pixel(n * SIDE + x, y, col)
 		_bubbles = ImageTexture.create_from_image(img)
 		return _bubbles
+
+
+## Streaks of the air itself as it rushes out over the edge (`way` 1) or back in (-1), all in one draw call. They follow the order they are laid
+## out in; nothing is rolled.
+class Streaks extends Node2D:
+	const COUNT := 36
+	const LIVES := 0.42
+	var far := 100.0
+	var way := 1.0
+	var _age := 0.0
+
+	func _process(delta: float) -> void:
+		_age += delta
+		if _age > LIVES:
+			queue_free()
+			return
+		queue_redraw()
+
+	func _draw() -> void:
+		var points := PackedVector2Array()
+		var colors := PackedColorArray()
+		for i in COUNT:
+			var k := _age / lerpf(0.20, LIVES, fposmod(float(i) * 0.754878, 1.0))
+			if k >= 1.0:
+				continue
+			var out := Vector2.from_angle(float(i) * 2.399963) * Vector2(1.0, 0.5)
+			var from := (0.35 + 0.3 * float(i % 3)) if way > 0.0 else (0.75 + 0.2 * float(i % 3))
+			var speed := lerpf(170.0, 320.0, fposmod(float(i) * 0.618034, 1.0)) * way
+			var head := out * (far * from + speed * _age) - Vector2(0.0, 4.0 + 22.0 * fposmod(float(i) * 0.381966, 1.0))
+			points.append((head - out * speed * 0.07).round())
+			points.append(head.round())
+			colors.append(AIR[mini(int(k * AIR.size()), AIR.size() - 1)])
+		if not points.is_empty():
+			draw_multiline_colors(points, colors)
 
 
 ## The dust that hung in the air when it went: it stays exactly where it was, and drops when the air is back. And the bubbles.

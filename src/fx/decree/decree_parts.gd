@@ -81,7 +81,8 @@ static func _chisel(fx: FxTimeline, c: LawCut, at: Vector2, dust: PixelParticles
 	c.dust.drag = 1.5
 	c.dust.wind = FxParts.WIND
 	c.dust.auto_free = false
-	c.chips = grains(fx, fx.ctx.overhead_back, Iso.ground_to_screen(at), PixelParticles.Shape.CHUNK, CHIPS)
+	# As small as these are, a square is a chip; and all of them are one draw call.
+	c.chips = grains(fx, fx.ctx.overhead_back, Iso.ground_to_screen(at), PixelParticles.Shape.SQUARE, CHIPS)
 	c.chips.gravity = 420.0
 	c.chips.bounce = true
 	c.chips.drag = 0.6

@@ -32,6 +32,7 @@ const ENTHRALL_SPACING := 0.6
 const ENTHRALL_RINGS := 8
 const GLOW := [Color("e8fff4"), Color("9fe8d0"), Color("5cb8a8"), Color("2a6a6a")]
 const LIGHT := Color(0.6, 1.0, 0.85)
+const SH_WISP := preload("res://shaders/wisp.gdshader")
 ## Procession (level 5): the light drifts to a new spot at a walk, and those it holds are sent after it this often while it moves.
 const PROCESSION_SPEED := DummyEnemy.WALK_SPEED
 const REGOAL_EVERY := 0.5
@@ -41,6 +42,11 @@ const REGOAL_SLICES := 4
 const TAKE_GAP := 0.4
 
 var _light: QuadFx
+var _pool: QuadFx
+var _flame: QuadFx
+## px the flame's tip trails behind, and where the light was a frame ago.
+var _lean := Vector2.ZERO
+var _was := Vector2.ZERO
 var _enthrall := false
 ## ENTHRALL: the held, instance id -> ring spot (never keyed by the person: newcomers are taken after some of the held were freed, and two freed
 ## people who stood at one address are equal keys, so a loop would never end); the seconds since the last look; the ring spots made so far
@@ -143,6 +149,7 @@ func follow_up_area() -> Dictionary:
 func _build() -> void:
 	light_at = origin
 	_dest = origin
+	_was = origin
 	_shown = origin
 	_procession = PowerBook.twist_at(extra, "wisp")
 	lv_lure_max = int(PowerBook.stat(extra, "wisp", "LURE_MAX", LURE_MAX))
@@ -169,9 +176,10 @@ func _build() -> void:
 		"life": Vector2(0.8, 1.4), "size": Vector2(1, 1)})
 	motes.gravity = -8.0
 	_motes = motes
+	_burn()
 
 
-## ENTHRALL: the light burns brighter and longer, a faint ring marks how far it holds, and everyone near is taken at once.
+## ENTHRALL: the light burns brighter and longer, dew glints where its hold ends, and everyone near is taken at once.
 func _build_enthrall() -> void:
 	duration = lv_enthrall_time
 	busy = 1.0
@@ -186,6 +194,32 @@ func _build_enthrall() -> void:
 		"life": Vector2(0.8, 1.4), "size": Vector2(1, 1)})
 	motes.gravity = -8.0
 	_motes = motes
+	_burn()
+
+
+## The flame itself; and (ENTHRALL) the dew its cold leaves on the ground where its hold ends.
+func _burn() -> void:
+	# The town and the crowd ask about _light, which stays as it was but unseen; the pool one sees is softer, so pale stones do not burn out in it.
+	_light.visible = false
+	_pool = FxParts.quad(self, FxParts.SH_LIGHT, Vector2.ONE * (5.6 if _enthrall else 3.6), ctx.ground)
+	_pool.z_index = 6
+	_pool.set_param("color", LIGHT)
+	_pool.set_param("soft", true)
+	_pool.set_param("intensity", 0.0)
+	var size := Vector2(56, 70) if _enthrall else Vector2(44, 54)
+	_flame = FxParts.quad(self, SH_WISP, size, ctx.overhead, Vector2(0.5, (size.y - 12.0) / size.y))
+	_flame.set_param("size_px", size)
+	_flame.set_param("tall", 36.0 if _enthrall else 26.0)
+	_flame.set_param("wide", 7.5 if _enthrall else 5.5)
+	_flame.set_param("fade", 0.0)
+	_flame.set_param("bright", 1.32 if WindowLight.by_night() else 1.0)
+	if _enthrall:
+		var dew := Dew.new()
+		dew.fx = self
+		dew.z_index = 3
+		dew.glints = Node2D.new()
+		track(dew.glints, ctx.overhead)
+		track(dew, ctx.ground)
 
 
 ## Take everyone newly within reach: each walks to the next free ring spot and stands there for as long as the light burns.
@@ -351,7 +385,7 @@ func _fade() -> float:
 	return clampf(minf(t / 0.5, (duration - t) / 1.0), 0.0, 1.0)
 
 
-## The light breathes with the orb, and the orb bobs and flickers.
+## The light breathes with the flame, and the flame bobs and trails.
 func _fx_process(delta: float) -> void:
 	if _procession:
 		_drift(delta)
@@ -368,23 +402,70 @@ func _fx_process(delta: float) -> void:
 			_take()
 	if is_instance_valid(_light):
 		_light.set_param("intensity", (0.65 if _enthrall else 0.4) * _fade() * (0.85 + 0.15 * sin(t * 6.0)))
-	queue_redraw()
+	if is_instance_valid(_pool):
+		_pool.position = light_at
+		_pool.set_param("intensity", (0.34 if _enthrall else 0.26) * _fade() * (0.88 + 0.12 * sin(t * 6.0)))
+	if is_instance_valid(_flame):
+		var way := (Iso.ground_to_screen(light_at) - Iso.ground_to_screen(_was)) / maxf(delta, 0.001)
+		_was = light_at
+		_lean = _lean.lerp((-way * 0.32).limit_length(14.0), 1.0 - exp(-5.0 * delta))
+		_flame.position = (Iso.ground_to_screen(light_at) + Vector2(0, -7.0 + sin(t * 2.2) * 2.0)).round()
+		_flame.set_param("fade", _fade())
+		_flame.set_param("lean", Vector2(_lean.x, _lean.y))
 
 
-func _draw() -> void:
-	var fade := _fade()
-	var at := Iso.ground_to_screen(light_at) + Vector2(0, -14.0 + sin(t * 2.2) * 2.0)
-	var flick := 0.85 + 0.15 * sin(t * 17.0) * sin(t * 5.3)
-	for k in 4:
-		var c: Color = GLOW[3 - k]
-		c.a = fade * flick * (0.25 + 0.25 * k)
-		draw_circle(at.round(), (9.0 if _enthrall else 7.0) - 1.6 * k, c)
-	if _enthrall:
-		# A faint ring on the ground where the light holds.
-		var ring := PackedVector2Array()
-		for k in 49:
-			var a := TAU * float(k) / 48.0
-			ring.append(Iso.ground_to_screen(light_at + Vector2(cos(a), sin(a)) * ENTHRALL_R))
-		var rc: Color = GLOW[1]
-		rc.a = fade * 0.22
-		draw_polyline(ring, rc, 1.0)
+## Dew on the ground where the light's hold ends: drops and frosted joints that catch it by turns, thickest on the line itself.
+class Dew extends Node2D:
+	const DROPS := 300
+	const GLINT_HZ := 20.0
+	var fx: WillOWisp
+	## The drops lie on the ground, under everyone's feet; what glints is drawn over the night, or nobody would see it.
+	var glints: Node2D
+	## [px from the light, 0 to 1 how near the line, when it glints]
+	var _drops: Array = []
+	## The places and moments of those that can glint.
+	var _spots := PackedVector2Array()
+	var _when := PackedFloat32Array()
+	var _beat := -1
+
+	func _ready() -> void:
+		transform = Iso.BASIS.affine_inverse()
+		var dice := RandomNumberGenerator.new()
+		dice.seed = hash(fx.origin)
+		for i in DROPS:
+			var a := TAU * (float(i) + dice.randf()) / DROPS
+			var off := dice.randf_range(-1.0, 1.0)
+			var r := ENTHRALL_R + off * absf(off) * 0.30
+			_drops.append([Iso.ground_to_screen(Vector2.from_angle(a) * r).round(), 1.0 - absf(off), dice.randf() * TAU])
+			if 1.0 - absf(off) > 0.30:
+				_spots.append(_drops[-1][0])
+				_when.append(_drops[-1][2])
+		glints.draw.connect(_draw_glints)
+
+	func _process(_delta: float) -> void:
+		var at := Iso.ground_to_screen(fx.light_at).round()
+		position = Iso.BASIS.affine_inverse() * at
+		glints.position = at
+		# The drops are drawn once and only fade; what glints is drawn anew GLINT_HZ times a second.
+		modulate.a = fx._fade()
+		glints.modulate.a = modulate.a
+		var beat := int(fx.t * GLINT_HZ)
+		if beat != _beat:
+			_beat = beat
+			glints.queue_redraw()
+
+	func _draw() -> void:
+		for d: Array in _drops:
+			var near: float = d[1]
+			# The wet stone, and the drop on it, lit from the upper left.
+			draw_rect(Rect2((d[0] as Vector2) - Vector2(1, 0), Vector2(5 if near > 0.5 else 3, 2)), Color(0.04, 0.10, 0.14, 0.40))
+			draw_rect(Rect2(d[0], Vector2(2 if near > 0.5 else 1, 1)), Color(GLOW[0] if near > 0.5 else GLOW[1], 0.45 + 0.40 * near))
+
+	func _draw_glints() -> void:
+		for i in _spots.size():
+			var glint := sin(fx.t * 1.9 + _when[i])
+			if glint > 0.62:
+				var a := floorf(minf((glint - 0.62) / 0.16, 1.0) * 3.0 + 0.5) / 3.0 * 0.72
+				glints.draw_rect(Rect2(_spots[i], Vector2(2, 1)), Color(GLOW[1], a))
+				if glint > 0.93:
+					glints.draw_rect(Rect2(_spots[i] - Vector2(0, 1), Vector2(1, 3)), Color(GLOW[0], a * 0.8))

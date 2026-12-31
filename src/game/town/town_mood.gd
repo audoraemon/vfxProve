@@ -2,7 +2,7 @@ class_name TownMood
 extends Node
 ## The town's mood (docs/superpowers/specs/2026-12-31-drama.md): the light and the sky of the DAY and NIGHT looks follow how alarmed the town is, from
 ## today's calm over a cold, clouded light to a dark sky under which every fire lights its street, and to the red light, ash and embers of a town that
-## breaks down. It only turns the colour grade's own dials (TownGrade, town_grade.gdshader), over what the look, the hour, the season and the weather
+## breaks down. Ambience gives each mood its bed (heard). It only turns the colour grade's own dials (TownGrade, town_grade.gdshader), over what the look, the hour, the season and the weather
 ## made of them, and asks the living air for a closed sky. Nothing reads it, and it reads the alarm (AlarmManager.stage) and the fires. Not in the
 ## pockets, whose light is their own. `-- --mood=off` leaves the picture as it was; `-- --mood=0` to `3` (`2.5`) holds one, `-- --mood=after` the aftermath's.
 
@@ -51,6 +51,11 @@ const BLAZES := 8
 const LOOK := 0.25
 const REACH := 140.0
 const SMALL := 0.55
+
+## What Ambience hears of it: the mood (0-3), how far the light has turned to the aftermath's (0-1), and how grim that is. All 0 without a mood.
+static var heard_mood := 0.0
+static var heard_after := 0.0
+static var heard_grim := 0.0
 
 static var _flag := ""
 static var _read := false
@@ -124,6 +129,15 @@ static func mixed(a: Dictionary, b: Dictionary, k: float) -> Dictionary:
 
 func _process(delta: float) -> void:
 	step(delta)
+	heard_mood = mood
+	heard_after = after
+	heard_grim = grim
+
+
+func _exit_tree() -> void:
+	heard_mood = 0.0
+	heard_after = 0.0
+	heard_grim = 0.0
 
 
 func step(delta: float) -> void:

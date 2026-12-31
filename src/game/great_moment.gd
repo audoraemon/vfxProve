@@ -106,6 +106,23 @@ func setup(m: Mission) -> GreatMoment:
 	return self
 
 
+## The sound's side: how far the town's beds and the music fall away while the bars are closed (dB), the held breath that leads in a sight that comes
+## `late` (its own seconds until it breaks off), and the toll of the last blow.
+const HUSH := -9.0
+const BREATH := 2.0
+
+
+func _sfx() -> Sfx:
+	return mission.battlefield().ctx.sfx as Sfx if is_instance_valid(mission) and is_instance_valid(mission.battlefield()) and is_instance_valid(mission.battlefield().ctx.sfx) else null
+
+
+## The beds and the music fall away by `db`, or come back (0).
+func _hush(db: float) -> void:
+	var sfx := _sfx()
+	if sfx != null:
+		sfx.hush_db = db
+
+
 ## Listens to the town (again after a new act: only what is not yet heard is added).
 func listen(crowd: Crowd, field: EnemyField, env: EnvironmentField) -> void:
 	if not crowd.danger_landed.is_connected(_on_landed):
@@ -122,6 +139,7 @@ func listen(crowd: Crowd, field: EnemyField, env: EnvironmentField) -> void:
 func _exit_tree() -> void:
 	if running() and is_instance_valid(mission) and is_instance_valid(mission.battlefield()):
 		_clock_back()
+	_hush(0.0)
 	phase = Phase.NONE
 
 
@@ -148,6 +166,11 @@ func _on_landed(key: String, points: Array[Vector2], _radius: float) -> void:
 		_due = key
 		_due_at = seen
 		_due_in = late
+		var sfx := _sfx()
+		if sfx != null and on() and _wait <= late and near_view(seen):
+			var breath: AudioStreamPlayer2D = sfx.play(&"drama_breath", seen)
+			if breath != null and breath.is_inside_tree():
+				breath.seek(maxf(BREATH - late, 0.0))  # (it breaks off as the sight begins)
 	elif begin(seen, key):
 		_struck[key] = true
 
@@ -193,7 +216,9 @@ func begin(at: Vector2, sight := "") -> bool:
 	_wait = APART
 	var impact: Impact = mission.battlefield().ctx.impact
 	_speed = impact.base_time_scale
-	impact.set_base_time_scale(_speed * float(how.get("slow", SLOW)))
+	var slow := _speed * float(how.get("slow", SLOW))
+	impact.set_base_time_scale(slow, Impact.heard_at(slow))
+	_hush(HUSH)
 	return true
 
 
@@ -207,6 +232,10 @@ func last_blow(at: Vector2) -> void:
 	_open(at if at != Vector2.INF and near_view(at) else Vector2.INF)
 	_hide(true)
 	phase = Phase.LAST
+	_hush(HUSH)
+	var sfx := _sfx()
+	if sfx != null:
+		sfx.play(&"drama_toll", at if at != Vector2.INF else Iso.screen_to_ground(mission.battlefield().camera.position))
 
 
 ## Writes `text` on the lower bar, slowly up, until the bars go.
@@ -217,6 +246,7 @@ func say(text: String) -> void:
 
 ## The bars go at once and the camera is left where it is (the results come, or another view takes over: `keep_bars`).
 func release(keep_bars := false) -> void:
+	_hush(0.0)
 	if running():
 		_clock_back()
 	phase = Phase.NONE
@@ -248,6 +278,7 @@ func _open(at: Vector2) -> void:
 
 
 func _clock_back() -> void:
+	_hush(0.0)
 	mission.battlefield().ctx.impact.set_base_time_scale(_speed)
 
 

@@ -3,7 +3,7 @@ extends Node
 ## Cue catalog + pooled positional playback. Effects call play() with a ground position.
 
 const BUS := &"SFX"
-const POOL_SIZE := 32
+const POOL_SIZE := 40
 const MAX_DISTANCE := 900.0
 ## A cue that varies its pitch per play ("jitter") varies its level too, up to this many dB either way, so a sound
 ## heard over and over (a collapse, a yelp, a hit) never repeats exactly.
@@ -28,6 +28,7 @@ const DUCKS := {
 	&"quake_open": -5.0, &"wf_land": -5.0, &"hg_doors": -3.0, &"hm_open": -4.0, &"deep_burst": -5.0, &"dead_door": -5.0,
 	&"hd_land": -8.0, &"hd_shut": -5.0, &"v_swallow_take": -6.0,
 	&"smite_crack": -6.0, &"mirror_shatter": -5.0, &"dr_burn": -4.0, &"wf_erupt": -5.0, &"wf_impact": -5.0, &"hm_erupt": -5.0, &"hg_roar": -4.0,
+	&"dr_ignite": -5.0, &"gatebelow_open": -4.0, &"gatebelow_close": -5.0, &"serpent_rise": -4.0, &"tn_form": -4.0, &"drama_toll": -6.0,
 }
 const DUCK_BUSES := [&"Music", &"Ambience"]
 const DUCK_REACH := {&"SFX": 1.0, &"SFX_Mid": 0.75, &"SFX_Far": 0.5}
@@ -47,6 +48,30 @@ const AFTERMATH := {&"jg_crumble": [&"debris_big", 0.25], &"hs_fissure": [&"debr
 	&"wf_crumble": [&"debris_big", 0.25],
 	&"wf_land": [&"debris_fall", 0.2]}
 const AFTER_REST := 0.5
+## The echo of a great blow (docs/superpowers/specs/2026-12-31-power-sounds.md): the blow's cue -> [what comes back from the walls and the hills, in
+## stereo, seconds later, dB on top of the blow's own call]. Its kind is the blow's: thunder, a blast, stone, water, fire or wind. One echo cue
+## sounds at most every ECHO_REST seconds, so a barrage rolls instead of piling up. `-- --echo=off` leaves out the echoes, the voices and the town's
+## answer.
+const ECHO := {
+	&"smite_strike": [&"echo_thunder", 0.35, -3.0], &"smite_crack": [&"echo_thunder", 0.35, -3.0], &"sky_clap": [&"echo_thunder", 0.4, 2.0], &"sky_bolt": [&"echo_thunder", 0.35, -4.0],
+	&"scatter_burst": [&"echo_blast", 0.28, -3.0], &"scatter_boom": [&"echo_blast", 0.35, 0.0], &"cf_erupt": [&"echo_blast", 0.4, -2.0], &"cf_impact": [&"echo_blast", 0.28, -4.0],
+	&"quake_open": [&"echo_stone", 0.4, 0.0], &"quake_fissure": [&"echo_stone", 0.35, 0.0], &"dr_erupt": [&"echo_stone", 0.35, 1.0], &"dr_roar": [&"echo_blast", 0.45, -1.0],
+	&"dr_ignite": [&"echo_fire", 0.3, 2.0], &"solar_blaze": [&"echo_fire", 0.35, 4.0], &"ts_crash": [&"echo_water", 0.4, 0.0],
+	&"tn_form": [&"echo_wind", 1.0, -5.0], &"tn_dissipate": [&"echo_wind", 0.5, -8.0],
+	&"gatebelow_open": [&"echo_stone", 1.1, -1.0], &"gatebelow_close": [&"echo_stone", 1.1, -1.0], &"serpent_rise": [&"echo_stone", 0.9, -2.0],
+}
+const ECHO_REST := 1.2
+## The god's voice under a great blow: cue -> [the god's choir, seconds later, dB on top of the blow's call], far under the blow (12 dB or more as
+## played). At most one every VOICE_REST seconds, whoever's it is.
+const VOICE := {
+	&"smite_crack": [&"voice_ruin", 0.25, -4.0], &"scatter_boom": [&"voice_ruin", 0.25, -1.0], &"quake_open": [&"voice_ruin", 0.3, 0.0], &"dr_roar": [&"voice_ruin", 0.3, 1.0],
+	&"cf_erupt": [&"voice_ruin", 0.3, -2.0], &"sky_clap": [&"voice_ruin", 0.3, 2.0], &"ts_crash": [&"voice_ruin", 0.25, -1.0], &"tn_form": [&"voice_ruin", 1.0, -6.0],
+	&"solar_blaze": [&"voice_ruin", 0.2, 5.0], &"gatebelow_open": [&"voice_death", 0.8, -1.0], &"serpent_rise": [&"voice_death", 0.8, -1.0],
+}
+const VOICE_REST := 4.0
+## A blow with an echo that ducks at least so much shakes the town: `shook` tells whoever answers for it (Ambience).
+const SHAKES := -5.0
+signal shook(ground_pos: Vector2)
 
 ## cue -> {path | variants, db, voices, jitter, loop}
 ## `variants: n` expands path "..._%d.wav" to 1..n, picked at random per play.
@@ -91,18 +116,18 @@ const CATALOG := {
 	&"hs_static": {"path": "res://assets/audio/ability/holy/hs_static.wav", "db": -12.1, "loop": true},
 	&"hs_rumble": {"path": "res://assets/audio/ability/holy/hs_rumble.wav", "db": -3.5},
 	&"cf_rumble": {"path": "res://assets/audio/ability/fire/cf_rumble_%d.wav", "variants": 3, "db": -3.2, "voices": 2, "jitter": 0.05},
-	&"cf_rise": {"path": "res://assets/audio/ability/fire/cf_rise_%d.wav", "variants": 3, "db": 5.3, "voices": 2, "jitter": 0.05},
-	&"cf_erupt": {"path": "res://assets/audio/ability/fire/cf_erupt_%d.wav", "variants": 3, "db": 2.2, "voices": 2, "jitter": 0.05},
+	&"cf_rise": {"path": "res://assets/audio/ability/fire/cf_rise_%d.wav", "variants": 3, "db": 2.8, "voices": 2, "jitter": 0.05},
+	&"cf_erupt": {"path": "res://assets/audio/ability/fire/cf_erupt_%d.wav", "variants": 3, "db": 4.7, "voices": 2, "jitter": 0.05},
 	&"cf_lava": {"path": "res://assets/audio/ability/fire/cf_lava.wav", "db": -8.7, "loop": true},
 	&"cf_fall": {"path": "res://assets/audio/ability/fire/cf_fall_%d.wav", "variants": 4, "db": -9.7, "voices": 3, "jitter": 0.15},
 	&"cf_impact": {"path": "res://assets/audio/ability/fire/cf_impact_%d.wav", "variants": 4, "db": 4.8, "voices": 4, "jitter": 0.1},
 	&"ts_surge": {"path": "res://assets/audio/ability/water/ts_surge_%d.wav", "variants": 3, "db": -2.3, "voices": 2, "jitter": 0.05},
-	&"ts_rise": {"path": "res://assets/audio/ability/water/ts_rise_%d.wav", "variants": 3, "db": 0.9, "voices": 2, "jitter": 0.05},
+	&"ts_rise": {"path": "res://assets/audio/ability/water/ts_rise_%d.wav", "variants": 3, "db": -1.1, "voices": 2, "jitter": 0.05},
 	&"ts_roar": {"path": "res://assets/audio/ability/water/ts_roar_%d.wav", "variants": 3, "db": -1.1, "voices": 2, "jitter": 0.05},
-	&"ts_crash": {"path": "res://assets/audio/ability/water/ts_crash_%d.wav", "variants": 3, "db": 2.7, "voices": 2, "jitter": 0.05},
+	&"ts_crash": {"path": "res://assets/audio/ability/water/ts_crash_%d.wav", "variants": 3, "db": 4.0, "voices": 2, "jitter": 0.05},
 	&"ts_drip": {"path": "res://assets/audio/ability/water/ts_drip_%d.wav", "variants": 3, "db": 2.8, "voices": 2, "jitter": 0.05},
 	&"tn_gust": {"path": "res://assets/audio/ability/wind/tn_gust_%d.wav", "variants": 4, "db": -5.9, "voices": 3, "jitter": 0.12},
-	&"tn_form": {"path": "res://assets/audio/ability/wind/tn_form_%d.wav", "variants": 3, "db": -4.4, "voices": 2, "jitter": 0.05},
+	&"tn_form": {"path": "res://assets/audio/ability/wind/tn_form_%d.wav", "variants": 3, "db": -2.9, "voices": 2, "jitter": 0.05},
 	&"tn_wind": {"path": "res://assets/audio/ability/wind/tn_wind.wav", "db": -0.5, "loop": true},
 	&"tn_dissipate": {"path": "res://assets/audio/ability/wind/tn_dissipate_%d.wav", "variants": 3, "db": -11.0, "voices": 2, "jitter": 0.05},
 	&"jg_rumble": {"path": "res://assets/audio/ability/holy/jg_rumble.wav", "db": -4.4},
@@ -302,20 +327,20 @@ const CATALOG := {
 	&"dom_break": {"path": "res://assets/audio/ability/dominion/dom_break_%d.wav", "variants": 3, "db": -0.7, "voices": 2},
 	# Ruin's own (skill-tree sound audit): Smite, Scatter Strike, Light of Solaris, Wrath of the Sky, Earthshatter.
 	&"smite_call": {"path": "res://assets/audio/ability/ruin/smite_call_%d.wav", "variants": 3, "db": -2.0, "voices": 2, "jitter": 0.05},
-	&"smite_strike": {"path": "res://assets/audio/ability/ruin/smite_strike_%d.wav", "variants": 3, "db": -1.6, "voices": 4, "jitter": 0.08},
+	&"smite_strike": {"path": "res://assets/audio/ability/ruin/smite_strike_%d.wav", "variants": 3, "db": 0.9, "voices": 4, "jitter": 0.08},
 	&"scatter_mark": {"path": "res://assets/audio/ability/ruin/scatter_mark_%d.wav", "variants": 3, "db": 3.0, "voices": 2, "jitter": 0.05},
 	&"scatter_draw": {"path": "res://assets/audio/ability/ruin/scatter_draw_%d.wav", "variants": 3, "db": 0.3, "voices": 2, "jitter": 0.05},
 	&"scatter_burst": {"path": "res://assets/audio/ability/ruin/scatter_burst_%d.wav", "variants": 4, "db": -1.8, "voices": 4, "jitter": 0.08},
-	&"scatter_boom": {"path": "res://assets/audio/ability/ruin/scatter_boom_%d.wav", "variants": 3, "db": 3.2, "voices": 2, "jitter": 0.05},
+	&"scatter_boom": {"path": "res://assets/audio/ability/ruin/scatter_boom_%d.wav", "variants": 3, "db": 4.2, "voices": 2, "jitter": 0.05},
 	&"solar_call": {"path": "res://assets/audio/ability/ruin/solar_call_%d.wav", "variants": 3, "db": 1.1, "voices": 2},
 	&"solar_blaze": {"path": "res://assets/audio/ability/ruin/solar_blaze_%d.wav", "variants": 3, "db": 6.0, "voices": 2},
 	&"solar_burn": {"path": "res://assets/audio/ability/ruin/solar_burn.wav", "db": 0.2, "loop": true},
 	&"solar_fade": {"path": "res://assets/audio/ability/ruin/solar_fade_%d.wav", "variants": 3, "db": 4.2, "voices": 2},
 	&"sky_gather": {"path": "res://assets/audio/ability/ruin/sky_gather_%d.wav", "variants": 3, "db": -2.0, "voices": 2, "jitter": 0.05},
 	&"sky_rain": {"path": "res://assets/audio/ability/ruin/sky_rain.wav", "db": -6.2, "loop": true},
-	&"sky_clap": {"path": "res://assets/audio/ability/ruin/sky_clap_%d.wav", "variants": 3, "db": 6.3, "voices": 2, "jitter": 0.05},
-	&"sky_bolt": {"path": "res://assets/audio/ability/ruin/sky_bolt_%d.wav", "variants": 4, "db": -2.7, "voices": 4, "jitter": 0.08},
-	&"sky_roll": {"path": "res://assets/audio/ability/ruin/sky_roll_%d.wav", "variants": 3, "db": 5.4, "voices": 4, "jitter": 0.08},
+	&"sky_clap": {"path": "res://assets/audio/ability/ruin/sky_clap_%d.wav", "variants": 3, "db": 7.3, "voices": 2, "jitter": 0.05},
+	&"sky_bolt": {"path": "res://assets/audio/ability/ruin/sky_bolt_%d.wav", "variants": 4, "db": -0.7, "voices": 4, "jitter": 0.08},
+	&"sky_roll": {"path": "res://assets/audio/ability/ruin/sky_roll_%d.wav", "variants": 3, "db": 3.9, "voices": 4, "jitter": 0.08},
 	&"sky_clear": {"path": "res://assets/audio/ability/ruin/sky_clear_%d.wav", "variants": 3, "db": -2.6, "voices": 2, "jitter": 0.05},
 	&"quake_groan": {"path": "res://assets/audio/ability/ruin/quake_groan_%d.wav", "variants": 3, "db": 1.5, "voices": 2, "jitter": 0.05},
 	&"quake_open": {"path": "res://assets/audio/ability/ruin/quake_open_%d.wav", "variants": 3, "db": 0.0, "voices": 2, "jitter": 0.05},
@@ -519,7 +544,7 @@ const CATALOG := {
 	# == skill-tree sound pass: Ruin and Passage ==
 	# Own cues for moments that borrowed from powers outside the tree (played where the borrowed cue played, same level).
 	# Smite: the holy crack under the strike (was Heaven Splitter's hs_strike).
-	&"smite_crack": {"path": "res://assets/audio/ability/ruin/smite_crack_%d.wav", "variants": 3, "db": -2.7, "voices": 2, "jitter": 0.05},
+	&"smite_crack": {"path": "res://assets/audio/ability/ruin/smite_crack_%d.wav", "variants": 3, "db": -0.2, "voices": 2, "jitter": 0.05},
 	# Earthshatter: a fork of the crack splitting off (was hs_fissure).
 	&"quake_fissure": {"path": "res://assets/audio/ability/ruin/quake_fissure_%d.wav", "variants": 3, "db": 3.6, "voices": 2, "jitter": 0.05},
 	# Dragonfire: a ground-fire strip's embers (was the orbital's orb_embers) and the fire left where it sank (was laser_fire).
@@ -559,6 +584,26 @@ const CATALOG := {
 	&"amb_thunder": {"path": "res://assets/audio/ambience/amb_thunder_%d.wav", "variants": 3, "db": -15.0, "voices": 2, "jitter": 0.06},
 	&"amb_bird": {"path": "res://assets/audio/ambience/amb_bird_%d.wav", "variants": 4, "db": -16.0, "voices": 2, "jitter": 0.08},
 	&"amb_night_call": {"path": "res://assets/audio/ambience/amb_night_call_%d.wav", "variants": 3, "db": -16.0, "voices": 1, "jitter": 0.05},
+	# The echoes and the god's voice (ECHO, VOICE; tools/audio/real_powers.py): stereo, rolling from one side to the other.
+	&"echo_thunder": {"path": "res://assets/audio/ability/echo/echo_thunder_%d.wav", "variants": 4, "db": -3.0, "voices": 4, "jitter": 0.05},
+	&"echo_blast": {"path": "res://assets/audio/ability/echo/echo_blast_%d.wav", "variants": 3, "db": -3.0, "voices": 4, "jitter": 0.06},
+	&"echo_stone": {"path": "res://assets/audio/ability/echo/echo_stone_%d.wav", "variants": 3, "db": -3.0, "voices": 3, "jitter": 0.05},
+	&"echo_water": {"path": "res://assets/audio/ability/echo/echo_water_%d.wav", "variants": 3, "db": -3.0, "voices": 2, "jitter": 0.05},
+	&"echo_fire": {"path": "res://assets/audio/ability/echo/echo_fire_%d.wav", "variants": 3, "db": -3.0, "voices": 2, "jitter": 0.05},
+	&"echo_wind": {"path": "res://assets/audio/ability/echo/echo_wind_%d.wav", "variants": 3, "db": -3.0, "voices": 2, "jitter": 0.05},
+	&"voice_ruin": {"path": "res://assets/audio/ability/echo/voice_ruin_%d.wav", "variants": 3, "db": -8.0, "voices": 2},
+	&"voice_death": {"path": "res://assets/audio/ability/echo/voice_death_%d.wav", "variants": 3, "db": -8.0, "voices": 2},
+	# The drama (docs/superpowers/specs/2026-12-31-drama.md, heard): the breath held before a sight that comes late and the toll of the last blow
+	# (GreatMoment), what the town answers a great blow with, the beds of its mood and of the aftermath, and the aftermath's crows and one far bell (Ambience).
+	&"drama_breath": {"path": "res://assets/audio/ambience/drama_breath_%d.wav", "variants": 3, "db": -4.0, "voices": 1},
+	&"drama_toll": {"path": "res://assets/audio/ambience/drama_toll_%d.wav", "variants": 2, "db": -2.0, "voices": 1},
+	&"town_rattle": {"path": "res://assets/audio/ambience/town_rattle_%d.wav", "variants": 4, "db": -8.0, "voices": 2, "jitter": 0.08},
+	&"mood_uneasy": {"path": "res://assets/audio/ambience/mood_uneasy.wav", "db": -6.0, "loop": true},
+	&"mood_storm": {"path": "res://assets/audio/ambience/mood_storm.wav", "db": -5.5, "loop": true},
+	&"mood_ruin": {"path": "res://assets/audio/ambience/mood_ruin.wav", "db": -6.0, "loop": true},
+	&"after_bed": {"path": "res://assets/audio/ambience/after_bed.wav", "db": -4.0, "loop": true},
+	&"after_crow": {"path": "res://assets/audio/ambience/after_crow_%d.wav", "variants": 4, "db": -5.0, "voices": 2, "jitter": 0.06},
+	&"after_bell": {"path": "res://assets/audio/ambience/after_bell_%d.wav", "variants": 2, "db": -3.0, "voices": 1},
 	# The descend transition's dive (art-direction pass A, rounds 2-3: natural sounds; DescendTransition plays them on the SFX bus;
 	# procedural, made from noise and oscillators only by tools/audio/procedural/descend/<cue>.py): air rushing past the falling camera
 	# and building through the fall, a soft wide whoosh panning out to both sides as the cloud walls part, a soft low whump of air at the
@@ -629,8 +674,9 @@ const CATALOG := {
 static var _cache := {}
 ## The variant each cue played last, so a cue with several never plays the same one twice in a row.
 static var _last_variant := {}
-## Playback speed from the user's slow-mo, independent of hit-stop dips in Engine.time_scale.
+## Playback speed from the slow-mo (Impact.set_base_time_scale(): the player's own takes the sounds all the way down), independent of hit-stop dips in Engine.time_scale.
 static var speed := 1.0
+static var _echo_on := -1
 
 var _pool: Array[AudioStreamPlayer2D] = []
 var _rng := RandomNumberGenerator.new()
@@ -641,6 +687,16 @@ var _duck_held := 0.0
 var _after: Array = []  ## [seconds left, cue, ground position] of the aftermaths still to come
 var _after_at := {}  ## aftermath cue -> the clock it last sounded
 var _clock := 0.0
+var _echo_at := {}  ## echo cue -> the clock it last sounded
+var _voice_at := -INF
+## While a great moment holds the picture: the beds and the music stay this far down (dB), whatever else ducks.
+var hush_db := 0.0
+
+
+static func echo_on() -> bool:
+	if _echo_on < 0:
+		_echo_on = int(not "--echo=off" in OS.get_cmdline_user_args())
+	return _echo_on == 1
 
 
 static func paths_for(cue: StringName) -> PackedStringArray:
@@ -722,7 +778,23 @@ func play(cue: StringName, ground_pos: Vector2, db_offset := 0.0) -> AudioStream
 		duck_by(float(DUCKS[cue]) * float(DUCK_REACH.get(p.bus, 1.0)))
 	if AFTERMATH.has(cue):
 		follow(cue, ground_pos)
+	if ECHO.has(cue) and echo_on():
+		answer(cue, ground_pos, db_offset)
 	return p
+
+
+## Queues what answers the blow `cue`: its echo, the god's voice, and the town (`shook`), each unless it sounded too lately.
+func answer(cue: StringName, ground_pos: Vector2, db_offset := 0.0) -> void:
+	var back: Array = ECHO[cue]
+	if _clock - float(_echo_at.get(back[0], -INF)) >= ECHO_REST:
+		_echo_at[back[0]] = _clock
+		_after.append([float(back[1]), back[0], ground_pos, float(back[2]) + db_offset])
+	if VOICE.has(cue) and _clock - _voice_at >= VOICE_REST:
+		_voice_at = _clock
+		var voice: Array = VOICE[cue]
+		_after.append([float(voice[1]), voice[0], ground_pos, float(voice[2]) + db_offset])
+	if float(DUCKS.get(cue, 0.0)) <= SHAKES:
+		shook.emit(ground_pos)
 
 
 ## Queues the aftermath of `cue` at `ground_pos` (AFTERMATH), unless the same aftermath sounded under AFTER_REST ago or is
@@ -794,7 +866,7 @@ func _process(delta: float) -> void:
 				due.append(a)
 		for a: Array in due:
 			_after.erase(a)
-			play(a[1], a[2])
+			play(a[1], a[2], float(a[3]) if a.size() > 3 else 0.0)
 	for p in _pool:
 		if p.playing:
 			p.pitch_scale = _pitch_for(p)
@@ -802,6 +874,7 @@ func _process(delta: float) -> void:
 		_duck_held -= delta
 	else:
 		_duck_to = move_toward(_duck_to, 0.0, DUCK_RELEASE * delta)
+	_duck_to = minf(_duck_to, hush_db)
 	var was := duck_db
 	duck_db = move_toward(duck_db, _duck_to, (DUCK_ATTACK if _duck_to < duck_db else DUCK_RELEASE) * delta)
 	if duck_db != was:
@@ -811,6 +884,7 @@ func _process(delta: float) -> void:
 func _exit_tree() -> void:
 	duck_db = 0.0
 	_duck_to = 0.0
+	hush_db = 0.0
 	_set_duck(0.0)
 
 

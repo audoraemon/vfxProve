@@ -35,7 +35,7 @@ void fragment() {
 		if (r < lip) {
 			// By day a night sky shows, by night a pale one: it is not this one.
 			vec3 c = open_sky(s * 1.3 + vec2(0.0, 30.0), r / max(lip, 0.01), u_time * 1.6, 1.0 - night);
-			c *= mix(1.0, 0.72, night);
+			c *= mix(1.0, 1.45, night);  // (the night's dark comes over it after this)
 			// The cloud's own shade on its inner edge, deepest under the upper lip.
 			float under = (lip - r) * half_px.y / max(0.35 - way.y, 0.3);
 			if (under < 3.0) c = mix(vec3(0.33, 0.36, 0.47), vec3(0.13, 0.17, 0.30), night);
@@ -45,7 +45,7 @@ void fragment() {
 			float lit = billow_light(vec2(q.x, -q.y) * 0.9) + dot(way, vec2(-0.5, -0.8)) * 0.16 - 0.16;
 			int v = int(clamp(lit, 0.0, 0.99) * 5.0);
 			vec3 c = v == 0 ? vec3(0.42, 0.46, 0.56) : (v == 1 ? vec3(0.54, 0.58, 0.66) : (v == 2 ? vec3(0.67, 0.70, 0.74) : (v == 3 ? vec3(0.78, 0.79, 0.79) : vec3(0.88, 0.87, 0.83))));
-			c = mix(c, c * vec3(0.46, 0.54, 0.76), night);
+			c = mix(c, c * vec3(0.80, 0.86, 1.0), night);
 			float solid = heap + 0.30 * open - 0.34 - 0.62 * out_by;
 			col = vec4(c, solid > 0.12 ? 0.96 : (solid > 0.05 ? 0.66 : 0.34));
 		}

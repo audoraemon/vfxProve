@@ -11,6 +11,7 @@ uniform float wide = 34.0;
 uniform float tall = 70.0;
 uniform float lift = 0.0;
 uniform float flare = 0.0;
+uniform float night = 0.0;
 varying vec2 v_world;
 
 void vertex() {
@@ -41,7 +42,7 @@ void fragment() {
 			float low = floor(clamp(1.0 - p.y / (tall * 0.42), 0.0, 1.0) * 4.0) / 4.0;
 			c += vec3(0.26, 0.24, 0.40) * low * (0.7 + flare);
 			// The torn edge: thick, dark on the upper left where the light does not reach it, lit on the lower right.
-			if (d < 2.0) c = p.x > 0.0 || p.y < tall * 0.3 ? vec3(0.80, 0.84, 0.98) : vec3(0.52, 0.56, 0.80);
+			if (d < 2.0) c = (p.x > 0.0 || p.y < tall * 0.3 ? vec3(0.80, 0.84, 0.98) : vec3(0.52, 0.56, 0.80)) * mix(1.0, 0.62, night) * (0.72 + 0.5 * torn);
 			else if (d < 3.5) c *= 0.62;
 			col = vec4(c * (1.0 + 0.25 * flare), 1.0);
 		} else if (d > -1.5) {
@@ -51,6 +52,8 @@ void fragment() {
 			col = vec4(0.60, 0.64, 0.84, 0.45);
 		}
 	}
+	// By night the street's dark comes over it after this: its own light has to outshine that.
+	col.rgb *= mix(1.0, 1.9, night);
 	if (col.a <= 0.012) discard;
 	COLOR = col;
 }

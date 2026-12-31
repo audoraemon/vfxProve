@@ -57,8 +57,8 @@ void fragment() {
 			vec3 ground = texture(screen_tex, SCREEN_UV + round(px_move / max(per, vec2(0.0001))) * SCREEN_PIXEL_SIZE).rgb;
 			float k = fract(was * 1.35 + 0.12 * vnoise(vec2(g.y * 2.0, was)));
 			float steep = smoothstep(0.0, 0.5, fold);
-			float light = k < 0.5 ? mix(1.0, 1.20, steep) : mix(1.0, 0.52, steep);
-			if (k < 0.07 || k > 0.95) light = mix(1.0, 0.32, steep);
+			float light = k < 0.30 ? 1.02 : (k < 0.52 ? 1.14 : (k < 0.72 ? 0.80 : (k < 0.93 ? 0.64 : 0.46)));
+			light = mix(1.0, light, steep);
 			col = vec4(min(mix(ground, ground * tones[2] * 2.0, 0.35 * steep) * light, vec3(0.86)), 1.0);
 		} else if (abs(x) < w + 0.10) {
 			col = vec4(0.06, 0.04, 0.10, 0.5);

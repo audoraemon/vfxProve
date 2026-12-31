@@ -67,7 +67,10 @@ void fragment() {
 		// By night the whole ground is darkened after this: light has to outshine that.
 		vec3 glow = mix(thin, full, smoothstep(0.35, 0.90, level)) * mix(vec3(1.0), vec3(2.1, 1.7, 1.25), night);
 		// In full light the joints are only dark lines.
-		if (level > 0.3) col.rgb = min(col.rgb, vec3(0.30, 0.25, 0.20));
+		if (level > 0.3 && col.a > 0.0) {
+			col.rgb = min(col.rgb, vec3(0.34, 0.28, 0.21));
+			a *= mix(0.70, 0.66, night);
+		}
 		float all = a + col.a * (1.0 - a);
 		col = vec4(mix(col.rgb, glow, a / max(all, 0.001)), all);
 		// Dust and shreds of cloud on their way in, faster and thinner the nearer.

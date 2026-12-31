@@ -70,3 +70,6 @@ shader that includes the hole and says what is seen through it.
 
 Rules that hold for all ten: every draw from the god's dice keeps its place and kind; every light the crowd, the war or the buildings ask about keeps its place,
 reach, strength and time (only its colour is calmer, and no rule reads the colour); no camera shake, place or zoom has changed.
+
+The door of stars that All Roads opens at level 5 (`the_far_gate.gd`, also a power of its own) is drawn the same way: `far_gate`, with `door_light` on the
+street before it.

@@ -141,6 +141,7 @@ func _build() -> void:
 	_door_node = Door.new()
 	_door_node.setup(SH_GATE, SIZE, Vector2(0.5, 1.0))
 	_door_node.set_param("size_px", SIZE)
+	_door_node.set_param("night", 1.0 if PassageParts.by_night() else 0.0)
 	_door_node.fx = self
 	_door_node.position = sp
 	# (Two draws from the god's dice that an older picture of it took.)

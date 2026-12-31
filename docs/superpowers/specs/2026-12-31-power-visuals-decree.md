@@ -56,3 +56,26 @@ The first version (round bars, two hoops, 56 px high) was right in its material 
 ## Checks
 
 Dice digest old against new; the Decree suites and those of batch 1; frame times and draw calls old against new, eight runs each; day, night, `--mood=2`, `--mood=3`.
+
+## Speed
+
+Old against new, 1280x720, RTX 4050 Laptop. "Old" is the same merged town with Decree's own files put back, not an older town.
+
+| Power | Draw calls, old to new | Frame, ms, old to new | How measured |
+|---|---|---|---|
+| Leaving Is Prohibited | 359 to 333 | 10.34 to 9.89 | mean of runs in turn, against the old folder |
+| Breathing Is Prohibited | 335 to 305 | 10.43 to 9.90 | the same |
+| Disorder | 379 to 377 | 10.15 to 10.21 | the same |
+| The Sealed Verdict | 659 to 658 | 9.57 to 8.97 | the same |
+| Eminent Domain | 598 to 598 | 11.03 to 11.31 | the same |
+| The Closing Cage, whole length | 1219 to 1062 | 13.86 to 13.36 | middle frame, 8 casts in turn in one game, quiet machine |
+| The Closing Cage, first 10 s | the same | 14.48 to 14.34 | 20 casts in the same way |
+
+The graphics card does about 0.1 ms more a frame in the Cage.
+
+- **The first cathedral was 0.6 ms slower and a frozen town did not show it.** Its shader worked out arches for every empty pixel between the bars,
+  and each piece drew margins it then threw away. A trivial shader in its place showed where the time went. `law_arcade.gdshader` now draws its
+  rectangles in to what they can show and works out the arches only above where they spring.
+- **Runs in turn inside one game settle what separate runs cannot:** the laptop's speed drifts by more than such a difference from start to start.
+- `test_decree_cage` holds a step of the whole town with 220 people under 2 ms for 95 of 100 frames. On this laptop old and new both miss that now
+  and then; the Cage's own frame stays under it.

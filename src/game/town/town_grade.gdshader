@@ -13,6 +13,8 @@ uniform float spread = 0.3;
 uniform float keep_lit = 0.0;
 // How far a power's own light -- the white-hot heart of a beam or a blast, and bright fire -- is left as drawn (fragment()).
 uniform float keep_glare = 0.0;
+// How far a power's fire keeps its own colours under an alarmed day sky (TownMood), however dark it is round it.
+uniform float keep_fire = 0.0;
 // Only where a power's own light falls, and in the column over it (TownGrade.glare_lights()): [world px x, y, reach px, strength]. Linen, a
 // white cat and the paving under a lamp are as white, and take the night.
 const int GLARES = 6;
@@ -467,6 +469,10 @@ void fragment() {
 		float glare = smoothstep(0.975, 0.995, c.r) * smoothstep(0.90, 0.96, c.g);
 		float fire = smoothstep(0.94, 0.99, c.r) * smoothstep(0.20, 0.45, c.r - c.b) * smoothstep(0.62, 0.78, around);
 		ember = max(ember, max(glare, fire) * keep_glare * near);
+	}
+	if (keep_fire > 0.0 && near > 0.0) {
+		// Orange and yellow flame and running lava. Its white heart is the glare above; linen in its light is paler, and takes the sky.
+		ember = max(ember, smoothstep(0.50, 0.85, c.r) * smoothstep(0.38, 0.58, c.r - c.b) * keep_fire * near);
 	}
 	// Clamped as TownGrade.grade_pixel() is (the framebuffer would clamp it anyway).
 	vec3 o = clamp(mix(g, c, ember), 0.0, 1.0);

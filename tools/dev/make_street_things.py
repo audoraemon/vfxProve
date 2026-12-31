@@ -1,7 +1,8 @@
 """The street's things (lamps, barrels, crates, sacks, logs) from painted sheets (concepts/street/, on flat magenta), made as small as the game draws
 them: in the people's finer pixels, four of them to three of the world's ("scale" in the manifests; PeopleArt.HD_SCALE). Cut, shrink, tone, few colours,
 hard edge; nothing is drawn by hand and no noise is added.
-docs/superpowers/specs/2027-01-01-rich-objects.md. Run: python -X utf8 tools/dev/make_street_things.py [--only=lamp,barrel_1] [--out=DIR]   (then Godot --import)"""
+docs/superpowers/specs/2027-01-01-rich-objects.md. Run: python -X utf8 tools/dev/make_street_things.py [--only=lamp,barrel_1] [--out=DIR]   (then Godot --import)
+A lamp of another size needs its face map again: python -X utf8 tools/dev/face_maps.py street_lamp_wood street_lamp_iron"""
 import json
 import sys
 from pathlib import Path

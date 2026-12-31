@@ -51,6 +51,12 @@ cylinder and a crate as a flat box.
 - The things are part of the picture: nothing more is drawn, and a tower that is cut or falls takes them along.
 - The same tool writes the towers' face maps: in winter the snow lies on the roof and on top of the things. The fire and its stand stay clear of it.
 
+## Face maps
+
+- The street lamps have a new size, so `tools/dev/face_maps.py street_lamp_wood street_lamp_iron` made their maps again (`test_real_light` compares the sizes).
+- The barn and the two mills keep the old maps: their outline and corners are the old ones, and the tool does not find a roof in the new colours. A run
+  of the tool without names leaves them alone (`KEPT`).
+
 ## Tuning
 
 `art_tuning.json` corrected the old drawings' size and tint. The entries of the redrawn kinds are gone: the new pictures have the right size and tone.

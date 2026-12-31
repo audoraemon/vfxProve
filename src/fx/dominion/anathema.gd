@@ -106,8 +106,9 @@ func _lay() -> void:
 		_window.close(1.6, 1.4)
 	else:
 		# Pane by pane the light dies, and the shade between them deepens before it lifts.
+		var night := WindowLight.by_night()
 		_window.drive("dead", 0.0, 1.0, 1.7, 0.15)
-		_window.ground.tween_param("shade", 0.16 if WindowLight.by_night() else 0.34, 0.44, 1.2)
+		_window.ground.tween_param("shade", 0.16 if night else 0.34, 0.26 if night else 0.44, 1.2)  # (by night a deeper shade would hide the people)
 		_window.close(1.8, 2.2)
 		_ash = PixelParticles.new()
 		_ash.ramp = PackedColorArray(ASH)

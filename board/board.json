@@ -1,12 +1,10 @@
 {
- "hash": "4758f49961e34459",
- "updated": "2026-12-31T07:08:08+07:00",
+ "hash": "0044ed8406e1dc70",
+ "updated": "2026-12-31T09:29:23+07:00",
  "changes": {
-  "date": "<t:1798675688:f>",
+  "date": "<t:1798684163:f>",
   "items": [
-   "New: A more dramatic town: mood, great moments, aftermath (in progress)",
-   "New: People at work: every trade with its own tool",
-   "New: Crusade War: larger, detailed siege engines (visual round 1 of 6) (in progress)"
+   "Done: A more dramatic town: mood, great moments, aftermath"
   ]
  },
  "snapshot": {
@@ -576,7 +574,7 @@
    },
    "dramatic-town": {
     "title": "A more dramatic town: mood, great moments, aftermath",
-    "status": "doing",
+    "status": "done",
     "area": "Town",
     "needs_you": false,
     "branch": "feat/drama",
@@ -3014,44 +3012,68 @@
   },
   "branches": [
    {
-    "name": "claude/power-visuals-65ace4",
-    "ahead": 6,
-    "behind": 6,
+    "name": "ci/feat-war-engines-look",
+    "ahead": 12,
+    "behind": 0,
     "date": "2026-12-31",
-    "subject": "fix: the dragon's breath keeps its long flames and comes out of the throat",
-    "pushed": false
+    "subject": "fix: an arrow that stands in an engine always shows its shaft",
+    "pushed": true
    },
    {
     "name": "feat/war-engines-look",
-    "ahead": 4,
+    "ahead": 12,
     "behind": 0,
     "date": "2026-12-31",
-    "subject": "feat: siege engines twice as large, with crews, arrows, fire and wrecks; stakes and a barricade of the same make",
+    "subject": "fix: an arrow that stands in an engine always shows its shaft",
     "pushed": false
    },
    {
-    "name": "ci/fix-strange-animations",
-    "ahead": 1,
+    "name": "ci/claude-power-visuals-65ace4",
+    "ahead": 10,
     "behind": 0,
     "date": "2026-12-31",
-    "subject": "feat: everyone at work does his own job, with the tool in his hands",
+    "subject": "fix: the shader warm-up always takes the same time, so recorded missions replay the same",
+    "pushed": true
+   },
+   {
+    "name": "claude/power-visuals-65ace4",
+    "ahead": 10,
+    "behind": 0,
+    "date": "2026-12-31",
+    "subject": "fix: the shader warm-up always takes the same time, so recorded missions replay the same",
+    "pushed": false
+   },
+   {
+    "name": "ci/feat-drama",
+    "ahead": 4,
+    "behind": 0,
+    "date": "2026-12-31",
+    "subject": "fix: no great moments in the play-through test, which times its endings",
     "pushed": true
    },
    {
     "name": "feat/staging",
-    "ahead": 1,
+    "ahead": 4,
     "behind": 0,
     "date": "2026-12-31",
-    "subject": "feat: everyone at work does his own job, with the tool in his hands",
+    "subject": "fix: no great moments in the play-through test, which times its endings",
     "pushed": true
    },
    {
     "name": "feat/drama",
-    "ahead": 0,
+    "ahead": 4,
     "behind": 0,
     "date": "2026-12-31",
-    "subject": "feat: feet raise dust, mud flies, missed arrows stand, wheels cut ruts, and waders ring the water",
+    "subject": "fix: no great moments in the play-through test, which times its endings",
     "pushed": false
+   },
+   {
+    "name": "ci/war-engines-lab-engines",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-31",
+    "subject": "ci: battle lab engines",
+    "pushed": true
    },
    {
     "name": "feat/war-marks",

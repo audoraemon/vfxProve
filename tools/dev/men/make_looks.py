@@ -5,7 +5,9 @@ Usage (from the project root): python tools/dev/men/make_looks.py [--check] [--s
   --check      only says whether the sheet is the one these files make
   --sheet=DIR  also writes one picture a kind with every frame of every look, enlarged
 """
+import copy
 import json
+import math
 import sys
 from multiprocessing import Pool
 from pathlib import Path
@@ -193,7 +195,7 @@ def white(p):
     return p[3] and s < 0.16 and v > 0.62
 
 
-def face_of_shield(im, kind, view):
+def face_of_shield(im, kind, view, cut=False):
     """The painted side of his shield (seen from the front only)."""
     best, most = set(), 0
     if view == NE or kind not in BOARDS:
@@ -208,6 +210,10 @@ def face_of_shield(im, kind, view):
         xs = [x for x, _ in part]
         if max(xs) >= right - 3 and any(gold(at(im, *q)) for q in part) and len(part) > most and min(xs) > 14:
             best, most = set(part), len(part)
+    if not best and not cut:  # (his white coat runs into it: only what is right of him)
+        im = im.copy()
+        im.paste(CLEAR, (0, 0, 19, im.height))
+        return face_of_shield(im, kind, view, True)
     return best
 
 
@@ -265,6 +271,8 @@ def coat(m, im):
     skip = m.board | m.front | steel_of(m)
     if m.kind != "flagellant":
         skip |= {(x, y) for y in range(m.head[1] - 2, m.chin) for x in range(m.head[0], m.head[2] + 1)}
+    if (m.kind, m.state, m.i) in NO_SHIELD:  # (his blade is down before him)
+        skip |= {(x, y) for y in range(m.chin + 8, im.height) for x in range(m.box[2] + 1, im.width)} | {(x, y) for y in range(im.height) for x in range(m.box[2] + 5, im.width)}
     of = lambda x, y: hsv(m.raw.getpixel((x, y)))
     up = m.chin - 1 if m.state != "death" and m.kind == "crusader_footman" else 0  # (what he holds up is his blade)
     boots = [(x, y) for y in range(hd.FOOT[1] - 6 if m.state != "death" else 0, im.height) for x in range(im.width) if m.raw.getpixel((x, y))[3] and of(x, y)[0] < 0.1 and of(x, y)[1] > 0.5 and of(x, y)[2] < 0.36]
@@ -396,10 +404,45 @@ def covered(m):
                 paint(out, x, y, CLEAR)
             if at(out, x0, y)[3]:
                 paint(out, x0, y, rgba("#"))
-    b = BOARDS[m.kind]
-    rows = [r.translate(str.maketrans(b["paint"][m.look[1]])) for r in b["rows"]]
-    lay(out, (m.box[0] + m.box[2]) // 2 - len(rows[0]) // 2 + (1 if m.view == SE else 0), max(0, m.box[1] - 3), rows)
+    bent = copy.copy(m)
+    bent.im = out
+    out = ducked(bent)
+    board_up(out, m, (m.box[0] + m.box[2]) / 2 + (1 if m.view == SE else 0), m.box[1] + 2.0)
     return out
+
+
+SLEEVES = {"crusader_footman": "WN", "shield_veteran": "NS"}
+
+
+def board_up(out, m, cx, cy):
+    """A broad board held over him, its front edge the lower one, on his raised arm."""
+    b = BOARDS[m.kind]
+    ink = b["paint"][m.look[1]]
+    wide, deep, tilt = 8.6, 3.1, math.radians(13 if m.view == SE else 8)
+    on = {}
+    for y in range(CELL):
+        for x in range(CELL):
+            u, v = x - cx, y - cy
+            u, v = u * math.cos(tilt) + v * math.sin(tilt), v * math.cos(tilt) - u * math.sin(tilt)
+            far = math.hypot(u / wide, v / deep)
+            if far <= 1:
+                on[x, y] = "4" if b["rim"] and far > 0.72 else "3" if abs(u + 0.3) < 0.75 or abs(v) < 0.5 else "2" if v > 1.0 or u > 5.5 else "1"
+    edge = {(x + i, y + j) for x, y in on for i, j in ((1, 0), (-1, 0), (0, 1), (0, -1), (0, 2))} - set(on)
+    side = 1 if m.view == SE else -1  # (his arm, from the shoulder up to it)
+    x0, y0, y1 = m.box[2] - 1 if m.view == SE else m.box[0], m.chin + 4, round(cy) + 2
+    arm = {}
+    for y in range(y1, y0 + 1):
+        x = x0 + side * round(3 * (y0 - y) / max(1, y0 - y1))
+        arm[x, y], arm[x + 1, y] = SLEEVES[m.kind]
+    for q in {(x + i, y + j) for x, y in arm for i, j in ((1, 0), (-1, 0), (0, 1))} - set(arm):
+        paint(out, *q, rgba("#"))
+    for q, c in arm.items():
+        paint(out, *q, rgba(c))
+    for q in edge:
+        if 0 <= q[0] < CELL and 0 <= q[1] < CELL:
+            paint(out, *q, rgba("#"))
+    for q, c in on.items():
+        paint(out, *q, rgba(ink[c]))
 
 
 # --- A look's block --------------------------------------------------------------------------------------------------------------------------------------------------------------

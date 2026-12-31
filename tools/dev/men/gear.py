@@ -85,14 +85,14 @@ def rgba(c):
     return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4)) + (255,)
 
 
-# A shield held flat over the head, seen from above: its rows (1 the lit field, 2 the shaded, 3 the sign, 4 the rim), and what those are in each paint.
+# A shield held up over the head: whether it has a rim, and in each paint its lit field (1), its shaded field (2), its sign (3) and its rim (4).
 BOARDS = {
     "crusader_footman": {
-        "rows": ["...#######...", "..#1113111#..", ".#111131112#.", ".#333333333#.", ".#111131122#.", "..#1123222#..", "...#######..."],
+        "rim": False,
         "paint": {"": {"1": "W", "2": "M", "3": "g"}, "gold": {"1": "G", "2": "g", "3": "W"}, "steel": {"1": "M", "2": "D", "3": "S"}, "half": {"1": "W", "2": "g", "3": "G"},
                   "worn": {"1": "L", "2": "c", "3": "g"}}},
     "shield_veteran": {
-        "rows": ["...#######...", "..#4444444#..", ".#411131124#.", ".#413333324#.", ".#411131224#.", "..#4444444#..", "...#######..."],
+        "rim": True,
         "paint": {"": {"1": "o", "2": "c", "3": "o", "4": "c"}, "god": {"1": "K", "2": "h", "3": "K", "4": "o"}, "dark": {"1": "b", "2": "B", "3": "b", "4": "c"},
                   "pale": {"1": "T", "2": "t", "3": "T", "4": "m"}, "cross": {"1": "o", "2": "c", "3": "K", "4": "b"}}},
 }

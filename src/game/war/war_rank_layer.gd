@@ -110,6 +110,8 @@ var _soon := false
 var lights: LightField
 ## Per rank: the light of torches and blasts on it, as a share of the world's own. Empty while none reaches the block.
 var _lit := PackedColorArray()
+## Whether that light is for show only (LightField.add_static): it must leave the ranks' places alone.
+var _lit_shown := false
 ## The look and the light of the world the last record was drawn in: the shadows and the fires' share are made for them.
 var _look_rec: Variant = null
 var _cast_rec := true
@@ -494,6 +496,7 @@ func tick(delta: float) -> void:
 		position = at
 	var turn := (_tick + _sq.index) % EVERY == 0
 	var glow := false
+	var shown := false
 	if TownLook.active != _look_rec or Structure.cast_shadows != _cast_rec:
 		_pending = true  # (another look: the shadows under the ranks are its own from this frame on, as a Person's are)
 		_force = true
@@ -501,17 +504,19 @@ func tick(delta: float) -> void:
 		var amb := lights.ambient
 		if amb != _amb_rec and not _lit.is_empty():
 			_pending = true  # (the world's light is in the layer's modulate: a fire's share of it is another now)
-			_force = true
+			_force = _force or not _lit_shown
 		modulate = Color(amb * lights.tint.r, amb * lights.tint.g, amb * lights.tint.b)
 		if turn or _force:
-			glow = lights.reaches(Rect2(_box.position + lead - _lead_rec, _box.size)) if _lead_rec != Vector2.INF else true
-			if glow or not _lit.is_empty():
+			var box := Rect2(_box.position + lead - _lead_rec, _box.size)
+			glow = lights.reaches(box) if _lead_rec != Vector2.INF else true
+			shown = not glow and lights.reaches(box, true)
+			if glow or shown or not _lit.is_empty():
 				_pending = true  # (a light flickers, moves and fades: the block under it records at every turn, and once more when it is gone)
 	if (_geom_dirty or _pending) and (_force or turn):
 		_force = false
 		if _geom_dirty:
 			_rebuild()
-		_light_ranks(glow)
+		_light_ranks(glow, shown)
 		_look_rec = TownLook.active
 		_cast_rec = Structure.cast_shadows
 		_amb_rec = lights.ambient if lights != null else 1.0
@@ -543,15 +548,18 @@ func _on_foot() -> bool:
 	return _foot_near
 
 
-## The light of torches and blasts on each rank, when any reaches the block.
-func _light_ranks(glow: bool) -> void:
-	if not glow:
+## The light of torches and blasts on each rank, when any reaches the block. By one for show only (`shown`) they are lit where their points were last made: making them anew here would change where the
+## next man steps out of the block.
+func _light_ranks(glow: bool, shown := false) -> void:
+	_lit_shown = shown
+	if not glow and not shown:
 		if not _lit.is_empty():
 			_lit = PackedColorArray()
 		return
-	sync_geometry()
-	_ranks.refresh()
-	var n := _ranks.size()
+	if glow:
+		sync_geometry()
+		_ranks.refresh()
+	var n := mini(_ranks.size(), _ranks.pos.size())
 	_lit.resize(n)
 	var amb := maxf(lights.ambient, 0.01)
 	var t := lights.tint

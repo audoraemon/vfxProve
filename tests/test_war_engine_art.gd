@@ -6,6 +6,7 @@ const RT := preload("res://tests/test_war_ram.gd")
 const CT := preload("res://tests/test_war_catapult.gd")
 const TT := preload("res://tests/test_war_tower.gd")
 const SQ := preload("res://tests/test_war_squad.gd")
+const RigSquad := preload("res://tests/test_war_ranks_powers.gd")
 const NAMES := ["ram", "catapult", "tower"]
 const SIDES := ["se", "sw"]
 
@@ -23,6 +24,7 @@ static func run(t) -> void:
 	_beside(t)
 	_shafts(t)
 	_fire(t)
+	_light_only(t)
 	_struck(t)
 	_wreck(t)
 	_sinks(t)
@@ -294,6 +296,7 @@ static func _fire(t) -> void:
 			body._process(1.0)
 			var night := look == Town.Look.NIGHT
 			t.check((lights.sample(ram.ground_pos).r > 0.3) == night and (body._glow != null) == night, "engine fire: it lights the field by night only")
+			t.check(not lights.reaches(Rect2(ram.ground_pos - Vector2.ONE, Vector2.ONE * 2.0)), "engine fire: its light is for show only")
 			t.check(absf(body._fire.modulate.r * body.modulate.r - 1.0) < 0.01, "engine fire: the flames themselves are never darkened")
 			match how:
 				"cold":
@@ -312,6 +315,29 @@ static func _fire(t) -> void:
 				body.free()
 			RT._done(s)
 	TownLook.active = was
+
+
+## The light of a wreck's fire is for show: it colours the ranks near it and leaves their world points as they were last made. (A light that reached them had the points made anew at once, so those who
+## stepped out of a marching column did so some frames further on: one battle of 114 went another way, crusade_night_passage_play_3.)
+static func _light_only(t) -> void:
+	for shown: bool in [true, false]:
+		var s: Dictionary = RigSquad.world()
+		var lights := LightField.new()
+		lights.ambient = 0.4
+		(s.field as EnemyField).lights = lights
+		var sq := RigSquad.block(s)
+		var layer := sq.rank_layer
+		RigSquad.run_for(s, 0.5)
+		lights.add_static(sq.rank_world(8), 6.0, Color(1.0, 0.5, 0.2), 0.8, 0.25, shown)
+		for k in WarRankLayer.EVERY:
+			layer.tick(1.0 / 60.0)
+		t.check(layer.light_of(8) != Color.WHITE and layer._lit_shown == shown, "a light%s: it colours the ranks" % (" for show" if shown else ""))
+		var was := sq.ranks.pos.duplicate()
+		sq.ranks.set_frame(sq.lead() + Vector2(1.0, 0.0), sq.facing)  # (the block has gone on, and nobody has asked for its places yet)
+		layer._light_ranks(not shown, shown)
+		t.check((sq.ranks._stale and sq.ranks.pos == was) == shown, "a light%s: the places are %s" % [" for show" if shown else "", "left alone" if shown else "made anew"])
+		RigSquad.done(s)
+		lights.free()
 
 
 static func _struck(t) -> void:

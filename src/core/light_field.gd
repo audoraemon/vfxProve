@@ -25,6 +25,8 @@ var _next_id := 1
 var _time := 0.0
 ## mute(): the static lights with an id below this are the muted ones; -1 while nothing is muted.
 var _mute_below := -1
+## How many of the static lights are for show only (add_static).
+var _shown := 0
 
 
 ## Follow a QuadFx light pool: intensity is read from its shader each frame; position from
@@ -55,12 +57,16 @@ func pulse(center: Vector2, radius: float, color: Color, intensity: float, secon
 	_dynamic.append(l)
 
 
-## Persistent light (torches, braziers) with optional flicker 0..1. Returns an id for remove().
-func add_static(center: Vector2, radius: float, color: Color, intensity: float, flicker := 0.0) -> int:
+## Persistent light (torches, braziers) with optional flicker 0..1. Returns an id for remove(). `shown`: a light that came with a picture and must not change what happens in the night (a wreck's
+## fire): it lights as any other, but reaches() names it only to who asks for such lights.
+func add_static(center: Vector2, radius: float, color: Color, intensity: float, flicker := 0.0, shown := false) -> int:
 	var id := _next_id
 	_next_id += 1
 	var l := {"pos": center, "radius": radius, "color": color, "intensity": intensity, "base": intensity,
 		"life": -1.0, "static": true, "id": id, "flicker": flicker, "quad": null, "getter": Callable()}
+	if shown:
+		l["shown"] = true
+		_shown += 1
 	_lights.append(l)
 	for key in _bin(center, radius):
 		(_cells[key] as Array[Dictionary]).append(l)
@@ -110,6 +116,10 @@ func mute(share: float) -> void:
 
 
 func remove(id: int) -> void:
+	if _shown > 0:
+		for l in _lights:
+			if l.get("id", 0) == id and l.has("shown"):
+				_shown -= 1
 	_lights = _lights.filter(func(l): return l.get("id", 0) != id)
 	for key in _cells:
 		var list: Array[Dictionary] = _cells[key]
@@ -120,6 +130,7 @@ func remove(id: int) -> void:
 
 func clear() -> void:
 	_mute_below = -1
+	_shown = 0
 	_lights.clear()
 	_dynamic.clear()
 	_cells.clear()
@@ -196,17 +207,19 @@ func sample(g: Vector2, with_static := true, steady := false) -> Color:
 	return Color(r, gr, b, 1.0)
 
 
-## Whether the light of anything that burns reaches into `box` (a body of men asks once, and samples for each of them only then).
-func reaches(box: Rect2) -> bool:
+## Whether the light of anything that burns reaches into `box` (a body of men asks once, and samples for each of them only then). `shown`: whether one that is for show only does (add_static).
+func reaches(box: Rect2, shown := false) -> bool:
+	if shown and _shown == 0:
+		return false
 	for l in _dynamic:
-		if _touches(l, box):
+		if not shown and _touches(l, box):
 			return true
 	var c0 := _cell(box.position)
 	var c1 := _cell(box.end)
 	for y in range(c0.y, c1.y + 1):
 		for x in range(c0.x, c1.x + 1):
 			for l: Dictionary in _cells.get(Vector2i(x, y), _EMPTY):
-				if _touches(l, box):
+				if l.has("shown") == shown and _touches(l, box):
 					return true
 	return false
 

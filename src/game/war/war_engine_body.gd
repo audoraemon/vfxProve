@@ -657,7 +657,7 @@ func _lamp_now(hot: float) -> void:
 	_lamp_hot = hot
 	if _lamp > 0:
 		lights.remove(_lamp)
-	_lamp = lights.add_static(_ground, LAMP_R, Color(1.0, 0.52, 0.2), LAMP * hot, 0.25) if hot > 0.0 else 0
+	_lamp = lights.add_static(_ground, LAMP_R, Color(1.0, 0.52, 0.2), LAMP * hot, 0.25, true) if hot > 0.0 else 0
 
 
 ## The flames where the table puts them, sinking with the heap, and the smoke over them.

@@ -291,8 +291,14 @@ class Part extends Node2D:
 	var on := false
 	## Redrawn every frame (candles, runes): set_process(true) with pulse.
 	var pulse := false
+	## Its light breathes (a brazier's flame). Every other part stands in one steady light, the walls' own.
+	var breathes := false
 	## A gate stone's height out of the floor, 0 (lowered) to 1 (raised), easing toward `on`.
 	var lift := 0.0
+
+	func _ready() -> void:
+		# Processing is switched on for a script with _process() just before _ready(), whatever was set before: it is settled here.
+		set_process(pulse or breathes)
 
 	func _draw() -> void:
 		art._draw_part(self)
@@ -711,7 +717,7 @@ func setup(m: CubeMaze) -> CubeArt:
 	var corners := court_corners(maze)
 	for i in COURT_PIECES:
 		var piece := _add_part(&"statue" if i == 0 else &"brazier", i, corners[i])
-		piece.set_process(piece.kind == &"brazier")
+		piece.breathes = piece.kind == &"brazier"
 	for k: StringName in [&"seats", &"gate", &"tree"]:
 		for c in get_children():
 			if c is Part and (c as Part).kind == k:
@@ -1854,9 +1860,8 @@ static func door_jambs(g: Vector2) -> Array[Rect2]:
 func _add_door(k: int) -> void:
 	var at := door_jambs(arch_placement(k).g)
 	var far := _part(&"arch", k)
-	far.set_process(false)
 	far.position = Iso.ground_to_screen(at[0].end)  # sorted at its nearer corner, as what stands on it
-	_add_part(&"door_near", k, at[1].end).set_process(false)
+	_add_part(&"door_near", k, at[1].end)
 
 
 ## One side of a gateway: on the wall's end, the painted lantern pillar, as on every other wall end, flowers beside it (`out`: away

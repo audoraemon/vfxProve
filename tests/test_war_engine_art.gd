@@ -1,6 +1,6 @@
 extends RefCounted
 ## The siege engines' new pictures (battle visuals, round 1): the table and the sheets agree, the pose follows the engine, the body cuts the engine into slices in the draw order, its helpers stand for the
-## crew, arrows stick, and a wreck stays on the field after the engine is gone. `--engines=old` keeps WarParts' drawing.
+## crew, arrows stick, and a wreck stays on the field after the engine is gone.
 
 const RT := preload("res://tests/test_war_ram.gd")
 const CT := preload("res://tests/test_war_catapult.gd")
@@ -12,7 +12,6 @@ const SIDES := ["se", "sw"]
 
 
 static func run(t) -> void:
-	WarEngineArt.set_on(true)
 	_table(t)
 	_poses(t)
 	_slices(t)
@@ -29,8 +28,6 @@ static func run(t) -> void:
 	_wreck(t)
 	_sinks(t)
 	_works(t)
-	_old(t)
-	WarEngineArt.set_on(true)
 
 
 static func _table(t) -> void:
@@ -439,12 +436,3 @@ static func _works(t) -> void:
 	b.fall(func(_at: Vector2) -> bool: return true)
 	t.check(b._bar_row.kinds.all(func(k: StringName) -> bool: return k == &""), "works: no heap over a hole")
 	b.free()
-
-
-static func _old(t) -> void:
-	WarEngineArt.set_on(false)
-	var s: Dictionary = RT._ram_world()
-	var ram: WarRam = s.ram
-	ram._take_body()
-	t.check(ram.body == null and WarEngineArt.engine("ram", "se").is_empty() and WarEngineArt.stone().is_empty(), "engines=old: nothing of the new pictures")
-	RT._done(s)

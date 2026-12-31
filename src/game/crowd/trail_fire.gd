@@ -320,20 +320,19 @@ func _redraw() -> void:
 class TrailLayer extends Node2D:
 	const CHAR := Color(0.1, 0.05, 0.03, 0.42)
 	const GLOW := Color(1.0, 0.45, 0.12, 0.28)
-	const FLAME := Color("ff5a1a")
 	const FLAME_MID := Color("ffa030")
 	const FLAME_HOT := Color("fff0a0")
 	## A ground circle of RADIUS on screen: Iso's 64 x 32 cell, so this many pixels across each way per ground unit.
 	const ISO_X := 45.25
 	const ISO_Y := 22.63
-	## Low flames a patch, and how tall the tallest stands (screen pixels).
-	const TONGUES := 5
-	const TONGUE_TALL := 10.0
+	## Low flames a patch, and their heights in turn (screen pixels, FireArt's).
+	const TONGUES := 4
+	const TONGUE_TALL := [15.0, 10.0, 10.0]
 	## Screen pixels round a patch's point within which it counts as on screen.
 	const CULL := 48.0
 	## The atlas: FRAMES frames over one flicker (LOOP seconds) across, VARIANTS patterns down; a cell is CELL_W x CELL_H
 	## pixels with the patch's point at ORIGIN (the embers rise about 26 up, the flames reach about 16 either side).
-	const FRAMES := 16
+	const FRAMES := 20
 	const VARIANTS := 4
 	const LOOP := TAU / 5.0
 	const CELL_W := 34
@@ -359,33 +358,36 @@ class TrailLayer extends Node2D:
 		if trail != null and trail.count() > 0 and get_global_transform_with_canvas() != _drawn_for:
 			queue_redraw()
 
-	## The flames' atlas: for each pattern (v) and frame (f), TONGUES low tongues scattered over the patch, each licking up
-	## and down on its own phase (a wide red root, an orange tongue to its tip, a pale heart low down), and two embers
-	## rising and fading. Made once.
+	## The flames' atlas: for each pattern (v) and frame (f), TONGUES low flames (FireArt's) scattered over the patch, the far ones
+	## first, each on its own phase, and two embers rising and fading. Made once.
 	static func atlas() -> Texture2D:
 		if _atlas != null:
 			return _atlas
 		var img := Image.create(CELL_W * FRAMES, CELL_H * VARIANTS, false, Image.FORMAT_RGBA8)
 		img.fill(Color(0.0, 0.0, 0.0, 0.0))
+		FireArt.ready()
+		var fire := FireArt.sheet.get_image()
+		if fire.is_compressed():
+			fire.decompress()
+		fire.convert(Image.FORMAT_RGBA8)
 		var rx := RADIUS * ISO_X
 		var ry := RADIUS * ISO_Y
 		for v in VARIANTS:
+			var spots: Array[Vector3i] = []
+			for k in TONGUES:
+				spots.append(Vector3i(roundi(float((v * 13 + k * 29) % 33 - 16) / 16.0 * rx * 0.55), roundi(float((v * 7 + k * 11) % 9 - 4) / 4.0 * ry * 0.5), k))
+			spots.sort_custom(func(a: Vector3i, b: Vector3i) -> bool: return a.y < b.y)
 			for f in FRAMES:
 				var t := LOOP * float(f) / float(FRAMES)
 				var cell := Rect2i(f * CELL_W, v * CELL_H, CELL_W, CELL_H)
 				var o := cell.position + ORIGIN
-				for k in TONGUES:
-					var ph := float((v * 7 + k * 13) % 17)
-					var x := o.x + roundi(float((v * 13 + k * 29) % 33 - 16) / 16.0 * rx * 0.7)
-					var y := o.y + roundi(float((v * 7 + k * 11) % 9 - 4) / 4.0 * ry * 0.55)
-					var h := roundi(TONGUE_TALL * (0.35 + 0.65 * absf(sin(t * 5.0 + ph))))
-					if h < 2:
-						continue
-					var root := maxi(roundi(float(h) * 0.45), 1)
-					var hot := maxi(roundi(float(h) * 0.3), 1)
-					_blend(img, cell, Rect2i(x - 1, y - root, 3, root), Color(FLAME, 0.85))
-					_blend(img, cell, Rect2i(x, y - h, 1, h), FLAME_MID)
-					_blend(img, cell, Rect2i(x, y - hot, 1, hot), FLAME_HOT)
+				for spot in spots:
+					var frames := FireArt.frames_of("flames", TONGUE_TALL[spot.z % TONGUE_TALL.size()], float((v * 5 + spot.z * 3) % 7) / 7.0)
+					var one := frames[(f + v * 7 + spot.z * 3) % frames.size()]
+					var from := Rect2i(Vector2i(one[0]), Vector2i(one[1]))
+					var to := o + Vector2i(spot.x, spot.y) + Vector2i(one[2])
+					var seen := Rect2i(to, from.size).intersection(cell)
+					img.blend_rect(fire, Rect2i(from.position + seen.position - to, seen.size), seen.position)
 				for k in 2:
 					var rise := fmod(t / LOOP * 22.0 + float((v * 11 + k * 23) % 29), 22.0)
 					var ex := o.x + roundi(float((v * 5 + k * 17) % 21) - 10.0 + sin(TAU * t / LOOP + float(k)) * 2.0)
@@ -394,8 +396,8 @@ class TrailLayer extends Node2D:
 		_atlas = ImageTexture.create_from_image(img)
 		return _atlas
 
-	## A white ellipse the size of a patch on the ground (2 RADIUS across, iso-squashed), hard-edged as draw_circle: tinted,
-	## it is the scorch and the ember glow. Made once.
+	## A white ellipse the size of a patch on the ground (2 RADIUS across, iso-squashed), thinning in three steps to a torn edge:
+	## tinted, it is the scorch and the ember glow. Made once.
 	static func disc() -> Texture2D:
 		if _disc != null:
 			return _disc
@@ -407,8 +409,9 @@ class TrailLayer extends Node2D:
 			for y in h:
 				var u := (float(x) + 0.5) / (float(w) * 0.5) - 1.0
 				var v := (float(y) + 0.5) / (float(h) * 0.5) - 1.0
-				if u * u + v * v <= 1.0:
-					img.set_pixel(x, y, Color.WHITE)
+				var out := u * u + v * v + 0.30 * ArtKit.hash01(x / 2 * 31 + y, 77)
+				if out <= 1.0:
+					img.set_pixel(x, y, Color(1.0, 1.0, 1.0, 1.0 if out < 0.55 else (0.66 if out < 0.8 else 0.33)))
 		_disc = ImageTexture.create_from_image(img)
 		return _disc
 
@@ -450,11 +453,11 @@ class TrailLayer extends Node2D:
 			if s <= 0.0:
 				continue
 			# The flames: one atlas frame, its pattern and phase by its number, mirrored every other round of patterns,
-			# shrinking and fading with its strength.
+			# fading with its strength (never squeezed: a pixel stays a pixel).
 			var seed := trail.number(i)
 			var v := seed % VARIANTS
 			var f := (q + seed * 5) % FRAMES
 			var flip := -1.0 if (seed / VARIANTS) % 2 == 1 else 1.0
 			var src := Rect2(f * CELL_W, v * CELL_H, CELL_W, CELL_H)
-			var dst := Rect2(c.x - float(ORIGIN.x) * flip, c.y - float(ORIGIN.y) * s, float(CELL_W) * flip, float(CELL_H) * s)
+			var dst := Rect2(c.x - float(ORIGIN.x) * flip, c.y - float(ORIGIN.y), float(CELL_W) * flip, float(CELL_H))
 			draw_texture_rect_region(tex, dst, src, Color(1.0, 1.0, 1.0, s))

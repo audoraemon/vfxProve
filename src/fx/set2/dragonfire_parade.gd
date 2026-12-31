@@ -1,5 +1,5 @@
 extends FxTimeline
-## Dragonfire Parade: draconic sigil -> the earth ruptures in lava and obsidian -> a colossal fire dragon rises ->
+## Dragonfire Parade: the ground glows and cracks -> it ruptures in lava and obsidian -> a colossal fire dragon rises ->
 ## it sweeps its head left to right breathing a devastating cone of flame -> it sinks away, leaving scorched
 ## earth and fires that keep burning.
 
@@ -18,6 +18,9 @@ const FIRE_LIGHT := Color(1.0, 0.5, 0.18)
 const SH_CONE := preload("res://shaders/fire_cone.gdshader")
 const SH_STREAM := preload("res://shaders/flame_stream.gdshader")
 const JET_REACH := 0.55
+## The breath's quad across (px), and the seconds between two fires it lights on the ground.
+const JET_WIDE := 118.0
+const FIRE_EVERY := 0.05
 ## Level 5, Second Breath: seconds between the first breath ending and the second beginning.
 const SECOND_GAP := 2.0
 ## The dragon sprite faces screen down-right (south-east); the breath is locked to that facing.
@@ -30,16 +33,49 @@ const PATCH_FAR := 9.5
 const GOLDEN := 0.618034
 
 
+## A slab of the paving heaved up on end (volcano.png): it comes up out of the ground, stands, and sinks back.
+class Slab:
+	extends Node2D
+
+	const Cinderfall := preload("res://src/fx/set2/cinderfall_barrage.gd")
+
+	## 0-1: how far up it is; how tall it stands; which shape.
+	var grow := 0.0
+	var tall := 1.0
+	var shape := 0.0
+	var lights: LightField
+	var _shown := -1.0
+
+	func _process(_delta: float) -> void:
+		if grow != _shown:
+			_shown = grow
+			queue_redraw()
+		if lights != null:
+			var day := lerpf(0.72, 1.0, lights.ambient)
+			self_modulate = Color(day, day, day)
+
+	func _draw() -> void:
+		Cinderfall.Volcano.ready()
+		var at: Array = Cinderfall.Volcano.places.slabs
+		var up := roundf(float(at[3]) * clampf(tall * grow, 0.0, 1.0))
+		if up >= 1.0:
+			var n := mini(int(shape * int(at[4])), int(at[4]) - 1)
+			draw_texture_rect_region(Cinderfall.Volcano.sheet, Rect2(-float(at[2]) * 0.5, 3.0 - up, at[2], up), Rect2(float(at[0]) + n * float(at[2]), at[1], at[2], up))
+
+
 var _center_px := Vector2.ZERO
 var _dir := Vector2(1, 0)
 var _start_angle := 0.0
-var _sigil: SigilRune
 var _dragon: DragonSprite
 var _cone: QuadFx
 var _stream: PixelParticles
 var _jet: QuadFx
 var _breath_voice: Node
 var _burn_voice: Node
+## The fires the breath leaves standing on the ground it sweeps, and when the next takes hold.
+var _fires: FlameField
+var _fire_in := 0.0
+var _dice := RandomNumberGenerator.new()
 var _sweep := 0.0
 var _breathing := false
 ## Second Breath (level 5): the breath on its way back (right to left), when the current breath began, and how many there have been.
@@ -73,7 +109,7 @@ func _build() -> void:
 	_dir = FACING
 	# Arc centered on the dragon's facing, slightly biased to its right so the jet never crosses its body.
 	_start_angle = _dir.angle() - lv_sweep_arc * 0.5 - deg_to_rad(8.0)
-	_sigil = Set2Parts.sigil(self, origin, 2.4, Color("ff5a2a"), "dragon")
+	_warn()
 	# Sweep arc indicator showing the coming cone.
 	var arc := FxParts.quad(self, SH_CONE, Vector2.ONE * CONE_RADIUS * 2.0, ctx.ground)
 	arc.position = origin
@@ -99,42 +135,58 @@ func _build() -> void:
 	at(lv_t_sink, _sink)
 
 
+## The ground over the dragon cracks and glows, with dice of its own.
+func _warn() -> void:
+	_dice.seed = hash(origin)
+	var cracks := CrackNet.new()
+	cracks.place(origin)
+	cracks.z_index = 7
+	cracks.hot = 0.3
+	cracks.build_radial(_dice, 8, 2.5, _dice.randf() * TAU, 0.8, 5, 0.22, Vector2i(1, 3))
+	track(cracks, ctx.ground)
+	cracks.create_tween().tween_property(cracks, "progress", 1.0, T_ERUPT).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	var cool := cracks.create_tween()
+	cool.tween_interval(lv_t_sink)
+	cool.tween_property(cracks, "heat", 0.25, 2.0)
+	cool.tween_property(cracks, "fade", 0.0, 1.0)
+
+
 func _erupt() -> void:
 	ctx.play(&"dr_erupt", origin)
 	ctx.shake.add_trauma(0.7)
-	create_tween().tween_property(_sigil, "alpha", 0.0, 0.6)
 	var fissure := FxParts.decal(self, origin, 2.6, Color("ff6a1a"), Color("ffd27a"), Color(0.12, 0.05, 0.03, 0.9))
 	fissure.z_index = 2
 	fissure.tween_param("heat", 1.0, 0.5, 4.0)
 	fissure.tween_param("fade", 1.0, 0.0, 1.2, duration - t - 1.3)
-	# Obsidian shards and lava bursting out of the ground in a ring.
+	# The paving heaved up on end in a ring round the hole, lava bursting between the slabs.
 	for i in 16:
 		var a := TAU * i / 16.0 + ctx.rng.randf_range(-0.15, 0.15)
 		var g := origin + Vector2.RIGHT.rotated(a) * ctx.rng.randf_range(0.7, 1.9)
-		var s := IceSpike.new()
-		s.palette = 2
-		s.ground_pos = g
+		var s := Slab.new()
 		s.position = Iso.ground_to_screen(g).round()
-		s.height = ctx.rng.randf_range(22.0, 44.0)
-		s.width = ctx.rng.randf_range(6.0, 10.0)
-		s.angle = clampf((Iso.ground_to_screen(g) - _center_px).x * 0.012, -0.6, 0.6)
-		s.seed = ctx.rng.randf() * 100.0
-		s.glow = 1.0
+		s.tall = ctx.rng.randf_range(22.0, 44.0) / 44.0
+		ctx.rng.randf_range(6.0, 10.0)  # (the old shard's width)
+		s.shape = ctx.rng.randf()
 		s.lights = ctx.lights
 		track(s, stand_layer())
 		var tw := s.create_tween()
 		tw.tween_interval(i * 0.02)
 		tw.tween_property(s, "grow", 1.0, 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		tw.tween_interval(lv_t_sink - T_ERUPT + ctx.rng.randf_range(0.0, 0.6))
-		tw.tween_property(s, "shatter", 1.0, 0.6)
-		tw.tween_interval(duration - lv_t_sink - 2.0)
-		tw.tween_property(s, "fade", 0.0, 0.8)
+		tw.tween_property(s, "grow", 0.0, 1.1).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	var lava := FxParts.particles(self, ctx.overhead, _center_px, PixelParticles.Shape.SQUARE, FxParts.FIRE_LIFE)
 	lava.gravity = 360.0
 	lava.drag = 0.5
 	lava.burst(120, {"radius": 30.0, "speed": Vector2(20, 120), "alt_speed": Vector2(100, 300), "life": Vector2(0.6, 1.2),
 		"size": Vector2(1, 3)})
 	FxParts.debris(self, _center_px, 40, 30.0, Vector2(50, 220), Set2Parts.OBSIDIAN, Vector2(2, 5), true)
+	for k in 5:
+		var b := FireBlast.new()
+		b.size = [52.0, 38.0, 27.0, 38.0, 27.0][k]
+		b.pick = k * 0.23
+		b.speed = 0.85 + 0.08 * k
+		b.position = _center_px + Vector2([0, -44, 46, 26, -24][k], [0, -6, 2, -20, 14][k])
+		track(b, ctx.overhead)
 	FxParts.smoke(self, _center_px, 40.0, 30.0, 0.8, Vector2(20, 60), Vector2(5, 8), Vector2(1.2, 2.0), Color("ff5a1a"))
 	for e in ctx.field.in_radius(origin, 1.9):
 		ctx.field.kill(e, &"cinder", origin)
@@ -143,7 +195,6 @@ func _erupt() -> void:
 
 func _rise() -> void:
 	ctx.play(&"dr_roar", origin)
-	ctx.impact.impact_frame(0.05, ctx.impact.focus_of(_center_px + Vector2(0, -80)), Color(1.0, 0.9, 0.6), Color(0.15, 0.02, 0.0))
 	ctx.impact.hitstop(0.06)
 	ctx.impact.aberration(3.0, 0.4)
 	ctx.shake.add_trauma(0.9)
@@ -153,11 +204,11 @@ func _rise() -> void:
 	create_tween().tween_property(_dragon, "rise", 1.0, RISE_TIME).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	var light := FxParts.ground_light(self, origin, 4.8, FIRE_LIGHT)
 	light.set_param("flicker", 1.0)
-	light.tween_param("intensity", 0.0, 1.1, RISE_TIME)
-	light.tween_param("intensity", 1.1, 0.0, 1.2, lv_t_sink - t)
+	light.tween_param("intensity", 0.0, 0.7, RISE_TIME)
+	light.tween_param("intensity", 0.7, 0.0, 1.2, lv_t_sink - t)
 	var bloom := FxParts.bloom(self, _center_px + Vector2(0, -90), 120.0, FIRE_LIGHT, 0.0, 1.2)
-	bloom.tween_param("intensity", 0.0, 0.75, RISE_TIME)
-	bloom.tween_param("intensity", 0.75, 0.0, 1.0, lv_t_sink - t)
+	bloom.tween_param("intensity", 0.0, 0.2, RISE_TIME)
+	bloom.tween_param("intensity", 0.2, 0.0, 1.0, lv_t_sink - t)
 	bloom.life = lv_t_sink - t + 1.1
 	var haze := FxParts.heat_haze(self, _center_px + Vector2(0, -60), 120.0, 2.0)
 	haze.tween_param("strength", 2.0, 0.0, 1.0, lv_t_sink - t)
@@ -208,9 +259,9 @@ func _breathe(start := T_BREATH) -> void:
 	_cone.set_param("sweep", 0.0)
 	_cone.set_param("seed", ctx.rng.randf() * 20.0)
 	track(_cone, ctx.ground)
-	_jet = QuadFx.new().setup(SH_STREAM, Vector2(100, 72), Vector2(0.0, 0.5))
+	_jet = QuadFx.new().setup(SH_STREAM, Vector2(100, JET_WIDE), Vector2(0.0, 0.5))
 	_jet.set_param("seed", ctx.rng.randf() * 100.0)
-	_jet.set_param("width_px", 72.0)
+	_jet.set_param("width_px", JET_WIDE)
 	# Same layer as the dragon so the jet can pass behind it when breathing away from the camera.
 	track(_jet, ctx.overhead_back)
 	_jet.tween_param("fade", 0.0, 1.0, 0.12)
@@ -219,7 +270,7 @@ func _breathe(start := T_BREATH) -> void:
 	_stream.drag = 0.6
 	ctx.lights.register_quad(_cone, origin, 3.2, FIRE_LIGHT,
 		func(): return origin + Vector2.RIGHT.rotated(_beam_angle()) * CONE_RADIUS * 0.6)
-	_cone.set_param("intensity", 0.7)
+	_cone.set_param("intensity", 0.45)
 
 
 ## Where the beam points: from the arc's far end down to its start, and on the way back up again.
@@ -246,7 +297,7 @@ func _fx_process(delta: float) -> void:
 	_jet.rotation = (hit - mouth).angle()
 	# The locked sweep always aims in front of the dragon, so the jet always draws over the sprite.
 	_jet.z_index = 1
-	_jet.size = Vector2(mouth.distance_to(hit) + 12.0, 72.0)
+	_jet.size = Vector2(mouth.distance_to(hit) + 26.0, JET_WIDE)
 	_jet.set_param("length_px", _jet.size.x)
 	_jet.queue_redraw()
 	for i in int(ceil(70.0 * delta)):
@@ -255,6 +306,7 @@ func _fx_process(delta: float) -> void:
 		var life := ctx.rng.randf_range(0.25, 0.45)
 		_stream.burst(1, {"offset": hit, "velocity": (target - hit) / life, "life": Vector2(life, life),
 			"size": Vector2(3, 5), "size_end_mul": 1.6})
+	_light_fires(delta, beam_dir)
 	# Enemies and buildings inside the beam band burn.
 	for e in ctx.field.in_radius(origin, CONE_RADIUS):
 		var rel := e.ground_pos - origin
@@ -280,8 +332,21 @@ func _fx_process(delta: float) -> void:
 		_jet.tween_param("fade", 1.0, 0.0, 0.25)
 		_jet.life = _jet.age + 0.3
 		_cone.tween_param("heat", 1.0, 0.45, 1.5)
-		_cone.tween_param("intensity", 0.7, 0.0, 1.2)
+		_cone.tween_param("intensity", 0.45, 0.0, 1.2)
 		_cone.tween_param("fade", 1.0, 0.0, 2.0, duration - t - 2.1)
+
+
+## Flames take hold where the beam is on the ground, near and far, and die down behind it. A look only, with dice of its own.
+func _light_fires(delta: float, beam_dir: Vector2) -> void:
+	if _fires == null:
+		_fires = FlameField.new()
+		track(_fires, ctx.overhead_back)
+	_fire_in -= delta
+	while _fire_in <= 0.0:
+		_fire_in += FIRE_EVERY
+		var far := sqrt(_dice.randf_range(0.09, 0.92))
+		var g := origin + beam_dir.rotated(_dice.randf_range(-BEAM_HALF_ANGLE, BEAM_HALF_ANGLE)) * CONE_RADIUS * far
+		_fires.add(Iso.ground_to_screen(g), _dice.randf_range(12.0, 34.0), _dice.randf_range(0.8, 2.4))
 
 
 ## Lays patch `i` of this breath's strip on the beam at `angle`: no rng, the distance steps by the golden ratio from the strip's phase

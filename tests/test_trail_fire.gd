@@ -422,7 +422,7 @@ static func _draw_cost(t, made: Array) -> void:
 static func _night_flames(t, made: Array) -> void:
 	var night := Color(0.69, 0.76, 0.86)  # 0.86 ambient x the night's tint (0.80, 0.88, 1.0)
 	var ok := true
-	for c: Color in [Person.COL_FLAME_EDGE, Person.COL_FLAME_MID, Person.COL_FLAME_CORE, Person.COL_FIRE_GLOW, Person.COL_HOT]:
+	for c: Color in [Color.WHITE, Person.COL_FLAME_MID, Person.COL_FIRE_GLOW, Person.COL_HOT]:
 		var shown := Person.unlit(c, night) * night
 		ok = ok and absf(shown.r - c.r) < 0.001 and absf(shown.g - c.g) < 0.001 and absf(shown.b - c.b) < 0.001
 		ok = ok and Person.unlit(c, Color.WHITE).is_equal_approx(c) and Person.unlit(c, night).a == c.a

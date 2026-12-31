@@ -59,6 +59,17 @@ static var falling := 0.0
 ## Of that, how much is a storm's (0-1), and the thunders that have rolled since the town was built, for the same listener.
 static var hard := 0.0
 static var thunders := 0
+## A god's own storm over the town (Wrath of the Sky), 0-1: its cloud, its rain and the glow in its cloud. The power sets them and takes them back;
+## they only add to the weather that is there, and Ambience hears none of it: the power has sounds of its own.
+static var wrath_cloud := 0.0
+static var wrath_rain := 0.0
+static var wrath_glow := 0.0
+## Whether a town's air is there to show it.
+static var shown := false
+## Whose air that is: a town built anew comes in before the old one leaves, and the old one must not switch the new one's air off.
+static var _whose := 0
+## Seconds for a god's rain to soak the ground.
+const WRATH_SOAK := 5.0
 
 var town: Town
 var look := 0
@@ -241,7 +252,19 @@ func _shed(out: Array[Dictionary], at: Vector2, set_name: String, tall: float) -
 			"hue": ArtKit.hash01(k + i, 506) * (0.6 if gold else 0.99)})
 
 
+func _enter_tree() -> void:
+	shown = true
+	_whose = get_instance_id()
+	wrath_cloud = 0.0
+	wrath_rain = 0.0
+	wrath_glow = 0.0
+
+
 func _exit_tree() -> void:
+	if _whose != get_instance_id() and _whose != 0:
+		return
+	_whose = 0
+	shown = false
 	RenderingServer.global_shader_parameter_set(SNOW_LIES, 0.0)
 	RenderingServer.global_shader_parameter_set(SKY_SHUT, 0.0)
 	falling = 0.0
@@ -250,6 +273,8 @@ func _exit_tree() -> void:
 
 func _process(delta: float) -> void:
 	step(delta)
+	if wrath_rain > 0.35 and sky != TownSky.SNOW:
+		wet = move_toward(wet, 1.0, delta / WRATH_SOAK)
 	falling = rain
 	hard = rain * _hard()
 	_send()
@@ -356,27 +381,31 @@ func _drop_fallen() -> void:
 func _send() -> void:
 	if is_instance_valid(grade):
 		grade.mat.set_shader_parameter("cloud_drift", drift)
-	var now: Array[float] = [overcast, rain, wet, snow, lies, glow]
+	var cloud := smoothstep(0.0, 1.0, maxf(overcast, wrath_cloud))
+	var pour := maxf(rain, wrath_rain)
+	var storm := maxf(_hard(), wrath_cloud)
+	var shine := maxf(glow * glow, wrath_glow)
+	var now: Array[float] = [cloud, pour, wet, snow, lies, shine, storm]
 	if now == _sent:
 		return
 	_sent = now
 	if is_instance_valid(grade):
-		grade.mat.set_shader_parameter("overcast", smoothstep(0.0, 1.0, overcast))
-		grade.mat.set_shader_parameter("rain", rain)
-		grade.mat.set_shader_parameter("storm", _hard())
+		grade.mat.set_shader_parameter("overcast", cloud)
+		grade.mat.set_shader_parameter("rain", pour)
+		grade.mat.set_shader_parameter("storm", storm)
 		grade.mat.set_shader_parameter("snow", snow)
-		grade.mat.set_shader_parameter("glow", glow * glow)
+		grade.mat.set_shader_parameter("glow", shine)
 	RenderingServer.global_shader_parameter_set(SNOW_LIES, lies)
-	RenderingServer.global_shader_parameter_set(SKY_SHUT, smoothstep(0.0, 1.0, overcast))
+	RenderingServer.global_shader_parameter_set(SKY_SHUT, cloud)
 	if is_instance_valid(ground_wet):
 		ground_wet.visible = wet > 0.01 or lies > 0.01
 		ground_wet.material.set_shader_parameter("lies", lies)
-		ground_wet.material.set_shader_parameter("storm", _hard())
+		ground_wet.material.set_shader_parameter("storm", storm)
 		ground_wet.material.set_shader_parameter("wet", smoothstep(0.0, 1.0, wet))
-		ground_wet.material.set_shader_parameter("rain", rain)
+		ground_wet.material.set_shader_parameter("rain", pour)
 	for b in beams:
 		if is_instance_valid(b):
-			b.self_modulate.a = 1.0 - smoothstep(0.0, 1.0, overcast)
+			b.self_modulate.a = 1.0 - cloud
 	for g in shadows:
 		if is_instance_valid(g):
-			g.modulate.a = 1.0 - 0.55 * smoothstep(0.0, 1.0, overcast)
+			g.modulate.a = 1.0 - 0.55 * cloud

@@ -68,14 +68,14 @@ func _strike() -> void:
 	if not DominionParts.staged(self):
 		return
 	var sp := Iso.ground_to_screen(origin)
-	ctx.flash.call(Color(0.85, 0.92, 1.0, minf(0.3 * grow, 0.6)), 0.25)  # a gathered storm lights the screen brighter, never blinding
+	ctx.flash.call(Color(0.85, 0.92, 1.0, minf(0.16 * grow, 0.32)), 0.25)  # a gathered storm lights the screen brighter, never blinding
 	ctx.impact.hitstop(0.04)
 	ctx.impact.aberration(1.6, 0.2)
 	ctx.shake.add_trauma(0.4)
 	ctx.shake.kick(Vector2(0, 3))
 	# The bolt, twice over, from far above; the light it throws; the mark it leaves -- all `grow` times larger for a gathered storm.
 	Set2Parts.bolt(self, ctx.overhead, sp + Vector2(ctx.rng.randf_range(-30.0, 30.0) * grow, -420.0), sp, 0.32, 2.0 * grow, 3, BOLT)
-	Set2Parts.bolt(self, ctx.overhead, sp + Vector2(ctx.rng.randf_range(-12.0, 12.0) * grow, -420.0), sp, 0.2, 1.2 * grow, 1, Color("f0f8ff"))
+	Set2Parts.bolt(self, ctx.overhead, sp + Vector2(ctx.rng.randf_range(-12.0, 12.0) * grow, -420.0), sp, 0.2, 0.0, 1, Color("f0f8ff"))
 	var glow := FxParts.bloom(self, sp + Vector2(0, -6), 34.0 * grow, LIGHT, 1.2, 0.8)
 	glow.tween_param("intensity", 1.2, 0.0, 0.4, 0.0, Tween.TRANS_QUAD, Tween.EASE_OUT)
 	glow.life = 0.42
@@ -83,12 +83,11 @@ func _strike() -> void:
 	light.tween_param("intensity", 1.4, 0.0, 0.6, 0.0, Tween.TRANS_QUAD, Tween.EASE_OUT)
 	light.life = 0.62
 	var ring := FxParts.shockwave(self, origin, 1.4 * grow, FxParts.ION)
-	ring.set_param("thickness", 0.16)
-	ring.tween_param("progress", 0.05, 1.0, 0.28, 0.0, Tween.TRANS_EXPO, Tween.EASE_OUT)
-	ring.tween_param("fade", 1.0, 0.0, 0.18, 0.14)
-	ring.life = 0.36
-	var scorch := FxParts.decal(self, origin, 0.75 * grow, Color("6aa8ff"), Color("e8f4ff"))
-	scorch.tween_param("heat", 1.0, 0.0, 1.2)
-	scorch.tween_param("fade", 1.0, 0.0, 0.6, 1.2)
+	ring.set_param("thickness", 0.14)
+	ring.set_param("tint", 0.08)
+	ring.tween_param("progress", 0.12, 1.0, 0.5, 0.0, Tween.TRANS_EXPO, Tween.EASE_OUT)
+	ring.tween_param("fade", 1.0, 0.0, 0.5, 0.2)
+	ring.life = 0.72
+	FxParts.soot(self, origin, 0.8 * grow)
 	FxParts.sparks(self, ctx.overhead, sp, 18, FxParts.ION_LIFE, Vector2(60, 220), Vector2(30, 200))
 	FxParts.smoke(self, sp, 5.0, 12.0, 0.5, Vector2(14, 36), Vector2(2, 4), Vector2(0.6, 1.1))

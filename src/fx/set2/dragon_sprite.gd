@@ -1,17 +1,20 @@
 class_name DragonSprite
 extends Node2D
-## Fire dragon from PixelLab PixMiniMax clips (assets/pixellab/dragon_video), locked facing south-east
+## Fire dragon from PixelLab PixMiniMax clips, redrawn at the town's pixel size with a dark, scorched hide
+## (tools/dev/fx_sheets/dragon.py), locked facing south-east
 ## (screen down-right) like the concept: a 16-frame idle loop and a roar clip (head lowers, jaws open, head
-## turns left to right, head rises) with no fire of its own, so the procedural flame jet is the only fire.
+## turns left to right, head rises), its own little flame painted out, so the procedural flame jet is the only fire.
 ## Rising and sinking clip the sprite at the ground line so it climbs out of its lava hole.
 ## Positioned on its ground point; the lava hole in the art sits on that point.
 
-const IDLE := preload("res://assets/pixellab/dragon_video/dragon_idle.png")
+const IDLE := preload("res://assets/fx/dragon_idle.png")
 ## Frames 8..24 of the generated clip, cleaned of stray embers (the first frames spat an unwanted plume).
-const ROAR := preload("res://assets/pixellab/dragon_video/dragon_roar.png")
+const ROAR := preload("res://assets/fx/dragon_roar.png")
 const FRAME := 256.0
 const IDLE_FRAMES := 16
+## The sheets hold the clips' 256 px frames at SCALE, ACROSS to a row; places on the dragon are given in the clips' own pixels.
 const SCALE := 1.5
+const ACROSS := 6
 ## Art pixel under the ground point (center of the lava hole).
 const FOOT := Vector2(128, 236)
 const IDLE_FPS := 12.0
@@ -22,8 +25,8 @@ const FIRE_SEQ := [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
 const RECOVER_SEQ := [12, 13, 14, 15, 16]
 ## Mouth in art pixels per roar strip frame (sparse keys, interpolated); idle uses the rest pose.
 const MOUTH_REST := Vector2(169, 131)
-const MOUTH_KEYS := [[0, Vector2(195, 156)], [3, Vector2(195, 164)], [6, Vector2(195, 156)], [9, Vector2(195, 159)],
-	[11, Vector2(205, 154)], [13, Vector2(205, 156)], [14, Vector2(200, 148)], [15, Vector2(190, 133)],
+const MOUTH_KEYS := [[0, Vector2(181, 157)], [3, Vector2(181, 157)], [6, Vector2(184, 157)], [9, Vector2(187, 157)],
+	[11, Vector2(188, 157)], [13, Vector2(190, 157)], [14, Vector2(188, 150)], [15, Vector2(180, 136)],
 	[16, Vector2(169, 131)]]
 
 ## 0 buried .. 1 fully out of the ground.
@@ -107,5 +110,6 @@ func _draw() -> void:
 	var visible_h := minf(FOOT.y - sink_px + 16.0, FRAME)
 	if visible_h <= 0.0:
 		return
-	var src := Rect2(Vector2(int(fr[1]) * FRAME, 0), Vector2(FRAME, visible_h))
-	draw_texture_rect_region(tex, Rect2(_art_to_local(Vector2.ZERO), src.size * SCALE), src)
+	var n := int(fr[1])
+	var src := Rect2(Vector2(n % ACROSS, n / ACROSS) * FRAME * SCALE, (Vector2(FRAME, visible_h) * SCALE).floor())
+	draw_texture_rect_region(tex, Rect2(_art_to_local(Vector2.ZERO).round(), src.size), src)

@@ -67,6 +67,10 @@ var _next_volley := 0.0
 var volleys := 0
 var _rain_in := 0.0
 var _clouds: QuadFx
+## Whether the town's own air shows the storm (TownAir.wrath_*).
+var _in_town := false
+## By night the storm darkens far less: the town is dark already, and the player must still see who is who.
+var _by_night := false
 var _rain: PixelParticles
 ## The rain heard while the storm lasts (sky_rain, looped); faded out as the storm breaks.
 var _rain_voice: Node
@@ -126,17 +130,19 @@ func _build() -> void:
 	dim.fx = self
 	dim.z_index = 9
 	track(dim, ctx.overhead)
+	# The clouds are over the player's head: what is seen of them is their shadows, rolling in over the roofs.
 	_clouds = FxParts.quad(self, preload("res://shaders/storm_clouds.gdshader"), Vector2(3400.0, 2000.0), ctx.overhead)
-	_clouds.position = centre + Vector2(0, -120)
+	_clouds.position = (centre + Vector2(0, -120)).round()
 	_clouds.z_index = 10
-	_clouds.set_param("cover", 0.0)
-	_clouds.set_param("scale", 9.0)
-	_clouds.set_param("drift", 0.08)
 	_clouds.tween_param("cover", 0.0, 1.0, T_GATHER, 0.0, Tween.TRANS_SINE, Tween.EASE_IN_OUT)
 	_clouds.tween_param("cover", 1.0, 0.0, T_BREAK, T_GATHER + lv_storm_time, Tween.TRANS_SINE, Tween.EASE_IN_OUT)
 	_clouds.life = duration + 0.1
+	_in_town = TownAir.shown
+	_by_night = _in_town and TownLook.active == Town.Look.NIGHT
+	if _by_night:
+		_clouds.set_param("deep", 0.14)
 	# The wind rises: dust blown across the town, low.
-	var dust := FxParts.emitter(self, ctx.overhead_back, centre, PixelParticles.Shape.STREAK, FxParts.FIRE_LIFE, 60.0, T_GATHER + lv_storm_time,
+	var dust := FxParts.emitter(self, ctx.overhead_back, centre, PixelParticles.Shape.STREAK, Set2Parts.SAND_LIFE, 60.0, T_GATHER + lv_storm_time,
 		{"radius": 900.0, "velocity": Vector2(90, 0), "life": Vector2(0.6, 1.4), "size": Vector2(1, 1), "alt": Vector2(0, 8)})
 	dust.drag = 0.2
 
@@ -147,9 +153,12 @@ func _storm() -> void:
 	if not DominionParts.staged(self):
 		return
 	var centre := Iso.ground_to_screen(ctx.field.bounds.get_center())
-	_rain = FxParts.emitter(self, ctx.overhead, centre + Vector2(0, -200), PixelParticles.Shape.STREAK, RAIN, RAIN_RATE, lv_storm_time,
-		rain_spec())
-	rain_look(_rain)
+	if _in_town:
+		ctx.rng.randi()  # the town's own rain falls (TownAir); the number the particles' rain takes elsewhere
+	else:
+		_rain = FxParts.emitter(self, ctx.overhead, centre + Vector2(0, -200), PixelParticles.Shape.STREAK, RAIN, RAIN_RATE, lv_storm_time,
+			rain_spec())
+		rain_look(_rain)
 	ctx.shake.add_trauma(0.2)
 
 
@@ -169,6 +178,15 @@ static func dim_color(a: float, flicker := 0.0) -> Color:
 	return Color(STORM_DIM, STORM_DIM.a * a * (1.0 - flicker * 0.5))
 
 
+## However it ends (over, cut short, the night closed), the sky is the town's again.
+func _exit_tree() -> void:
+	super()
+	if _in_town:
+		TownAir.wrath_cloud = 0.0
+		TownAir.wrath_rain = 0.0
+		TownAir.wrath_glow = 0.0
+
+
 func _break() -> void:
 	ctx.play(&"sky_clear", origin)
 	if _rain_voice != null and is_instance_valid(_rain_voice):
@@ -183,6 +201,12 @@ func _fx_process(delta: float) -> void:
 		if t < T_GATHER + lv_storm_time and ctx.rng.randf() < delta * (0.5 if t < T_GATHER else 0.25):
 			_flicker = ctx.rng.randf_range(0.4, 0.9)
 		_clouds.set_param("flicker", _flicker)
+	if _in_town:
+		TownAir.wrath_cloud = darkness() * (0.55 if _by_night else 1.0)
+		TownAir.wrath_glow = _flicker * _flicker * 0.7
+		TownAir.wrath_rain = clampf(minf((t - T_GATHER + 1.0) / 2.0, (T_GATHER + lv_storm_time + T_BREAK * 0.6 - t) / T_BREAK), 0.0, 1.0)
+		if _clouds != null and is_instance_valid(_clouds):
+			_clouds.set_param("rain", TownAir.wrath_rain)
 	if not storming():
 		return
 	if t >= _next_volley:
@@ -286,7 +310,7 @@ func _bolt(at: Vector2, hard: bool) -> void:
 	if not DominionParts.staged(self):
 		return
 	var sp := Iso.ground_to_screen(at)
-	ctx.flash.call(Color(0.85, 0.92, 1.0, 0.3 if hard else 0.14), 0.22)
+	ctx.flash.call(Color(0.85, 0.92, 1.0, 0.12 if hard else 0.05), 0.22)
 	ctx.shake.add_trauma(0.45 if hard else 0.2)
 	if hard:
 		ctx.impact.hitstop(0.04)
@@ -294,23 +318,22 @@ func _bolt(at: Vector2, hard: bool) -> void:
 		ctx.shake.kick(Vector2(0, 3))
 	var b := Set2Parts.bolt(self, ctx.overhead, sp + Vector2(ctx.rng.randf_range(-30.0, 30.0), -460.0), sp, 0.3, 2.8 if hard else 1.8, 3, BOLT)
 	b.z_index = 12
-	var b2 := Set2Parts.bolt(self, ctx.overhead, sp + Vector2(ctx.rng.randf_range(-12.0, 12.0), -460.0), sp, 0.18, 1.2, 1, Color("f0f8ff"))
+	var b2 := Set2Parts.bolt(self, ctx.overhead, sp + Vector2(ctx.rng.randf_range(-12.0, 12.0), -460.0), sp, 0.18, 0.0, 1, Color("f0f8ff"))
 	b2.z_index = 12
 	var glow := FxParts.bloom(self, sp + Vector2(0, -6), 34.0 if hard else 28.0, LIGHT, 1.2, 0.8)
 	glow.tween_param("intensity", 1.2, 0.0, 0.4, 0.0, Tween.TRANS_QUAD, Tween.EASE_OUT)
 	glow.life = 0.42
-	# The blow on the ground: Smite's ring, out and gone.
+	# The blow on the ground: Smite's, wet stone and steam.
 	var ring := FxParts.shockwave(self, at, hit_r + 0.5, FxParts.ION)
-	ring.set_param("thickness", 0.16)
-	ring.tween_param("progress", 0.05, 1.0, 0.28, 0.0, Tween.TRANS_EXPO, Tween.EASE_OUT)
-	ring.tween_param("fade", 1.0, 0.0, 0.18, 0.14)
-	ring.life = 0.36
+	ring.set_param("thickness", 0.14)
+	ring.set_param("tint", 0.35)
+	ring.tween_param("progress", 0.12, 1.0, 0.45, 0.0, Tween.TRANS_EXPO, Tween.EASE_OUT)
+	ring.tween_param("fade", 1.0, 0.0, 0.4, 0.2)
+	ring.life = 0.62
 	var light := FxParts.ground_light(self, at, hit_r * 2.0, LIGHT, 1.3)
 	light.tween_param("intensity", 1.3, 0.0, 0.5, 0.0, Tween.TRANS_QUAD, Tween.EASE_OUT)
 	light.life = 0.52
-	var scorch := FxParts.decal(self, at, hit_r * 0.9, Color("6aa8ff"), Color("e8f4ff"))
-	scorch.tween_param("heat", 1.0, 0.0, 1.0)
-	scorch.tween_param("fade", 1.0, 0.0, 0.6, 1.0)
+	FxParts.soot(self, at, hit_r * 0.8)
 	FxParts.sparks(self, ctx.overhead, sp, 18 if hard else 10, FxParts.ION_LIFE, Vector2(60, 220), Vector2(30, 200))
 	if hard:
 		FxParts.smoke(self, sp, 5.0, 12.0, 0.5, Vector2(14, 36), Vector2(2, 4), Vector2(0.6, 1.1))
@@ -359,5 +382,5 @@ class Dim extends Node2D:
 		var a := fx.darkness()
 		if a <= 0.0:
 			return
-		draw_rect(Rect2(-6000, -6000, 12000, 12000), TempestFx.dim_color(a, fx._flicker))
+		draw_rect(Rect2(-6000, -6000, 12000, 12000), TempestFx.dim_color(a * (0.0 if fx._by_night else 0.45 if fx._in_town else 1.0), fx._flicker))
 

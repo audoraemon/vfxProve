@@ -258,7 +258,7 @@ func _crawl(run: Dictionary, delta: float) -> void:
 
 
 ## The crack in the ground, left for good: a jagged dark gash from `a` toward `b` as far as `reach`, lit from the deep
-## while it is new, with side cracks off it. Drawn in the ground layer in ground units. Once armed, whoever stands over
+## while it is new, with side cracks off it. In the ground layer, in ground units. Once armed, whoever stands over
 ## it falls (swallow(), every CHECK_EVERY); the rubble of what stood over it is hidden.
 class Fissure extends Node2D:
 	const GROUP := &"fx_lasting"
@@ -318,7 +318,7 @@ class Fissure extends Node2D:
 
 	func _process(delta: float) -> void:
 		advance(delta)
-		queue_redraw()
+		_look()
 
 	func advance(delta: float) -> void:
 		_age += delta
@@ -413,8 +413,9 @@ class Fissure extends Node2D:
 		var glow := QuadFx.new().setup(FxParts.SH_LIGHT, Vector2(1.0, 1.0) * (half + 1.2) * 2.0)
 		glow.position = at
 		glow.set_param("color", Color(1.0, 0.5, 0.2))
-		glow.set_param("intensity", 0.9)
-		glow.tween_param("intensity", 0.9, 0.0, COOL, 0.5)
+		glow.set_param("intensity", 0.55)
+		glow.set_param("soft", true)
+		glow.tween_param("intensity", 0.55, 0.0, COOL, 0.5)
 		glow.life = COOL + 0.6
 		add_child(glow)
 
@@ -436,79 +437,62 @@ class Fissure extends Node2D:
 		dust.burst(6, {"radius": 7.0, "speed": Vector2(8, 24), "dir": PixelParticles.Dir.OUTWARD, "alt": Vector2(0, 3),
 			"alt_speed": Vector2(3, 12), "life": Vector2(0.3, 0.6), "size": Vector2(1, 3), "size_end_mul": 1.5})
 
-	func _draw() -> void:
-		if reach <= 0.05 or _spine.size() < 2:
+	## What shows it: the gash (chasm.gdshader), the thin cracks off it, and the rubble on its lips, drawn again only when it has grown.
+	const SH_CHASM := preload("res://shaders/chasm.gdshader")
+	var _gash: QuadFx
+	var _cracks: CrackNet
+	var _shown := -1.0
+
+	func _ready() -> void:
+		var dir := (b - a).normalized()
+		var run := a.distance_to(b)
+		var profile := Image.create(_spine.size(), 1, false, Image.FORMAT_RGF)
+		for i in _spine.size():
+			profile.set_pixel(i, 0, Color(float(_spine[i][1]), float(_spine[i][2]), 0.0))
+		const ROUND := 1.6  # ground units of broken paving round it
+		var wide := (half + 0.35 + ROUND) * 2.0
+		_gash = QuadFx.new().setup(SH_CHASM, Vector2(run + ROUND * 2.0, wide), Vector2(ROUND / (run + ROUND * 2.0), 0.5))
+		_gash.position = a
+		_gash.rotation = dir.angle()
+		for row: Array in [["from", Iso.ground_to_screen(a).round()], ["dir", dir], ["run", run], ["spine", ImageTexture.create_from_image(profile)],
+				["seg", SEG], ["knots", float(_spine.size())], ["seed", fposmod(a.x * 3.7 + a.y * 1.9, 50.0)]]:
+			_gash.set_param(row[0], row[1])
+		add_child(_gash)
+		_cracks = CrackNet.new()
+		_cracks.place(a)
+		_cracks.show_behind_parent = true
+		var dice := RandomNumberGenerator.new()  # its own: the crack's rng stays as it was
+		dice.seed = hash(a) ^ hash(b)
+		var side := Vector2(-dir.y, dir.x)
+		for sc in _sides:
+			var way: Vector2 = side * float(sc[1])
+			var from: Vector2 = dir * float(sc[0]) + way * half * 0.55
+			_cracks.lines.append(CrackNet.crack_line(dice, from, way.angle() + dice.randf_range(-0.5, 0.5), float(sc[2]) + half * 0.4, 0.22, 0.75, 0.05, float(sc[0])))
+		_cracks.reach = run + 3.0
+		_cracks.hot = 0.3
+		if not _cracks.lines.is_empty():
+			add_child(_cracks)
+
+	func _look() -> void:
+		if _gash == null:
 			return
+		var heat := clampf(1.0 - (_age - 1.0) / COOL, 0.0, 1.0)
+		_gash.visible = reach > 0.05
+		_gash.set_param("reach", reach + 0.3)
+		_gash.set_param("heat", heat)
+		_cracks.progress = clampf(reach / _cracks.reach, 0.0, 1.0) if reach < a.distance_to(b) - 0.01 else 1.0
+		_cracks.heat = heat * 0.7
+		if not is_equal_approx(reach, _shown):
+			_shown = reach
+			queue_redraw()
+
+	func _draw() -> void:
 		var dir := (b - a).normalized()
 		var side := Vector2(-dir.y, dir.x)
-		var heat := clampf(1.0 - (_age - 1.0) / COOL, 0.0, 1.0)
-		var left := PackedVector2Array()
-		var right := PackedVector2Array()
-		var core := PackedVector2Array()
-		for s in _spine:
-			var along: float = s[0]
-			if along > reach:
-				break
-			var c := a + dir * along + side * float(s[1])
-			var w: float = s[2]
-			left.append(c + side * w)
-			right.append(c - side * w)
-			core.append(c)
-		# The front, as far as it has opened, tapers to a point.
-		var tip := a + dir * reach
-		left.append(tip)
-		var poly := PackedVector2Array(left)
-		for i in range(right.size() - 1, -1, -1):
-			poly.append(right[i])
-		if poly.size() >= 3:
-			draw_colored_polygon(poly, Color(0.1, 0.08, 0.1, 0.97))
-		# The depth: the middle of the gash darker still, with a lit sill along the near wall.
-		var inner := PackedVector2Array()
-		for i in core.size():
-			inner.append(core[i] + (left[i] - core[i]) * 0.55)
-		for i in range(core.size() - 1, -1, -1):
-			inner.append(core[i] + (right[i] - core[i]) * 0.75)
-		if inner.size() >= 3:
-			draw_colored_polygon(inner, Color(0.03, 0.02, 0.04, 1.0))
-		if left.size() >= 3:
-			var sill := PackedVector2Array()
-			for i in core.size():
-				sill.append(left[i])
-			for i in range(core.size() - 1, -1, -1):
-				sill.append(core[i] + (left[i] - core[i]) * 0.7)
-			draw_colored_polygon(sill, Color(0.32, 0.27, 0.24, 1.0))
-		# The deep glows while it is new, pulsing, brightest where the crack is widest.
-		if heat > 0.0 and core.size() >= 2:
-			var pulse := 0.8 + 0.2 * sin(_age * 6.0)
-			draw_polyline(core, Color(0.6, 0.12, 0.02, 0.7 * heat), 0.6)
-			draw_polyline(core, Color(DEEP, 0.75 * heat * pulse), 0.36)
-			draw_polyline(core, Color(1.0, 0.85, 0.5, 0.75 * heat * pulse), 0.14)
-			for i in range(0, core.size(), 2):
-				var w: float = _spine[i][2]
-				draw_circle(core[i], w * 0.35 * pulse, Color(1.0, 0.7, 0.3, 0.45 * heat))
-		# The lips, lit on one side, dark on the other.
-		if left.size() >= 2:
-			draw_polyline(left, Color(0.62, 0.56, 0.5, 1.0), 0.1)
-		if right.size() >= 2:
-			draw_polyline(right, Color(0.14, 0.11, 0.1, 1.0), 0.1)
-		# Rubble on the lips where the crack has reached.
-		for r in _rubble:
-			var along: float = r[0]
-			if along > reach:
+		draw_set_transform_matrix(Iso.BASIS.affine_inverse())
+		for i in _rubble.size():
+			var r: Array = _rubble[i]
+			if float(r[0]) > reach:
 				continue
-			var at := a + dir * along + side * float(r[1])
-			var sz: float = r[2]
-			draw_rect(Rect2(at - Vector2(sz, sz) * 0.5, Vector2(sz, sz)), Color(0.33, 0.3, 0.3, 1.0))
-			draw_rect(Rect2(at - Vector2(sz, sz) * 0.5, Vector2(sz, sz * 0.4)), Color(0.5, 0.46, 0.42, 1.0))
-		# Side cracks, thin, where the crack has reached.
-		for sc in _sides:
-			var along: float = sc[0]
-			if along > reach:
-				break
-			var from := a + dir * along
-			var out := side * float(sc[1])
-			var p1 := from + out * float(sc[2]) * 0.5 + dir * 0.3
-			var p2 := p1 + out * float(sc[2]) * 0.5 - dir * 0.2
-			draw_polyline(PackedVector2Array([from, p1, p2]), Color(0.05, 0.04, 0.06, 0.9), 0.1)
-			if heat > 0.0:
-				draw_line(from, p1, Color(DEEP, 0.35 * heat), 0.05)
+			var at := Iso.ground_to_screen(a + dir * float(r[0]) + side * (float(r[1]) + signf(r[1]) * 0.25)).round()
+			PuffArt.draw_piece(self, PuffArt.Piece.STONE, at, 1.0 + float(r[2]) * 22.0, float(i) * 0.5, Color(0.60, 0.55, 0.49))

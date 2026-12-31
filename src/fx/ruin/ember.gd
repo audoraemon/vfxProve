@@ -25,6 +25,7 @@ const TRAIL_MOST := 14
 const RING_OUT := 0.6
 ## A ring has at most this many patches (a cathedral's is thinned evenly): 28.
 const RING_MOST := TRAIL_MOST * 2
+const EMBER_LIGHT := Color(1.0, 0.55, 0.2)
 const SPARK := [Color("fff6d8"), Color("ffc14a"), Color("ff6a1a"), Color(0.6, 0.15, 0.05, 0.6)]
 ## How high on a person the spark comes down (screen pixels).
 const PERSON_LIFT := 10.0
@@ -133,6 +134,11 @@ func _build() -> void:
 		spark.fx = self
 		spark.z_index = 6
 		track(spark, ctx.overhead)
+		# Its light comes down with it: seen on the walls and the paving before it lands.
+		var near := FxParts.ground_light(self, landing(), 1.5, EMBER_LIGHT, 0.0)
+		near.set_param("flicker", 1.0)
+		near.tween_param("intensity", 0.0, 0.6, T_LAND, 0.0, Tween.TRANS_QUAD, Tween.EASE_IN)
+		near.life = T_LAND + 0.05
 
 
 ## Where it comes down.
@@ -187,9 +193,16 @@ func _land() -> void:
 		return
 	var sp := Iso.ground_to_screen(where) + Vector2(0, -(lift if lit else 0.0))
 	FxParts.sparks(self, ctx.overhead, sp, 14 if lit else 6, FxParts.FIRE_LIFE, Vector2(30, 120), Vector2(20, 120))
-	var glow := FxParts.ground_light(self, where, 1.6, Color(1.0, 0.55, 0.2), 0.9 if lit else 0.3)
-	glow.tween_param("intensity", 0.9 if lit else 0.3, 0.0, 1.2)
-	glow.life = 1.25
+	if lit:
+		var catch_fire := FireBlast.new()
+		catch_fire.size = 9.0 if victim != null else 13.0
+		catch_fire.pick = fposmod(where.x + where.y, 1.0)
+		catch_fire.position = sp + Vector2(0, 4)
+		track(catch_fire, ctx.overhead)
+	var glow := FxParts.ground_light(self, where, 2.6 if lit else 1.4, EMBER_LIGHT, 1.1 if lit else 0.3)
+	glow.set_param("flicker", 1.0)
+	glow.tween_param("intensity", 1.1 if lit else 0.3, 0.0, 1.5)
+	glow.life = 1.55
 	if lit and fuel != null:
 		fuel.ignite(Vector2(0, -fuel.height * 0.5), 2.5)
 	elif not lit:

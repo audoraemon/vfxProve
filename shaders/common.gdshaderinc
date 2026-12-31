@@ -1,6 +1,23 @@
 // Shared helpers for pixel VFX shaders.
 uniform float u_time = 0.0;
 
+// The UV at the middle of the art pixel a fragment lies in, so an effect keeps one pixel size at any zoom, on the ground too. `world` is the
+// fragment's place in the world: a varying set in vertex() to (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy.
+#define ART_UV(uv, world) (uv + mat2(dFdx(uv), dFdy(uv)) * (inverse(mat2(dFdx(world), dFdy(world))) * (floor(world) + 0.5 - world)))
+
+// Fire's tones, one table for every flame, jet and melt (the bake tool's FIRE): soot-red, dull red, red, orange, amber, yellow, pale, white-hot.
+vec3 fire_tone(float v) {
+	int i = int(clamp(v, 0.0, 0.999) * 8.0);
+	if (i == 0) return vec3(0.20, 0.09, 0.06);
+	if (i == 1) return vec3(0.43, 0.12, 0.04);
+	if (i == 2) return vec3(0.70, 0.20, 0.04);
+	if (i == 3) return vec3(0.89, 0.36, 0.06);
+	if (i == 4) return vec3(0.98, 0.55, 0.12);
+	if (i == 5) return vec3(1.00, 0.73, 0.26);
+	if (i == 6) return vec3(1.00, 0.87, 0.50);
+	return vec3(1.00, 0.98, 0.86);
+}
+
 // Palette ramp, darkest (c0) to brightest (c4).
 uniform vec4 c0 : source_color = vec4(0.35, 0.04, 0.03, 0.55);
 uniform vec4 c1 : source_color = vec4(0.70, 0.14, 0.06, 1.0);

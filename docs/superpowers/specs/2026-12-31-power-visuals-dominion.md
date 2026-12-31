@@ -77,5 +77,5 @@ single runs between 7 and 40 ms.
 | Anathema, hallowed | 352 to 338 | 8.44 to 8.11 | the same |
 | Will-o'-Wisp, enthrall | 382 to 380 | 7.50 to 7.28 | the same |
 
-The graphics card does 0.1 to 0.6 ms more a frame in Anathema and the wisp (the shafts add up fourteen looks a pixel). It was not the limit on this
+The graphics card does 0.1 to 0.6 ms more a frame in Anathema and the wisp, and up to 0.9 ms in Divine Schism (the shafts add up fourteen looks a pixel). It was not the limit on this
 laptop; a weaker card was not tried.

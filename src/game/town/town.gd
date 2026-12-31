@@ -71,6 +71,8 @@ func lay_mist(mist: DawnMist) -> void:
 
 ## The living air (TownAir): clouds, leaves, rain; null where there is none.
 var air: TownAir
+## The town's mood (TownMood): the light follows the alarm; null where it does not.
+var mood: TownMood
 ## Everything this town put into the field, so teardown() can take exactly that back out.
 var _built: Array[Structure] = []
 var _decor: Array[Decor] = []
@@ -342,6 +344,9 @@ func _build_look(ground: Node2D) -> void:
 	_add_look_node(grade)
 	if TownAir.on():
 		_add_air(grade, ground)
+	if TownMood.on(look):
+		mood = TownMood.new().setup(self, grade, look)
+		_add_look_node(mood)
 	# The glow over the graded world, under Battlefield's glow layer.
 	_add_look_node(TownBloom.new().setup(look))
 
@@ -415,6 +420,8 @@ func attach_houses(crowd: Crowd) -> void:
 	_houses_crowd = crowd
 	_add_herds(crowd)
 	_add_river(crowd)
+	if is_instance_valid(mood):
+		mood.crowd = crowd
 	var world: Node = _env.world_parent
 	house_life = HouseLife.new().setup(houses, self)
 	house_life.name = "HouseLife"

@@ -4474,6 +4474,13 @@ func act_on(anim: int) -> void:
 	queue_redraw()
 
 
+## The scream, the start or the flinch it is in ends here (the aftermath: nobody cries out any more).
+func fall_silent() -> void:
+	_scream_left = 0.0
+	_startle_left = 0.0
+	_flinch_left = 0.0
+
+
 func act_off() -> void:
 	if acting < 0:
 		return

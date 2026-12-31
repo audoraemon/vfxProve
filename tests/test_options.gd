@@ -195,7 +195,7 @@ static func _panel(t) -> void:  # (a coroutine: the tips rows wait a frame for t
 	var p := OptionsPanel.new().setup(s, PATH)
 	var closed := [0]
 	p.closed.connect(func() -> void: closed[0] += 1)
-	t.check(p.row == 0 and OptionsPanel.TITLE == "OPTIONS" and OptionsPanel.ROWS.size() == 8, "opens on Music, eight rows")
+	t.check(p.row == 0 and OptionsPanel.TITLE == "OPTIONS" and OptionsPanel.ROWS.size() == 9, "opens on Music, nine rows")
 	p.step(-1)
 	t.check(is_equal_approx(s.music, 0.9), "Left on Music: 0.9 (%f)" % s.music)
 	p.step(1)
@@ -321,8 +321,8 @@ static func _tips_rows(t, p: OptionsPanel, s: Settings) -> void:
 	var rows := []
 	for r in OptionsPanel.ROWS:
 		rows.append(String(r[0]))
-	t.check(rows.slice(6) == ["tips", "tips_reset"] and String(OptionsPanel.ROWS[6][1]) == "Tips" and String(OptionsPanel.ROWS[7][1]) == "Show tips again"
-		and OptionsPanel.is_toggle(6) and OptionsPanel.is_action(7) and not OptionsPanel.is_toggle(7), "Tips is a tick box, Show tips again an action row")
+	t.check(rows.slice(7) == ["tips", "tips_reset"] and String(OptionsPanel.ROWS[7][1]) == "Tips" and String(OptionsPanel.ROWS[8][1]) == "Show tips again"
+		and OptionsPanel.is_toggle(7) and OptionsPanel.is_action(8) and not OptionsPanel.is_toggle(8), "Tips is a tick box, Show tips again an action row")
 	var inside := true
 	for i in OptionsPanel.ROWS.size():
 		inside = inside and OptionsPanel.PANEL.encloses(p.bar_rect(i)) and OptionsPanel.PANEL.encloses(p.box_rect(i))
@@ -334,7 +334,7 @@ static func _tips_rows(t, p: OptionsPanel, s: Settings) -> void:
 	t.check(Rect2(0, 0, 640, 360).encloses(OptionsPanel.PANEL) and OptionsPanel.PANEL == Rect2(120, 42, 400, 276) and OptionsPanel.BAR_TOP == 92.0,
 		"the panel fits 640x360")
 	var foot_y := OptionsPanel.PANEL.end.y - 12.0
-	t.check(p.bar_rect(7).end.y + 8.0 < foot_y - UiTheme.LINE_S * 0.5 and OptionsPanel.PANEL.encloses(Rect2(OptionsPanel.PANEL.position.x + 24.0, foot_y - 10.0,
+	t.check(p.bar_rect(8).end.y + 8.0 < foot_y - UiTheme.LINE_S * 0.5 and OptionsPanel.PANEL.encloses(Rect2(OptionsPanel.PANEL.position.x + 24.0, foot_y - 10.0,
 		UiTheme.width(OptionsPanel.FOOTER, UiTheme.SIZE_SMALL), 12.0)), "the last row clears the footer and the footer is inside the panel")
 	t.check(OptionsPanel.PANEL.position.y + 26.0 + 8.0 < p.bar_rect(0).position.y, "the title clears the first row")
 	# Tips off: writes [view] tips=false, calls Tips.turn_off() (the stub host sees tips_off()).
@@ -345,20 +345,20 @@ static func _tips_rows(t, p: OptionsPanel, s: Settings) -> void:
 	t.root.add_child(host)
 	await t.process_frame
 	Tips.screen_ready(host, &"mission")
-	p.row = 6
-	t.check(s.tips and p.ticked(6), "Tips starts on")
+	p.row = 7
+	t.check(s.tips and p.ticked(7), "Tips starts on")
 	p._unhandled_input(_key(KEY_ENTER))
 	var cf := ConfigFile.new()
 	cf.load(PATH)
-	t.check(not s.tips and cf.get_value("view", "tips", true) == false and host.offs == 1 and not p.ticked(6),
+	t.check(not s.tips and cf.get_value("view", "tips", true) == false and host.offs == 1 and not p.ticked(7),
 		"ticking Tips off writes [view] tips=false and tells the host once (%d)" % host.offs)
-	p._gui_input(_click(p.box_rect(6).get_center()))
+	p._gui_input(_click(p.box_rect(7).get_center()))
 	cf.load(PATH)
 	t.check(s.tips and cf.get_value("view", "tips", false) == true and host.offs == 1, "On just sets the flag: no tips_off")
 	# Show tips again: Enter asks; No and Esc never reset; Yes does, once.
 	var calls := [0]
 	p._reset = func() -> void: calls[0] += 1
-	p.row = 7
+	p.row = 8
 	p._unhandled_input(_key(KEY_ENTER))
 	t.check(p.asking() and calls[0] == 0 and not p.ask_yes, "Enter asks first, with No chosen")
 	p._unhandled_input(_key(KEY_ENTER))
@@ -367,7 +367,7 @@ static func _tips_rows(t, p: OptionsPanel, s: Settings) -> void:
 	var closed_before := p.is_open()
 	p._unhandled_input(_key(KEY_ESCAPE))
 	t.check(not p.asking() and calls[0] == 0 and closed_before and p.is_open(), "Esc answers No and leaves the panel open")
-	p._gui_input(_click(p.bar_rect(7).get_center()))
+	p._gui_input(_click(p.bar_rect(8).get_center()))
 	t.check(p.asking(), "a click on the row asks too")
 	p._gui_input(_click(p.no_rect().get_center()))
 	t.check(not p.asking() and calls[0] == 0, "a click on No: nothing reset")
@@ -376,12 +376,12 @@ static func _tips_rows(t, p: OptionsPanel, s: Settings) -> void:
 	t.check(p.ask_yes, "Left/Right move between No and Yes")
 	p._unhandled_input(_key(KEY_ENTER))
 	t.check(not p.asking() and calls[0] == 1, "Enter on Yes resets once")
-	p._gui_input(_click(p.bar_rect(7).get_center()))
+	p._gui_input(_click(p.bar_rect(8).get_center()))
 	p._gui_input(_click(p.yes_rect().get_center()))
 	t.check(not p.asking() and calls[0] == 2, "a click on Yes resets")
-	t.check(OptionsPanel.PANEL.position.x + 24.0 + UiTheme.width("Show tips again", UiTheme.SIZE_BODY) + 2.0 <= p.bar_rect(7).position.x, "the row's label ends before the bar column (the question starts ASK_PAD in)")
+	t.check(OptionsPanel.PANEL.position.x + 24.0 + UiTheme.width("Show tips again", UiTheme.SIZE_BODY) + 2.0 <= p.bar_rect(8).position.x, "the row's label ends before the bar column (the question starts ASK_PAD in)")
 	t.check(p.no_rect().end.x < p.yes_rect().position.x and OptionsPanel.PANEL.encloses(p.yes_rect()) and OptionsPanel.PANEL.encloses(p.no_rect()), "Yes and No sit inside the panel")
-	t.check(p.bar_rect(7).position.x + OptionsPanel.ASK_PAD + UiTheme.width(OptionsPanel.ASK, UiTheme.SIZE_SMALL) + 6.0 <= p.no_rect().position.x, "the question ends before the No box")
+	t.check(p.bar_rect(8).position.x + OptionsPanel.ASK_PAD + UiTheme.width(OptionsPanel.ASK, UiTheme.SIZE_SMALL) + 6.0 <= p.no_rect().position.x, "the question ends before the No box")
 	host.free()
 	tips.free()
 	Tips.reset()
@@ -406,10 +406,10 @@ static func _pause_tips_off(t) -> void:
 	pause.setup(false, s, PATH, false, false, false, func() -> void: calls[0] += 1)
 	pause._open_options()
 	var panel: OptionsPanel = pause._panel
-	panel.row = 6
+	panel.row = 7
 	panel._unhandled_input(_key(KEY_ENTER))
 	t.check(not s.tips and host.offs == 1, "the pause menu's Options: Tips Off tells the host (%d)" % host.offs)
-	panel.row = 7
+	panel.row = 8
 	panel._unhandled_input(_key(KEY_ENTER))
 	panel._unhandled_input(_key(KEY_Y))
 	t.check(calls[0] == 1, "and Yes there calls the reset Game passed")

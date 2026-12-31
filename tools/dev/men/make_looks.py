@@ -273,6 +273,8 @@ def coat(m, im):
         skip |= {(x, y) for y in range(m.head[1] - 2, m.chin) for x in range(m.head[0], m.head[2] + 1)}
     if (m.kind, m.state, m.i) in NO_SHIELD:  # (his blade is down before him)
         skip |= {(x, y) for y in range(m.chin + 8, im.height) for x in range(m.box[2] + 1, im.width)} | {(x, y) for y in range(im.height) for x in range(m.box[2] + 5, im.width)}
+    if m.kind == "crusader_footman" and m.state == "swing" and m.view == NE:  # (and so it is from behind)
+        skip |= {(x, y) for y in range(im.height) for x in range(m.box[2] + 4, im.width)}
     of = lambda x, y: hsv(m.raw.getpixel((x, y)))
     up = m.chin - 1 if m.state != "death" and m.kind == "crusader_footman" else 0  # (what he holds up is his blade)
     boots = [(x, y) for y in range(hd.FOOT[1] - 6 if m.state != "death" else 0, im.height) for x in range(im.width) if m.raw.getpixel((x, y))[3] and of(x, y)[0] < 0.1 and of(x, y)[1] > 0.5 and of(x, y)[2] < 0.36]

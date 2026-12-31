@@ -54,8 +54,8 @@ def top(w, q, T, H):
     """The fighting top: a planked breastwork with gaps, and Halcyon's flag."""
     for s in (-1, 1):
         for c in (-1.45, 0.0, 1.45):
-            w.add("box", (c, s * q, H + 0.55), np.stack([(0, 0, 1), (0, 1, 0), (1, 0, 0)], 1), (0.72 if c else 0.62, 0.07, 0.48), OAK, plank=0.36, seed=61 + int(c) + s)
-            w.add("box", (s * q, c, H + 0.55), np.stack([(0, 0, 1), (1, 0, 0), (0, 1, 0)], 1), (0.72 if c else 0.62, 0.07, 0.48), OAK, plank=0.36, seed=71 + int(c) + s)
+            w.add("box", (c, s * q, H + 0.55), np.stack([(0, 0, 1), (0, 1, 0), (1, 0, 0)], 1), (0.72 if c else 0.62, 0.07, 0.48), OAK, plank=0.36, seed=61 + int(c) + s, rim=True)
+            w.add("box", (s * q, c, H + 0.55), np.stack([(0, 0, 1), (1, 0, 0), (0, 1, 0)], 1), (0.72 if c else 0.62, 0.07, 0.48), OAK, plank=0.36, seed=71 + int(c) + s, rim=True)
     w.box(-T, T, -T, T, H - 0.05, H + 0.05, GREY, plank=0.4, seed=3)
     w.rod((-1.7, -1.7, H), (-1.7, -1.7, H + 4.0), 0.07, OAK); w.ball((-1.7, -1.7, H + 4.05), 0.14, GOLD)
     w.add("box", (-0.75, -1.7, H + 3.25), np.eye(3), (0.90, 0.03, 0.62), CLOTH, cross=(-0.05, 0.0, 0.42, 0.11), fold=6.0)

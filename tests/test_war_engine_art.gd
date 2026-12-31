@@ -1,0 +1,204 @@
+extends RefCounted
+## The siege engines' new pictures (battle visuals, round 1): the table and the sheets agree, the pose follows the engine, the body cuts the engine into slices in the draw order, its helpers stand for the
+## crew, arrows stick, and a wreck stays on the field after the engine is gone. `--engines=old` keeps WarParts' drawing.
+
+const RT := preload("res://tests/test_war_ram.gd")
+const NAMES := ["ram", "catapult", "tower"]
+const SIDES := ["se", "sw"]
+
+
+static func run(t) -> void:
+	WarEngineArt.set_on(true)
+	_table(t)
+	_poses(t)
+	_slices(t)
+	_crew(t)
+	_struck(t)
+	_wreck(t)
+	_sinks(t)
+	_works(t)
+	_old(t)
+	WarEngineArt.set_on(true)
+
+
+static func _table(t) -> void:
+	for name: String in NAMES:
+		for side: String in SIDES:
+			var e := WarEngineArt.engine(name, side)
+			t.check(not e.is_empty(), "engine art: %s %s has a table and a sheet" % [name, side])
+			var f: Dictionary = e.frames
+			var parts: int = {"ram": 8, "catapult": 20, "tower": 6}[name]
+			t.check((f.base as Array).size() == 1 and (f.wheels as Array).size() == WarEngineArt.wheel_steps() and (f.part as Array).size() == parts and (f.wreck as Array).size() == 6 and (f.shadow as Array).size() == 2,
+				"engine art: %s %s has every frame" % [name, side])
+			var size: Vector2 = (e.tex as Texture2D).get_size()
+			var inside := true
+			for key: String in f:
+				for r: Array in f[key]:
+					inside = inside and Rect2(Vector2.ZERO, size).encloses(Rect2(r[0], r[1], r[2], r[3]))
+			t.check(inside, "engine art: every frame of %s %s lies in its sheet" % [name, side])
+			t.check((e.arrows as Array).size() >= WarEngineBody.ARROWS, "engine art: %s %s has a place for each arrow" % [name, side])
+
+
+static func _poses(t) -> void:
+	for name: String in NAMES:
+		var half: float = WarEngineArt.table().wheel_half_turn_px[name]
+		t.check(WarEngineArt.wheel(name, 0.0) == 0 and WarEngineArt.wheel(name, half) == 0, "engine art: %s's wheels look the same after half a turn" % name)
+		var seen := {}
+		for k in 64:
+			seen[WarEngineArt.wheel(name, half * float(k) / 64.0)] = true
+		t.check(seen.size() == WarEngineArt.wheel_steps(), "engine art: %s's wheels show all their steps in half a turn (%d)" % [name, seen.size()])
+	t.check(WarEngineArt.swing(0.0) == 0 and WarEngineArt.swing(-28.0) == 7 and WarEngineArt.swing(5.0) == 0, "engine art: the log hangs, swings back and strikes")
+	t.check(WarEngineArt.arm(0.0, false) == 0 and WarEngineArt.arm(60.0, false) == 15 and WarEngineArt.arm(60.0, true) == 16 and WarEngineArt.arm(0.0, true) == 19, "engine art: the arm, empty and loaded")
+	for side: String in SIDES:
+		var up := WarEngineArt.cup(side, 0.0)
+		var down := WarEngineArt.cup(side, 60.0)
+		t.check(up.y < down.y and (down.x < up.x) == (side == "se"), "engine art: the cup comes down behind the catapult (%s)" % side)
+
+
+static func _slices(t) -> void:
+	var s: Dictionary = RT._ram_world()
+	var ram: WarRam = s.ram
+	ram._take_body()
+	var b := ram.body
+	t.check(b != null and ram.y_sort_enabled and b.y_sort_enabled, "engine body: the ram has one, in the draw order")
+	var x := -INF
+	var whole := true
+	for q: WarEngineBody.Slice in b._slices:
+		whole = whole and (x == -INF or q.x0 == x) and q.x1 > q.x0
+		x = q.x1
+	var f: Dictionary = WarEngineArt.engine("ram", b.side).frames
+	for r: Array in [f.base[0], f.wreck[0], f.wreck[5]]:
+		whole = whole and float(r[4]) >= b._slices[0].x0 and float(r[4]) + float(r[2]) <= x
+	t.check(whole, "engine body: its slices lie side by side over the whole picture")
+	t.check(b._slices.any(func(q: Node2D) -> bool: return q.position.y > 4.0) and b._slices.any(func(q: Node2D) -> bool: return q.position.y < b._slices.map(func(z: Node2D) -> float: return z.position.y).max() - 12.0),
+		"engine body: a slice sorts where the engine stands on the ground there")
+	RT._done(s)
+
+
+static func _crew(t) -> void:
+	var s: Dictionary = RT._ram_world()
+	var ram: WarRam = s.ram
+	ram._take_body()
+	RT._go(s, 2.0)
+	ram.body.follow(0.1)
+	var places := WarEngineArt.crew_count("ram", ram.body.side, &"help")
+	t.check(ram.crew_beside() == 4 and ram.body.helpers.size() == places, "engine crew: the whole crew brings all its helpers (%d of %d)" % [ram.body.helpers.size(), places])
+	var fell: Person = ram.crew[0]
+	fell.die(&"fire")
+	RT._go(s, 0.2)
+	ram.body.follow(0.1)
+	t.check(ram.body.helpers.size() == roundi(float(places) * 0.75), "engine crew: a helper falls with a man of the crew (%d)" % ram.body.helpers.size())
+	for k in 4:
+		var px := WarEngineArt.crew_px("ram", "se", &"push", k)
+		t.check(px != Vector2.INF and not ram.body.covers(ram.ground_pos + Iso.screen_to_ground(px)), "engine crew: pusher %d stands beside the ram, not in it" % k)
+	RT._done(s)
+
+
+static func _struck(t) -> void:
+	var s: Dictionary = RT._ram_world()
+	var ram: WarRam = s.ram
+	ram._take_body()
+	ram.body.follow()
+	t.check(ram.body.over.a < 0.01 and ram.body._slices[0].material == null, "engine body: no colour lies over it at first")
+	ram.take_blow(&"fire")
+	ram.body.follow()
+	t.check(ram.body.over == Color.WHITE and ram.body._slices[0].material != null, "engine body: a blow lights it white")
+	ram._flash = 0.0
+	ram.body.follow()
+	t.check(ram.body._slices[0].material == null, "engine body: and the white goes")
+	for k in WarEngineBody.ARROWS + 5:
+		ram.body.stick(ram.ground_pos + Vector2(6.0, 0.0))
+	t.check(ram.body.arrows.size() == WarEngineBody.ARROWS, "engine body: no more arrows stick than it has places for")
+	t.check(ram.body.covers(ram.ground_pos + ram.heading() * 0.2) and not ram.body.covers(ram.ground_pos + Vector2(0.0, 4.0), 0.25), "engine body: it knows what ground it stands on")
+	RT._done(s)
+
+
+static func _wreck(t) -> void:
+	var s: Dictionary = RT._ram_world()
+	var ram: WarRam = s.ram
+	ram._take_body()
+	RT._go(s, 1.0)
+	ram.body.follow(0.1)
+	var body := ram.body
+	var hands := body.helpers.duplicate()
+	while not ram.wrecked():
+		ram._flash = 0.0
+		ram.take_blow(&"fire")
+		RT._go(s, 1.0)
+	t.check(is_instance_valid(body) and body.get_parent() == s.world and body.burnt >= 0.0, "engine wreck: the body leaves the engine and stays on the field")
+	t.check(body.helpers.is_empty() and hands.all(func(h: WarEngineHand) -> bool: return h.fate == &"runs"), "engine wreck: its helpers run")
+	t.check(WarEngineBody.wreck_frame(0.0) == 0 and WarEngineBody.wreck_frame(WarEngineBody.STANDS - 0.1) == 0 and WarEngineBody.wreck_frame(WarEngineBody.STANDS + WarEngineBody.FALL) == 5,
+		"engine wreck: it stands burning, then falls in")
+	body.burnt = WarEngineBody.STANDS + WarEngineBody.FALL
+	body._process(0.1)
+	t.check(int(body.pose.wreck) == 5 and body._fire != null, "engine wreck: it lies there and burns")
+	body.burnt = WarEngineBody.COLD
+	body._process(0.1)
+	t.check(is_instance_valid(body) and body._fire == null, "engine wreck: the fire goes out and the wreck stays")
+	body.over_hole = func(_at: Vector2) -> bool: return true
+	body._look = 0.0
+	body._process(0.1)
+	t.check(body.gone >= 0.0, "engine wreck: it goes when the ground goes from under it")
+	body._process(WarEngineBody.GOES_DOWN + 0.1)
+	t.check(body.is_queued_for_deletion(), "engine wreck: and is gone")
+	for h: Variant in hands:
+		if is_instance_valid(h):
+			h.free()
+	RT._done(s)
+
+
+static func _sinks(t) -> void:
+	var s: Dictionary = RT._ram_world()
+	var ram: WarRam = s.ram
+	ram._take_body()
+	var body := ram.body
+	ram.sink(ram.ground_pos + Vector2(1.0, 0.0))
+	t.check(body.gone >= 0.0 and body.burnt < 0.0 and body.get_parent() == s.world, "engine sinks: a whole engine goes down whole")
+	body.wreck()
+	t.check(body.burnt < 0.0, "engine sinks: and leaves no wreck")
+	body.free()
+	RT._done(s)
+
+
+## The field works' rows: what each length shows as they are built, struck and broken.
+static func _works(t) -> void:
+	var field := WarField.new()
+	var w := WarWorks.new().setup(field, {"works": {"stakes": 1, "barricade": 1}}, 0.0)
+	var row := w._stakes_row
+	var bar := w._bar_row
+	t.check(row.kinds.size() == w.stakes_in_row() and row.kinds.all(func(k: StringName) -> bool: return k == &"") and bar.kinds.all(func(k: StringName) -> bool: return k == &""), "works: nothing is there before it is built")
+	w.lay("stakes", 0, 0.5)
+	w.lay("barricade", 0, 0.5)
+	t.check(row.kinds.count(&"stakes") == w.stakes_drawn() and row.kinds.count(&"") > 0, "works: half the stakes stand")
+	t.check(bar.kinds.count(&"bar") > 0 and bar.kinds.count(&"bar_half") > 0 and bar.kinds.count(&"") > 0, "works: the barricade grows from one end")
+	w.lay("stakes", 0, 1.0)
+	w.lay("barricade", 0, 1.0)
+	t.check(row.kinds.count(&"stakes") == row.kinds.size() and bar.kinds.count(&"bar") == bar.kinds.size(), "works: both whole")
+	for kind: String in WarEngineArt.works().frames:
+		for f: Array in WarEngineArt.works().frames[kind]:
+			t.check(f.size() == 6 and float(f[2]) > 0.0 and Rect2(Vector2.ZERO, WarEngineArt.works().tex.get_size()).encloses(Rect2(f[0], f[1], f[2], f[3])), "works: %s lies in its sheet" % kind)
+	w._row_broken[2] = true
+	w._refresh()
+	t.check(row.kinds[2] == &"stakes_broken" and row.kinds.count(&"stakes_broken") == 1, "works: a length that has struck a horse is broken")
+	w.strike_barricade()
+	t.check(bar.kinds.count(&"bar_hurt") > 0 and bar.kinds.count(&"bar") > 0, "works: the first blow breaks its middle")
+	w.strike_barricade()
+	t.check(bar.kinds.count(&"bar_hurt") == bar.kinds.size(), "works: the second all of it")
+	w.strike_barricade()
+	t.check(bar.kinds.count(&"bar_down") == bar.kinds.size() and bar._pieces.all(func(p: Node2D) -> bool: return p.z_index < 0 and not p.z_as_relative), "works: the last leaves a heap under everyone")
+	w.fall(func(at: Vector2) -> bool: return at.distance_to(w._row_at(0.0)) < 1.0)
+	t.check(row.kinds[0] == &"" and row.kinds[-1] == &"stakes", "works: what stood where the ground fell in is gone")
+	w.free()
+	var b := WarWorks.new().setup(field, {"works": {"barricade": 1}})
+	b.fall(func(_at: Vector2) -> bool: return true)
+	t.check(b._bar_row.kinds.all(func(k: StringName) -> bool: return k == &""), "works: no heap over a hole")
+	b.free()
+
+
+static func _old(t) -> void:
+	WarEngineArt.set_on(false)
+	var s: Dictionary = RT._ram_world()
+	var ram: WarRam = s.ram
+	ram._take_body()
+	t.check(ram.body == null and WarEngineArt.engine("ram", "se").is_empty() and WarEngineArt.stone().is_empty(), "engines=old: nothing of the new pictures")
+	RT._done(s)

@@ -118,6 +118,9 @@ static func _ruts(t) -> void:
 	s.dry = func(_g: Vector2) -> float: return 1.0
 	s.rut(Vector2(0.0, -20.0), Vector2(2.0, -20.0))
 	t.check(not s._dirty_chunks.is_empty(), "earth does")
+	s._dirty_chunks.clear()
+	s.rut(Vector2(0.0, -20.0), Vector2(2.0, -20.0), WarEngineArt.GAUGE.tower)
+	t.check(not s._dirty_chunks.is_empty(), "and under broad wheels too")
 	s.free()
 
 

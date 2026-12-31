@@ -114,6 +114,7 @@ var _released_at := -100.0
 var _arm_loosed := false
 var _clicks := 0
 var _slam_due := -1.0
+var _moved_at := -100.0
 
 
 ## The battle measures the emplacement from here, not from our line's home: the line stands farther out than this, and from a catapult measured off it no deck place is within CATAPULT_REACH.
@@ -171,6 +172,7 @@ func setup(field: EnemyField, parent: Node, road: PackedVector2Array, at: Vector
 
 func _ready() -> void:
 	_sync_position()
+	_take_body()
 
 
 # --- the road ---------------------------------------------------------------------------------------------------------------------
@@ -250,6 +252,10 @@ func _wreck() -> void:
 	_next_in = -1.0
 	_aim = Vector2.INF
 	super.die(&"fire")
+	if body != null and not _sunk:  # (what goes down with its ground leaves no wreck)
+		body.over_hole = over_hole
+		body.lights = lights
+		body.wreck()
 	if cancelled != Vector2.INF:
 		throw_cancelled.emit(cancelled)
 	catapult_wrecked.emit()
@@ -265,6 +271,8 @@ func sink(hole: Vector2) -> void:
 		_wreck()
 	super.die(&"pit", hole)
 	_flash = 0.0
+	if is_instance_valid(body):
+		body.sink(hole)
 
 
 func die(kind: StringName, _source := Vector2.INF) -> void:
@@ -444,6 +452,7 @@ func _roll_to(s: float, delta: float) -> void:
 	aside = WarRig.bear(aside, lane, _speed * delta)
 	var to := _point_on(_road, _s) + Vector2(0.0, aside)
 	_rolled += Iso.ground_to_screen(ground_pos).distance_to(Iso.ground_to_screen(to))
+	_moved_at = _clock
 	ground_pos = to
 
 
@@ -531,6 +540,42 @@ func _held_still() -> bool:
 	return crowd != null and crowd.in_law(self, LawZone.NO_LEAVING)
 
 
+# --- the picture (WarEngineBody) ---------------------------------------------------------------------------------------------------
+
+## Draws the engine in slices, with its helpers and its wreck; null while the old engines are shown (WarEngineArt).
+var body: WarEngineBody
+## Callable(ground point) -> bool: whether the ground there has fallen away (a wreck that lies there goes down).
+var over_hole := Callable()
+
+
+func _take_body() -> void:
+	if body != null or not WarEngineArt.has("catapult"):
+		return
+	y_sort_enabled = true
+	body = WarEngineBody.new().setup(self, "catapult")
+	add_child(body)
+	body.follow()
+
+
+## What the body shows now (WarRam.engine_look).
+func engine_look() -> Dictionary:
+	return {"side": "sw" if _faces_left() else "se", "wheel": WarEngineArt.wheel("catapult", _rolled), "part": WarEngineArt.arm(arm_angle(), stone_in_cup()), "shift": Vector2(0.0, -roundf(hop_px())),
+		"sway": 0.0, "over": WarRam.over_now(self)}
+
+
+func engine_hands() -> float:
+	var n := crew_beside()
+	return float(n) / float(CrusadeMuster.CAT_CREW) if n >= CREW_MIN and state != State.DEAD else 0.0
+
+
+func engine_rolls() -> bool:
+	return _clock - _moved_at < 0.25
+
+
+func tag_head() -> float:
+	return WarEngineArt.height("catapult") if body != null else super()
+
+
 # --- drawing ------------------------------------------------------------------------------------------------------------------
 
 func _in_view() -> bool:
@@ -564,12 +609,14 @@ func crew_stand(k: int, n: int) -> Vector2:
 		kind = &"load"
 	elif _emplaced and winch_t() >= 0.0:
 		kind = &"haul"
-	var px := WarParts.crew_px("catapult", side, kind, k)
+	var px := WarParts.crew_px("catapult", side, kind, k) if body == null else WarEngineArt.crew_px("catapult", side, kind, k)
 	return Iso.screen_to_ground(px) if px != Vector2.INF else WarRig.crew_offset(&"catapult", k, n, heading())
 
 
 ## The screen offset (from the catapult's draw origin) of the rope's tied end, the winch drum, or INF.
 func rope_anchor() -> Vector2:
+	if body != null:
+		return WarEngineArt.point("catapult", "sw" if _faces_left() else "se", "rope")
 	var at := WarParts.rope_px("catapult", "sw" if _faces_left() else "se")
 	if at == Vector2.INF:
 		return at
@@ -625,7 +672,7 @@ const LOAD_END := CATAPULT_EVERY - STONE_WARN
 
 ## The loader's clip phase (0..1) while the stone goes in, -1 otherwise (and for the first stone, which came loaded).
 func load_phase() -> float:
-	if not _has_thrown:
+	if not _has_thrown and body == null:
 		return -1.0
 	var t := winch_t()
 	return WarRig.load_phase(LOAD_END - t) if t >= 0.0 else -1.0
@@ -636,7 +683,9 @@ func load_phase() -> float:
 func arm_loaded() -> bool:
 	if state == State.DEAD or _arm_loosed:
 		return false
-	if not _emplaced or not _has_thrown:
+	if body != null and not _emplaced:
+		return false  # (it rolls with its arm up and its stones on the wagon)
+	if body == null and (not _emplaced or not _has_thrown):
 		return true
 	return winch_t() >= LOAD_END
 
@@ -653,6 +702,8 @@ const PIVOT := Vector2(-3.5, -23.0)
 
 ## Where the middle of the stone in the cup is, in screen px from the foot, with the arm winched down `angle` degrees.
 func cup_px(angle: float) -> Vector2:
+	if body != null:
+		return WarEngineArt.cup("sw" if _faces_left() else "se", angle)
 	var dir := -1.0 if _faces_left() else 1.0
 	var e := WarParts.engine("catapult", "sw" if _faces_left() else "se")
 	var pivot := WarParts.part_point(e, {}, "arm") if not e.is_empty() else PIVOT * Vector2(dir, 1.0)
@@ -665,7 +716,7 @@ func lifted_stone() -> Vector2:
 	if u < 0.0:
 		return Vector2.INF
 	var side := "sw" if _faces_left() else "se"
-	var feet := WarParts.crew_px("catapult", side, &"load", 0)
+	var feet := WarParts.crew_px("catapult", side, &"load", 0) if body == null else WarEngineArt.crew_px("catapult", side, &"load", 0)
 	if feet == Vector2.INF:
 		return Vector2.INF
 	var hand := feet + WarRig.stone_hand(int(WarRig.LOAD_LIFT * 5.0), 5, false) * Vector2(-1.0 if side == "sw" else 1.0, 1.0)
@@ -812,6 +863,8 @@ func _draw_parts(e: Dictionary) -> void:
 
 
 func _draw_all() -> void:
+	if body != null:
+		return
 	draw_set_transform(_draw_origin)
 	if _sunk and not WarRam.set_falling(self):
 		return

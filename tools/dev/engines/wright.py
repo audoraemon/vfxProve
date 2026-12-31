@@ -17,6 +17,7 @@ PX, PY, PZ = 32 / UNIT, 16 / UNIT, 39.2 / UNIT  # px to a metre: right and down 
 VIEW = np.array([1.0, 1.0, 2 * PY / PZ]); VIEW /= np.linalg.norm(VIEW)
 L = SUN / np.linalg.norm(SUN)
 INK = (30, 25, 35)
+CAST = np.array([-0.60, 0.0, 1.0]) / np.hypot(0.60, 1.0)     # the way to the sun by which all the field's shadows are laid (WarFieldFloor.ShadePaint)
 RAMPS = dict(RAMPS)
 RAMPS.update({
     "oak":  [(28, 19, 20), (50, 33, 28), (76, 50, 35), (104, 71, 46), (134, 95, 60), (163, 121, 78), (188, 148, 102), (210, 176, 130)],
@@ -28,7 +29,11 @@ RAMPS.update({
     "ivory": [(70, 62, 74), (104, 94, 102), (140, 130, 130), (174, 164, 156), (202, 193, 180), (222, 214, 198), (238, 231, 214), (250, 244, 230)],
     "char": [(16, 14, 17), (24, 21, 24), (34, 30, 32), (46, 41, 42), (60, 53, 53), (77, 69, 67), (96, 87, 83), (116, 107, 101)],
     "stone": [(40, 38, 48), (64, 62, 72), (90, 88, 96), (116, 114, 120), (142, 140, 143), (166, 164, 164), (188, 186, 184), (208, 206, 202)],
+    "earth": [(34, 26, 25), (52, 40, 34), (72, 56, 45), (93, 73, 57), (114, 91, 70), (135, 110, 85), (156, 130, 102), (176, 150, 120)],
+    "cut":  [(70, 50, 38), (104, 78, 54), (138, 107, 74), (168, 136, 96), (194, 163, 120), (214, 186, 144), (230, 206, 168), (242, 224, 192)],
+    "sack": [(48, 40, 34), (76, 64, 52), (104, 89, 71), (132, 114, 91), (158, 139, 112), (180, 162, 134), (200, 184, 157), (218, 204, 180)],
 })
+EARTH, CUT, SACK = "earth cut sack".split()
 OAK, GREY, HIDE, ROPE, IRON, CLOTH, STONE, WHEEL, GOLD, DARK = "oak grey hide rope iron cloth stone wheel gold dark".split()
 
 
@@ -132,7 +137,7 @@ def skin(s, p, ax):
         k *= np.where(np.floor((u * 1.0 + v * 1.6 + 50) / 0.13) % 2 > 0, 1.10, 0.78)
     elif m == IRON:
         k *= 0.95 + 0.12 * noise(seed, u + 40, v + 40, 0.2, 0.2)
-    elif m == STONE:
+    elif m in (STONE, EARTH, SACK):
         k *= 0.88 + 0.22 * noise(seed, p[:, 0] + 40, p[:, 1] + p[:, 2] * 1.7 + 40, 0.16, 0.16)
     elif m == CLOTH:
         name[:] = "ivory"; k *= 0.80 + 0.07 * np.sin(u * s.get("fold", 5.0) + 0.7 * np.sin(v * 3))
@@ -180,6 +185,7 @@ def render(work, size, anchor, flip=False, corners=20):
     for q, s in enumerate(solids):
         t, p, nn, ax = cast(s, O, D); on = t < T
         T[on], who[on], Q[on], X[on] = t[on], q, p[on], ax[on]; N[on] = nn[on] @ s["R"].T
+    under = (who >= 0) & (O[:, 2] + np.where(who >= 0, T, 0) * D[2] < -0.02); who[under], T[under] = -1, np.inf     # what is in the ground is not seen
     hit = who >= 0; idx = np.nonzero(hit)[0]; P = O[idx] + T[idx, None] * D; Nn = N[idx]; Po = P + Nn * 0.03
     wheel = np.array([s["mat"] == WHEEL or s.get("hub", False) for s in solids])[who[idx]]
     shade = np.zeros(len(idx), bool)
@@ -240,7 +246,7 @@ def shadow(work, size, anchor, flip=False):
     """The ground the engine keeps the sun from: (h, w), 0 to 1, soft at its edge."""
     G = rays(size, anchor); G[:, 2] = 0.02; dark = np.zeros(len(G), bool)
     for s in turned(work, flip):
-        dark |= np.isfinite(cast(s, G, L)[0])
+        dark |= np.isfinite(cast(s, G, CAST)[0])
     return nd.uniform_filter(dark.reshape(size[1], size[0]).astype(float), 3)
 
 
@@ -283,8 +289,8 @@ def axis_turn(a, b, k):
     return np.eye(3) + np.sin(g) * K + (1 - np.cos(g)) * K @ K
 
 
-def collapse(work, k, seed=3):
-    """The engine burnt and falling in on itself, k from 0 (it stands, blackened) to 1 (a heap of charred beams)."""
+def collapse(work, k, seed=3, fire=True, stand=0.72):
+    """The engine burnt (`fire`) and falling in on itself, k from 0 (it stands) to 1 (a heap of beams)."""
     out = Work(); gen = np.random.default_rng(seed); top = max(s["c"][2] for s in work.s); lead = {}
     for s in work.s:
         r = gen.random(8); g = s.get("piece")
@@ -297,7 +303,7 @@ def collapse(work, k, seed=3):
         if s["mat"] == DARK and k > 0.1 or (skin_ or s["mat"] == ROPE) and k > 0.25 + 0.3 * r[0]:
             continue                                                            # hide, cloth and rope are the first to go
         late = 0.30 * (1 - c[2] / top) + 0.15 * r[1]; t = np.clip((k - late) / (1 - late), 0, 1); fall = t * t * (3 - 2 * t)
-        low = c[2] < 1.35 and not panel; stay = low and r[2] < 0.72            # most of the undercarriage stays where it is
+        low = c[2] < 1.35 and not panel; stay = low and (r[2] < stand or s["mat"] == EARTH)            # most of the undercarriage stays where it is
         long = int(np.argmax(h)); a = R[:, long]
         if panel:                                                               # a wall of planks: it breaks up and lies slanting
             flat = int(np.argmin(h)); n = R[:, flat]; to = np.array([0.35 * (r[3] - 0.5), 0.35 * (r[4] - 0.5), 1.0]); to /= np.linalg.norm(to)
@@ -310,7 +316,7 @@ def collapse(work, k, seed=3):
         c[2] = c[2] + (rest - c[2]) * fall; c[:2] += (r[5:7] - 0.5) * (0.5 if stay else 1.5) * fall * (0.4 if stay else 1.0)
         if g:
             lead[g] = (s["c"], s["R"], c, R); h = s["h"]
-        s.update(c=c, R=R, h=h, char=0.45 + 0.55 * min(1.0, 0.35 + k), ember=0.16 * (1 - 0.5 * k), bands=s.get("bands", ()) if h[long] == s["h"][long] else (), hem=0); out.s.append(s)
+        s.update(c=c, R=R, h=h, char=(0.45 + 0.55 * min(1.0, 0.35 + k)) * fire, ember=0.16 * (1 - 0.5 * k) * fire, bands=s.get("bands", ()) if h[long] == s["h"][long] else (), hem=0); out.s.append(s)
     return out
 
 

@@ -7218,6 +7218,12 @@ func _hazards_report(_out: Dictionary) -> void:
 # === CW4 lane C: engines ===
 ## How long a crew move shows after each step (the step refreshes it every frame, so it ends within this of the engine stopping or the crew leaving).
 const CREW_SHOW := 0.25
+## A crew figure no further than this from his place (px) is drawn at it, and goes there and back at this pace (px a second).
+const CREW_ASIDE := 70.0
+const CREW_ASIDE_PX := 48.0
+## Who is drawn so (id -> the turn he last was), and the turn.
+var _crew_shown := {}
+var _crew_turn := 0
 const CREW_GLIDE := 0.95  # a crew figure glides to his stand point at most this share of his own walking pace (steering and glide together: nobody skates)
 ## The engines whose signals are wired (instance id -> true; the tower and the catapult are made with wave 2), and each one's rolled px at the last step.
 var _eng_wired := {}
@@ -7238,6 +7244,7 @@ func _engines_begin() -> void:
 
 func _engines_step(delta: float) -> void:
 	_engines_wire()
+	_crew_turn += 1
 	_engines_lanes()
 	if ram != null and is_instance_valid(ram) and not ram.wrecked():
 		_engine_crew(ram, _crew_squad, &"ram", delta)
@@ -7245,6 +7252,8 @@ func _engines_step(delta: float) -> void:
 		_engine_crew(tower, _tower_crew, &"tower", delta)
 	if catapult != null and is_instance_valid(catapult) and not catapult.wrecked():
 		_engine_crew(catapult, _cat_crew, &"catapult", delta)
+	if not _crew_shown.is_empty():
+		_crew_released(delta)
 
 
 ## The ram has the middle of the road, the tower rolls this far north of it and the catapult this far south, from the camp to their places (Crusade War 4 Z3: they set out from one point at one pace and
@@ -7829,6 +7838,9 @@ func _is_over(at: Vector2, id: int, a: Vector2, b: Vector2, shut: Vector2) -> bo
 
 ## Wires each live engine's look-and-listen signals once: the ram's blows raise the dust at its head, the catapult clicks and slams, the tower's ramp thuds and raises dust.
 func _engines_wire() -> void:
+	for e: Variant in [ram, tower, catapult]:
+		if e != null and is_instance_valid(e) and not (e.over_hole as Callable).is_valid():
+			e.over_hole = over_hole
 	if ram != null and is_instance_valid(ram) and not _eng_wired.has(ram.get_instance_id()):
 		_eng_wired[ram.get_instance_id()] = true
 		var struck := func() -> void:
@@ -7855,6 +7867,15 @@ func _engines_wire() -> void:
 			cue.emit(WarSound.ARM_SLAM, catapult.ground_pos)
 			if dust != null:
 				dust.add(catapult.ground_pos))
+
+
+## An arrow that flew from `from` came down at `to`: whether it struck one of the engines, where it sticks (looks only).
+func arrow_in_engine(from: Vector2, to: Vector2) -> bool:
+	for e: Variant in [ram, tower, catapult]:
+		if e != null and is_instance_valid(e) and e.body != null and is_instance_valid(e.body) and e.body.covers(to, 0.25):
+			e.body.stick(from)
+			return true
+	return false
 
 
 ## An engine's crew at work: where they stand (the engine's authored stand points, glided to exactly: the squad's own steering lags a rolling engine by a step or two), the way they face
@@ -7891,6 +7912,8 @@ func _engine_crew(eng, squad: WarSquad, kind: StringName, delta: float) -> void:
 		var n := slot.y
 		_crew_glide(p, eng.ground_pos + (eng.crew_stand(k, n) as Vector2), delta)
 		_crew_last[p.get_instance_id()] = p.ground_pos
+		if eng.body != null:
+			_crew_drawn(p, eng.ground_pos + (eng.crew_stand(k, n) as Vector2), delta)
 		var hauling := -1.0
 		match kind:
 			&"ram":
@@ -7917,7 +7940,7 @@ func _engine_crew(eng, squad: WarSquad, kind: StringName, delta: float) -> void:
 				elif rolling:
 					p.show_crew(push, CREW_SHOW, -1.0, face)
 		if hauling >= 0.0:
-			hands.append(Iso.ground_to_screen(p.ground_pos) - origin + WarRig.hand_px(&"haul", left))
+			hands.append(Iso.ground_to_screen(p.ground_pos) + p.elbow - origin + WarRig.hand_px(&"haul", left))
 			sag = maxf(sag, 2.0 if hauling < 0.3 else (1.0 if hauling < 0.5 else 0.0))
 	if kind != &"tower":
 		if hands.is_empty():
@@ -7959,6 +7982,25 @@ func _crew_glide(p: Person, to: Vector2, delta: float) -> void:
 		return  # never onto a wall or a house: the squad's steering walks him round
 	p.ground_pos = at
 	p._sync_position()
+
+
+## Draws a crew figure at his place `to` (ground) while his walk has fallen a little behind a rolling engine: hands that push the air are seen beside the great engines. Looks only.
+func _crew_drawn(p: Person, to: Vector2, delta: float) -> void:
+	var gap := Iso.ground_to_screen(to) - Iso.ground_to_screen(p.ground_pos)
+	p.come_from(p.elbow.move_toward(gap if gap.length() <= CREW_ASIDE else Vector2.ZERO, CREW_ASIDE_PX * delta))
+	_crew_shown[p.get_instance_id()] = _crew_turn
+
+
+## Who works at no engine any more is drawn where he stands again.
+func _crew_released(delta: float) -> void:
+	for id: int in _crew_shown.keys():
+		if _crew_shown[id] == _crew_turn:
+			continue
+		var p := instance_from_id(id) as Person
+		if p == null or not p.is_alive() or p.elbow == Vector2.ZERO:
+			_crew_shown.erase(id)
+		else:
+			p.come_from(p.elbow.move_toward(Vector2.ZERO, CREW_ASIDE_PX * delta))
 
 
 # === CW4 lane D: the captains ===

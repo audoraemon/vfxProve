@@ -13,32 +13,38 @@ from concurrent.futures import ProcessPoolExecutor
 import catapult
 import ram
 import tower
+import works
 from wright import *
 
 STEPS = 8
 SWINGS = [-4 * i for i in range(8)]                                          # the ram's log: at rest to drawn right back
 ARMS = [(4 * i, False) for i in range(16)] + [(60, True), (40, True), (20, True), (0, True)]
+BACK = 1.35                                                                 # the battle winds the arm down by 60 degrees; it is drawn going further, to where a man can load it
 RAMPS_ = [0, 20, 42, 62, 80, 93]
 FALLS = [0.0, 0.3, 0.5, 0.7, 0.86, 1.0]
 SPEC = {
     "ram": dict(size=(130, 110), at=(66, 74), foot=ram.FOOT, rest=lambda d, part: ram.ram(d, 0, part), part=[lambda a=a: ram.ram(0, a) for a in SWINGS]),
-    "catapult": dict(size=(130, 110), at=(64, 78), foot=catapult.FOOT, rest=lambda d, part: catapult.catapult(d, 0, False, part), part=[lambda a=a, l=l: catapult.catapult(0, a, l) for a, l in ARMS]),
+    "catapult": dict(size=(130, 110), at=(64, 78), foot=catapult.FOOT, rest=lambda d, part: catapult.catapult(d, 0, False, part), part=[lambda a=a, l=l: catapult.catapult(0, a * BACK, l) for a, l in ARMS]),
     "tower": dict(size=(130, 170), at=(65, 140), foot=tower.FOOT, rest=lambda d, part: tower.tower(d, 0, part), part=[lambda a=a: tower.tower(0, a) for a in RAMPS_]),
 }
 # Where the men stand, in metres on the engine's own ground: a pusher's hands are 1.1 m before his feet.
 CREW = {
     "ram": {"push": [(-4.75, -0.8, 0), (-4.75, 0.8, 0), (-4.35, 1.95, 0), (-4.35, -1.95, 0)], "haul": [(-6.0, 0.55, 0), (-6.2, -0.55, 0)], "help": [(-5.55, 0.0, 0), (-1.9, 2.25, 0), (0.75, 2.25, 0), (-1.9, -2.25, 0), (0.75, -2.25, 0), (-5.35, 1.45, 0)]},
-    "catapult": {"push": [(-3.9, -0.7, 0), (-3.9, 0.7, 0), (-3.4, 1.9, 0), (-3.4, -1.9, 0)], "haul": [(-4.6, -0.55, 0), (-4.6, 0.75, 0), (-5.3, 0.1, 0)], "load": [(-2.9, 2.35, 0)], "help": [(-4.7, 0.0, 0), (-0.2, 2.35, 0), (-0.2, -2.35, 0), (-4.4, 1.5, 0), (-4.4, -1.5, 0), (2.2, 2.35, 0)]},
-    "tower": {"push": [(-3.7, -1.5, 0), (-3.7, -0.5, 0), (-3.7, 0.5, 0), (-3.7, 1.5, 0)], "help": [(-4.6, -1.0, 0), (-4.6, 0.0, 0), (-4.6, 1.0, 0), (-3.2, 3.2, 0), (-3.2, -3.2, 0), (0.0, 3.6, 0)], "top": [(0.7, 0.9, 9.05), (0.7, -0.8, 9.05)]},
+    "catapult": {"push": [(-3.9, -0.7, 0), (-3.9, 0.7, 0), (-3.4, 1.9, 0), (-3.4, -1.9, 0)], "haul": [(-6.0, -1.5, 0), (-6.0, 1.6, 0), (-6.9, -1.5, 0)], "load": [(-5.35, 0.75, 0)], "help": [(1.7, 2.4, 0), (-0.2, 2.45, 0), (-0.4, -2.35, 0), (1.7, -2.35, 0), (-2.6, -2.35, 0), (-2.1, 2.45, 0)]},
+    "tower": {"push": [(-3.7, -1.5, 0), (-3.7, -0.5, 0), (-3.7, 0.5, 0), (-3.7, 1.5, 0)], "help": [(-4.6, -1.0, 0), (-4.6, 0.0, 0), (-4.6, 1.0, 0), (-3.2, 3.2, 0), (-3.2, -3.2, 0), (0.0, 3.6, 0)], "top": [(-0.35, 0.55, 9.05), (0.25, -0.95, 9.05)]},
 }
 POINTS = {
     "ram": lambda s: {"head": (ram.TIP, 0, 1.62), "rope": (-3.3, 0, 1.62), "roof": (0, 0, 4.2)},
-    "catapult": lambda s: {"cup": (catapult.ROOT[0] + 0.42, 0, catapult.ROOT[2] + 4.2), "rope": (-2.2, 0, 1.6), "root": catapult.ROOT, "roof": (0.4, 0, 3.7)},
+    "catapult": lambda s: {"rope": (catapult.DRUM, 0, 1.3), "heap": (-6.3, 2.9, 0), "roof": (0.4, 0, 5.2)},
     "tower": lambda s: {"hinge": (2.44, 0, tower.HINGE), "bridge": (5.0, 0, tower.HINGE - 0.12), "roof": (0, 0, 10.1)},
 }
 FIRES = {"ram": [(-2.4, 0.3, 3.6), (-0.6, 0.2, 3.9), (1.2, 0.3, 3.7), (2.8, 0.2, 3.4), (0.2, 1.6, 1.4), (-2.6, 1.6, 1.2)],
          "catapult": [(-1.9, 0.6, 1.6), (0.7, 0.9, 3.4), (0.7, -0.9, 3.5), (1.9, 0.8, 1.7), (-0.4, 0.4, 1.9)],
          "tower": [(0.6, 0.6, 10.0), (-1.0, 1.2, 9.6), (1.9, -0.6, 7.6), (0.4, 2.2, 5.9), (2.2, 0.8, 4.0), (-1.4, 2.3, 3.2)]}
+
+
+def ball():
+    w = Work(); w.ball((0, 0, 0.42), 0.42, STONE); return w
 
 
 def one(job):
@@ -63,11 +69,17 @@ def sheet(name, flip, got):
     frames["part"] = []
     for i in range(len(p["part"])):
         q = got[name, flip, "part", i]; frames["part"].append(cut(q[0], np.any(q[0] != W[0][0], -1) & ~(q[1] & W[0][1])))
+    if name == "tower":                                                     # the near side of its breastwork, drawn again over the men who stand behind it
+        rest = p["rest"](0, True); who = render(rest, p["size"], p["at"], flip)[1]; near = np.array([bool(s.get("rim")) and s["c"][0] + s["c"][1] > 0 for s in turned(rest, flip)] + [False])[who]
+        frames["fore"] = [cut(got[name, flip, "part", 0][0], near & np.all([np.all(got[name, flip, "part", i][0] == got[name, flip, "part", 0][0], -1) for i in range(len(p["part"]))], 0))]
+    if name == "catapult":
+        for k, wk in (("stones", catapult.heap()), ("stone", ball())):
+            frames[k] = [cut(render(wk, p["size"], p["at"], flip)[0], np.ones((h, w), bool))]
     frames["wreck"] = [cut(got[name, flip, "wreck", i][0], np.ones((h, w), bool)) for i in range(len(FALLS))]
-    every = np.concatenate([f[0][f[0][..., 3] > 0][:, :3] for k in ("base", "wheels", "part") for f in frames[k]] + [frames["wreck"][-1][0][frames["wreck"][-1][0][..., 3] > 0][:, :3]] * 1)
+    every = np.concatenate([f[0][f[0][..., 3] > 0][:, :3] for k in ("base", "wheels", "part", "stones") for f in frames.get(k, [])] + [frames["wreck"][-1][0][frames["wreck"][-1][0][..., 3] > 0][:, :3]] * 1)
     n = int(np.ceil(np.sqrt(len(every)))); flat = np.resize(every, (n * n, 3)).reshape(n, n, 3).round().astype(np.uint8)
     pal = Image.fromarray(flat).quantize(88, Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE); table = np.array(pal.getpalette()[:88 * 3], float).reshape(-1, 3); table = np.vstack([table, [INK, (226, 92, 30), (250, 156, 52)]])
-    dark = shadow(p["rest"](0, True), (w + 60, h), (ax, ay), flip); low = shadow(collapse(p["rest"](0, True), 1.0), (w + 60, h), (ax, ay), flip); out = []
+    dark = shadow(p["rest"](0, True), (w + 60, h + 60), (ax, ay), flip); low = shadow(collapse(p["rest"](0, True), 1.0), (w + 60, h + 60), (ax, ay), flip); out = []
     for d in (dark, low):
         pic = np.zeros((*d.shape, 4)); pic[..., :3] = (18, 14, 26); pic[..., 3] = np.round(d * 3) / 3 * 255; out.append(cut(pic, d > 0.15))
     frames["shadow"] = out; boxes = [(k, i, f) for k in frames for i, f in enumerate(frames[k])]; boxes.sort(key=lambda b: (-b[2][0].shape[0], -b[2][0].shape[1], b[0], b[1]))
@@ -87,13 +99,51 @@ def sheet(name, flip, got):
     xs = [a for f in rows["base"] + rows["part"] + rows["wheels"] for a in (f[4], f[4] + f[2])]; ground = [[x, round(float(near_edge(hull, x + 0.5 + off[0]) - off[1]), 1)] for x in range(min(xs), max(xs) + 1, 2)]
     full = np.where((got[name, flip, "part", 0][0][..., 3:] > 0), got[name, flip, "part", 0][0], 0); solid = nd.binary_erosion(full[..., 3] > 0, iterations=4); lum = full[..., :3].mean(-1); solid &= lum > 58
     gen = np.random.default_rng(11); ys, xs2 = np.nonzero(solid & (np.indices((h, w))[0] < ay - 6)); pick = []
-    for q in gen.permutation(len(ys)):
-        if all(np.hypot(xs2[q] - a, (ys[q] - b) * 1.2) > 8 for a, b in pick):
-            pick.append((int(xs2[q]), int(ys[q])))
-        if len(pick) == 14:
-            break
+    for apart in (8, 7, 6, 5):
+        for q in gen.permutation(len(ys)):
+            if len(pick) < 14 and all(np.hypot(xs2[q] - a, (ys[q] - b) * 1.2) > apart for a, b in pick):
+                pick.append((int(xs2[q]), int(ys[q])))
     return Image.fromarray(img, "RGBA"), {"png": "%s_%s.png" % (name, "sw" if flip else "se"), "frames": rows, "ground": ground, "outline": [[round(a - off[0], 1), round(b - off[1], 1)] for a, b in hull],
-        "points": {k: px(v) for k, v in POINTS[name](0).items()}, "crew": {k: [px(q) for q in v] for k, v in CREW[name].items()}, "arrows": [[a - fx, b - fy] for a, b in pick], "fires": [px(q) for q in FIRES[name]]}
+        "points": {k: px(v) for k, v in POINTS[name](0).items()}, "cups": [px(catapult.cup(a * BACK)) for a, _ in ARMS] if name == "catapult" else [], "crew": {k: [px(q) for q in v] for k, v in CREW[name].items()}, "arrows": [[a - fx, b - fy] for a, b in pick], "fires": [px(q) for q in FIRES[name]]}
+
+
+WORKS = {"stakes": [lambda k=k: works.stakes(k) for k in range(3)], "stakes_broken": [lambda k=k: works.stakes(k, True) for k in range(3)],
+         "bar_half": [lambda k=k: works.barricade(k, "half") for k in range(4)], "bar": [lambda k=k: works.barricade(k) for k in range(4)],
+         "bar_hurt": [lambda k=k: works.barricade(k, "hurt") for k in range(4)], "bar_down": [lambda k=k: works.down(k) for k in range(4)]}
+
+
+def work_one(job):
+    kind, i = job; w = WORKS[kind][i](); at = (40, 50); pic = render(w, (80, 80), at)[0]; dark = shadow(w, (110, 90), at)
+    shade = np.zeros((*dark.shape, 4)); shade[..., :3] = (18, 14, 26); shade[..., 3] = np.round(dark * 3) / 3 * 255
+    return job, cut(pic, np.ones(pic.shape[:2], bool)), cut(shade, dark > 0.15)
+
+
+def pack(rows, width=512):
+    """Pictures [(name, picture, x, y)] in one sheet, and where each lies: name -> [sheet x, y, w, h, x, y]."""
+    rows = sorted(rows, key=lambda r: (-r[1].shape[0], -r[1].shape[1], r[0])); x = y = row = 0; at = {}
+    for name, pic, dx, dy in rows:
+        b, a = pic.shape[:2]
+        if x + a > width:
+            x, y, row = 0, y + row + 1, 0
+        at[name] = [x, y, a, b, dx, dy]; x += a + 1; row = max(row, b)
+    img = np.zeros((y + row, width, 4), np.uint8)
+    for name, pic, _, _ in rows:
+        u, v, a, b = at[name][:4]; img[v:v + b, u:u + a] = pic.round()
+    return img, at
+
+
+def works_sheet(pool):
+    got = list(pool.map(work_one, [(k, i) for k in WORKS for i in range(len(WORKS[k]))])); every = np.concatenate([g[1][0][g[1][0][..., 3] > 0][:, :3] for g in got])
+    n = int(np.ceil(np.sqrt(len(every)))); flat = np.resize(every, (n * n, 3)).reshape(n, n, 3).round().astype(np.uint8)
+    pal = Image.fromarray(flat).quantize(72, Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE); table = np.vstack([np.array(pal.getpalette()[:72 * 3], float).reshape(-1, 3), [INK]]); rows = []
+    for (kind, i), (pic, x, y), (shade, sx, sy) in got:
+        on = pic[..., 3] > 0; pic[on, :3] = table[((pic[on][:, None, :3] - table[None]) ** 2 * (0.30, 0.59, 0.11)).sum(-1).argmin(1)]
+        rows += [((kind, i), pic, x - 40, y - 50), ((kind + "_shadow", i), shade, sx - 40, sy - 50)]
+    img, at = pack(rows); out = {"png": "works.png", "frames": {}}
+    for kind in WORKS:
+        for k in (kind, kind + "_shadow"):
+            out["frames"][k] = [[int(v) for v in at[k, i]] for i in range(len(WORKS[kind]))]
+    return Image.fromarray(img, "RGBA"), out
 
 
 def main():
@@ -101,9 +151,17 @@ def main():
     names = [n for n in SPEC if arg.get("--only", n) == n]; jobs = [(n, f, k, i) for n in names for f in (False, True) for k, c in (("wheels", STEPS), ("part", len(SPEC[n]["part"])), ("wreck", len(FALLS))) for i in range(c)]
     with ProcessPoolExecutor(4) as pool:
         got = {tuple(j): (p, w) for j, p, w in pool.map(one, jobs, chunksize=4)}
+        field = works_sheet(pool) if arg.get("--only", "works") == "works" else None
     path = os.path.join(to, "engines.json"); table = json.load(open(path)) if os.path.exists(path) else {}; bad = []
     table.update({"wheel_steps": STEPS, "wheel_half_turn_px": {"ram": 0.72 * np.pi * PX * 1.118, "catapult": 0.80 * np.pi * PX * 1.118, "tower": 0.95 * np.pi * PX * 1.118}, "arms": [[a, int(l)] for a, l in ARMS], "swings": SWINGS})
     table["wheel_half_turn_px"] = {k: round(float(v), 2) for k, v in table["wheel_half_turn_px"].items()}
+    if field:
+        img, row = field; print("works", img.size)
+        if "--check" in arg:
+            old = np.asarray(Image.open(os.path.join(root, row["png"])).convert("RGBA")); bad += [] if old.shape == np.asarray(img).shape and (old == np.asarray(img)).all() and table.get("works") == json.loads(json.dumps(row)) else ["works"]
+        else:
+            img.save(os.path.join(to, row["png"]), optimize=True)
+        table["works"] = row
     for n in names:
         table.setdefault(n, {})
         for f in (False, True):

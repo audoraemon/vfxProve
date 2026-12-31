@@ -65,6 +65,10 @@ var _barricade := false
 var _strikes := 0
 var _road := PackedVector2Array()
 var _fence: Node2D
+## The new pictures (WarWorkRow; null with --engines=old): the stakes, the barricade, and where a stake has struck a figure, so that length is drawn broken.
+var _stakes_row: WarWorkRow
+var _bar_row: WarWorkRow
+var _row_broken := {}
 
 
 ## The works of `d` (WarDeploy.valid() clamps it) on `f`, each built to `progress` (1: whole, as the bench and the old deploy laid them).
@@ -81,10 +85,18 @@ func setup(f: WarField, d: Dictionary, progress := 1.0) -> WarWorks:
 		_oil_p.append(0.0)
 	_stakes_p = clampf(progress, 0.0, 1.0)
 	_barricade_p = clampf(progress, 0.0, 1.0)
+	if not WarEngineArt.works().is_empty():
+		y_sort_enabled = true
+		if _stakes:
+			_stakes_row = WarWorkRow.new().setup(_spots.stakes[0], _spots.stakes[1], stakes_in_row())
+			add_child(_stakes_row)
+		if _barricade:
+			_bar_row = WarWorkRow.new().setup(_spots.barricade[0], _spots.barricade[1])
+			add_child(_bar_row)
 	_refresh()
 	for i in _oil_p.size():
 		lay("oil", i, progress)
-	if _barricade:
+	if _barricade and _bar_row == null:
 		_fence = _Fence.new().setup(self)
 		add_child(_fence)
 	z_index = 0
@@ -231,6 +243,29 @@ func _refresh() -> void:
 		_strikes = maxi(strikes_at(_barricade_p) - _blows, 0)
 	elif not _barricade:
 		_strikes = 0
+	_dress()
+
+
+## What each length of the two rows shows now.
+func _dress() -> void:
+	if _stakes_row != null:
+		var n := _stakes_row.kinds.size()
+		var shown := ceili(float(n) * _stakes_p - 0.0001) if _stakes else 0
+		var spent := _uses <= 0 and _hits > 0
+		for i in n:
+			var there := i < shown and not _row_gone.has(i)
+			_stakes_row.put(i, (&"stakes_broken" if spent or _row_broken.has(i) else &"stakes") if there else &"", 0.55 if _stakes_p < 1.0 and i == shown - 1 else 1.0)
+	if _bar_row != null:
+		var n := _bar_row.kinds.size()
+		for i in n:
+			var kind := &""
+			if _down:
+				kind = &"bar_down" if _barricade else &""  # (nothing where the ground itself fell away)
+			elif _barricade and float(i) < float(n) * _barricade_p:
+				kind = &"bar" if _blows == 0 else (&"bar_hurt" if _blows > 1 or absf(float(i) - float(n - 1) * 0.5) < 1.6 else &"bar")
+			elif _barricade and float(i) < float(n) * (_barricade_p + 0.34) and _barricade_p > 0.0:
+				kind = &"bar_half"
+			_bar_row.put(i, kind)
 
 
 ## The share of his pace a figure keeps now: x0.5 inside a standing row of stakes or on a standing barricade, else 1. Only Halcyon's figures are slowed.
@@ -271,6 +306,11 @@ func touch(p: Person) -> float:
 	_hits += 1
 	_uses = maxi(uses_at(_stakes_p) - _hits, 0)
 	p.stun(STAKE_HALT)
+	if _stakes_row != null:
+		var s: PackedVector2Array = _spots.stakes
+		var along := s[1] - s[0]
+		_row_broken[clampi(int((p.ground_pos - s[0]).dot(along) / maxf(along.length_squared(), 0.001) * float(stakes_in_row())), 0, stakes_in_row() - 1)] = true
+		_dress()
 	queue_redraw()
 	if _uses <= 0:
 		stakes_spent.emit()
@@ -323,10 +363,12 @@ func strike_barricade() -> bool:
 		return false
 	_strikes -= 1
 	_blows += 1
+	_dress()
 	if _fence != null:
 		_fence.queue_redraw()
 	if _strikes <= 0:
 		_down = true
+		_dress()
 		barricade_broken.emit()
 		if _fence != null:
 			_fence.queue_free()
@@ -403,7 +445,7 @@ func _process(_delta: float) -> void:
 
 ## One batched draw: the stakes row and the pots (the barricade is its own y-sorted child).
 func _draw() -> void:
-	if _stakes:
+	if _stakes and _stakes_row == null:
 		_draw_stakes()
 	for pot in _pots:
 		_draw_pot(pot)

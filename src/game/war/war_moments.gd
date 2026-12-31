@@ -93,6 +93,8 @@ func _real() -> bool:
 func _arrow_landed(from: Vector2, to: Vector2, kind: int) -> void:
 	fx.arrow_hit(to, kind == WarShots.Kind.BOLT)
 	var d := _director()
+	if d != null and d.arrow_in_engine(from, to):
+		return
 	if d != null and is_instance_valid(d._art) and d._art.arrows != null:
 		d._art.arrows.land(from, to, kind == WarShots.Kind.BOLT)
 

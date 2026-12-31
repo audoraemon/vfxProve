@@ -238,12 +238,13 @@ func _ruts() -> void:
 			_rolled[id] = now
 		elif was.distance_to(now) >= ROLLED:
 			_rolled[id] = now
-			rut(was, now)
+			rut(was, now, float(WarEngineArt.GAUGE[e.body.kind]) if e.body != null else 0.0)
 
 
-## The two lines of wheels that rolled from `was` to `now`, broken where the ground is hard or wet.
-func rut(was: Vector2, now: Vector2) -> void:
-	var out := (now - was).normalized().orthogonal() * WHEELS
+## The two lines of wheels that rolled from `was` to `now`, broken where the ground is hard or wet. `gauge`: how far each wheel is from the middle (units), of the engines with broad wheels, whose ruts
+## are wider and softer; 0: the old engines' thin lines.
+func rut(was: Vector2, now: Vector2, gauge := 0.0) -> void:
+	var out := (now - was).normalized().orthogonal() * (gauge if gauge > 0.0 else WHEELS)
 	for side: Vector2 in [out, -out]:
 		var a := Iso.ground_to_screen(was + side)
 		var b := Iso.ground_to_screen(now + side)
@@ -253,6 +254,11 @@ func rut(was: Vector2, now: Vector2) -> void:
 			if WarLand.wet(g) or dry.call(g) <= 0.0:
 				continue
 			var p := a.lerp(b, float(i) / float(n)).round()
+			if gauge > 0.0:
+				_r(Rect2(p - Vector2(0.0, 1.0), Vector2.ONE), Color(RUT, 0.20))
+				_r(Rect2(p, Vector2(1.0, 2.0)), Color(RUT, 0.34))
+				_r(Rect2(p + Vector2(0.0, 2.0), Vector2.ONE), Color(RUT_LIP, 0.16))
+				continue
 			_r(Rect2(p, Vector2(1.0, 2.0)), RUT)
 			_r(Rect2(p + Vector2(0.0, 2.0), Vector2.ONE), RUT_LIP)
 

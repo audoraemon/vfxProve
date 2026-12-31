@@ -37,6 +37,7 @@ const SLOT_XS: Array[float] = [WarWallWalk.FRONT_X, WarWallWalk.BACK_X]
 const SLOT_DYS: Array[float] = [-1.35, -0.45, 0.45, 1.35]
 const WALK_H := WarWallWalk.WALK_H
 const RAMP_X := 35.1
+const DOOR := 0.22
 const CROSS_SECONDS := 1.5
 ## How long a crossing figure keeps showing his walk clip after each step of the crossing (Person.show_walk), longer than a frame so the clip never flickers.
 const WALK_SHOW := 0.4
@@ -268,6 +269,9 @@ func _cross_ramp(delta: float) -> void:
 		p.ground_pos = Vector2(lerpf(RAMP_X, slot.x, k), slot.y)
 		p._sync_position()
 		p.deck_h = WALK_H * lerpf(RAMP_TOP, 1.0, k)
+		if body != null:  # (all come out of the one doorway, and spread on the walk)
+			var narrow := clampf(slot.y - _dock_point().y, -DOOR, DOOR) - (slot.y - _dock_point().y)
+			p.come_from(Iso.ground_to_screen(Vector2(0.0, narrow)) * (1.0 - k))
 		if _cross < CROSS_SECONDS:
 			p.show_walk(WALK_SHOW)  # the ramp is a walk, not a glide: he shows his walk clip (CW3-24)
 
@@ -373,6 +377,14 @@ func _parts_name() -> String:
 	return "tower"
 
 
+func _part_now() -> int:
+	return ramp_frame()
+
+
+func engine_rolls() -> bool:
+	return super() and not at_gate()
+
+
 ## The tower has no swing rope and never strikes: no blow is ever coming (the ram's strike clock does not run in its step), whatever its dock.
 func blow_in() -> float:
 	return INF
@@ -412,6 +424,8 @@ func _parts_pose(_e: Dictionary) -> Dictionary:
 
 
 func _draw_all() -> void:
+	if body != null:
+		return
 	draw_set_transform(_draw_origin)
 	if _sunk and not set_falling(self):
 		return

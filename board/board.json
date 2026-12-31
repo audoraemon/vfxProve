@@ -1,10 +1,13 @@
 {
- "hash": "c3cf17a014c1cd6e",
- "updated": "2027-01-01T05:18:52+07:00",
+ "hash": "4964cea40cce3d7f",
+ "updated": "2027-01-01T06:17:36+07:00",
  "changes": {
-  "date": "<t:1798755532:f>",
+  "date": "<t:1798759056:f>",
   "items": [
-   "Done: The town's objects redrawn with more detail (four groups)"
+   "New: Livelier town 1 and 2: painted lanterns and washing, people who carry and sit (in progress)",
+   "New: The living town is heard: water, mills, work, animals, rain and seasons",
+   "New: Livelier town 3: a market with real trades",
+   "New: Livelier town 4: carts on the streets"
   ]
  },
  "snapshot": {
@@ -1099,6 +1102,15 @@
     "updated": "2026-12-29",
     "order": 959
    },
+   "lively-people": {
+    "title": "Livelier town 1 and 2: painted lanterns and washing, people who carry and sit",
+    "status": "doing",
+    "area": "Town",
+    "needs_you": false,
+    "branch": "feat/lively-town",
+    "updated": "2027-01-01",
+    "order": 979
+   },
    "living-countryside": {
     "title": "Living countryside",
     "status": "done",
@@ -1116,6 +1128,15 @@
     "branch": "feat/living-river",
     "updated": "2026-12-31",
     "order": 973
+   },
+   "living-town-sound": {
+    "title": "The living town is heard: water, mills, work, animals, rain and seasons",
+    "status": "done",
+    "area": "Sound",
+    "needs_you": true,
+    "branch": "feat/living-town-sound",
+    "updated": "2027-01-01",
+    "order": 982
    },
    "ln-plan": {
     "title": "The Long Night: write the implementation plan",
@@ -1152,6 +1173,15 @@
     "branch": "feat/Develop-Main",
     "updated": "2026-11-22",
     "order": 905
+   },
+   "market-trades": {
+    "title": "Livelier town 3: a market with real trades",
+    "status": "todo",
+    "area": "Town",
+    "needs_you": false,
+    "branch": "feat/lively-town",
+    "updated": "2027-01-01",
+    "order": 978
    },
    "might-gauge": {
     "title": "Might gauge: every learned ability in an Endless Night, paid from a refilling gauge",
@@ -1629,7 +1659,7 @@
     "title": "The town's objects redrawn with more detail (four groups)",
     "status": "done",
     "area": "Town",
-    "needs_you": true,
+    "needs_you": false,
     "branch": "feat/rich-objects",
     "updated": "2027-01-01",
     "order": 980
@@ -1695,7 +1725,7 @@
     "title": "Every object in the town sharp",
     "status": "done",
     "area": "Town",
-    "needs_you": true,
+    "needs_you": false,
     "branch": "fix/sharp-objects",
     "updated": "2027-01-01",
     "order": 981
@@ -2241,6 +2271,15 @@
     "branch": "feat/town-talk",
     "updated": "2026-12-25",
     "order": 1
+   },
+   "town-traffic": {
+    "title": "Livelier town 4: carts on the streets",
+    "status": "todo",
+    "area": "Town",
+    "needs_you": false,
+    "branch": "feat/lively-town",
+    "updated": "2027-01-01",
+    "order": 977
    },
    "trees-frame-homes": {
     "title": "Trees that frame homes",
@@ -3085,66 +3124,50 @@
   "branches": [
    {
     "name": "ci/feat-war-men-look",
-    "ahead": 12,
+    "ahead": 17,
     "behind": 0,
     "date": "2027-01-01",
-    "subject": "perf: who stands beside the fallen arrows is looked up a few times a second, not arrow by arrow",
+    "subject": "fix: the redrawn street lamps have face maps of their own size",
     "pushed": true
    },
    {
     "name": "feat/war-men-look",
-    "ahead": 12,
+    "ahead": 17,
     "behind": 0,
     "date": "2027-01-01",
-    "subject": "perf: who stands beside the fallen arrows is looked up a few times a second, not arrow by arrow",
+    "subject": "fix: the redrawn street lamps have face maps of their own size",
     "pushed": false
-   },
-   {
-    "name": "ci/claude-jovial-ardinghelli-d37664",
-    "ahead": 11,
-    "behind": 0,
-    "date": "2027-01-01",
-    "subject": "docs: the speed of Decree's powers",
-    "pushed": true
    },
    {
     "name": "claude/jovial-ardinghelli-d37664",
-    "ahead": 11,
+    "ahead": 16,
     "behind": 0,
     "date": "2027-01-01",
-    "subject": "docs: the speed of Decree's powers",
-    "pushed": false
-   },
-   {
-    "name": "claude/nostalgic-snyder-0415af",
-    "ahead": 5,
-    "behind": 0,
-    "date": "2027-01-01",
-    "subject": "fix: Passage's lights by night, softer pleats in the folded square",
+    "subject": "fix: the redrawn street lamps have face maps of their own size",
     "pushed": false
    },
    {
     "name": "feat/staging",
-    "ahead": 4,
-    "behind": 0,
-    "date": "2027-01-01",
-    "subject": "fix: the redrawn street lamps have face maps of their own size",
-    "pushed": true
-   },
-   {
-    "name": "feat/rich-objects",
-    "ahead": 4,
-    "behind": 0,
-    "date": "2027-01-01",
-    "subject": "fix: the redrawn street lamps have face maps of their own size",
-    "pushed": false
-   },
-   {
-    "name": "feat/living-town-sound",
-    "ahead": 2,
+    "ahead": 7,
     "behind": 0,
     "date": "2027-01-01",
     "subject": "chore: the living town's recipe script drops a recording it does not use",
+    "pushed": true
+   },
+   {
+    "name": "claude/nostalgic-snyder-0415af",
+    "ahead": 6,
+    "behind": 0,
+    "date": "2027-01-01",
+    "subject": "feat: Windfall's meteor and boulder as one great rock, warmer roads, a brighter ward by night",
+    "pushed": false
+   },
+   {
+    "name": "feat/lively-town",
+    "ahead": 4,
+    "behind": 0,
+    "date": "2027-01-01",
+    "subject": "fix: the redrawn street lamps have face maps of their own size",
     "pushed": false
    },
    {

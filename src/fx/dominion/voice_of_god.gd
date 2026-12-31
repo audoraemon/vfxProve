@@ -339,7 +339,8 @@ func _speak_show() -> void:
 	ctx.shake.kick(Vector2(0, 4))
 	at(t + 1.4, func() -> void: ctx.impact.dim(0.0, 0.5))
 	_window.ground.tween_param("gain", 1.5, 0.75, 2.6, 0.0, Tween.TRANS_QUAD, Tween.EASE_OUT)
-	_window.air.tween_param("gain", 2.4, 0.7, 3.0, 0.0, Tween.TRANS_QUAD, Tween.EASE_OUT)
+	_window.air.set_param("veil", 0.40)  # so tall a light would lie over the whole town like fog
+	_window.air.tween_param("gain", 1.8, 0.7, 3.0, 0.0, Tween.TRANS_QUAD, Tween.EASE_OUT)
 	# The wave of authority: two rings across the town, the air bending under the first.
 	for k in 2:
 		var wave := FxParts.shockwave(self, origin, 34.0, SOLAR)

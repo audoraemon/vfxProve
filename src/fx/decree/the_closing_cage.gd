@@ -620,6 +620,7 @@ class Cage extends Node2D:
 	var _sp_vel := PackedVector2Array()
 	var _sp_age := PackedFloat32Array()
 	var _sp_next := 0
+	var _sp_live := 0
 	var _grind_in := 0.0
 	var _grind_k := 0
 
@@ -653,6 +654,7 @@ class Cage extends Node2D:
 			_sp_pos[i] = at
 			_sp_vel[i] = Vector2(cos(a), sin(a)) * speed
 			_sp_age[i] = 0.0
+		_sp_live = mini(_sp_live + count, SPARKS)
 
 	## The pillar of light, and what glows on after it.
 	func blast() -> void:
@@ -680,11 +682,16 @@ class Cage extends Node2D:
 			queue_free()
 			return
 		_place()
-		for i in SPARKS:
-			if _sp_age[i] < SPARK_LIFE:
-				_sp_age[i] += delta
-				_sp_vel[i] += Vector2(0.0, SPARK_G * delta)
-				_sp_pos[i] += _sp_vel[i] * delta
+		# From the newest back: the first cold one ends it, all before it are colder.
+		_sp_live = 0
+		while _sp_live < SPARKS:
+			var i := posmod(_sp_next - 1 - _sp_live, SPARKS)
+			if _sp_age[i] >= SPARK_LIFE:
+				break
+			_sp_age[i] += delta
+			_sp_vel[i] += Vector2(0.0, SPARK_G * delta)
+			_sp_pos[i] += _sp_vel[i] * delta
+			_sp_live += 1
 		# The grind: the bars' feet throw sparks and dust in turn while they close, and dust all round as they come up.
 		if not fx.shut:
 			_grind_in -= delta
@@ -703,7 +710,8 @@ class Cage extends Node2D:
 
 	## The sparks: two pixels each along their flight, cooling from white to a dull red.
 	func _draw() -> void:
-		for i in SPARKS:
+		for n in range(_sp_live, 0, -1):
+			var i := posmod(_sp_next - n, SPARKS)
 			var k := _sp_age[i] / SPARK_LIFE
 			if k >= 1.0:
 				continue

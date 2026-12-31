@@ -28,6 +28,7 @@ uniform vec4 mood = vec4(1.0);
 uniform float holds = 0.5;
 varying vec2 v_world;
 varying flat int piece;
+varying flat vec2 v_bays;
 
 const int PIECES = 48;
 // Heights over the ground, px: where the arches spring, how high they reach at most, the band's lower and upper edge.
@@ -39,8 +40,28 @@ const float SPIRE = 30.0;
 const vec2 SHEET = vec2(640.0, 288.0);
 
 void vertex() {
-	v_world = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy;
 	piece = int(round(COLOR.r * 64.0));
+	v_bays = bays_at(half_axes.x);
+	vec2 at = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy;
+	if (piece < PIECES) {
+		// A piece shows only what stands between its two angles: its rectangle is drawn in to that (LawArcade's reaches past it on every side, so
+		// it is never culled too soon). The four at the ring's ends also hold the pillar that stands out over the ring's width.
+		float a0 = float(piece) * TAU / float(PIECES);
+		float x0 = cos(a0) * half_axes.x;
+		float x1 = cos(a0 + TAU / float(PIECES)) * half_axes.x;
+		int end = piece % (PIECES / 2);
+		float left = min(x0, x1) - (end == PIECES / 2 - 1 && piece < PIECES / 2 || piece == PIECES / 2 ? 12.0 : 2.0);
+		float right = max(x0, x1) + (piece == 0 || piece == PIECES - 1 ? 12.0 : 2.0);
+		// Its feet, and those of a neighbour's pillar whose half width reaches into it: near the ends of the ring they stand much lower or higher.
+		vec2 k = clamp(vec2(min(abs(x0), abs(x1)) - 12.0, max(abs(x0), abs(x1)) + 12.0) / half_axes.x, 0.0, 1.0);
+		vec2 feet = sqrt(1.0 - k * k) * half_axes.y;
+		if (piece >= PIECES / 2) feet = -feet.yx;
+		float high = feet.y - max((TOP + SPIRE) * standing + 9.0, 1.0);
+		float low = feet.x + 2.0;
+		at = floor(from + vec2(VERTEX.x < 0.0 ? left : right, VERTEX.y < 0.0 ? high : low)) + vec2(VERTEX.x < 0.0 ? 0.0 : 1.0, VERTEX.y < 0.0 ? 0.0 : 1.0);
+		VERTEX = (at - MODEL_MATRIX[3].xy) / vec2(MODEL_MATRIX[0][0], MODEL_MATRIX[1][1]);
+	}
+	v_world = at;
 }
 
 vec3 bronze(float v) {
@@ -94,12 +115,13 @@ vec4 wall(vec2 p, float side) {
 	if (side < 0.0) a = TAU - a;
 	float a_from = float(piece) * TAU / float(PIECES);
 	if (a < a_from - 1e-5 || a > a_from + TAU / float(PIECES) + 1e-5) return vec4(0.0);
-	float sn = max(abs(sin(a)), 0.04);
-	float over = sin(a) * half_axes.y - p.y;
+	vec2 way = vec2(cos(a), sin(a));
+	float sn = max(abs(way.y), 0.04);
+	float over = way.y * half_axes.y - p.y;
 	float u = over + under;
 	// Which way the face we see looks: outward on the near side, inward on the far one. The light comes from the upper left.
-	float lean = 0.10 * dot(vec2(cos(a), sin(a)) * side, vec2(-0.75, 0.66)) - (side < 0.0 ? 0.06 : 0.0);
-	vec2 bays = bays_at(half_axes.x);
+	float lean = 0.10 * dot(way * side, vec2(-0.75, 0.66)) - (side < 0.0 ? 0.06 : 0.0);
+	vec2 bays = v_bays;
 	vec3 bay = bay_of(a, bays);
 	float w = (bay.y - bay.x) * 0.5 * half_axes.x;
 	float t = (a - (bay.x + bay.y) * 0.5) / max((bay.y - bay.x) * 0.5, 1e-4);
@@ -168,56 +190,67 @@ vec4 wall(vec2 p, float side) {
 	}
 	if (u > TOP) return vec4(0.0);
 
-	// One bay: the great arch, the plate over it, two lancets and a rose in it, bars in the lancets.
+	// One bay: the great arch, the plate over it, two lancets and a rose in it, bars in the lancets. Under the arches there are only the bars.
 	float seen = w * sn;
+	float low = SPRING - 6.0;
 	if (seen > 4.0) {
-		float rise = min(w * 1.5, APEX - SPRING);
-		vec2 arch = pointed(t);
-		float curve = u - SPRING - rise * arch.x;
-		float d = curve / sqrt(1.0 + pow(rise * arch.y / seen, 2.0));
-		if (u > SPRING && d > 1.7) {
-			// The plate, pierced beside each pillar.
-			vec2 eye = vec2((1.0 - abs(t)) * w - 9.0, u - BAND + 11.0);
-			float e = length(eye);
-			if (w > 20.0 && e < 4.6) {
-				if (e > 3.4) return vec4(bronze(eye.y < 0.0 ? 0.78 : 0.10), 1.0);
-			} else {
-				float v = 0.30 + lean + (d < 2.8 ? -0.20 : 0.0) + (u > BAND - 1.5 ? -0.16 : 0.0);
-				return vec4(warmed(bronze(v), 0.3, u), 1.0);
+		float d = -1e6;
+		float d2 = -1e6;
+		if (u > low) {
+			float rise = min(w * 1.5, APEX - SPRING);
+			vec2 arch = pointed(t);
+			float curve = u - SPRING - rise * arch.x;
+			float slope = rise * arch.y / seen;
+			d = curve / sqrt(1.0 + slope * slope);
+			if (u > SPRING && d > 1.7) {
+				// The plate, pierced beside each pillar.
+				vec2 eye = vec2((1.0 - abs(t)) * w - 9.0, u - BAND + 11.0);
+				float e = length(eye);
+				if (w > 20.0 && e < 4.6) {
+					if (e > 3.4) return vec4(bronze(eye.y < 0.0 ? 0.78 : 0.10), 1.0);
+				} else {
+					float v = 0.30 + lean + (d < 2.8 ? -0.20 : 0.0) + (u > BAND - 1.5 ? -0.16 : 0.0);
+					return vec4(warmed(bronze(v), 0.3, u), 1.0);
+				}
 			}
-		}
-		if (u > SPRING && abs(d) <= 1.7) {
-			float v = (d > 0.6 ? 0.86 : (d > -0.7 ? 0.62 : 0.30)) + (t < 0.0 == side > 0.0 ? -0.10 : 0.06) + lean;
-			return vec4(warmed(bronze(v), v, u), 1.0);
+			if (u > SPRING && abs(d) <= 1.7) {
+				float v = (d > 0.6 ? 0.86 : (d > -0.7 ? 0.62 : 0.30)) + (t < 0.0 == side > 0.0 ? -0.10 : 0.06) + lean;
+				return vec4(warmed(bronze(v), v, u), 1.0);
+			}
 		}
 		if (seen > 9.0) {
-			float mid_a = (bay.x + bay.y) * 0.5;
-			float quarter = (bay.y - bay.x) * 0.25;
-			float low = SPRING - 6.0;
-			float rise2 = min(w * 0.72, 26.0);
-			vec2 lancet = pointed((abs(t) - 0.5) * 2.0);
-			float d2 = (u - low - rise2 * lancet.x) / sqrt(1.0 + pow(rise2 * lancet.y * 2.0 / seen, 2.0));
-			if (u > low && abs(d2) < 1.1) return vec4(warmed(bronze((d2 > 0.0 ? 0.80 : 0.44) + lean), 0.6, u), 1.0);
-			float r_rose = min(w * 0.30, 9.5);
-			vec2 rose = vec2(t * w, u - low - rise2 - r_rose * 0.62);
-			float e = length(rose);
-			if (r_rose > 5.0 && abs(e - r_rose) < 1.1 && d < -1.7) return vec4(bronze((rose.x * side + rose.y > 0.0 ? 0.62 : 0.86) + lean), 1.0);
-			if (r_rose > 5.0 && e < r_rose - 1.0 && d < -1.7) {
-				// Six petals of glass round a heart, leaded.
-				float leaf = abs(sin(atan(rose.y, rose.x) * 3.0));
-				if (e > 2.4 && leaf * e < 1.3) return vec4(bronze(0.34 + lean), 1.0);
-				return vec4(burning(e < 2.4 ? 0.95 : 0.50 + 0.30 * leaf + 0.15 * flood), 0.45 + 0.45 * heat * step(0.01, lit));
+			if (u > low) {
+				float rise2 = min(w * 0.72, 26.0);
+				vec2 lancet = pointed((abs(t) - 0.5) * 2.0);
+				float slope2 = rise2 * lancet.y * 2.0 / seen;
+				d2 = (u - low - rise2 * lancet.x) / sqrt(1.0 + slope2 * slope2);
+				if (abs(d2) < 1.1) return vec4(warmed(bronze((d2 > 0.0 ? 0.80 : 0.44) + lean), 0.6, u), 1.0);
+				float r_rose = min(w * 0.30, 9.5);
+				vec2 rose = vec2(t * w, u - low - rise2 - r_rose * 0.62);
+				float e = length(rose);
+				if (r_rose > 5.0 && e < r_rose + 1.1 && d < -1.7) {
+					if (e > r_rose - 1.1) return vec4(bronze((rose.x * side + rose.y > 0.0 ? 0.62 : 0.86) + lean), 1.0);
+					// Six petals of glass round a heart, leaded.
+					float leaf = abs(sin(atan(rose.y, rose.x) * 3.0));
+					if (e > 2.4 && leaf * e < 1.3) return vec4(bronze(0.34 + lean), 1.0);
+					return vec4(burning(e < 2.4 ? 0.95 : 0.50 + 0.30 * leaf + 0.15 * flood), 0.45 + 0.45 * heat * step(0.01, lit));
+				}
 			}
-			vec2 m = at_shaft(p, mid_a);
-			if (abs(m.x) <= 1.6 && u < low + 4.0) return vec4(warmed(bronze(round_bar(m.x / 1.8) + lean), 0.7, u), 1.0);
-			vec2 b = at_shaft(p, mid_a + quarter * sign(t));
-			if (abs(b.x) <= 1.0 && d2 < 0.0) return vec4(warmed(bronze((b.x < 0.5 ? 0.74 : 0.36) + lean), 0.6, u), 1.0);
+			float mid_a = (bay.x + bay.y) * 0.5;
+			if (u < low + 4.0) {
+				vec2 m = at_shaft(p, mid_a);
+				if (abs(m.x) <= 1.6) return vec4(warmed(bronze(round_bar(m.x / 1.8) + lean), 0.7, u), 1.0);
+			}
+			if (d2 < 0.0) {
+				vec2 b = at_shaft(p, mid_a + (bay.y - bay.x) * 0.25 * sign(t));
+				if (abs(b.x) <= 1.0) return vec4(warmed(bronze((b.x < 0.5 ? 0.74 : 0.36) + lean), 0.6, u), 1.0);
+			}
 		}
 	}
 	// The light that stands between the bars, in shafts; in the blast it fills all of it.
-	if (flood > 0.0 && standing > 0.2) {
+	float full = 1.0 - smoothstep(0.35, 0.9, blast);
+	if (flood > 0.0 && standing > 0.2 && (full > 0.0 || over < (BAND - 3.0) * flood * 1.31)) {
 		float col = floor(p.x * 0.5);
-		float full = 1.0 - smoothstep(0.35, 0.9, blast);
 		float reach = (BAND - 3.0) * mix(flood * (0.50 + 0.80 * vnoise(vec2(col * 0.21 + 3.0, floor(now * 7.0) / 7.0 * 0.55))), 3.0, full);
 		float k = over / max(reach, 1.0);
 		if (k < 1.0) {
@@ -256,7 +289,7 @@ vec4 ribs(vec2 p, float side) {
 	if (n.z <= 0.0) return vec4(0.0);
 	float out_r = length(n.xy);
 	if (out_r < 1.0 - closed) return vec4(0.0);
-	vec2 bays = bays_at(half_axes.x);
+	vec2 bays = v_bays;
 	float a = atan(n.y, n.x);
 	if (a < 0.0) a += TAU;
 	vec3 bay = bay_of(a, bays);

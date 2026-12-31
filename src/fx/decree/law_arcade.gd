@@ -27,6 +27,8 @@ var hem: QuadFx
 var _pieces: Array[Piece] = []
 var _blast := -1.0
 var _mood := -1.0
+## The ring the pieces were last laid round: its middle and its half width (px).
+var _laid := Vector3(INF, INF, INF)
 
 
 ## One piece of it: a unit rectangle, stretched over its part of the ring.
@@ -72,7 +74,8 @@ func tell(param: StringName, value: Variant) -> void:
 	mat.set_shader_parameter(param, value)
 
 
-## The ring stands round ground point `at` at radius `r`.
+## The ring stands round ground point `at` at radius `r`. The shader draws it to the pixel; the pieces reach well past what they show, so they
+## are laid anew only when it has come a pixel closer, not every frame.
 func stand(at: Vector2, r: float) -> void:
 	var h := Vector2(r * 32.0 * sqrt(2.0), r * 16.0 * sqrt(2.0))
 	var middle := Iso.ground_to_screen(at).round()
@@ -82,6 +85,13 @@ func stand(at: Vector2, r: float) -> void:
 	var roof := maxf(h.x * ROOF, ROOF_LEAST)
 	tell(&"closed", closed)
 	tell(&"roof", roof)
+	hem.position = at
+	hem.scale = Vector2.ONE * (r + 2.6) * 2.0
+	hem.set_param(&"from", middle)
+	hem.set_param(&"round_px", h.x)
+	if _laid.x == middle.x and _laid.y == middle.y and absf(_laid.z - h.x) < 1.0:
+		return
+	_laid = Vector3(middle.x, middle.y, h.x)
 	var step := TAU / float(PIECES)
 	for i in PIECES:
 		var a := float(i) * step
@@ -95,11 +105,7 @@ func stand(at: Vector2, r: float) -> void:
 		var ribs := _pieces[PIECES + k]
 		ribs.visible = closed > 0.0
 		ribs.position = middle + Vector2(0.0, h.y + 1.0 if k == 0 else -h.y - 1.0)
-		ribs.scale = Vector2(h.x * 2.0 + 8.0, TOP + roof + h.y * 2.0 + 48.0)
-	hem.position = at
-	hem.scale = Vector2.ONE * (r + 2.6) * 2.0
-	hem.set_param(&"from", middle)
-	hem.set_param(&"round_px", h.x)
+		ribs.scale = Vector2(h.x * 2.0 + 12.0, TOP + roof + h.y * 2.0 + 50.0)
 
 
 ## A pillar of light goes up out of it: it stands in the middle, so the near wall is dark in front of it.

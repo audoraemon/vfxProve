@@ -104,7 +104,7 @@ func _process(delta: float) -> void:
 
 
 func _frame() -> int:
-	var n: int = PeopleArt.info(DESIGN)[4][_anim * 4 + _face]
+	var n: int = PeopleArt.info(_worn())[4][_anim * 4 + _face]
 	var f := int(_t * PeopleArt.FPS_AT[_anim])
 	return mini(f, n - 1) if fate == &"falls" else f % n
 
@@ -117,7 +117,11 @@ func _show() -> void:
 
 
 func _draw() -> void:
-	draw_man(self, DESIGN, _anim, _face, _frame(), Vector2(0.0, -roundf(_high)))
+	draw_man(self, _worn(), _anim, _face, _frame(), Vector2(0.0, -roundf(_high)))
+
+
+func _worn() -> String:
+	return PeopleArt.look_name(DESIGN, _k * 7 + 2)
 
 
 ## A figure of `design` with its feet at `at`: frame `frame` of the move `anim` (PeopleArt.ANIMS), and the shadow under him unless he lies.

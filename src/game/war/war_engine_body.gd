@@ -125,10 +125,10 @@ class Top extends Node2D:
 		for i in body.lookouts:
 			var p := WarEngineArt.crew_px(body.kind, body.side, &"top", i)
 			draw_set_transform_matrix(at)
-			var info := PeopleArt.info(LOOKOUT)
+			var info := PeopleArt.info(PeopleArt.look_name(LOOKOUT, i * 3 + 1))
 			var row := int(PeopleArt.Facing.SW if body.side == "sw" else PeopleArt.Facing.SE)
 			var c: Vector2 = info[3]
-			var frame := int(body._t * 4.0 + 1.7 * float(i)) % maxi(int(info[4][row]), 1)
+			var frame := int(body._t * 4.0 + 1.7 * float(i)) % 4
 			draw_texture_rect_region(info[6], PeopleArt.dst(info, p.round()), Rect2((info[0] as Vector2) + Vector2(float(frame) * c.x, float(info[9][row]) * c.y), c), Color.WHITE, false, false)
 		draw_set_transform_matrix(at)
 		WarEngineArt._piece(self, e.tex, e.frames.fore[0], -4096.0, 4096.0)

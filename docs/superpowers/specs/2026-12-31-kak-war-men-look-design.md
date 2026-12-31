@@ -7,7 +7,7 @@
 The user wants the battle to look realistic, and chose for this round: different helmets, shields, cloth and height; men who shift their feet,
 look round and lift their spears; shields that go up when arrows fall.
 
-Today every man of a kind is the same picture, and a block that stands does not move one pixel: the soldiers' standing clip is a single frame.
+Today every man of a kind is the same picture, and all that moves in a block that stands is its breath: the upper body sinks by one pixel and rises.
 
 ## Goals
 
@@ -40,7 +40,7 @@ dies, or if the battle ran differently.
 - Eight to ten looks for the footmen and the spearmen, four or so for pikemen, crossbowmen, flagellants, our archers, brawlers and veterans. Each
   kind keeps its own weapon and outline.
 - **Height:** some men one pixel taller, some one shorter (about 5 %).
-- **Standing men** mostly stand; now and then one looks round, shifts his feet, lifts his spear or settles his shield.
+- **Standing men** mostly stand and breathe, as today; now and then one looks round, shifts his feet, lifts his spear or settles his shield.
 - **Under arrows:** within about 1.5 units of where one falls, men with shields hold them over the head for about a second and a half, standing or
   marching; men without duck. Nobody who is fighting does it.
 - The dead, the engines' crews and the men who run at the end keep their looks.

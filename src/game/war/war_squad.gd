@@ -503,6 +503,9 @@ var _name_at := {}  # slot -> the named veteran's id
 ## Each living fighter's instance id -> {"unit", "role", "k"}: what is known of one whose body is freed before the next look (nothing can be asked of him, nor of a dictionary by him).
 var _roll := {}
 var _kills := {}
+## How many figures the squad has dressed, and the look of the last (WarRanks.look_for).
+var _dressed := 0
+var _last_look := -1
 var _on := {}
 
 
@@ -570,6 +573,10 @@ func _outfit(p: Person, m: Dictionary, tint: Color) -> void:
 	p.corps = Person.Corps.NONE
 	p.side = side
 	p.design_wanted = str(m.design)
+	_last_look = WarRanks.look_for(index + 500, _dressed, _last_look)
+	_dressed += 1
+	p.cover_until = -1.0
+	p.war_look = _last_look  # (one who wakes out of the ranks has his own: WarHost.wake)
 	p.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST  # no green fringe at the key's edge
 	p.material = WarPalette.material()  # the one shared palette-key material (CW22): never one per figure
 	p.tabard_tint = tint
@@ -3418,6 +3425,8 @@ func release_to_rank(p: Person) -> bool:
 		ahead = rank_layer.place_dir(i)
 	if ranks.put_back(ranks.slot[i], p.ground_pos, p.health, maxf(p._anim, 0.25) - clock, ahead) != i:
 		return false
+	if p.war_look >= 0:
+		ranks.look[i] = p.war_look
 	_out.erase(id)
 	_fig_at[_rank_k[i]] = i
 	_forget(p)
@@ -4367,6 +4376,7 @@ func rest_man(p: Person, draw := true) -> bool:
 	rest.set_frame(_lead, facing)
 	var clock := rest_layer.clock_of(i) - rest.phase[i]
 	rest.seat(i, _rest_local(int(_slot_of[p])), p.ground_pos, p.health, maxf(p._anim, 0.25) - clock, facing)
+	rest.look[i] = maxi(p.war_look, 0)
 	var id := p.get_instance_id()
 	_rest_at[id] = i
 	_rest_man[i] = p

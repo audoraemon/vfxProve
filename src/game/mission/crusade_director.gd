@@ -6336,7 +6336,7 @@ func hurt_rank(sq: WarSquad, i: int, amount: float, kind: StringName) -> bool:
 	if not sq.ranks.hurt(i, amount):
 		return false
 	if crowd != null and crowd.remains != null:
-		crowd.remains.add_value(at, WarUnits.design(sq.unit()), facing, true, kind)
+		crowd.remains.add_value(at, PeopleArt.look_name(WarUnits.design(sq.unit()), sq.ranks.look[i]), facing, true, kind)
 	sq.ranks.settle_file(f)
 	if sq.rank_layer != null:
 		sq.rank_layer.mark_dirty()
@@ -6426,6 +6426,7 @@ func _host_ranks(sq: WarSquad, unit: String, side: int, n: int) -> void:
 	var hp0 := float(WarUnits.stats(unit).health) * (PLATE if side == WarSquad.SIDE_HALCYON else 1.0)
 	var r := WarRanks.new()
 	r.setup(unit, side, WarUnits.design(unit), sq.started(), n, 1, hp0)
+	r.dress(sq.index)
 	var tint := Color("e8d9a0") if side == WarSquad.SIDE_HALCYON else WarPalette.god_colour()
 	var layer := WarRankLayer.new()
 	layer.name = "WarRanks"

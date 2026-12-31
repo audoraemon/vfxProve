@@ -52,8 +52,10 @@ behind an engine.
 
 - The ram's iron head meets the gate at the same second and place as today: the drawing is anchored near its front, so the added length lies
   behind. The tower's drawbridge ends on the walk where its men step off today; the catapult's stone leaves the cup at the new height.
-- The crews stand further out, or they would stand in the wheels. Their places on the ground change by less than one unit, so replays may get a
-  new fingerprint. The outcome of the 258 scripted battles must stay the same; a changed reference is recorded again only when its outcome is.
+- The crews are drawn further out, or they would stand in the wheels. Their places in the rules stay the old ones: only the drawing moves
+  (Person.come_from), so a battle with the new engines is the same to the last man's place as with the old.
+- A squad is drawn in one batch. Whoever of it passes a large engine on its other side is drawn apart (WarRankLayer.Aside), or he would walk
+  over its roof.
 - A long engine is drawn in slices, each sorted among the men by its own place on the ground.
 - An engine still fits its lane (3.2 units) and the bridge (4.6 units): the widest is about 1.4 units.
 - Shadows, hit flashes, ice and the light of fires follow the new outline.

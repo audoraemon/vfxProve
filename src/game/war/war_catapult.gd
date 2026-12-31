@@ -603,14 +603,20 @@ var rope := WarRope.new()
 
 ## Where the `k`th of `n` crew stand, as a ground offset from the catapult: the last at the cup (the loader), the rest at the winch while it winds, else at the frame's rear (pushing).
 func crew_stand(k: int, n: int) -> Vector2:
-	var side := "sw" if _faces_left() else "se"
-	var kind := &"push"
-	if k == n - 1 and n > 1:
-		kind = &"load"
-	elif _emplaced and winch_t() >= 0.0:
-		kind = &"haul"
-	var px := WarParts.crew_px("catapult", side, kind, k) if body == null else WarEngineArt.crew_px("catapult", side, kind, k)
+	var px := WarParts.crew_px("catapult", "sw" if _faces_left() else "se", _crew_kind(k, n), k)
 	return Iso.screen_to_ground(px) if px != Vector2.INF else WarRig.crew_offset(&"catapult", k, n, heading())
+
+
+func _crew_kind(k: int, n: int) -> StringName:
+	if k == n - 1 and n > 1:
+		return &"load"
+	return &"haul" if _emplaced and winch_t() >= 0.0 else &"push"
+
+
+## Where he is drawn, as the same offset (WarRam.crew_seen).
+func crew_seen(k: int, n: int) -> Vector2:
+	var px := WarEngineArt.crew_px("catapult", "sw" if _faces_left() else "se", _crew_kind(k, n), k) if body != null else Vector2.INF
+	return Iso.screen_to_ground(px) if px != Vector2.INF else crew_stand(k, n)
 
 
 ## The screen offset (from the catapult's draw origin) of the rope's tied end, the winch drum, or INF.

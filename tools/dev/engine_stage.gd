@@ -76,7 +76,7 @@ func _go() -> void:
 	cam.make_current()
 	cam.zoom = Vector2(1.6, 1.6)
 	cam.position = Iso.ground_to_screen(Vector2(0.5, 0.5)) - Vector2(0, 34)
-	if Battlefield.arg_value(OS.get_cmdline_user_args(), "--works") != null:
+	if String(Battlefield.arg_value(OS.get_cmdline_user_args(), "--works")) != "":
 		await _works(world, cam)
 		quit()
 		return

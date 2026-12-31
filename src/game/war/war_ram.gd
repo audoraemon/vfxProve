@@ -453,9 +453,13 @@ var rope := WarRope.new()
 func crew_stand(k: int, n: int) -> Vector2:
 	var hauls := crew_hauls(k, n)
 	var px := WarParts.crew_px(_parts_name(), "sw" if _faces_left() else "se", &"haul" if hauls else &"push", k)
-	if body != null:
-		px = WarEngineArt.crew_px(_parts_name(), "sw" if _faces_left() else "se", &"haul" if hauls else &"push", k)
 	return Iso.screen_to_ground(px) if px != Vector2.INF else WarRig.crew_offset(StringName(_parts_name()), k, n, heading())
+
+
+## Where he is drawn, as the same offset: at the larger engine's wheels and ropes (CrusadeDirector._crew_drawn). The rules keep him at crew_stand().
+func crew_seen(k: int, n: int) -> Vector2:
+	var px := WarEngineArt.crew_px(_parts_name(), "sw" if _faces_left() else "se", &"haul" if crew_hauls(k, n) else &"push", k) if body != null else Vector2.INF
+	return Iso.screen_to_ground(px) if px != Vector2.INF else crew_stand(k, n)
 
 
 ## Whether the `k`th of `n` is a ropeman now: the last two of the crew, from the moment a blow is coming (the ram is at its gate).

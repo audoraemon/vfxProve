@@ -389,6 +389,9 @@ func _begin() -> void:
 
 ## Mission calls `_unhook_collapse()` (the base's own listener) just before this, at every start and every next night: teardown() does not call super.
 func teardown() -> void:
+	if Engine.get_main_loop() is SceneTree:
+		for n: Node in (Engine.get_main_loop() as SceneTree).get_nodes_in_group(WarEngineBody.LEFT):
+			n.queue_free()  # (the wrecks and the drawn men that outlived their engines)
 	if crowd != null and is_instance_valid(crowd):
 		crowd.flee_rule = Callable()
 		crowd.hole_check = Callable()
@@ -7219,7 +7222,7 @@ func _hazards_report(_out: Dictionary) -> void:
 ## How long a crew move shows after each step (the step refreshes it every frame, so it ends within this of the engine stopping or the crew leaving).
 const CREW_SHOW := 0.25
 ## A crew figure no further than this from his place (px) is drawn at it, and goes there and back at this pace (px a second).
-const CREW_ASIDE := 70.0
+const CREW_ASIDE := 90.0
 const CREW_ASIDE_PX := 48.0
 ## Who is drawn so (id -> the turn he last was), and the turn.
 var _crew_shown := {}
@@ -7840,7 +7843,7 @@ func _is_over(at: Vector2, id: int, a: Vector2, b: Vector2, shut: Vector2) -> bo
 func _engines_wire() -> void:
 	for e: Variant in [ram, tower, catapult]:
 		if e != null and is_instance_valid(e) and not (e.over_hole as Callable).is_valid():
-			e.over_hole = over_hole
+			e.over_hole = _ground_gone
 	if ram != null and is_instance_valid(ram) and not _eng_wired.has(ram.get_instance_id()):
 		_eng_wired[ram.get_instance_id()] = true
 		var struck := func() -> void:
@@ -7867,6 +7870,11 @@ func _engines_wire() -> void:
 			cue.emit(WarSound.ARM_SLAM, catapult.ground_pos)
 			if dust != null:
 				dust.add(catapult.ground_pos))
+
+
+## Whether the ground at `at` has fallen away (a sound bridge over it holds).
+func _ground_gone(at: Vector2) -> bool:
+	return hazards != null and hazards.hole_under(at) != Vector2.INF
 
 
 ## An arrow that flew from `from` came down at `to`: whether it struck one of the engines, where it sticks (looks only).
@@ -7913,7 +7921,7 @@ func _engine_crew(eng, squad: WarSquad, kind: StringName, delta: float) -> void:
 		_crew_glide(p, eng.ground_pos + (eng.crew_stand(k, n) as Vector2), delta)
 		_crew_last[p.get_instance_id()] = p.ground_pos
 		if eng.body != null:
-			_crew_drawn(p, eng.ground_pos + (eng.crew_stand(k, n) as Vector2), delta)
+			_crew_drawn(p, eng.ground_pos + (eng.crew_seen(k, n) as Vector2), delta)
 		var hauling := -1.0
 		match kind:
 			&"ram":
@@ -7984,7 +7992,7 @@ func _crew_glide(p: Person, to: Vector2, delta: float) -> void:
 	p._sync_position()
 
 
-## Draws a crew figure at his place `to` (ground) while his walk has fallen a little behind a rolling engine: hands that push the air are seen beside the great engines. Looks only.
+## Draws a crew figure with his hands on the larger engine, at `to` (ground), though the rules have him nearer its middle and, while it rolls, a little behind. Looks only.
 func _crew_drawn(p: Person, to: Vector2, delta: float) -> void:
 	var gap := Iso.ground_to_screen(to) - Iso.ground_to_screen(p.ground_pos)
 	p.come_from(p.elbow.move_toward(gap if gap.length() <= CREW_ASIDE else Vector2.ZERO, CREW_ASIDE_PX * delta))
@@ -7997,7 +8005,10 @@ func _crew_released(delta: float) -> void:
 		if _crew_shown[id] == _crew_turn:
 			continue
 		var p := instance_from_id(id) as Person
-		if p == null or not p.is_alive() or p.elbow == Vector2.ZERO:
+		if p == null or p.elbow == Vector2.ZERO:
+			_crew_shown.erase(id)
+		elif p.state != DummyEnemy.State.WANDER or p.is_frozen() or p.is_down():
+			p.come_from(Vector2.ZERO)  # (one who falls, or is thrown or frozen, is where the rules have him: his body must lie there)
 			_crew_shown.erase(id)
 		else:
 			p.come_from(p.elbow.move_toward(Vector2.ZERO, CREW_ASIDE_PX * delta))

@@ -20,6 +20,8 @@ const OUT := 34.0
 const COLD := 80.0
 const GOES_DOWN := 1.4
 const FPS := 15.0
+## The group of what outlives its engine on the field (CrusadeDirector.teardown() frees it).
+const LEFT := &"war_engine_left"
 const OVER := preload("res://src/game/war/war_engine_over.gdshader")
 
 var kind := ""
@@ -57,6 +59,10 @@ var _acc := 0.0
 var _look := 0.0
 var _to := Vector2.ZERO
 var _spin := 0.0
+var _roped := []
+## The crew as they last were (instance ids): when helpers go, as many fall as men of the crew died; the others only leave.
+var _crew := PackedInt64Array()
+var _crew_in := 0.0
 
 
 ## One upright slice of the engine.
@@ -330,7 +336,11 @@ func follow(delta := 0.0) -> void:
 			_flying.at = at
 			_flying.queue_redraw()
 	_behind.position.y = minf(ground_y(-4096.0), ground_y(4096.0)) - 12.0
-	_behind.queue_redraw()
+	var rope: Variant = _eng.get("rope")
+	var roped := [(rope as WarRope).signature(), rope_at()] if rope != null else []
+	if roped != _roped:
+		_roped = roped
+		_behind.queue_redraw()
 	_men(delta)
 
 
@@ -341,6 +351,9 @@ func tint(c: Color) -> void:
 	_mat.set_shader_parameter("over", c)
 	for s in _slices:
 		s.material = _mat if c.a > 0.01 else null
+	for n: Node2D in [_top, _bridge]:
+		if n != null:
+			n.material = _mat if c.a > 0.01 else null
 
 
 # --- the men who are only drawn ------------------------------------------------------------------------------------------------------
@@ -349,8 +362,27 @@ func tint(c: Color) -> void:
 func _men(delta: float) -> void:
 	var places := WarEngineArt.crew_count(kind, side, &"help")
 	var want := roundi(float(places) * clampf(float(_eng.call("engine_hands")), 0.0, 1.0))
-	while helpers.size() > want:
-		(helpers.pop_back() as WarEngineHand).fall(get_parent().get_parent())
+	if helpers.size() > want:
+		var dead := 0
+		for id: int in _crew:
+			var p := instance_from_id(id) as Person
+			dead += 1 if p == null or not p.is_alive() else 0
+		var falls := ceili(float(dead * places) / float(maxi(_crew.size(), 1)))
+		while helpers.size() > want:
+			var h: WarEngineHand = helpers.pop_back()
+			if falls > 0:
+				h.fall(get_parent().get_parent(), _eng.lights)
+			else:
+				h.run_off(get_parent().get_parent(), side == "sw", _eng.lights)
+			falls -= 1
+		_crew_in = 0.0
+	_crew_in -= delta
+	if _crew_in <= 0.0:
+		_crew_in = 0.25
+		_crew.clear()
+		for p: Variant in _eng.get("crew"):
+			if is_instance_valid(p) and p.is_alive():
+				_crew.append(p.get_instance_id())
 	while helpers.size() < want:
 		var h := WarEngineHand.new().setup(helpers.size())
 		helpers.append(h)
@@ -400,13 +432,15 @@ func _leave() -> void:
 		return
 	_ground = _eng.ground_pos
 	z_as_relative = true
+	lights = _eng.lights
+	add_to_group(LEFT)
 	for h in helpers:
-		h.run_off(world, side == "sw")
+		h.run_off(world, side == "sw", lights)
 	for i in lookouts:  # (who stood on the top comes down with it)
 		var h := WarEngineHand.new().setup(i)
 		add_child(h)
 		h.position = WarEngineArt.crew_px(kind, side, &"top", i).round()
-		h.plunge(world, -h.position.y + 8.0 * float(i + 1))
+		h.plunge(world, ground_y(h.position.x) + 5.0 + 4.0 * float(i) - h.position.y, lights)
 	helpers.clear()
 	_eng.remove_child(self)
 	position = Iso.ground_to_screen(_ground).round()
@@ -475,7 +509,8 @@ func _burn(delta: float) -> void:
 	if _fire != null and _acc >= 1.0 / FPS:
 		_acc = 0.0
 		if burnt < COLD:
-			_fire.queue_redraw()
+			if not Person.view.has_area() or Person.view.has_point(position):
+				_fire.queue_redraw()
 		else:
 			_fire.queue_free()
 			_fire = null

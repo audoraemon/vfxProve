@@ -3,6 +3,9 @@ extends RefCounted
 ## crew, arrows stick, and a wreck stays on the field after the engine is gone. `--engines=old` keeps WarParts' drawing.
 
 const RT := preload("res://tests/test_war_ram.gd")
+const CT := preload("res://tests/test_war_catapult.gd")
+const TT := preload("res://tests/test_war_tower.gd")
+const SQ := preload("res://tests/test_war_squad.gd")
 const NAMES := ["ram", "catapult", "tower"]
 const SIDES := ["se", "sw"]
 
@@ -13,6 +16,10 @@ static func run(t) -> void:
 	_poses(t)
 	_slices(t)
 	_crew(t)
+	_rules(t)
+	_drawn(t)
+	_catapult(t)
+	_tower(t)
 	_struck(t)
 	_wreck(t)
 	_sinks(t)
@@ -84,14 +91,127 @@ static func _crew(t) -> void:
 	var places := WarEngineArt.crew_count("ram", ram.body.side, &"help")
 	t.check(ram.crew_beside() == 4 and ram.body.helpers.size() == places, "engine crew: the whole crew brings all its helpers (%d of %d)" % [ram.body.helpers.size(), places])
 	var fell: Person = ram.crew[0]
+	var last := ram.body.helpers.duplicate()
 	fell.die(&"fire")
 	RT._go(s, 0.2)
 	ram.body.follow(0.1)
+	var gone := last.filter(func(h: WarEngineHand) -> bool: return h.fate != &"")
+	t.check(not gone.is_empty() and gone.all(func(h: WarEngineHand) -> bool: return h.fate == &"falls" and h.is_in_group(WarEngineBody.LEFT)), "engine crew: he falls dead, for a man died")
 	t.check(ram.body.helpers.size() == roundi(float(places) * 0.75), "engine crew: a helper falls with a man of the crew (%d)" % ram.body.helpers.size())
 	for k in 4:
 		var px := WarEngineArt.crew_px("ram", "se", &"push", k)
 		t.check(px != Vector2.INF and not ram.body.covers(ram.ground_pos + Iso.screen_to_ground(px)), "engine crew: pusher %d stands beside the ram, not in it" % k)
 	RT._done(s)
+
+
+## Where the rules have the crew is the old table's, with the new pictures and without; only where they are drawn is new, and near enough to draw them there.
+static func _rules(t) -> void:
+	var s: Dictionary = RT._ram_world()
+	var ram: WarRam = s.ram
+	var c: Dictionary = CT._world()
+	var cat: WarCatapult = c.cat
+	var far := 0.0
+	for eng: Variant in [ram, cat]:
+		var was := range(4).map(func(k: int) -> Vector2: return eng.crew_stand(k, 4))
+		var seen_was := range(4).map(func(k: int) -> Vector2: return eng.crew_seen(k, 4))
+		eng._take_body()
+		var now := range(4).map(func(k: int) -> Vector2: return eng.crew_stand(k, 4))
+		var seen := range(4).map(func(k: int) -> Vector2: return eng.crew_seen(k, 4))
+		t.check(was == now and seen_was == was, "engine rules: the crew stand where they always stood")
+		t.check(seen != now, "engine rules: and are drawn at the larger engine")
+	for name: String in NAMES:
+		for side: String in SIDES:
+			for kind: StringName in [&"push", &"haul", &"load"]:
+				for k in mini(WarEngineArt.crew_count(name, side, kind), WarParts.crew_count(name, side, kind)):
+					far = maxf(far, WarEngineArt.crew_px(name, side, kind, k).distance_to(WarParts.crew_px(name, side, kind, k)))
+	t.check(far > 0.0 and far <= CrusadeDirector.CREW_ASIDE - 15.0, "engine rules: no place is so far that he would not be drawn there (%.0f px)" % far)
+	RT._done(s)
+	CT._done(c)
+
+
+## The director draws a crewman at his place, and gives him back: at once when he falls or freezes, step by step when he walks off.
+static func _drawn(t) -> void:
+	var s: Dictionary = SQ._world()
+	var d := CrusadeDirector.new()
+	var men: Array[Person] = []
+	for i in 3:
+		men.append(s.crowd.add_soldier(Vector2(-20.0 + float(i), -20.0)))
+	var stood := men.map(func(p: Person) -> Vector2: return p.ground_pos)
+	for k in 60:
+		d._crew_turn += 1
+		for p in men:
+			d._crew_drawn(p, p.ground_pos + Vector2(1.0, 0.0), 0.05)
+		d._crew_released(0.05)
+	t.check(men.all(func(p: Person) -> bool: return p.elbow.distance_to(Vector2(32.0, 16.0)) < 0.01 and p.aim_ground() == p.ground_pos), "engine crew: he is drawn at his place, and aimed at where he stands")
+	t.check(men.map(func(p: Person) -> Vector2: return p.ground_pos) == stood, "engine crew: and nothing moves him")
+	men[0].die(&"fire")
+	men[1].freeze(5.0)
+	d._crew_turn += 1
+	d._crew_released(0.05)
+	t.check(men[0].elbow == Vector2.ZERO and men[1].elbow == Vector2.ZERO, "engine crew: one who dies or freezes lies and stands where the rules have him")
+	t.check(men[2].elbow != Vector2.ZERO and men[2].elbow.length() < 35.0, "engine crew: one who leaves goes back step by step")
+	for k in 60:
+		d._crew_turn += 1
+		d._crew_released(0.05)
+	t.check(men[2].elbow == Vector2.ZERO and d._crew_shown.is_empty(), "engine crew: and is back")
+	d.teardown()
+	if d is Object and not d is RefCounted:
+		d.free()
+	SQ._done(s)
+
+
+## The catapult's body: its stones when it stands, the stone in the air between the loader's hands and the cup.
+static func _catapult(t) -> void:
+	var s: Dictionary = CT._world()
+	var cat: WarCatapult = s.cat
+	cat._take_body()
+	cat.body.follow(0.1)
+	t.check(not cat.body._ready_stones.visible and cat.body._flying.at == Vector2.INF, "catapult body: it rolls without its heap of stones")
+	var air := PackedVector2Array()
+	CT._go(s, 60.0, func() -> void:
+		cat.body.follow(CT.DT)
+		if cat.body._flying.at != Vector2.INF:
+			air.append(cat.body._flying.at))
+	t.check(cat.is_emplaced() and cat.body._ready_stones.visible, "catapult body: the heap lies there when it stands")
+	t.check(air.size() > 3 and air[-1].distance_to(WarEngineArt.cup(cat.body.side, cat.arm_angle())) < 60.0, "catapult body: the stone is seen on its way to the cup (%d looks)" % air.size())
+	CT._done(s)
+
+
+## The tower's load is drawn out of the one doorway, and where it stands when the crossing ends in any way; its wreck and its men are known as left behind.
+static func _tower(t) -> void:
+	for how: String in ["halt", "wreck", "die", "whole"]:
+		var s: Dictionary = SQ._world()
+		var tw := TT._tower(s, WarField.fixed([0, 0, 0, 0, 0]))
+		tw._take_body()
+		tw._dock_clock = 0.0
+		tw._landed = true
+		var men: Array[Person] = []
+		for i in 4:
+			var p: Person = s.crowd.add_soldier(Vector2(-20.0, -20.0))
+			p.ground_pos = Vector2(WarTower.RAMP_X, WarTower.wall_slot(i, tw._dock_point()).y)
+			men.append(p)
+		tw._load = men
+		tw._cross = 0.0
+		tw._cross_ramp(0.3)
+		t.check(men.any(func(p: Person) -> bool: return p.elbow != Vector2.ZERO), "tower crossing: they come out of one doorway")
+		match how:
+			"halt":
+				tw.halt()
+			"wreck":
+				tw._wreck()
+				t.check(tw.body.is_in_group(WarEngineBody.LEFT) and tw.body.burnt >= 0.0, "tower body: its wreck is known as left behind")
+			"die":
+				for p in men:
+					p.die(&"fire")
+				tw._cross_ramp(0.1)
+			"whole":
+				tw._cross_ramp(WarTower.CROSS_SECONDS)
+		t.check(men.all(func(p: Person) -> bool: return p.elbow == Vector2.ZERO), "tower crossing (%s): nobody keeps his offset" % how)
+		var body := tw.body
+		TT._free_tower(s)
+		if is_instance_valid(body):
+			body.free()
+		SQ._done(s)
 
 
 static func _struck(t) -> void:

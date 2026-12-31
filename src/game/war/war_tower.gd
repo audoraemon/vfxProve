@@ -155,6 +155,19 @@ func is_unbarred() -> bool:
 ## The battle is over (the director calls it): the tower docks, lands and unbars nothing more.
 func halt() -> void:
 	_over = true
+	_load_home()
+
+
+func _wreck() -> void:
+	_load_home()
+	super()
+
+
+## The men still on the ramp are drawn where they stand.
+func _load_home() -> void:
+	for p: Variant in _load:
+		if is_instance_valid(p) and (p as Person).homeward:
+			(p as Person).come_from(Vector2.ZERO)
 
 
 ## Seconds until it docks at its present pace (0 once docked).
@@ -261,10 +274,16 @@ func _cross_ramp(delta: float) -> void:
 	var k := smoothstep(0.0, 1.0, _cross / CROSS_SECONDS)
 	for i in _load.size():
 		var p := _load[i]
-		if not is_instance_valid(p) or not p.is_alive():
+		if not is_instance_valid(p):
+			continue
+		if not p.is_alive():
+			if p.homeward:
+				p.come_from(Vector2.ZERO)
 			continue
 		var slot := wall_slot(i, _dock_point())
 		if p.ground_pos.distance_to(Vector2(p.ground_pos.x, slot.y)) > 1.0 or p.ground_pos.x < RAMP_X - 0.6:
+			if p.homeward:
+				p.come_from(Vector2.ZERO)
 			continue  # a figure a power carried off the ramp is not walked back
 		p.ground_pos = Vector2(lerpf(RAMP_X, slot.x, k), slot.y)
 		p._sync_position()

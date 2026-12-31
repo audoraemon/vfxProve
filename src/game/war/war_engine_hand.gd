@@ -19,6 +19,8 @@ var _high := 0.0
 var _drop := 0.0
 ## What became of him: &"" at work, &"falls", &"runs".
 var fate := &""
+## The light on him once he has left the engine (it lit him till then).
+var _lit := Color.WHITE
 
 
 func setup(k: int) -> WarEngineHand:
@@ -44,35 +46,38 @@ func stand(at: Vector2, left: bool, rolling: bool, delta: float) -> void:
 
 
 ## He falls where he is, and lies on the field `world` a while.
-func fall(world: Node) -> void:
-	_go(world, &"falls", &"death")
-	z_index = -1
+func fall(world: Node, lights: LightField = null) -> void:
+	_go(world, &"falls", &"death", lights)
+	z_index = -1 if _high <= 0.0 else 0
 
 
 ## He falls from the top of the tower, `high` px to the ground.
-func plunge(world: Node, high: float) -> void:
+func plunge(world: Node, high: float, lights: LightField = null) -> void:
 	_high = high
 	position.y += high
-	fall(world)
+	fall(world, lights)
 
 
 ## He runs from the lost engine, back the way it came.
-func run_off(world: Node, left: bool) -> void:
+func run_off(world: Node, left: bool, lights: LightField = null) -> void:
 	_face = PeopleArt.Facing.NE if left else PeopleArt.Facing.NW
-	_go(world, &"runs", &"run")
+	_go(world, &"runs", &"run", lights)
 
 
-func _go(world: Node, how: StringName, clip: StringName) -> void:
+func _go(world: Node, how: StringName, clip: StringName, lights: LightField) -> void:
 	fate = how
 	_t = 0.0
 	_anim = PeopleArt.ANIMS.find(clip)
-	modulate.a = 1.0
+	add_to_group(WarEngineBody.LEFT)
 	var old := get_parent()
 	if old != null and world != null:
 		var at := global_position
 		old.remove_child(self)
 		world.add_child(self)
 		global_position = at
+	if lights != null:
+		_lit = DummyEnemy.lit(lights.sample(Iso.screen_to_ground(position)), lights.ambient, lights.tint)
+	modulate = Color(_lit, 1.0)
 	_show()
 
 
@@ -82,6 +87,8 @@ func _process(delta: float) -> void:
 	if _high > 0.0:
 		_drop += 260.0 * delta
 		_high = maxf(_high - _drop * delta, 0.0)
+		if _high <= 0.0:
+			z_index = -1
 		queue_redraw()
 	_t += delta
 	if fate == &"runs":

@@ -155,7 +155,9 @@ static func _world(t, look: Town.Look) -> void:
 	t.check(town.pocket_art is WarFieldArt and town.pocket_art.get_parent() == world, "%s: the field's art stands in the world" % tag)
 	t.check(town.citadel == null and env.structures().is_empty(), "%s: no Citadel, no structure to break" % tag)
 	var art: WarFieldArt = town.pocket_art
-	t.check(art.draw_layers() <= 31 + WarFieldDressing.TALL_MAX + WarCountry.GROVE.size() + WarVillage.HOUSES.size(), "%s: the whole field is drawn in <= 31 nodes plus the dressing's tall pieces, the grove's trees and the village's houses, each a batch (%d)" % [tag, art.draw_layers()])
+	t.check(art.draw_layers() <= 31 + WarFieldDressing.TALL_MAX + WarCountry.GROVE.size() + WarVillage.HOUSES.size() + WarFarm.STAKE_YS.size(), "%s: the whole field is drawn in <= 31 nodes plus the dressing's tall pieces, the grove's trees, the village's houses and the farm's barricades (%d)" % [tag, art.draw_layers()])
+	var rows := art.get_children().filter(func(n: Node) -> bool: return n is WarWorkRow)
+	t.check(rows.size() == WarFarm.STAKE_YS.size() and rows.all(func(n: Node) -> bool: return n.get_child_count() <= 7), "%s: each of the farm's barricades is three lengths in two halves and one shadow" % tag)
 	t.check(art.fire != null and art.cheer != null and art.fire.counts().flames <= 40 and art.fire.counts().smokes <= 6, "%s: one fire node (<= 40 flames, <= 6 smoke columns) and one cheer node" % tag)
 	art.set_town("Aldermere")
 	for blows in [8, 4, 0]:

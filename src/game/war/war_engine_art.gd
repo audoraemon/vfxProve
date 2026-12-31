@@ -57,6 +57,16 @@ static func works() -> Dictionary:
 	return e
 
 
+## The flames' table (WarEngineBody.paint_fire), as works().
+static func flames() -> Dictionary:
+	if not has("flames"):
+		return {}
+	var e: Dictionary = _table.flames
+	if not e.has("tex"):
+		e["tex"] = load(DIR + String(e.png))
+	return e
+
+
 static func _v(a: Array) -> Vector2:
 	return Vector2(a[0], a[1])
 

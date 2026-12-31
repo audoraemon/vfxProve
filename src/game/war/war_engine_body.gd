@@ -18,6 +18,10 @@ const STANDS := 5.0
 const FALL := 1.3
 const OUT := 34.0
 const COLD := 80.0
+## How strongly its flames light the ground by night, and how far (ground units) and how strongly what stands near.
+const GLOW := 0.42
+const LAMP_R := 4.2
+const LAMP := 0.85
 const GOES_DOWN := 1.4
 const FPS := 15.0
 ## The engines on the field and their wrecks by their instance ids, for the squads whose men are drawn in one batch (WarRankLayer._set_asides); and the part of the screen where a man's feet are when the
@@ -36,7 +40,7 @@ var pose := {"wheel": 0, "part": 0, "wreck": -1}
 var over := Color(1, 1, 1, 0)
 var sway := 0.0
 var shift := Vector2.ZERO
-## The arrows that stand in it: [place among the engine's `arrows`, which way the feathers point (px)].
+## The arrows that stand in it: [place among the engine's `arrows`, which way the feathers point (px), the column whose slice draws it: the nearest of those it lies over].
 var arrows: Array = []
 var helpers: Array[WarEngineHand] = []
 ## Seconds since it was wrecked (-1: it is whole), and since the ground went from under it (-1: it holds).
@@ -51,6 +55,10 @@ var _ground := Vector2.ZERO
 var _slices: Array[Slice] = []
 var _shade: Shade
 var _fire: Fire
+var _glow: Glow
+## The light it gives to what stands near, by night (LightField; 0: none), and how strong that is.
+var _lamp := 0
+var _lamp_hot := 0.0
 var _top: Top
 var _bridge: Bridge
 var _ready_stones: Ready
@@ -166,6 +174,19 @@ class Fire extends Node2D:
 		body.paint_fire(self)
 
 
+## The light of its flames on the ground round it, by night.
+class Glow extends Node2D:
+	var body: WarEngineBody
+
+	func _draw() -> void:
+		var e := WarEngineArt.flames()
+		if e.is_empty():
+			return
+		var f: Array = e.frames.glow[0]
+		var hot := WarEngineBody.blaze(body.burnt) * (0.86 + 0.09 * sin(body.burnt * 11.0) + 0.05 * sin(body.burnt * 17.3))
+		draw_texture_rect_region(e.tex, Rect2(f[4], f[5], f[2], f[3]), Rect2(f[0], f[1], f[2], f[3]), Color(1.0, 0.46, 0.16, GLOW * hot), false, false)
+
+
 func setup(engine: DummyEnemy, engine_kind: String) -> WarEngineBody:
 	_eng = engine
 	kind = engine_kind
@@ -237,6 +258,8 @@ func _cut() -> void:
 	for q in _slices:
 		_back = minf(_back, q.position.y)
 		_fore = maxf(_fore, q.position.y)
+	for a: Array in arrows:
+		a[2] = _nearest_column(a[0], a[1])
 	_shade.queue_redraw()
 	if _top != null:
 		_top.position.y = _fore + 0.5
@@ -275,6 +298,8 @@ func before_y() -> float:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE:
 		standing.erase(get_instance_id())
+		if _lamp > 0 and lights != null:
+			lights.remove(_lamp)
 
 
 ## Its foot on the field: an engine's body hangs from the engine, a wreck's from the field itself.
@@ -293,7 +318,7 @@ func paint(ci: CanvasItem, x0: float, x1: float, origin: Vector2) -> void:
 	ci.draw_set_transform_matrix(at)
 	for a: Array in arrows:
 		var p: Array = e.arrows[a[0]]
-		if float(p[0]) >= x0 and float(p[0]) < x1:
+		if a[2] >= x0 and a[2] < x1:
 			_arrow(ci, Vector2(p[0], p[1]), a[1])
 	ci.draw_set_transform_matrix(Transform2D.IDENTITY)
 
@@ -301,23 +326,47 @@ func paint(ci: CanvasItem, x0: float, x1: float, origin: Vector2) -> void:
 static func _arrow(ci: CanvasItem, p: Vector2, tail: Vector2) -> void:
 	var end := p + tail
 	var n := int(maxf(absf(tail.x), absf(tail.y)))
-	for i in n + 1:  # (the shaft, its shade under it: pale wood, or it is lost on the planks)
-		var q := p.lerp(end, float(i) / float(maxi(n, 1))).round()
-		ci.draw_rect(Rect2(q + Vector2(0.0, 1.0), Vector2.ONE), Color(0.07, 0.05, 0.08, 0.55))
-		ci.draw_rect(Rect2(q, Vector2.ONE), SHAFT)
+	var side_px := Vector2(0.0, 1.0) if absf(tail.x) >= absf(tail.y) else Vector2(1.0, 0.0)
+	var way := PackedVector2Array()
+	for i in n + 1:
+		way.append(p.lerp(end, float(i) / float(maxi(n, 1))).round())
+	for q in way:  # (dark on both sides, or it is lost on the planks)
+		ci.draw_rect(Rect2(q - side_px, Vector2.ONE + side_px * 2.0), Color(0.07, 0.05, 0.08, 0.8))
+	for i in way.size():
+		if i > n - 2:  # (a pale vane on each side of the shaft)
+			ci.draw_rect(Rect2(way[i] - side_px, Vector2.ONE), WarArrows.FLETCH)
+			ci.draw_rect(Rect2(way[i] + side_px, Vector2.ONE), WarArrows.FLETCH_DARK)
+		ci.draw_rect(Rect2(way[i], Vector2.ONE), SHAFT)
 	ci.draw_rect(Rect2(p.round(), Vector2.ONE), WarArrows.WOOD)
-	ci.draw_rect(Rect2(end.round() + Vector2(minf(signf(tail.x), 0.0), -1.0), Vector2(2.0, 2.0)), WarArrows.FLETCH)
-	ci.draw_rect(Rect2(end.round() + Vector2(0.0, -1.0), Vector2.ONE), WarArrows.FLETCH_DARK)
 
 
 ## An arrow or a bolt that flew from `from` (a ground point) came down on it.
 func stick(from: Vector2) -> void:
-	if burnt >= 0.0 or arrows.size() >= ARROWS:
+	if burnt >= 0.0 or arrows.size() >= (ARROWS if kind != "catapult" else ARROWS / 2):
 		return
 	var back := Iso.ground_to_screen(from - _ground).normalized()
 	var k := float((arrows.size() * 5) % 7) / 7.0
-	arrows.append([arrows.size(), (back * (6.0 + 1.6 * k) + Vector2(0.0, -2.8 - 2.2 * k)).round()])
+	back = back.rotated(0.9 * (k - 0.5))  # (no two came down alike)
+	var tail := (back * (6.4 + 1.8 * k) + Vector2(0.0, -2.8 - 2.2 * k)).round()
+	var place := arrows.size()
+	if kind == "tower":  # (the wall it leans on hides its foot, and it is there that it is shot at: the upper ones first)
+		var list: Array = range(ARROWS)
+		var at: Array = WarEngineArt.engine(kind, side).arrows
+		list.sort_custom(func(a: int, b: int) -> bool: return float(at[a][1]) < float(at[b][1]))
+		place = list[place]
+	arrows.append([place, tail, _nearest_column(place, tail)])
 	_redraw()
+
+
+## Of the columns an arrow lies over, the one whose slice is drawn last: it draws the whole arrow, or the next slice would lie over its feathers.
+func _nearest_column(place: int, tail: Vector2) -> float:
+	var x := float(WarEngineArt.engine(kind, side).arrows[place][0])
+	var best := x
+	for i in int(absf(tail.x)) + 2:
+		var c := clampf(minf(x, x + tail.x) + float(i), _left, _right - 1.0)
+		if ground_y(c) > ground_y(best) or (ground_y(c) == ground_y(best) and c > best):
+			best = c
+	return best
 
 
 ## Whether the ground point `at` lies on the engine or within `near` ground units of it.
@@ -469,6 +518,15 @@ func wreck() -> void:
 	_fire.body = self
 	_fire.z_index = 2
 	add_child(_fire)
+	if TownLook.active == Town.Look.NIGHT:
+		_glow = Glow.new()
+		_glow.body = self
+		_glow.z_as_relative = false
+		_glow.z_index = SHADE_Z
+		_glow.material = CanvasItemMaterial.new()
+		(_glow.material as CanvasItemMaterial).blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+		add_child(_glow)
+	_light()
 	_redraw()
 	_shade.queue_redraw()
 
@@ -517,6 +575,10 @@ func sink(hole: Vector2) -> void:
 	_strip()
 	if _fire != null:
 		_fire.hide()
+	if _glow != null:
+		_glow.hide()
+	if lights != null:
+		_lamp_now(0.0)
 	queue_redraw()
 
 
@@ -566,15 +628,34 @@ func _burn(delta: float) -> void:
 		if burnt < COLD:
 			if not Person.view.has_area() or Person.view.has_point(position):
 				_fire.queue_redraw()
+				if _glow != null:
+					_glow.queue_redraw()
 		else:
 			_fire.queue_free()
 			_fire = null
+			if _glow != null:
+				_glow.queue_free()
+				_glow = null
 
 
 ## The light where it lies.
 func _light() -> void:
 	if lights != null:
+		_lamp_now(snappedf(blaze(burnt), 0.25) if _glow != null and gone < 0.0 else 0.0)
 		modulate = DummyEnemy.lit(lights.sample(_ground), lights.ambient, lights.tint)
+	if _fire != null:  # (flames give light: the night does not darken them)
+		_fire.modulate = Color(1.0 / maxf(modulate.r, 0.05), 1.0 / maxf(modulate.g, 0.05), 1.0 / maxf(modulate.b, 0.05))
+	if _glow != null:
+		_glow.modulate = _fire.modulate
+
+
+func _lamp_now(hot: float) -> void:
+	if hot == _lamp_hot:
+		return
+	_lamp_hot = hot
+	if _lamp > 0:
+		lights.remove(_lamp)
+	_lamp = lights.add_static(_ground, LAMP_R, Color(1.0, 0.52, 0.2), LAMP * hot, 0.25) if hot > 0.0 else 0
 
 
 ## The flames where the table puts them, sinking with the heap, and the smoke over them.
@@ -589,8 +670,23 @@ func paint_fire(ci: CanvasItem) -> void:
 	for i in 3:  # (three columns that run into one)
 		WarFire.smoke(ci, Vector2(root.x + float(i - 1) * 7.0, lerpf(root.y, -8.0, low) - 6.0 + float(i % 2) * 5.0), 17 + i * 31, burnt * (1.0 + 0.13 * float(i)) + 20.0, night,
 			clampf(minf(burnt / 1.5, (COLD - burnt) / 20.0), 0.0, 1.0) * (0.40 + 0.40 * hot))
+	var e := WarEngineArt.flames()
+	if e.is_empty():
+		return
 	for i in fires.size():
-		var size := hot * (1.9 if i % 2 == 0 else 1.35) * (1.0 - 0.25 * low)
-		if size > 0.25:
-			var p := Vector2(fires[i][0], lerpf(float(fires[i][1]), float(fires[i][1]) * 0.22 - 3.0, low))
-			WarFire.flame(ci, p, size, 13 + i * 37, burnt)
+		var p := Vector2(fires[i][0], lerpf(float(fires[i][1]), float(fires[i][1]) * 0.22 - 3.0, low))
+		var big := hot * (1.0 - 0.3 * low) - 0.07 * float(i % 3)
+		for j in 3:  # (a large flame, and a small one on each side of its foot: they burn down one by one)
+			var least := 0.55 if j == 0 else 0.12 + 0.16 * float(j)
+			if big > least:
+				_flame(ci, e, "big" if j == 0 and i % 2 == 0 else "big2" if j == 0 else "small" if j == 1 else "small2", p + Vector2([0.0, -8.0, 7.0][j], [0.0, 2.0, 3.0][j]), i * 5 + j * 3)
+			elif j == 0 and big > 0.08:
+				_flame(ci, e, "small", p, i * 5)
+
+
+func _flame(ci: CanvasItem, e: Dictionary, which: String, p: Vector2, seed_: int) -> void:
+	var list: Array = e.frames[which]
+	var f: Array = list[(int(burnt * 12.0) + seed_ * 3) % list.size()]
+	var turned := seed_ % 2 == 1
+	var at := p.round() + Vector2(-float(f[4]) - float(f[2]) if turned else float(f[4]), f[5])
+	ci.draw_texture_rect_region(e.tex, Rect2(at, Vector2(f[2], f[3])), Rect2(f[0], f[1], -float(f[2]) if turned else float(f[2]), f[3]), Color.WHITE, false, false)

@@ -11,6 +11,7 @@ import sys
 from concurrent.futures import ProcessPoolExecutor
 
 import catapult
+import flames
 import ram
 import tower
 import works
@@ -97,9 +98,9 @@ def sheet(name, flip, got):
         img[y:y + b, x:x + a] = q.round(); rows[k][i] = [x, y, a, b, int(dx - fx), int(dy - fy)]
     hull = outline(p["rest"](0, True), flip); off = foot - (ax, ay); px = lambda q: [round(float(v), 1) for v in np.array(spot(q, flip)) - off]
     xs = [a for f in rows["base"] + rows["part"] + rows["wheels"] for a in (f[4], f[4] + f[2])]; ground = [[x, round(float(near_edge(hull, x + 0.5 + off[0]) - off[1]), 1)] for x in range(min(xs), max(xs) + 1, 2)]
-    full = np.where((got[name, flip, "part", 0][0][..., 3:] > 0), got[name, flip, "part", 0][0], 0); solid = nd.binary_erosion(full[..., 3] > 0, iterations=4); lum = full[..., :3].mean(-1); solid &= lum > 58
+    full = np.where((got[name, flip, "part", 0][0][..., 3:] > 0), got[name, flip, "part", 0][0], 0); fixed = np.all([np.all(got[name, flip, "part", i][0] == got[name, flip, "part", 0][0], -1) for i in range(len(p["part"]))], 0) & still; solid = nd.binary_erosion((full[..., 3] > 0) & fixed, iterations=3); lum = full[..., :3].mean(-1); solid &= lum > 58
     gen = np.random.default_rng(11); ys, xs2 = np.nonzero(solid & (np.indices((h, w))[0] < ay - 6)); pick = []
-    for apart in (8, 7, 6, 5):
+    for apart in (8, 7, 6, 5, 4):
         for q in gen.permutation(len(ys)):
             if len(pick) < 14 and all(np.hypot(xs2[q] - a, (ys[q] - b) * 1.2) > apart for a, b in pick):
                 pick.append((int(xs2[q]), int(ys[q])))
@@ -146,22 +147,28 @@ def works_sheet(pool):
     return Image.fromarray(img, "RGBA"), out
 
 
+def flames_sheet():
+    rows = [((k, i), *flames.flame(k, i)) for k in flames.KINDS for i in range(flames.FRAMES)] + [(("glow", 0), *flames.glow())]; img, at = pack(rows)
+    return Image.fromarray(img, "RGBA"), {"png": "flames.png", "frames": {k: [[int(v) for v in at[k, i]] for i in range(flames.FRAMES if k != "glow" else 1)] for k in (*flames.KINDS, "glow")}}
+
+
 def main():
     arg = {a.split("=")[0]: a.split("=")[-1] for a in sys.argv[1:]}; root = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../../assets/pixellab/war/engines")); to = arg.get("--to", root); os.makedirs(to, exist_ok=True)
     names = [n for n in SPEC if arg.get("--only", n) == n]; jobs = [(n, f, k, i) for n in names for f in (False, True) for k, c in (("wheels", STEPS), ("part", len(SPEC[n]["part"])), ("wreck", len(FALLS))) for i in range(c)]
     with ProcessPoolExecutor(4) as pool:
         got = {tuple(j): (p, w) for j, p, w in pool.map(one, jobs, chunksize=4)}
         field = works_sheet(pool) if arg.get("--only", "works") == "works" else None
+    sheets = ([("works", *field)] if field else []) + ([("flames", *flames_sheet())] if arg.get("--only", "flames") == "flames" else [])
     path = os.path.join(to, "engines.json"); table = json.load(open(path)) if os.path.exists(path) else {}; bad = []
     table.update({"wheel_steps": STEPS, "wheel_half_turn_px": {"ram": 0.72 * np.pi * PX * 1.118, "catapult": 0.80 * np.pi * PX * 1.118, "tower": 0.95 * np.pi * PX * 1.118}, "arms": [[a, int(l)] for a, l in ARMS], "swings": SWINGS})
     table["wheel_half_turn_px"] = {k: round(float(v), 2) for k, v in table["wheel_half_turn_px"].items()}
-    if field:
-        img, row = field; print("works", img.size)
+    for name, img, row in sheets:
+        print(name, img.size)
         if "--check" in arg:
-            old = np.asarray(Image.open(os.path.join(root, row["png"])).convert("RGBA")); bad += [] if old.shape == np.asarray(img).shape and (old == np.asarray(img)).all() and table.get("works") == json.loads(json.dumps(row)) else ["works"]
+            old = np.asarray(Image.open(os.path.join(root, row["png"])).convert("RGBA")); bad += [] if old.shape == np.asarray(img).shape and (old == np.asarray(img)).all() and table.get(name) == json.loads(json.dumps(row)) else [name]
         else:
             img.save(os.path.join(to, row["png"]), optimize=True)
-        table["works"] = row
+        table[name] = row
     for n in names:
         table.setdefault(n, {})
         for f in (False, True):

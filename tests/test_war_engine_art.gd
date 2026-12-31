@@ -21,6 +21,7 @@ static func run(t) -> void:
 	_catapult(t)
 	_tower(t)
 	_beside(t)
+	_fire(t)
 	_struck(t)
 	_wreck(t)
 	_sinks(t)
@@ -259,6 +260,45 @@ static func _beside(t) -> void:
 	layer.free()
 	RT._done(s)
 	t.check(WarEngineBody.standing.is_empty(), "engine order: an engine that is gone is forgotten")
+
+
+## A wreck's flames light the night round it, and take their light with them, however they end.
+static func _fire(t) -> void:
+	var was: Variant = TownLook.active
+	for look: Town.Look in [Town.Look.DAY, Town.Look.NIGHT]:
+		for how: String in ["cold", "sunk", "freed"]:
+			var s: Dictionary = RT._ram_world()
+			TownLook.active = look  # (after the world: making one sets it)
+			var ram: WarRam = s.ram
+			var lights := LightField.new()
+			lights.ambient = 0.4
+			ram.lights = lights
+			ram._take_body()
+			ram.body.lights = lights
+			ram.body.wreck()
+			var body := ram.body
+			body._look = 0.0
+			body._process(1.0)
+			var night := look == Town.Look.NIGHT
+			t.check((lights.sample(ram.ground_pos).r > 0.3) == night and (body._glow != null) == night, "engine fire: it lights the field by night only")
+			t.check(absf(body._fire.modulate.r * body.modulate.r - 1.0) < 0.01, "engine fire: the flames themselves are never darkened")
+			match how:
+				"cold":
+					body.burnt = WarEngineBody.COLD
+					body._acc = 1.0
+					body._look = 0.0
+					body._process(0.1)
+					body._look = 0.0
+					body._process(0.1)
+				"sunk":
+					body.sink(Vector2.INF)
+				"freed":
+					body.free()
+			t.check(lights.sample(ram.ground_pos).r < 0.01, "engine fire: its light goes with it (%s)" % how)
+			if is_instance_valid(body):
+				body.free()
+			RT._done(s)
+	TownLook.active = was
 
 
 static func _struck(t) -> void:

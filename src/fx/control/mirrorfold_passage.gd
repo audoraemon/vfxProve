@@ -356,9 +356,6 @@ func _fire_crossing(at: Vector2) -> void:
 		return
 	var sp := Iso.ground_to_screen(at) + Vector2(0, -4)
 	FxParts.sparks(self, ctx.overhead, sp, 22, FxParts.FIRE_LIFE, Vector2(60, 220), Vector2(40, 160))
-	var glow := FxParts.bloom(self, sp, 22.0, Color("ff8a3a"), 0.5, 0.8)
-	glow.tween_param("intensity", 0.5, 0.0, 0.6, 0.0, Tween.TRANS_QUAD, Tween.EASE_OUT)
-	glow.life = 0.65
 
 
 ## The span ends (at MIRROR_TIME, or cut short): the passage leaves the portals.

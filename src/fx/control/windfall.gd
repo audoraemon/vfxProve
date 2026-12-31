@@ -87,10 +87,11 @@ const T_CLOSE := 0.3
 const PORTAL_H := 200.0
 const PORTAL := Vector2(96.0, 42.0)
 const WOOD := [Color("b8894a"), Color("8a6234"), Color("5a3f22"), Color("33261a")]
-const SKY := Color(0.45, 0.75, 1.0)
-const PALE := Color(0.8, 0.92, 1.0)
-const DEEP := Color(0.03, 0.05, 0.12)
-const FIRE_LIGHT := Color(1.0, 0.5, 0.18)
+## Fire's light on the walls and the street: never enough to turn them white.
+const FIRE_LIGHT := Color(0.48, 0.24, 0.08)
+const SH_RENT := preload("res://shaders/sky_rent.gdshader")
+const SH_SHADOW := preload("res://shaders/fall_shadow.gdshader")
+const SH_TAIL := preload("res://shaders/flame_tail.gdshader")
 const GOLD := [Color("fff6c0"), Color("ffd870"), Color("e0a030"), Color(0.6, 0.4, 0.1, 0.0)]
 ## Person.SICK_MOTE (a8d060), fading.
 const SICK := [Color("a8d060"), Color("86ab4d"), Color(0.45, 0.6, 0.25, 0.0)]
@@ -203,37 +204,24 @@ func _build() -> void:
 	at(opens, func(): ctx.play(&"wf_portal", landing_origin, 6.0))
 	if not DominionParts.staged(self):
 		return
-	for r in rects(landing_origin, _dir, lv_length, lv_segments):
-		var mark := FxParts.rings(self, r.get_center(), HIT_R, Color("ffb060"), 1, 6.0)
-		mark.set_param("scan", 0.0)
-		mark.tween_param("reveal", 0.0, 1.0, T_DROP * 0.7, 0.0, Tween.TRANS_CUBIC, Tween.EASE_OUT)
-		mark.life = T_DROP + 0.05
+	# The warning is its shadow along the true line, drawing in and darkening as it comes.
+	var shade := FxParts.quad(self, SH_SHADOW, Vector2.ONE * (lv_length + HIT_R * 4.0), ctx.ground)
+	shade.position = landing_origin
+	shade.z_index = 3
+	shade.set_param("middle", Iso.ground_to_screen(landing_origin))
+	shade.set_param("dir", _dir)
+	shade.set_param("long_g", lv_length)
+	shade.set_param("hurts", HIT_R)
+	shade.tween_param("near", 0.0, 1.0, T_DROP * 0.9, 0.0, Tween.TRANS_QUAD, Tween.EASE_OUT)
+	shade.life = T_DROP + 0.05
 	var closes := last_land() - FLIGHT + T_CLOSE
 	if heart:
 		closes = maxf(closes, _meteor_leave + 0.1)  # it holds open for the meteor
 	var sp := portal_screen()
-	# The hole in the sky: the screen swirled into it, a glow about it, and the drawn mouth over both.
-	var swirl := FxParts.singularity(self, landing_origin, 1.9, FxParts.ICE)
-	swirl.position = sp
-	swirl.set_param("strength", 0.0)
-	swirl.set_param("pinch", 0.0)
-	swirl.set_param("core_px", 0.0)
-	swirl.set_param("arm_alpha", 0.0)
-	swirl.set_param("rim_boost", 0.0)
-	swirl.set_param("tint", 0.4)
-	swirl.tween_param("strength", 0.0, 1.0, T_OPEN, opens, Tween.TRANS_QUAD, Tween.EASE_OUT)
-	swirl.tween_param("pinch", 0.0, 0.5, T_OPEN, opens, Tween.TRANS_QUAD, Tween.EASE_OUT)
-	swirl.tween_param("arm_alpha", 0.0, 0.6, T_OPEN, opens)
-	swirl.tween_param("strength", 1.0, 0.0, T_CLOSE, closes, Tween.TRANS_QUAD, Tween.EASE_IN)
-	swirl.tween_param("arm_alpha", 0.6, 0.0, T_CLOSE, closes)
-	swirl.tween_param("alpha", 1.0, 0.0, 0.1, closes + T_CLOSE - 0.1)
-	swirl.life = closes + T_CLOSE + 0.05
-	var glow := FxParts.bloom(self, sp, 130.0, SKY, 0.0, 0.6)
-	glow.z_index = 4
-	glow.tween_param("intensity", 0.0, 0.9, T_OPEN, opens, Tween.TRANS_QUAD, Tween.EASE_OUT)
-	glow.tween_param("intensity", 0.9, 0.0, T_CLOSE, closes, Tween.TRANS_QUAD, Tween.EASE_IN)
-	glow.life = closes + T_CLOSE + 0.05
 	var mouth := Portal.new()
+	mouth.setup(SH_RENT, PORTAL * 4.4)
+	mouth.set_param("half_px", PORTAL)
+	mouth.set_param("night", 1.0 if PassageParts.by_night() else 0.0)
 	mouth.fx = self
 	mouth.opens = opens
 	mouth.closes = closes
@@ -371,11 +359,8 @@ func _land() -> void:
 	ctx.impact.hitstop(0.04)
 	ctx.shake.add_trauma(0.4)
 	ctx.shake.kick(Vector2(0, 3))
-	var ring := FxParts.shockwave(self, landing_origin, lv_length * 0.5 + 0.8, FxParts.FIRE)
-	ring.set_param("thickness", 0.1)
-	ring.tween_param("progress", 0.05, 1.0, 0.35, 0.0, Tween.TRANS_EXPO, Tween.EASE_OUT)
-	ring.tween_param("fade", 0.8, 0.0, 0.2, 0.15)
-	ring.life = 0.38
+	for c in _line:
+		PassageParts.dust_ring(self, c, 0.35, _seed + int(c.x * 7.0), 9, Vector2(40, 110), Vector2(4, 8))
 	# The structures are only the obstacle: the goods themselves are a heap a segment -- crates, barrels, logs, stone,
 	# a cart, a table from the town's decor sprites, thrown down on each other -- standing in the world layer. A heap
 	# shows each piece as it lands.
@@ -416,26 +401,24 @@ func _burst() -> void:
 	ctx.impact.hitstop(0.04)
 	ctx.shake.add_trauma(0.45)
 	ctx.shake.kick(Vector2(0, 3))
-	var ring := FxParts.shockwave(self, landing_origin, lv_length * 0.5 + 0.8, FxParts.FIRE)
-	ring.set_param("thickness", 0.12)
-	ring.tween_param("progress", 0.05, 1.0, 0.35, 0.0, Tween.TRANS_EXPO, Tween.EASE_OUT)
-	ring.tween_param("fade", 0.9, 0.0, 0.2, 0.15)
-	ring.life = 0.38
 	var fade_at := OIL_BURN - 3.0
 	for c in _line:
 		var sp := Iso.ground_to_screen(c)
-		# The burst: a flare, sparks thrown up and out, and the ground lit.
-		var flare := FxParts.bloom(self, sp + Vector2(0, -10), 46.0, Color("ff7a24"), 1.3, 0.7)
-		flare.tween_param("intensity", 1.3, 0.0, 0.45, 0.0, Tween.TRANS_QUAD, Tween.EASE_OUT)
-		flare.life = 0.5
+		# The burst: fire leaping up, sparks thrown up and out, and the ground lit; then flames along the line, dying down with it.
+		var fire := FlameField.new()
+		fire.position = sp
+		track(fire, stand_layer())
+		fire.add(Vector2(0, 3), 46.0, 0.9)
+		for j in 5:
+			var pick := ArtKit.hash01(_seed + j, int(c.x * 13.0 + c.y * 29.0))
+			fire.add(Vector2(-13.0 + 6.5 * float(j), -5.0 + 10.0 * pick), 14.0 + 18.0 * ArtKit.hash01(j, int(c.x * 31.0 + c.y * 17.0)), fade_at + 1.5 * pick)
 		FxParts.sparks(self, ctx.overhead, sp, 22, FxParts.FIRE_LIFE, Vector2(50, 200), Vector2(60, 240))
 		FxParts.smoke(self, sp, 8.0, 30.0, 0.3, Vector2(30, 70), Vector2(4, 7), Vector2(0.8, 1.4), Color("ff5a1a"))
 		var light := FxParts.ground_light(self, c, 1.3, FIRE_LIGHT, 1.0)
 		light.set_param("flicker", 1.0)
 		light.tween_param("intensity", 1.0, 0.0, 3.0, fade_at, Tween.TRANS_QUAD, Tween.EASE_IN)
 		light.life = OIL_BURN + 0.1
-		# The fire line: tongues of flame on the ground, streaks of fire and embers off them, and smoke over it all,
-		# dying down over the last three seconds.
+		# Taller tongues among them, embers and smoke over it all, dying down over the last three seconds.
 		for j in 2:
 			var flame := FlameSprite.new()
 			flame.size = ctx.rng.randf_range(0.7, 1.1)
@@ -447,11 +430,7 @@ func _burst() -> void:
 			tw.tween_interval(fade_at - 0.3 + ctx.rng.randf_range(-0.4, 0.4))
 			tw.tween_property(flame, "strength", 0.0, 2.6)
 			_flames.append(flame)
-		var tongues := FxParts.emitter(self, ctx.overhead, sp + Vector2(0, -3), PixelParticles.Shape.STREAK, FxParts.FIRE,
-			16.0, fade_at + 1.5, {"radius": 9.0, "speed": Vector2(2, 9), "alt_speed": Vector2(26, 64),
-			"life": Vector2(0.3, 0.7), "size": Vector2(1, 2)})
-		tongues.gravity = -40.0
-		tongues.drag = 1.2
+		PassageParts.dice(ctx, 1)
 		var embers := FxParts.emitter(self, ctx.overhead, sp + Vector2(0, -12), PixelParticles.Shape.SQUARE, FxParts.EMBER_LIFE,
 			6.0, fade_at + 2.0, {"radius": 8.0, "alt_speed": Vector2(20, 55), "life": Vector2(0.4, 1.0), "size": Vector2(1, 1)})
 		embers.gravity = -10.0
@@ -544,20 +523,8 @@ func _show_meteor_down(mid: Vector2, oil: bool) -> void:
 	ctx.impact.aberration(3.0, 0.35)
 	ctx.shake.add_trauma(0.75)
 	ctx.shake.kick(Vector2(0, 7))
-	var ring := FxParts.shockwave(self, mid, M_HIT_R + 1.0, FxParts.FIRE)
-	ring.set_param("thickness", 0.14)
-	ring.tween_param("progress", 0.05, 1.0, 0.45, 0.0, Tween.TRANS_EXPO, Tween.EASE_OUT)
-	ring.tween_param("fade", 1.0, 0.0, 0.25, 0.2)
-	ring.life = 0.5
-	var dust_ring := FxParts.shockwave(self, mid, M_HIT_R + 1.8, FxParts.DUST_RING)
-	dust_ring.set_param("thickness", 0.22)
-	dust_ring.set_param("inner_heat", 0.0)
-	dust_ring.tween_param("progress", 0.05, 1.0, 0.9, 0.05, Tween.TRANS_CUBIC, Tween.EASE_OUT)
-	dust_ring.tween_param("fade", 0.9, 0.0, 0.5, 0.45)
-	dust_ring.life = 1.0
-	var flare := FxParts.bloom(self, sp + Vector2(0, -16), 90.0, Color("ffb070") if oil else Color(1.0, 0.9, 0.75), 1.6, 0.8)
-	flare.tween_param("intensity", 1.6, 0.0, 0.5, 0.0, Tween.TRANS_QUAD, Tween.EASE_OUT)
-	flare.life = 0.55
+	PassageParts.dust_ring(self, mid, 1.0, _seed + 3, 40, Vector2(110, 280), Vector2(5, 11))
+	PassageParts.dust_ring(self, mid, 0.7, _seed + 4, 26, Vector2(30, 100), Vector2(6, 11))
 	var light := FxParts.ground_light(self, mid, M_HIT_R * 1.4, FIRE_LIGHT, 2.2)
 	light.tween_param("intensity", 2.2, 0.0, 1.4, 0.0, Tween.TRANS_QUAD, Tween.EASE_OUT)
 	light.life = 1.45
@@ -568,10 +535,7 @@ func _show_meteor_down(mid: Vector2, oil: bool) -> void:
 	FxParts.debris(self, sp, 34, 18.0, Vector2(60, 260), FxParts.ROCK, Vector2(2.0, 5.0), true)
 	FxParts.debris(self, sp, 14, 14.0, Vector2(40, 200), WOOD, Vector2(1.5, 3.5), true)
 	FxParts.sparks(self, ctx.overhead, sp, 40, FxParts.FIRE_LIFE, Vector2(80, 320), Vector2(80, 300))
-	var plume := FxParts.particles(self, ctx.overhead_back, sp, PixelParticles.Shape.PUFF, FxParts.DUST_LIFE)
-	plume.drag = 0.5
-	plume.burst(30, {"radius": 22.0, "speed": Vector2(30, 110), "dir": PixelParticles.Dir.OUTWARD, "alt": Vector2(0, 10),
-		"alt_speed": Vector2(20, 90), "life": Vector2(1.0, 2.0), "size": Vector2(4, 8), "size_end_mul": 2.0})
+	PassageParts.dice(ctx, 1)
 	FxParts.smoke(self, sp, 18.0, 30.0, 0.8, Vector2(30, 80), Vector2(4, 8), Vector2(1.2, 2.2), Color("ff5a1a") if oil else Color(0, 0, 0, 0))
 	if oil:
 		var fade_at := maxf(T_DROP + OIL_BURN - t - 3.0, 0.5)
@@ -807,7 +771,7 @@ func _loot() -> void:
 			need -= 1
 	ctx.play(&"wf_loot", landing_origin, -2.0)
 	if DominionParts.staged(self):
-		DominionParts.pulse(self, landing_origin, lv_length * 0.5 + 0.6, Color("ffd870"), 0.45, 1.2)
+		PassageParts.flare(self, landing_origin, lv_length * 0.5 + 0.6, Color(0.50, 0.41, 0.20), 0.45, 1.2)
 
 
 ## PLAGUE: every second of work, each one at the line catches it.
@@ -818,7 +782,7 @@ func _sicken(hands: Array[Person]) -> void:
 				ctx.play(&"wf_plague", landing_origin, -3.0)
 			infected += 1
 			if DominionParts.staged(self):
-				DominionParts.motes(self, p.ground_pos, SICK, 10)
+				PassageParts.motes(self, p.ground_pos, SICK, 10)
 
 
 ## GOODS: gold motes drift up off the heaps while the lure runs.
@@ -829,7 +793,7 @@ func _glitter(delta: float) -> void:
 	if _mote_in <= 0.0:
 		_mote_in = 0.45
 		for c in centres():
-			DominionParts.motes(self, c, GOLD, 3)
+			PassageParts.motes(self, c, GOLD, 3)
 
 
 ## PLAGUE: a sickly green haze of motes off the grain.
@@ -840,7 +804,7 @@ func _reek(delta: float) -> void:
 	if _mote_in <= 0.0:
 		_mote_in = 0.7
 		for c in centres():
-			DominionParts.motes(self, c, SICK, 2)
+			PassageParts.motes(self, c, SICK, 2)
 
 
 ## The goods of a segment that is gone (cleared, cut away, smashed) go with it.
@@ -1004,6 +968,7 @@ class Load extends Node2D:
 ## closing on the ground (OIL: wrapped in flame).
 class Meteor extends Node2D:
 	var fx: WindfallFx
+	var _tail: QuadFx
 	var _rock := PackedVector2Array()
 
 	func _ready() -> void:
@@ -1012,6 +977,13 @@ class Meteor extends Node2D:
 		for k in 11:
 			var a := TAU * float(k) / 11.0
 			_rock.append(Vector2(cos(a), sin(a) * 0.88) * rng.randf_range(0.78, 1.0))
+		var r := Iso.radius_to_screen(BOULDER * 0.5).x * 0.8
+		_tail = QuadFx.new().setup(SH_TAIL, Vector2(r * 7.0, r * 3.0), Vector2(1.5 / 7.0, 0.5))
+		_tail.show_behind_parent = true
+		_tail.set_param("length_px", _tail.size.x)
+		_tail.set_param("width_px", _tail.size.y)
+		_tail.visible = false
+		add_child(_tail)
 
 	func _process(_delta: float) -> void:
 		if fx.t >= fx._meteor_leave + M_FLIGHT or not fx._meteor_pending and fx.t > fx._meteor_leave:
@@ -1036,27 +1008,12 @@ class Meteor extends Node2D:
 			draw_set_transform(to, 0.0, Vector2(1.0, 0.5))
 			draw_circle(Vector2.ZERO, size * (0.4 + 0.8 * k), Color(0.0, 0.0, 0.0, 0.1 + 0.35 * k))
 			draw_set_transform(Vector2.ZERO)
-		# The trail: three layers, red to white, from the portal down to the rock, flickering.
+		# The fire it drags behind it.
 		var back := (from - p).normalized() if from.distance_to(p) > 1.0 else Vector2(0, -1)
-		var side := back.orthogonal()
-		var length := minf(from.distance_to(p), 160.0)
-		for layer in 3:
-			var width: float = r * [1.25, 0.9, 0.5][layer]
-			var col: Color = [Color(0.8, 0.2, 0.06, 0.55), Color(1.0, 0.5, 0.15, 0.75), Color(1.0, 0.9, 0.6, 0.9)][layer]
-			if not oil:
-				col = [Color(0.55, 0.3, 0.2, 0.45), Color(1.0, 0.55, 0.25, 0.65), Color(1.0, 0.92, 0.75, 0.85)][layer]
-			var steps := 7
-			for j in steps:
-				var f0 := float(j) / steps
-				var f1 := float(j + 1) / steps
-				var w0 := width * (1.0 - f0) * (1.0 + 0.12 * sin(fx.t * 40.0 + float(j) * 1.7 + float(layer)))
-				var w1 := width * (1.0 - f1)
-				var a := p + back * length * f0
-				var b := p + back * length * f1
-				draw_primitive(PackedVector2Array([a + side * w0, b + side * w1, b - side * w1, a - side * w0]),
-					PackedColorArray([col, col, col, col]), PackedVector2Array())
-		# A glow about it.
-		draw_circle(p, r * 1.35, Color(1.0, 0.5, 0.2, 0.28 if oil else 0.18))
+		_tail.visible = emerge > 0.35
+		_tail.position = p
+		_tail.rotation = back.angle()
+		_tail.scale = Vector2(clampf(from.distance_to(p) / (size * 3.0), 0.35, 1.0), 1.0) * (r / size) * (1.15 if oil else 0.9)
 		# The rock: dark, turning, its face lit from below, molten seams across it.
 		var spin := fx.t * 3.2
 		var body := PackedVector2Array()
@@ -1073,10 +1030,6 @@ class Meteor extends Node2D:
 			var e: Vector2 = p + _rock[(j + 2) % 11].rotated(spin) * r * 0.5
 			draw_polyline(PackedVector2Array([a, m, e]), Color("ff8a2a"), 2.0)
 			draw_polyline(PackedVector2Array([a, m, e]), Color("ffe080"), 1.0)
-		if oil:
-			for j in 4:
-				var fr: float = r * [1.15, 0.95, 0.75, 0.5][j] * (1.0 + 0.12 * sin(fx.t * 30.0 + float(j) * 1.3))
-				draw_circle(p + back * r * 0.35 * float(j), fr, Color(1.0, 0.45 + 0.1 * float(j), 0.1, 0.35))
 
 
 ## Heart of the Fall: the boulder lying where the meteor came down, BOULDER across -- a great dark rock, cracked, its
@@ -1141,25 +1094,18 @@ class Boulder extends Node2D:
 			draw_circle(Vector2(0, -h * 0.5), w * 0.9, Color(1.0, 0.45, 0.15, 0.12 * heat))
 
 
-## The hole in the sky the load comes out of: a dark mouth, PORTAL half-size when open, with a pale rim, a glint
-## running round it, arcs of light turning inside, and sparks off its edge. Opens over T_OPEN from `opens`, closes
-## over T_CLOSE from `closes`.
-class Portal extends Node2D:
+## The rent in the sky the load comes out of, PORTAL half-size when open (sky_rent.gdshader). Opens over T_OPEN from `opens`, closes over T_CLOSE from `closes`.
+class Portal extends QuadFx:
 	var fx: WindfallFx
 	var opens := 0.0
 	var closes := 1.0
 
-	func _process(_delta: float) -> void:
-		if fx.t >= closes + T_CLOSE:
+	func _process(delta: float) -> void:
+		super(delta)
+		if not is_instance_valid(fx) or fx.t >= closes + T_CLOSE:
 			queue_free()
 			return
-		queue_redraw()
-
-	func _draw() -> void:
-		var age := fx.t - opens
-		if age < 0.0:
-			return
-		var k := clampf(age / T_OPEN, 0.0, 1.0)
+		var k := clampf((fx.t - opens) / T_OPEN, 0.0, 1.0)
 		var p := 1.0 - pow(1.0 - k, 3.0)
 		p *= 1.0 + 0.12 * sin(k * PI)  # a touch of overshoot as it tears open
 		if fx.heart:
@@ -1168,32 +1114,4 @@ class Portal extends Node2D:
 			p *= 1.0 + 0.5 * smoothstep(leave - M_SWELL, leave, fx.t) * (1.0 - smoothstep(leave, leave + 0.2, fx.t))
 		if fx.t > closes:
 			p *= 1.0 - clampf((fx.t - closes) / T_CLOSE, 0.0, 1.0)
-		if p <= 0.01:
-			return
-		var w := PORTAL.x * p
-		var squash := PORTAL.y / PORTAL.x
-		var spin := age * 2.4
-		draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, squash))
-		# The mouth: dark, deepening to the middle.
-		draw_circle(Vector2.ZERO, w, Color(DEEP, 0.85))
-		draw_circle(Vector2.ZERO, w * 0.55, Color(0.0, 0.0, 0.02, 0.95))
-		# Arcs of light turning inside.
-		for j in 4:
-			var a0 := spin * (1.0 + 0.3 * float(j)) + float(j) * 1.7
-			var r := w * (0.35 + 0.15 * float(j))
-			draw_arc(Vector2.ZERO, r, a0, a0 + 1.6 + 0.4 * float(j % 2), 20, Color(SKY, 0.35 + 0.15 * float(j % 2)), 2.0)
-		# The rim and its glint.
-		draw_arc(Vector2.ZERO, w, 0.0, TAU, 48, Color(PALE, 0.95), 3.0)
-		draw_arc(Vector2.ZERO, w + 3.0, 0.0, TAU, 48, Color(SKY, 0.35), 2.0)
-		var ga := -spin * 1.6
-		draw_arc(Vector2.ZERO, w, ga, ga + 0.9, 12, Color(1, 1, 1, 0.9), 4.0)
-		# Sparks off the edge, flickering.
-		var tick := int(age * 24.0)
-		for i in 14:
-			var a := float(i) / 14.0 * TAU + spin * 0.3
-			var h := ArtKit.hash01(i, tick)
-			if h < 0.35:
-				continue
-			var d := Vector2(cos(a), sin(a))
-			draw_line(d * (w + 2.0), d * (w + 5.0 + 10.0 * h), Color(PALE, 0.5 + 0.4 * h), 1.0)
-		draw_set_transform(Vector2.ZERO)
+		set_param("open", p)

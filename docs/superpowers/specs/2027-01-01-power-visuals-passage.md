@@ -39,3 +39,34 @@ Judged from photographs of the version before (`41345b936`), by day and by night
 1. The look on Skylift, shown to the user as a picture before anything else follows.
 2. Mirrorfold, the Ward, the Deep; then the other six.
 3. Dice digest old against new, tests, frame times, draw calls, a film side by side, the user's yes, the full check on GitHub, landing.
+
+## How it is built
+
+Everything Passage's powers share is in `src/fx/control/passage_parts.gd` (`PassageParts`) and three shader includes. A power that opens the ground needs only a
+shader that includes the hole and says what is seen through it.
+
+| Part | What it gives |
+|---|---|
+| `shaders/torn_ground.gdshaderinc` | Paving that has given way: the stones go one by one, the far wall shows the cut slab and the earth under it, loose stones lean, light comes up through their joints. Drive `open` (the hole), `loose` (the joints), `below` (the colour of the light). |
+| `shaders/open_sky.gdshaderinc` | A sky with two layers of clouds, by day or with stars. |
+| `shaders/lane_glass.gdshaderinc` | Which pixels lie on Mirrorfold's glass, and the ring that runs through it. |
+| `PassageParts.well()` | The quad for such a hole. |
+| `PassageParts.light()`, `flare()` | A light the walls, the people and the war know of, without a pool of its own on the ground. Its colour is calm, so no wall goes white. |
+| `PassageParts.dust_ring()`, `stones()`, `wind()`, `Swept` | Dust that rolls out, stones thrown up, a wind with straw in it, the picture of those who are carried off. |
+| `PassageParts.dice()` | Stands in for what an old picture drew from the god's dice. |
+
+| Power | Its own shaders | What went |
+|---|---|---|
+| Skylift | `sky_well` | beam, blot, spokes, hoops |
+| Mirrorfold Passage | `mirror_fold`, `mirror_image` | the two frames over the roofs |
+| The Folded Ward | `fold_wall`, `fold_foot` | the drawn wall, the glaze over the square |
+| Door to the Deep | `deep_water` | five drawn layers and the bent screen; one picture now |
+| Heaven's Door | `door_light`, `sky_shaft` | column, rays, white pool, rings, bent screen |
+| Doors of the Dead | `hoarfrost` | frost plate, fog glaze, halos |
+| All Roads Lead Here | `worn_road` | gold lines, circles, threads |
+| Hellmouth Spark | `hell_throat`, `fire_column` | star, two beams, rays, ring |
+| Hound Gate | `hell_throat` | ring, glow |
+| Windfall | `sky_rent`, `fall_shadow` | drawn circles, disc with a white rim, rings, glows |
+
+Rules that hold for all ten: every draw from the god's dice keeps its place and kind; every light the crowd, the war or the buildings ask about keeps its place,
+reach, strength and time (only its colour is calmer, and no rule reads the colour); no camera shake, place or zoom has changed.

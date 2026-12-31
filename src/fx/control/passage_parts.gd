@@ -34,6 +34,14 @@ static func grains(fx: FxTimeline, parent: Node, screen_pos: Vector2, shape: Pix
 	return p
 
 
+## A few motes off someone (or a place) in `ramp`.
+static func motes(fx: FxTimeline, at: Vector2, ramp: Array, count := 8) -> void:
+	var m := FxParts.particles(fx, fx.ctx.overhead, Iso.ground_to_screen(at) + Vector2(0, -8), PixelParticles.Shape.SQUARE, ramp)
+	m.gravity = -24.0
+	m.drag = 1.0
+	m.burst(count, {"radius": 5.0, "speed": Vector2(4, 16), "alt": Vector2(0, 8), "alt_speed": Vector2(10, 34), "life": Vector2(0.5, 0.9), "size": Vector2(1, 1)})
+
+
 ## A ring of dust that rolls out over the ground from `radius` round `at`; it stands among the people and the houses, so what is before it covers it.
 static func dust_ring(fx: FxTimeline, at: Vector2, radius: float, seed_value: int, count := 46, speed := Vector2(40, 110), size := Vector2(4, 8)) -> PixelParticles:
 	var p := grains(fx, fx.ctx.world, Iso.ground_to_screen(at), PixelParticles.Shape.PUFF, DUST, seed_value)
@@ -51,6 +59,13 @@ static func light(fx: FxTimeline, at: Vector2, radius: float, color: Color, stre
 	var l := FxParts.ground_light(fx, at, radius, color, strength)
 	l.visible = false
 	return l
+
+
+## A light the walls take that flares up and dies away.
+static func flare(fx: FxTimeline, at: Vector2, radius: float, color: Color, strength := 0.6, seconds := 0.7) -> void:
+	var l := light(fx, at, radius, color, strength)
+	l.tween_param("intensity", strength, 0.0, seconds, 0.0, Tween.TRANS_QUAD, Tween.EASE_OUT)
+	l.life = seconds + 0.05
 
 
 ## Ground that opens at `at` onto what `shader` shows ("open" and "loose" are driven by the caller, 0 to 1).

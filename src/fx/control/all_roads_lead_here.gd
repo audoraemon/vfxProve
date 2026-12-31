@@ -36,16 +36,15 @@ const FAR_GATE := "res://src/fx/control/the_far_gate.gd"
 
 ## The roads drawn: one from each of ROADS points round the district's edge, along the streets to the click.
 const ROADS := 18
-## A bright pulse runs every PULSE_GAP along each road toward the click, at PULSE_SPEED.
-const PULSE_GAP := 1.6
-const PULSE_SPEED := 2.4
+## Half the width a road is worn to at the district's edge and at the spot, and how near two of them run on as one.
+const WORN := Vector2(0.30, 0.42)
+const JOINS := 0.4
 ## Seconds it takes to fade away at the end.
 const FADE := 1.0
-## A caught person's thread: this long toward the click (screen px), at most.
-const THREAD_PX := 46.0
-const GOLD := Color("f2c14e")
-const PALE := Color("fff1c4")
-const DEEP := Color("8a5a14")
+const SH_ROAD := preload("res://shaders/worn_road.gdshader")
+## The light deep in the ruts, on the walls; and the grains that leave a caught person's feet for the spot.
+const WARM := Color(0.46, 0.33, 0.14)
+const GRAIN := [Color("e8c27a"), Color("b98a48"), Color("8a6a3a")]
 
 ## Everyone caught at the cast who is still caught (the dead are let go).
 var caught: Array[Person] = []
@@ -53,6 +52,8 @@ var caught: Array[Person] = []
 var spot := Vector2.ZERO
 var _ended := false
 var _glow: QuadFx
+var _worn: Roads
+var _hub: QuadFx
 ## Its numbers at the cast's level (PowerBook.stat()).
 var lv_radius := RADIUS
 var lv_max_people := MAX_PEOPLE
@@ -103,17 +104,25 @@ func _build() -> void:
 	ctx.play(&"q_allroads", origin, 0.0)
 	if not DominionParts.staged(self):
 		return
-	DominionParts.pulse(self, spot, GATHER_R * 2.4, GOLD, 0.6, T_BEND + 0.4)
-	_glow = FxParts.ground_light(self, spot, GATHER_R * 1.8, GOLD, 0.0)
-	var roads := Roads.new()
-	roads.fx = self
-	roads.lines = _roads(grid)
-	roads.z_index = 3
-	track(roads, ctx.ground)
-	var threads := Threads.new()
-	threads.fx = self
-	threads.z_index = 4
-	track(threads, ctx.overhead)
+	PassageParts.flare(self, spot, GATHER_R * 2.4, WARM, 0.6, T_BEND + 0.4)
+	PassageParts.dust_ring(self, spot, GATHER_R, 31, 22, Vector2(-70, -25), Vector2(3, 6))
+	_glow = PassageParts.light(self, spot, GATHER_R * 1.8, WARM)
+	_hub = FxParts.quad(self, SH_ROAD, Vector2.ONE * GATHER_R * 2.6, ctx.ground)
+	_hub.position = spot
+	_hub.z_index = 2
+	_hub.set_param("hub", GATHER_R)
+	_worn = Roads.new()
+	_worn.setup(SH_ROAD, Vector2.ONE)
+	_worn.lines = _roads(grid)
+	_worn.spot = spot
+	_worn.z_index = 3
+	track(_worn, ctx.ground)
+	for q: QuadFx in [_hub, _worn]:
+		q.set_param("night", 1.0 if PassageParts.by_night() else 0.0)
+	var drawn := Drawn.new()
+	drawn.fx = self
+	drawn.z_index = 4
+	track(drawn, ctx.overhead)
 
 
 ## The Last Mile: the end of every road opens. The Far Gate's door stands at the spot until the span is over, drawing
@@ -166,6 +175,10 @@ func _fx_process(_delta: float) -> void:
 			caught.remove_at(i)
 	if is_instance_valid(_glow):
 		_glow.set_param("intensity", 0.45 * fade() * (0.85 + 0.15 * sin(t * 2.6)))
+	for q: QuadFx in [_hub, _worn]:
+		if is_instance_valid(q):
+			q.set_param("grown", grown())
+			q.set_param("fade", fade())
 
 
 ## How much of the drawing shows: the roads grow in over T_BEND, everything fades over the last FADE.
@@ -218,81 +231,57 @@ static func _smooth(way: PackedVector2Array) -> PackedVector2Array:
 	return w
 
 
-## The bent streets, drawn flat on the ground in ground units: a faint gold line along each road, grown from the edge
-## inward, with brighter pulses running along it to the spot, and small rings closing in on the spot.
-class Roads extends Node2D:
-	var fx: AllRoadsLeadHereFx
+## The worn streets: strips along every road from the district's edge to the spot, all in one draw. Where one comes on another it joins it and ends, as
+## tracks do, so nothing is drawn twice. The look is worn_road.gdshader's.
+class Roads extends QuadFx:
 	## PackedVector2Array per road, from the district's edge to the spot.
 	var lines: Array = []
-	var _lengths: Array[float] = []
-
-	func _ready() -> void:
-		for way: PackedVector2Array in lines:
-			var n := 0.0
-			for i in range(1, way.size()):
-				n += way[i - 1].distance_to(way[i])
-			_lengths.append(n)
-
-	func _process(_delta: float) -> void:
-		queue_redraw()
+	var spot := Vector2.ZERO
 
 	func _draw() -> void:
-		var a := fx.fade()
-		if a <= 0.0:
-			return
-		var g := fx.grown()
+		var taken := {}
+		var at := PackedVector2Array()
+		var say := PackedColorArray()
+		var uv := PackedVector2Array()
+		var tri := PackedInt32Array()
 		for k in lines.size():
 			var way: PackedVector2Array = lines[k]
-			var total: float = _lengths[k]
-			# Grown from the edge: the part from the edge to `g` of the way along.
-			var shown := _part(way, 0.0, total * g)
-			if shown.size() >= 2:
-				draw_polyline(shown, Color(DEEP, 0.5 * a), 0.16)
-				draw_polyline(shown, Color(GOLD, 0.8 * a), 0.06)
-			if g < 1.0:
-				continue
-			# Pulses running in along the road to the spot.
-			var d := fmod(fx.t * PULSE_SPEED + float(k) * 0.37, PULSE_GAP)
-			while d < total:
-				var seg := _part(way, d, minf(d + 0.45, total))
-				if seg.size() >= 2:
-					draw_polyline(seg, Color(PALE, 0.95 * a), 0.09)
-				d += PULSE_GAP
-		# Rings closing in on the spot, one after another.
-		for i in 3:
-			var k := fmod(fx.t * 0.5 + float(i) / 3.0, 1.0)
-			var r := GATHER_R * (1.0 - k)
-			if r > 0.05:
-				draw_arc(fx.spot, r, 0.0, TAU, 40, Color(GOLD, 0.5 * a * k), 0.05)
-		draw_circle(fx.spot, 0.12, Color(PALE, 0.9 * a))
-
-	## The stretch of `way` from `from` to `to` along it.
-	static func _part(way: PackedVector2Array, from: float, to: float) -> PackedVector2Array:
-		var out := PackedVector2Array()
-		if to <= from:
-			return out
-		var run := 0.0
-		for i in range(1, way.size()):
-			var p := way[i - 1]
-			var q := way[i]
-			var seg := p.distance_to(q)
-			var s := run
-			var e := run + seg
-			run = e
-			if e < from or seg <= 0.0:
-				continue
-			if s > to:
-				break
-			var a := p.lerp(q, clampf((from - s) / seg, 0.0, 1.0))
-			var b := p.lerp(q, clampf((to - s) / seg, 0.0, 1.0))
-			if out.is_empty():
-				out.append(a)
-			out.append(b)
-		return out
+			var total := 0.0
+			for i in range(1, way.size()):
+				total += way[i - 1].distance_to(way[i])
+			var mine := {}
+			var run := 0.0
+			var before := -1
+			for i in way.size():
+				var p := way[i]
+				if i > 0:
+					run += way[i - 1].distance_to(p)
+				var cell := Vector2i((p / JOINS).floor())
+				var ends := taken.has(cell)
+				mine[cell] = true
+				var dir := (way[mini(i + 1, way.size() - 1)] - way[maxi(i - 1, 0)]).normalized()
+				var left := total - run
+				var wide := lerpf(WORN.y, WORN.x, clampf(left / 5.0, 0.0, 1.0)) * clampf(0.35 + run * 0.8, 0.0, 1.0)
+				var c := Color(clampf(run / maxf(total, 0.01), 0.0, 0.999), wide, float(k) / 64.0)
+				for side: float in [-1.0, 1.0]:
+					at.append(p + dir.orthogonal() * wide * side)
+					uv.append(Vector2(left, side))
+					say.append(c)
+				var n := at.size() - 2
+				if before >= 0:
+					tri.append_array([before, before + 1, n, before + 1, n + 1, n])
+				before = n
+				if ends:
+					break
+			taken.merge(mine)
+		if not tri.is_empty():
+			RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), tri, at, say, uv)
 
 
-## A faint gold thread from each caught person toward the spot, in screen space, fading off along its length.
-class Threads extends Node2D:
+## Grains that leave the feet of everyone caught for the spot: who goes there, and which way.
+class Drawn extends Node2D:
+	const GRAINS := 5
+	const FAR := 34.0
 	var fx: AllRoadsLeadHereFx
 
 	func _process(_delta: float) -> void:
@@ -306,15 +295,12 @@ class Threads extends Node2D:
 		for p in fx.caught:
 			if not is_instance_valid(p) or p.inside or not p.is_alive():
 				continue
-			var from := p.foot_px() + Vector2(0, -3)
-			var span := to - from
-			var n := span.length()
+			var from := p.foot_px() + Vector2(0, -1)
+			var n := from.distance_to(to)
 			if n < 6.0:
 				continue
-			var dir := span / n
-			var reach := minf(n, THREAD_PX)
-			var steps := 4
-			for s in steps:
-				var u0 := float(s) / float(steps)
-				var u1 := float(s + 1) / float(steps)
-				draw_line(from + dir * reach * u0, from + dir * reach * u1, Color(GOLD, 0.5 * a * (1.0 - u0)), 1.0)
+			var dir := (to - from) / n
+			for s in GRAINS:
+				var k := fposmod(fx.t * 0.9 + float(s) / GRAINS + from.x * 0.013, 1.0)
+				var at := from + dir * minf(n, FAR) * k + Vector2(0, -3.0 * sin(k * PI) - float(s % 2))
+				draw_rect(Rect2(at.round(), Vector2(2, 1) if s % 2 == 0 else Vector2.ONE), Color(GRAIN[mini(int(k * 3.0), 2)], a * (1.0 if k < 0.7 else 0.55)))

@@ -41,11 +41,13 @@ const DOOR_H := 70.0
 const DOOR_W := 34.0
 const STAR_GLYPH: Array[int] = [0b00100, 0b10101, 0b01110, 0b10101, 0b00100]
 const MARK := Color(0.78, 0.84, 1.0)
-const RIM := Color(0.72, 0.8, 1.0)
-const STAR := Color(0.92, 0.95, 1.0)
-const SKY_TOP := Color(0.04, 0.03, 0.16)
-const SKY_LOW := Color(0.3, 0.18, 0.56)
-const VIOLET := Color(0.55, 0.42, 1.0)
+## Its light: on the walls and the people, then on the street, thin and full.
+const SHINE := Color(0.27, 0.23, 0.44)
+const VIOLET := Vector3(0.52, 0.46, 0.88)
+const STAR := Vector3(0.84, 0.86, 1.0)
+const SH_GATE := preload("res://shaders/far_gate.gdshader")
+const SH_FLOOR := preload("res://shaders/door_light.gdshader")
+const SIZE := Vector2(DOOR_W + 30.0, DOOR_H + 18.0)
 const STAR_LIFE := [Color("ffffff"), Color("e4eaff"), Color("aab6ff"), Color("7a6cf0"), Color(0.3, 0.22, 0.7, 0.4)]
 
 ## Where the door stands; whether it is open; the people it drew (and has not yet taken or let go), the animals and
@@ -74,7 +76,7 @@ var _paced := {}
 var _reaim := {}
 var _door_node: Door
 var _glow: QuadFx
-var _halo: QuadFx
+var _floor: QuadFx
 
 
 ## When the door shuts.
@@ -137,20 +139,22 @@ func _build() -> void:
 		return
 	var sp := Iso.ground_to_screen(door)
 	_door_node = Door.new()
+	_door_node.setup(SH_GATE, SIZE, Vector2(0.5, 1.0))
+	_door_node.set_param("size_px", SIZE)
 	_door_node.fx = self
 	_door_node.position = sp
-	_door_node.seed_value = int(ctx.rng.randi() % 100000)
+	# (Two draws from the god's dice that an older picture of it took.)
+	PassageParts.dice(ctx, 2)
 	track(_door_node, ctx.world if ctx.world != null else ctx.overhead)
-	var path := StarPath.new()
-	path.fx = self
-	path.position = door
-	path.z_index = 2
-	path.seed_value = int(ctx.rng.randi() % 100000)
-	track(path, ctx.ground)
-	_glow = FxParts.ground_light(self, door, 2.2, VIOLET, 0.0)
+	# On the street: its light, and dust drawn in to it as far as it calls.
+	_floor = PassageParts.well(self, door, 0.5, SH_FLOOR)
+	_floor.size = Vector2.ONE * lv_draw_r * 2.0
+	_floor.set_param("reach", lv_draw_r)
+	_floor.set_param("gate", 0.7)
+	_floor.set_param("thin", VIOLET)
+	_floor.set_param("full", STAR)
+	_glow = PassageParts.light(self, door, 2.2, SHINE)
 	_glow.tween_param("intensity", 0.0, 0.4, lv_open, 0.0, Tween.TRANS_QUAD, Tween.EASE_IN)
-	_halo = FxParts.bloom(self, sp + Vector2(0, -DOOR_H * 0.5), 44.0, VIOLET, 0.0, 1.5)
-	_halo.tween_param("intensity", 0.0, 0.3, lv_open, 0.0, Tween.TRANS_QUAD, Tween.EASE_IN)
 	# Starlight gathers where the door will stand: motes drawn up off the paving into a line of light.
 	var motes := FxParts.emitter(self, ctx.overhead, sp, PixelParticles.Shape.SQUARE, STAR_LIFE, 18.0, lv_open,
 		{"radius": 26.0, "speed": Vector2(2, 8), "alt": Vector2(0, 30), "alt_speed": Vector2(20, 60), "life": Vector2(0.6, 1.2),
@@ -192,18 +196,7 @@ func _open() -> void:
 	if not DominionParts.staged(self):
 		return
 	var sp := Iso.ground_to_screen(door) + Vector2(0, -DOOR_H * 0.5)
-	var flare := FxParts.bloom(self, sp, 60.0, STAR, 0.7, 1.4)
-	flare.tween_param("intensity", 0.9, 0.0, 0.8, 0.0, Tween.TRANS_QUAD, Tween.EASE_OUT)
-	flare.life = 0.82
-	var ring := FxParts.refract_ring(self, door, 4.0, Color(0.8, 0.85, 1.0))
-	ring.tween_param("progress", 0.05, 1.0, 0.9, 0.0, Tween.TRANS_CUBIC, Tween.EASE_OUT)
-	ring.life = 0.92
-	# The reach of the call, marked once on the ground as it goes out.
-	var wave := FxParts.rings(self, door, lv_draw_r, Color(RIM, 0.5), 2, 24.0)
-	wave.set_param("scan", 0.0)
-	wave.tween_param("reveal", 0.0, 1.0, 1.0, 0.0, Tween.TRANS_CUBIC, Tween.EASE_OUT)
-	wave.tween_param("alpha", 1.0, 0.0, 0.6, 1.0)
-	wave.life = 1.65
+	PassageParts.dust_ring(self, door, 0.7, 17, 22, Vector2(40, 130), Vector2(4, 8))
 	FxParts.sparks(self, ctx.overhead, sp, 20, STAR_LIFE, Vector2(30, 120), Vector2(10, 80))
 
 
@@ -370,13 +363,8 @@ func _shut() -> void:
 		return
 	if is_instance_valid(_glow):
 		_glow.tween_param("intensity", 0.4, 0.0, CLOSE, 0.0, Tween.TRANS_QUAD, Tween.EASE_IN)
-	if is_instance_valid(_halo):
-		_halo.tween_param("intensity", 0.3, 0.0, CLOSE, 0.0, Tween.TRANS_QUAD, Tween.EASE_IN)
 	var sp := Iso.ground_to_screen(door) + Vector2(0, -DOOR_H * 0.45)
 	at(shut_at() + CLOSE, func():
-		var pop := FxParts.bloom(self, sp, 40.0, STAR, 1.0, 1.0)
-		pop.tween_param("intensity", 1.0, 0.0, 0.25, 0.0, Tween.TRANS_QUAD, Tween.EASE_OUT)
-		pop.life = 0.27
 		FxParts.sparks(self, ctx.overhead, sp, 16, STAR_LIFE, Vector2(20, 90), Vector2(10, 60)))
 
 
@@ -413,127 +401,29 @@ func _finish() -> void:
 	super()
 
 
-## The door of stars: a tall arch of night standing on the ground point, drawn in the world layer so the town sorts
-## round it. Inside it another sky -- deep blue going violet at the threshold -- with stars drifting slowly up; a rim
-## of starlight round it. It opens out of a thread of light over T_OPEN (tall first, then wide), flares as something
-## goes through, and folds to a point over CLOSE when it shuts.
-class Door extends Node2D:
-	const STARS := 46
+## The door of stars, standing on the ground point in the world layer so the town sorts round it (far_gate.gdshader). It opens out of a thread over T_OPEN (tall
+## first, then wide), brightens as something goes through, and folds to a point over CLOSE when it shuts.
+class Door extends QuadFx:
 	var fx: TheFarGateFx
 	var flare := 0.0
-	var seed_value := 0
 
 	func _process(delta: float) -> void:
-		flare = maxf(flare - delta * 2.5, 0.0)
-		queue_redraw()
-
-	static func _hash(i: int, salt: int) -> float:
-		var h := (i * 73856093) ^ (salt * 19349663)
-		h = (h ^ (h >> 13)) * 1274126177
-		return float(absi(h) % 10007) / 10007.0
-
-	## The arch's outline at width `w`, height `h`, from its left foot round to its right foot.
-	static func outline(w: float, h: float) -> PackedVector2Array:
-		var r := w * 0.5
-		var spring := -(h - r)
-		var pts := PackedVector2Array([Vector2(-r, 0.0), Vector2(-r, spring)])
-		for i in range(1, 16):
-			var a := PI + PI * float(i) / 16.0
-			pts.append(Vector2(cos(a) * r, spring + sin(a) * r))
-		pts.append(Vector2(r, spring))
-		pts.append(Vector2(r, 0.0))
-		return pts
-
-	static func inside(q: Vector2, w: float, h: float) -> bool:
-		var r := w * 0.5
-		if q.y > 0.0 or absf(q.x) > r:
-			return false
-		var spring := -(h - r)
-		return q.y >= spring or q.distance_to(Vector2(0.0, spring)) <= r
-
-	func _draw() -> void:
-		var now := fx.t
-		var open := fx.openness(now)
-		if open <= 0.0:
+		super(delta)
+		if not is_instance_valid(fx):
 			return
-		# Opening, it rises as a thread of light first, then widens; shutting, it folds.
-		var folding := now >= fx.shut_at()
+		flare = maxf(flare - delta * 2.5, 0.0)
+		var open := fx.openness(fx.t)
+		visible = open > 0.0
+		var folding := fx.t >= fx.shut_at()
 		var tall := DOOR_H * (clampf(open / 0.45, 0.0, 1.0) if not folding else 1.0)
 		var wide := DOOR_W * (clampf((open - 0.3) / 0.7, 0.04, 1.0) if not folding else 1.0)
 		tall = maxf(tall, wide + 2.0)  # never shorter than its own round top
-		if folding:
-			# Folding to a point a little above the ground, the whole arch shrinking into it.
-			var s := open * open
-			draw_set_transform(Vector2(0, -DOOR_H * 0.45 * (1.0 - s)), 0.0, Vector2(s, s))
-		var shape := outline(wide, tall)
-		var glow := 1.0 + flare * 0.6
-		# A soft halo of starlight round it.
-		draw_colored_polygon(outline(wide + 10.0, tall + 6.0), Color(RIM, 0.10 * glow))
-		draw_colored_polygon(outline(wide + 5.0, tall + 3.0), Color(RIM, 0.16 * glow))
-		# The other sky: deep at the top, violet at the threshold.
-		var cols := PackedColorArray()
-		for q in shape:
-			var k := clampf(-q.y / tall, 0.0, 1.0)
-			cols.append(SKY_LOW.lerp(SKY_TOP, pow(k, 0.7)))
-		draw_polygon(shape, cols)
-		# Its stars, drifting slowly up and across, twinkling; only those within the arch.
-		for i in STARS:
-			var x := (_hash(i, seed_value) - 0.5) * DOOR_W
-			var y := -fposmod(_hash(i, seed_value + 1) * DOOR_H + now * (3.0 + 5.0 * _hash(i, seed_value + 2)), DOOR_H)
-			x += sin(now * 0.4 + float(i)) * 2.0
-			var q := Vector2(x * wide / DOOR_W, y * tall / DOOR_H)
-			if not inside(q, wide - 2.0, tall - 1.0):
-				continue
-			var tw := 0.55 + 0.45 * sin(now * (1.5 + _hash(i, seed_value + 3) * 3.0) + float(i) * 1.7)
-			var big := _hash(i, seed_value + 4) > 0.85
-			var c := Color(STAR, tw)
-			draw_rect(Rect2(q.round(), Vector2.ONE), c)
-			if big:
-				draw_rect(Rect2(q.round() + Vector2(-1, 0), Vector2(3, 1)), Color(STAR, tw * 0.5))
-				draw_rect(Rect2(q.round() + Vector2(0, -1), Vector2(1, 3)), Color(STAR, tw * 0.5))
-		# The threshold: a line of light on the ground, brighter as something goes through.
-		draw_line(Vector2(-wide * 0.5, 0.0), Vector2(wide * 0.5, 0.0), Color(STAR, minf(0.6 * glow, 1.0)), 2.0)
-		# The rim: a dark line to hold it off the paving, a bright edge of starlight, a fainter one inside it.
-		var pulse := 0.85 + 0.15 * sin(now * 3.0)
-		draw_polyline(outline(wide + 3.0, tall + 1.5), Color(0.06, 0.05, 0.16, 0.85), 1.0)
-		draw_polyline(shape, Color(RIM, minf(0.95 * pulse * glow, 1.0)), 2.0)
-		draw_polyline(outline(wide - 4.0, tall - 2.0), Color(STAR, 0.35 * pulse), 1.0)
-		draw_set_transform(Vector2.ZERO)
-
-
-## The starlit way on the ground: a faint ring of stars at RADIUS, threads of star-dust running in from it to the
-## door, and a bright step of light before the door. Drawn in ground units on the ground layer, under everyone.
-class StarPath extends Node2D:
-	const THREADS := 12
-	const MOTES := 5
-	var fx: TheFarGateFx
-	var seed_value := 0
-
-	func _process(_delta: float) -> void:
-		queue_redraw()
-
-	func _draw() -> void:
-		var now := fx.t
-		var a := fx.openness(now)
-		if a <= 0.0:
-			return
-		var spread := clampf((now - fx.lv_open * 0.5) / (fx.lv_open * 1.5), 0.0, 1.0)
-		var rim := lerpf(minf(1.0, fx.lv_draw_r), fx.lv_draw_r, spread)
-		# The ring at the rim, dotted with stars.
-		draw_arc(Vector2.ZERO, rim, 0.0, TAU, 96, Color(RIM, 0.14 * a), 0.06)
-		for i in 48:
-			var ang := TAU * float(i) / 48.0 + now * 0.03
-			var tw := 0.4 + 0.4 * sin(now * 2.0 + float(i) * 2.3)
-			draw_circle(Vector2.from_angle(ang) * rim, 0.05, Color(STAR, tw * a))
-		# Threads in from the rim, with motes running along them to the door.
-		for k in THREADS:
-			var ang := TAU * (float(k) + 0.5 * float(seed_value % 7) / 7.0) / float(THREADS)
-			var dir := Vector2.from_angle(ang)
-			draw_line(dir * 0.6, dir * rim, Color(VIOLET, 0.07 * a), 0.35)
-			for m in MOTES:
-				var along := 1.0 - fposmod(now * 0.18 + float(m) / float(MOTES) + float(k) * 0.37, 1.0)
-				var q := dir * lerpf(0.6, rim, along) + dir.orthogonal() * sin(now * 2.0 + float(m + k)) * 0.08
-				draw_circle(q, 0.06, Color(STAR, 0.7 * a * (1.0 - along * 0.5)))
-		# The step before the door: a soft pool of light, toward the viewer.
-		draw_circle(Vector2(0.35, 0.35), 0.7, Color(VIOLET, 0.12 * a))
-		draw_circle(Vector2(0.2, 0.2), 0.4, Color(STAR, 0.14 * a))
+		# Folding to a point a little above the ground, the whole arch shrinking into it.
+		var s := open * open if folding else 1.0
+		set_param("wide", wide * s)
+		set_param("tall", tall * s)
+		set_param("lift", DOOR_H * 0.45 * (1.0 - s))
+		set_param("flare", flare)
+		if is_instance_valid(fx._floor):
+			fx._floor.set_param("lit", 0.8 * open)
+			fx._floor.set_param("draws", open if fx.opened else 0.0)

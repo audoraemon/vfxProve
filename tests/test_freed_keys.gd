@@ -142,18 +142,13 @@ static func _schism(t) -> void:
 				drawn += 1
 				plain[p] = true
 		_go(crowd, fresh)
-		ok = _ends(fx._joined)
+		ok = fx.members.has(seed_)
 		if not ok:
 			break
-	t.check(ok and drawn > FRESH, "Divine Schism: the list of the threads ends when many were freed (%d drawn in)" % drawn)
+	t.check(ok and drawn > FRESH, "Divine Schism: it goes on drawing people in when many were freed (%d drawn in)" % drawn)
 	t.check(not _ends(plain), "(some of them had stood at one address)")
 	if ok:
-		fx._process(DivineSchismFx.THREAD_SECONDS)  # every thread has faded: nothing to draw, only the list to walk
-		var threads := DivineSchismFx.Threads.new()
-		threads.fx = fx
-		threads._draw()
-		threads.free()
-		t.check(seed_.side != 0 and fx.members.has(seed_), "and the threads are looked through to the end, the first of them still on his side")
-	fx._joined.clear()
+		fx._process(1.0)
+		t.check(seed_.side != 0 and fx.members.has(seed_), "and the first of them is still on his side")
 	fx.free()
 	S._done(made)

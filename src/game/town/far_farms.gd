@@ -59,8 +59,8 @@ const OPEN := 1.9
 ## The reapers of a cut field: where the corn stands (its share of the field), their row, and the sheaves they leave.
 const EDGE := 1.82
 const REAPERS := [0.9, 1.75, 2.6]
-const SWEEP := 1.4
-const SWEEPS := 3
+const SWEEP := 2.1
+const SWEEPS := 2
 const ON := 0.34
 const FAR_END := 4.5
 const KILL_SHARE := 0.5
@@ -321,6 +321,10 @@ class Reaper extends Node2D:
 	func _draw() -> void:
 		var share := fmod(t, FarFarms.SWEEP) / FarFarms.SWEEP
 		var up := facing >= PeopleArt.Facing.NE
+		if state == REAPING and FarFolk.reap(self, design, PeopleArt.Reap.MOW, share * 12.0):
+			return
+		if state in [STEPPING, BACK, RETURN] and FarFolk.reap(self, design, PeopleArt.Reap.CARRY_NE if up else PeopleArt.Reap.CARRY_SE, t * PeopleArt.FPS_AT[1], facing & 1 == 1):
+			return
 		if state in [BACK, RETURN] and not up:
 			FarFolk.shouldered(self, facing)
 		FarFolk.paint(self, design, _anim(), facing, share * 8.0 / PeopleArt.FPS_AT[7] if state == REAPING else t)
@@ -450,7 +454,7 @@ func _harvest(r: Rect2) -> void:
 	var door := r.position + Vector2(9.0, 1.9)
 	for i in REAPERS.size():
 		var p := Reaper.new()
-		p.design = ["farmer#linen", "laborer#madder", "farmer#woad"][i]
+		p.design = ["farmer#linen", "farmer#madder", "farmer#woad"][i]
 		p.field = r
 		p.start = r.position + Vector2(REAPERS[i] - 0.5, EDGE + 0.1 * (i % 2))
 		p.left = [0.0, 1.02, 2.04][i]

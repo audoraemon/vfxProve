@@ -48,9 +48,13 @@ const PLACES := {
 	HouseYards.FLOWERS: [0.12, 0.90, [0.52, 0.86, 0.2], &"work"], HouseYards.BEDS: [0.12, 0.90, [0.56, 0.88, 0.2], &"work"], HouseYards.HENS: [0.38, 0.88, [0.5, 0.78, 0.26], &"work"],
 	HouseYards.WASHING: [0.16, 0.86, [0.74, 0.88], &"work"], HouseYards.FIREWOOD: [0.64, 0.64, [0.58, 0.44], &"swing"],
 	DOORSTEP: [0.1, 0.9, [0.5], &"work"]}
+## The moves in which the axe and the broom are drawn in the hands: they go to those who have them. In the old art (`-- --sprites=today`) nobody has, and
+## the tool is painted over the move of PLACES (Bits).
+const WITH_TOOL := {HouseYards.FIREWOOD: [&"chop"], DOORSTEP: [&"sweep", &"trade"]}
 ## A blow of the axe every so many seconds, and when in it the wood flies.
 const BLOW := 1.5
 const SPLITS := 0.42
+const CHOP_SPLITS := 0.5
 
 enum { GOING, WORKING, LEAVING }
 
@@ -391,7 +395,7 @@ func _seek(y: Yard) -> void:
 	if _crowd.alarms.stage >= AlarmManager.Stage.LOCAL_EMERGENCY or _spoilt(y) or (y.kind == DOORSTEP and sweeping() >= SWEEPERS):
 		return
 	for p: Variant in y.kin:
-		if not is_instance_valid(p) or not _free(p) or p.stay_left < STAY_LEFT:
+		if not is_instance_valid(p) or not _free(p) or p.stay_left < STAY_LEFT or not fits(y.kind, p):
 			continue
 		var id: int = p.get_instance_id()
 		if _town.lent_to(id) != &"" or _town.has_tag(p) or _town._mourned_near(p) or (is_instance_valid(_mission) and _mission.is_named(id)):
@@ -405,6 +409,20 @@ func _seek(y: Yard) -> void:
 			continue
 		_begin(y, p, spots)
 		return
+
+
+## The move (PeopleArt.ANIMS) in which `p` holds the tool of a yard of `kind`, or -1. (The bell keeper's own trade is his broom.)
+static func with_tool(kind: int, p: Person) -> int:
+	for move: StringName in WITH_TOOL.get(kind, []):
+		var i := PeopleArt.ANIMS.find(move)
+		if PeopleArt.has_anim(p._design(), i) and (move != &"trade" or PeopleArt.plain(p._design()) == "bellkeeper"):
+			return i
+	return -1
+
+
+## Whether the work of a yard of `kind` is for `p`: any but that with a tool, which is for those drawn with it.
+static func fits(kind: int, p: Person) -> bool:
+	return not PeopleArt.hd or not WITH_TOOL.has(kind) or with_tool(kind, p) >= 0
 
 
 func _spoilt(y: Yard) -> bool:
@@ -511,12 +529,14 @@ func _go_on(w: Worker, delta: float) -> void:
 
 ## The move of the work, begun anew where it plays once, and what flies from it.
 func _work(w: Worker, p: Person, delta: float) -> void:
-	var move: int = PeopleArt.ANIMS.find(PLACES[w.yard.kind][3])
+	var held := with_tool(w.yard.kind, p)
+	var move: int = held if held >= 0 else PeopleArt.ANIMS.find(PLACES[w.yard.kind][3])
+	var splits := CHOP_SPLITS if held >= 0 else SPLITS
 	var was := w.blow
 	w.blow = fmod(w.blow + delta, BLOW)
 	if w.yard.kind != HouseYards.FIREWOOD:
 		p.act_on(move)
-		if w.bits != null and w.yard.kind == DOORSTEP:
+		if w.bits != null and w.yard.kind == DOORSTEP and held < 0:
 			w.bits.hold(w.blow if w.time > 0.0 else -1.0)
 		if w.bits != null and w.blow < was:
 			w.bits.throw()
@@ -526,8 +546,9 @@ func _work(w: Worker, p: Person, delta: float) -> void:
 	p.act_on(move)
 	if w.bits == null:
 		return
-	w.bits.hold(w.blow if w.time > 0.0 else -1.0)
-	if was < SPLITS and w.blow >= SPLITS:
+	if held < 0:
+		w.bits.hold(w.blow if w.time > 0.0 else -1.0)
+	if was < splits and w.blow >= splits:
 		w.bits.throw()
 
 

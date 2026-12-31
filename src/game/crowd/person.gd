@@ -4669,7 +4669,7 @@ static func _dst_of(info: Array, foot_at: Vector2) -> Rect2:
 static func sprite_src(design: String, anim: int, facing: int, frame: int) -> Rect2:
 	var info := PeopleArt.info(design)
 	var row := anim * 4 + facing
-	return _src_of(info, row, frame, int(info[4][row]))
+	return _src_of(info, row, frame, int(info[15][row]))
 
 
 ## Where `_draw_sprite` puts the sprite (lift 0, draw scale 1): its feet on `screen_foot`.
@@ -4691,7 +4691,7 @@ func _draw_sprite(lift: int, top_only: int) -> void:
 	_design()
 	var code := _pose_drawn if _pose_drawn >= 0 else _sprite_pose_code()
 	var row := (code >> 2 & 31) * 4 + (code & 3)
-	var n: int = _design_info[4][row]
+	var n: int = _design_info[15][row]
 	var cell: Vector2 = _design_info[3]
 	var off := Vector2(((code >> 7) % n) * cell.x, _design_info[9][row] * cell.y)
 	var src := _src_of(_design_info, row, code >> 7, n)

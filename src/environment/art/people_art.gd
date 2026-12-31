@@ -452,7 +452,8 @@ static func has_anim(design: String, anim: int) -> bool:
 ## is the design's own art, generated or mirrored, not its idle standing in), the texture it is all in (the people atlas, or
 ## the war atlas for a 48 px design), how large it is drawn (scale_of()), what its flat shapes are painted from (paint_of()), the atlas row of each ANIMS index * 4 + facing
 ## (rows_of()), where its clothes start (Vector2.INF: nothing to dye), the row of its clothes for each ANIMS index, its dye, where its feet are
-## (by the same rows) and how wide its shadow is (under())]. The same numbers as frame_rect(),
+## (by the same rows), how wide its shadow is (under()), and the frames on the sheet by the same rows: as many as the counts, but
+## that a soldier's idle row holds his Alive frames behind his breath, for those who know of them]. The same numbers as frame_rect(),
 ## silhouette_rect(), foot() and frame_count(), which look them up in the manifest's dictionaries call by call (and
 ## allocate their defaults): a person on screen needs them a few times a second, a crowd ~0.4 ms a frame.
 static func info(design: String) -> Array:
@@ -466,7 +467,7 @@ static func info(design: String) -> Array:
 			counts.append(frame_count(design, anim, f))
 	var made := [Vector2(d.block[0], d.block[1]), Vector2(d.sil[0], d.sil[1]), foot(design), cell_of(design), counts,
 		int(d.get("own", 0)), atlas_for(design), scale_of(design), paint_of(design), rows_of(design),
-		Vector2.INF, PackedInt32Array(), Color.WHITE, PackedFloat32Array(), 0.0]
+		Vector2.INF, PackedInt32Array(), Color.WHITE, PackedFloat32Array(), 0.0, counts]
 	for x: float in d.get("feet", []):
 		made[13].append(x * (made[7] as float))
 	made[14] = float(d.get("under", 0.0)) * (made[7] as float)
@@ -483,26 +484,32 @@ static func info(design: String) -> Array:
 
 
 ## The table `made` of a kind becomes that of one of its looks: his frames on their own sheet, a row a move he has; every other move is his idle.
-static func _wear_look(made: Array, look: Dictionary, held: Array) -> void:
+static func _wear_look(made: Array, look: Dictionary, moves: Array) -> void:
 	made[0] = Vector2(look.block[0], look.block[1])
 	made[1] = Vector2(look.sil[0], look.sil[1])
 	made[6] = _looks_atlas
 	made[8] = [_looks_atlas, _looks_white]
 	var rows := PackedInt32Array()
-	var counts: PackedInt32Array = made[4]
+	var counts: PackedInt32Array = (made[4] as PackedInt32Array).duplicate()
+	var feet: PackedFloat32Array = (made[13] as PackedFloat32Array).duplicate()
 	for a in ANIMS.size():
 		var move := String(ANIMS[a])
-		var row := held.find("walk" if move == "run" else move)
+		var row := moves.find("walk" if move == "run" else move)
 		if a == UNDER_ARROWS:
-			row = maxi(held.find("under"), held.find("walk"))
+			row = maxi(moves.find("under"), moves.find("walk"))
 		for f in DIR_NAMES.size():
 			rows.append(maxi(row, 0) * 4 + f)
-			if a == 0:
-				counts[f] = Alive.COVER + 1
-			elif a == UNDER_ARROWS:
+			if a == UNDER_ARROWS:  # (it is his walk but for his arms)
 				counts[a * 4 + f] = counts[4 + f]
+				if feet.size() > a * 4 + f:
+					feet[a * 4 + f] = feet[4 + f]
 	made[4] = counts
 	made[9] = rows
+	made[13] = feet
+	var held := counts.duplicate()
+	for f in DIR_NAMES.size():
+		held[f] = Alive.COVER + 1
+	made[15] = held
 
 
 ## The shadow under the design `design_info` is of, in the move and facing of `row` (ANIMS index * 4 + facing): `r`, the one shadow every figure had

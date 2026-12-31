@@ -1155,7 +1155,7 @@ func _draw_rows(ci: CanvasItem, order: PackedInt32Array, off: Vector2) -> void:
 	var foot: Vector2 = _info[2]
 	var atlas: Texture2D = _info[6]
 	var row := _anim * 4 + _face_idx
-	var n: int = _info[4][row]
+	var n: int = _info[15][row]
 	var fps: float = PeopleArt.FPS_AT[_anim]
 	var t := floorf(_clock * fps) / fps
 	var phase := _ranks.phase
@@ -1274,7 +1274,7 @@ func _clip(clips: Dictionary, row: int, size: Vector2) -> Array[Rect2]:
 		var cell: Vector2 = _info[3]
 		var block: Vector2 = _info[0]
 		var out: Array[Rect2] = []
-		for m in int(_info[4][row]):
+		for m in int(_info[15][row]):
 			out.append(Rect2(block + Vector2(m * cell.x, _info[9][row] * cell.y), size))
 		clips[row] = out
 	return clips[row]
@@ -1323,7 +1323,7 @@ func src_of(i: int) -> Rect2:
 			frame = frame & 3 if _ranks.detached() else PeopleArt.stand_frame(_ranks.look[i], frame)
 	var row := a * 4 + face_of(i)
 	var cell: Vector2 = _info[3]
-	return Rect2(block + Vector2((frame % int(_info[4][row])) * cell.x, _info[9][row] * cell.y), cell)
+	return Rect2(block + Vector2((frame % int(_info[15][row])) * cell.x, _info[9][row] * cell.y), cell)
 
 
 ## An arrow came down at the world point `g`: the men within `reach` hold their shields over their heads, or duck, for about `seconds`. For the eye alone: their points are read as they were last

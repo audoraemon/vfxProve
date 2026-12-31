@@ -9,6 +9,7 @@ const KINDS := {"crusader_footman": 10, "militia_spear": 10, "pikeman": 5, "cros
 
 static func run(t) -> void:
 	_sheet(t)
+	_by_others(t)
 	_names(t)
 	_dealt(t)
 	_apart(t)
@@ -34,17 +35,34 @@ static func _sheet(t) -> void:
 					continue
 				for f in 4:
 					var row := a * 4 + f
-					var n: int = info[4][row]
-					if a != 0 and a != PeopleArt.UNDER_ARROWS and n != int(ever[4][row]):
-						bad = "%d: %s has %d frames, his kind %d" % [k, PeopleArt.ANIMS[a], n, ever[4][row]]
+					var n: int = info[15][row]
+					if a != PeopleArt.UNDER_ARROWS and int(info[4][row]) != int(ever[4][row]):  # (who draws a man without knowing of the looks goes round this many)
+						bad = "%d: %s goes round %d frames, his kind %d" % [k, PeopleArt.ANIMS[a], info[4][row], ever[4][row]]
+					if n != (PeopleArt.Alive.COVER + 1 if a == 0 else int(info[4][row])):
+						bad = "%d: %s has %d frames on the sheet" % [k, PeopleArt.ANIMS[a], n]
 					for i in n:
 						for from: Vector2 in [info[0], info[1]]:
 							var cell := img.get_region(Rect2i(Vector2i(from + Vector2(i, info[9][row]) * 32.0), Vector2i(32, 32)))
 							if cell.get_used_rect().get_area() < 60:
 								bad = "%d: no man in %s %d" % [k, PeopleArt.ANIMS[a], i]
-			if info[2] != ever[2] or info[3] != ever[3] or info[5] != ever[5] or info[7] != ever[7] or info[13] != ever[13]:
+			if info[2] != ever[2] or info[3] != ever[3] or info[5] != ever[5] or info[7] != ever[7] or (info[13] as PackedFloat32Array).slice(0, PeopleArt.UNDER_ARROWS * 4) != (ever[13] as PackedFloat32Array).slice(0, PeopleArt.UNDER_ARROWS * 4):
 				bad = "%d: another foot, size or shadow than his kind's" % k
 		t.check(bad == "", "%s: every look has all his kind's moves (%s)" % [kind, bad])
+
+
+## Who only draws a soldier (an engine's crew, the raised dead, a man who waits in the ending) sees him breathe: never a shield held up for nothing.
+static func _by_others(t) -> void:
+	var hand := WarEngineHand.new()
+	hand._anim = 0
+	var most := 0
+	for k in 200:
+		hand._t = float(k) * 0.11
+		most = maxi(most, hand._frame())
+	hand.free()
+	t.check(most == 3, "an engine's crew stands and breathes (frame %d at most)" % most)
+	var feet := PeopleArt.info("militia_spear~2")
+	var r := Rect2(-4, -1, 9, 2)
+	t.check(PeopleArt.under(feet, PeopleArt.UNDER_ARROWS * 4 + 1, r) == PeopleArt.under(feet, 4 + 1, r), "his shadow under arrows is the walking man's")
 
 
 static func _names(t) -> void:

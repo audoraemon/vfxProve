@@ -4391,6 +4391,7 @@ func rest_man(p: Person, draw := true) -> bool:
 	var clock := rest_layer.clock_of(i) - rest.phase[i]
 	rest.seat(i, _rest_local(int(_slot_of[p])), p.ground_pos, p.health, maxf(p._anim, 0.25) - clock, facing)
 	rest.look[i] = maxi(p.war_look, 0)
+	p.cover_until = -1.0
 	var id := p.get_instance_id()
 	_rest_at[id] = i
 	_rest_man[i] = p

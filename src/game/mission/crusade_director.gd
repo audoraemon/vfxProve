@@ -6261,6 +6261,7 @@ func _wall_refill() -> void:
 		var r := res.ranks.take(i)
 		var p := war_host.figure_for(sq, stairs)
 		_dress_figure(sq, p, sq.unit(), WarSquad.SIDE_OURS)
+		p.war_look = res.ranks.look[i]
 		p.health = float(r.hp)
 		_max_hp[p] = p.health
 		sq.adopt(p, -1, float(r.phase))

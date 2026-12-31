@@ -29,6 +29,8 @@ const GLIDE_SECONDS := 1.6
 const COVER_REACH := 1.5
 const COVER_SECONDS := 1.5
 const COVERS_A_FRAME := 4
+## Whose front is further off than this has nobody beside it (a front's men stand within half of it).
+const COVER_FAR := 16.0
 ## A won battle's view stays on our line until FOLLOW_FROM real seconds after the win, and by FOLLOW_TO has the fleeing host's rear third as near the middle as it may: it stops where our line's front
 ## is still in the view, FRONT_MARGIN px inside its edge. FOLLOW_EASE (a second) smooths the goal as men leave the field.
 const FOLLOW_FROM := 3.0
@@ -121,6 +123,8 @@ func _cover(d: CrusadeDirector, at: Vector2) -> void:
 			for layer: WarRankLayer in [sq.rank_layer, sq.rest_layer]:
 				if is_instance_valid(layer):
 					layer.cover_at(at, COVER_REACH, COVER_SECONDS)
+			if sq.lead().distance_squared_to(at) > COVER_FAR * COVER_FAR:
+				continue
 			for p in sq.members():
 				if not p.parked and p.mind != Person.Mind.FIGHT and p.ground_pos.distance_squared_to(at) <= COVER_REACH * COVER_REACH:
 					p.cover(COVER_SECONDS)

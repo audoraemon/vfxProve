@@ -12,6 +12,7 @@ static func run(t) -> void:
 	await t.process_frame  # the tree is live only now, and a power draws nothing outside it
 	await _cut(t)
 	await _bond(t)
+	await _wall(t)
 	await _dice(t)
 
 
@@ -83,6 +84,36 @@ static func _bond(t) -> void:
 	await t.process_frame
 	FxStage.drop(bf)
 	Breath._done(town)
+
+
+## The Closing Cage's wall: fewer bays as it closes, its pieces standing among the houses at their own feet, and nothing of it left when the cast is over.
+static func _wall(t) -> void:
+	t.check(LawArcade.bays_at(12.0) == 48 and LawArcade.bays_at(6.0) == 24 and LawArcade.bays_at(3.0) == 12 and LawArcade.bays_at(0.75) == 6,
+		"48 bays at 12, and half as many whenever they get too narrow, never fewer than six")
+	var bf: Battlefield = FxStage.make(6)
+	var made := bf.ctx
+	var before := made.world.get_child_count()
+	made.rng.seed = 77
+	var was: int = made.rng.state
+	var fx := FxTimeline.new()
+	fx.ctx = made
+	bf.add_child(fx)
+	var w := LawArcade.raise(fx, Vector2(3, 4), 5.0)
+	var middle := Iso.ground_to_screen(Vector2(3, 4)).y
+	var near := 0
+	var far := 0
+	for i in LawArcade.PIECES:
+		if w._pieces[i].position.y > middle:
+			near += 1
+		else:
+			far += 1
+	t.check(made.world.get_child_count() == before + LawArcade.PIECES + 3 and near == far and near == LawArcade.PIECES / 2, "its pieces stand in the town, one half nearer than its middle (%d, %d)" % [near, far])
+	t.check(made.rng.state == was, "and it takes nothing from the god's dice")
+	fx.end_now()
+	w.free()
+	await t.process_frame
+	t.check(made.world.get_child_count() == before, "the cast over, nothing of it is left in the town")
+	FxStage.drop(bf)
 
 
 ## Every part a cast lays down in place of an older one takes as many numbers from the god's dice as that one did: none for a cut, dust or lumps,

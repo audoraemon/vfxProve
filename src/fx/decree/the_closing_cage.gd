@@ -128,6 +128,7 @@ func _build() -> void:
 	if not DominionParts.staged(self):
 		return
 	_law_cut = DecreeParts.carve(self, origin, lv_radius, LawCut.Sign.CAGE, 2.0, T_LAND)
+	DecreeParts.dust_ring(self, origin, lv_radius, 60, Vector2(3, 7))
 	_cage = Cage.new()
 	_cage.fx = self
 	_cage.position = Iso.ground_to_screen(origin).round()
@@ -154,6 +155,7 @@ func _land() -> void:
 	if _law_cut != null and is_instance_valid(_law_cut):
 		_law_cut.tween_param(&"ring_heat", 1.0, 0.0, 2.2)
 	_furrow = Furrows.lay(self, _c, lv_radius)
+	DecreeParts.dust_ring(self, _c, lv_radius, 60, Vector2(2, 5))
 	ctx.shake.add_trauma(0.4)
 
 
@@ -366,8 +368,11 @@ func _shut() -> void:
 	ctx.shake.add_trauma(0.7)
 	DecreeParts.scatter(self, _c, 18, 14.0)
 	_dust_ring(_c, 1.4, 26)
+	if _cage != null and is_instance_valid(_cage):
+		_cage.blast()
+	# The sign leaps up with the blast and goes cold with the cast.
 	if _law_cut != null and is_instance_valid(_law_cut):
-		_law_cut.cool()
+		_law_cut.flare(0.5, FADE)
 
 
 func _lift() -> void:
@@ -592,37 +597,25 @@ func standing() -> float:
 	return clampf(1.0 - (t - T_LAND - lv_close_time) / FADE, 0.0, 1.0)
 
 
-## How many bars stand in a ring of `r`: fewer as it closes, so they never become a wall.
-static func bars_at(r: float) -> int:
-	var round_px := TAU * r * 16.0 * sqrt(2.0) * sqrt(2.5)
-	var n := Cage.BARS
-	while n > 6 and round_px / float(n) < Cage.SPACING:
-		n >>= 1
-	return n
-
-
-## The cage (LawBars): a ring of round brass bars with two riveted hoops, standing over the town so that its edge is seen wherever it is; as it
-## gets small the bars bend together over the top and it is a bird cage. They grind: each shivers in its place, their feet throw sparks and
-## dust in turn, and sparks fly wherever they crack a building or cut someone down.
+## The cage: a wall of gilded bronze as a cathedral builds it (LawArcade), standing among the houses, its band of letters over every roof. Light
+## comes up out of the cut between its bars and stands higher the closer it comes; as it gets small, ribs close over the top and it is a
+## shrine. It grinds: the pillars shiver, their feet throw sparks and dust in turn, and sparks fly wherever they crack a building or cut
+## someone down. When it shuts, a pillar of light goes up out of it and it sinks into the ground.
 class Cage extends Node2D:
-	const BARS := 96
-	## A bar's height in screen pixels.
-	const HIGH := 56.0
-	## Bars are drawn no closer together than this on screen (half as many whenever the ring is too small).
-	const SPACING := 13.0
-	## The roof closes from this radius on, and is whole at the other; how high it stands, against the ring's half width.
-	const ROOF_FROM := 6.0
-	const ROOF_AT := 2.6
-	const ROOF := 0.62
-	## Sparks: how many at once at most, how long each lives, how hard it falls, how often the bars throw one off.
+	## The letters catch fire from the near side round, from the landing on, this long.
+	const KINDLE := 1.6
+	## Sparks: how many at once at most, how long each lives, how hard it falls, how often the pillars throw one off.
 	const SPARKS := 96
 	const SPARK_LIFE := 0.4
 	const SPARK_G := 260.0
 	const GRIND_EVERY := 0.09
 	const EMBERS := [Color("fff3c4"), Color("ffc24a"), Color("e07a1e"), Color("8a3d12")]
+	## Motes of light that rise out of the shrine.
+	const MOTES := [Color("fff0b8"), Color("ffd36a"), Color("e8a23a"), Color("a8661e")]
 	var fx: CageFx
-	var _bars: LawBars
+	var wall: LawArcade
 	var _dust: PixelParticles
+	var _motes: PixelParticles
 	var _sp_pos := PackedVector2Array()
 	var _sp_vel := PackedVector2Array()
 	var _sp_age := PackedFloat32Array()
@@ -639,15 +632,15 @@ class Cage extends Node2D:
 		_sp_vel.resize(SPARKS)
 		_sp_age.resize(SPARKS)
 		_sp_age.fill(SPARK_LIFE)
-		_bars = LawBars.ring_of(LawBars.BRASS, HIGH, 2.5)
-		_bars.top_level = false
-		_bars.set_param(&"hoops", Vector3(HIGH * 0.34, HIGH - 2.0, -1.0))
-		_bars.show_behind_parent = true
-		add_child(_bars)
+		wall = LawArcade.raise(fx, fx.origin, fx.radius)
+		add_child(wall)
 		_dust = DecreeParts.grains(fx, fx.ctx.overhead_back, Vector2.ZERO, PixelParticles.Shape.PUFF, DecreeParts.STONE_DUST)
 		_dust.auto_free = false
 		_dust.drag = 1.6
 		_dust.wind = FxParts.WIND
+		_motes = DecreeParts.grains(fx, fx.ctx.overhead_back, Vector2.ZERO, PixelParticles.Shape.SQUARE, MOTES)
+		_motes.auto_free = false
+		_motes.gravity = -26.0
 		_place()
 
 	## `count` sparks thrown from `at` (screen pixels from the middle), up and out, by order (no roll).
@@ -661,18 +654,26 @@ class Cage extends Node2D:
 			_sp_vel[i] = Vector2(cos(a), sin(a)) * speed
 			_sp_age[i] = 0.0
 
+	## The pillar of light, and what glows on after it.
+	func blast() -> void:
+		wall.blast()
+		_motes.burst(40, {"offset": position, "radius": 30.0, "dir": PixelParticles.Dir.OUTWARD, "speed": Vector2(4, 40), "alt": Vector2(0, 120),
+			"alt_speed": Vector2(20, 90), "life": Vector2(0.8, 2.0), "size": Vector2(1, 2.4)})
+
 	func _place() -> void:
-		var r := fx.radius
-		var close := clampf((ROOF_FROM - r) / (ROOF_FROM - ROOF_AT), 0.0, 1.0)
-		var roof := half_axes(r).x * ROOF * close
-		_bars.stand(position, r, roof + 16.0, roof)
-		# It is a child of this node, which is where the ring is.
-		_bars.position -= position
-		_bars.set_param(&"bars", float(CageFx.bars_at(r)))
-		_bars.set_param(&"standing", fx.standing())
-		_bars.set_param(&"now", fx.t)
-		_bars.set_param(&"shiver", 0.6 if fx.t >= T_LAND and not fx.shut else 0.0)
-		_bars.set_param(&"glow", clampf(fx.t / T_LAND, 0.0, 1.0) if not fx.shut else fx.standing())
+		var up := fx.standing()
+		# How far it has closed, 0 to 1: the light grows with it, slowly at first.
+		var near := clampf(1.0 - (fx.radius - END_R) / maxf(fx.lv_radius - END_R, 0.01), 0.0, 1.0)
+		var flood := 0.30 + 0.70 * near * near
+		wall.stand(fx._c, fx.radius)
+		wall.tell(&"standing", up)
+		wall.tell(&"now", fx.t)
+		wall.tell(&"shiver", 0.6 if fx.t >= T_LAND and not fx.shut else 0.0)
+		wall.tell(&"lit", clampf((fx.t - T_LAND) / KINDLE, 0.0, 1.0))
+		wall.tell(&"flood", flood)
+		wall.tell(&"holds", 0.45 + 0.45 * near)
+		wall.hem.set_param(&"flood", flood)
+		wall.hem.set_param(&"heat", up)
 
 	func _process(delta: float) -> void:
 		if fx.t > fx.duration:
@@ -691,7 +692,7 @@ class Cage extends Node2D:
 				_grind_in = GRIND_EVERY
 				_grind_k += 1
 				var h := half_axes(fx.radius)
-				var n := CageFx.bars_at(fx.radius)
+				var n := LawArcade.bays_at(fx.radius)
 				if fx.t >= T_LAND:
 					spark(Vector2.from_angle(PI + TAU * float((_grind_k * 37) % n) / float(n)) * h, 2)
 				for j in (2 if fx.t >= T_LAND else 8):
@@ -731,7 +732,6 @@ class Furrows extends QuadFx:
 		f.set_param(&"from", Iso.ground_to_screen(at).round())
 		f.set_param(&"outer", r)
 		f.set_param(&"inner", r)
-		f.set_param(&"bars", float(Cage.BARS))
 		DecreeParts.mark_water(f)
 		f.add_to_group(SolarisPit.GROUP)
 		on.ctx.ground.add_child(f)

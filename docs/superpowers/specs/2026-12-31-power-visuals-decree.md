@@ -24,18 +24,30 @@ The eleven lines of batch 1 hold here too. For Decree above all:
 | Breathing Is Prohibited | grey disc, gold hoop | the air rushes out and leaves dust hanging; colour drains inside; the edge shimmers where air meets none; breath leaves the choking as vapour; the air slams back with dust |
 | The Sealed Verdict | brown discs, straight gold lines, a page | one letter for each second cut round the place, going dark one by one; an hourglass in the paving; the ledger page and the seconds on parchment; the dark comes in from the edge while a bronze bell is let down on a chain; the great seal falls, stands and is drawn up, its face is left in the paving; cracks with light in them run to those it takes |
 | Fenced Rule | iron posts, a hoop, two sign boards | an iron fence with spear heads and two rails, driven in bar by bar with dust and sparks, standing in the cut; each rule on a parchment notice nailed to the near side of it, over every roof, so it can always be read |
-| The Closing Cage | nearly invisible bars, gold star | a real cage of round iron bars with riveted hoops, lit from the upper left; its feet plough furrows in the paving as it closes |
+| The Closing Cage | nearly invisible bars, gold star | a cathedral of law (see below): a high wall of gilded bronze with pointed arches and a band of burning letters, light standing between its bars; its feet plough furrows in the paving as it closes; at the end it is a shrine, a pillar of light goes up out of it, and it sinks into the ground |
 | Erasing Distance | gold bar, black sticks | the ground folds like cloth towards a glowing tear; the crash and the dust stay; a healed seam is left in the paving |
 | Eminent Domain | gold lines, gold star | two long cuts with a mason's measure between them, a crown in the middle, a surveyor's stakes and cord down both sides that are torn out with everything else; the shove, the dust and the ruins stay |
 | Redefine | red plate over a head | a parchment tag with the word in ink under a wax seal; a small quill cut at his feet |
 | Bound in Law | thin yellow lines and hoops | a chain of iron links with a shadow on the ground, shackles at the ankles; the links glow as a fate passes along them |
+
+## The Closing Cage: a cathedral of law (chosen by the user, 2026-12-31)
+
+The first version (round bars, two hoops, 56 px high) was right in its material and wrong in its meaning: the user asked for it "more powerful, more sacred", and beside a castle it did look like a garden fence. Of three ways (a cathedral, a cage let down from heaven on chains, twelve bronze judges) the user chose the cathedral, and only the look: size, time and who dies stay as they were.
+
+- **High and heavy.** 137 px to the top of the band, 170 with the pinnacles: over every roof, two thirds of a castle tower. 48 bays; every fourth pillar is a great one.
+- **Built like a church.** Plinth, shaft, capital, pointed arch, two lancets and a rose in every bay, a pierced plate, a band with the law's letters, a pinnacle with a burning ball.
+- **It stands in the town.** The ring is drawn in 48 pieces, sorted among the houses and the people: what is in front of it hides it, what is behind it is seen through it. The band is above the roofs, so the edge of the law can be read everywhere.
+- **It never becomes solid.** As it closes each second pillar slides to its neighbour and is one with it, and half as many bays go on. Nothing jumps; the furrows show where two feet became one.
+- **Light from below, as everywhere in Decree.** It stands between the bars and on the ground at their feet, and rises the closer the wall comes.
+- **Beginning, blow, end.** The wall comes up out of the ground with dust all round; the letters catch fire from the near side round; at the end ribs close over the top under a crown; one pillar of light; the shrine sinks into the ground, and motes of light rise.
 
 ## How it is made
 
 - `assets/fx/law.png` (`tools/dev/fx_sheets/law.py`): ten signs and sixteen letters as distance fields, with the moment the chisel gets to each point.
 - `shaders/law_cut.gdshader` and `LawCut`: the cut itself, one quad on the ground layer; `lay()` a ring and a sign, `lay_strip()` two long grooves, `cool()` ends it, `flare()` makes it leap up once. It outlives its cast (`SolarisPit.GROUP`).
 - `assets/fx/decree.png` (`tools/dev/fx_sheets/decree.py`) and `LawArt`: chain links, cuffs, slabs that turn over, the bell in twelve leans, the great seal, parchment, wax, stakes, shadows. All worked out in the round, lit from the upper left. One sheet, one draw call a node.
-- `LawBars` (`shaders/law_bars.gdshader`): a ring of iron or brass bars, one quad however many bars: the Cage and the Fence. `shaders/furrows.gdshader`: what the Cage's feet plough.
+- `LawBars` (`shaders/law_bars.gdshader`): a ring of iron bars, one quad however many bars: the Fence.
+- `LawArcade` (`shaders/law_arcade.gdshader`, `law_hem.gdshader` for its light on the ground, `furrows.gdshader` for what its feet plough): the Cage's wall. The three shaders count the bays with one include, `law_bays.gdshaderinc`.
 - `shaders/amber_cell.gdshader` with `amber_dye.gdshader` (Leaving), `airless.gdshader` (Breathing), `pleats.gdshader` (Erasing Distance), `verdict_dusk.gdshader` (the Sealed Verdict).
 - `DecreeParts.carve()` takes the one number `proclaim()` took, `chip_off()` the two `scatter()` took. `engrave()`, `grains()`, `dust_ring()`, `leave_lumps()` and `pulse()` take none.
 - `shaders/on_water.gdshaderinc` with `DecreeParts.mark_water()`: there is no stone in the river. A law lies on it as light that the ripples break up; the Cage's bars leave a wake.

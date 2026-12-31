@@ -93,11 +93,16 @@ class Flowers extends Node2D:
 		"h": Color("f08a80"), "y": Color("ffd88a")}
 	const STEP_AT := [0.0, 0.14, 0.30, 0.46, 1.05, 1.32]
 	const COUNT := 17
+	## One picture of a step on the sheet, px.
+	const CELL := Vector2i(7, 9)
+	## Every step in a row, the mirrored ones in a second row. Made once: seventeen flowers pixel by pixel are three hundred rectangles a frame.
+	static var _sheet: ImageTexture = null
 	## [px from the middle, when it starts, mirrored]
 	var _plants: Array = []
 	var _t := 0.0
 
 	func place(at: Vector2, radius: float) -> void:
+		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		transform = Iso.BASIS.affine_inverse()
 		position = Iso.BASIS.affine_inverse() * Iso.ground_to_screen(at).round()
 		var dice := RandomNumberGenerator.new()
@@ -109,29 +114,41 @@ class Flowers extends Node2D:
 			_plants.append([Iso.ground_to_screen(p).round(), 0.22 * r / radius + dice.randf_range(0.0, 0.12), dice.randf() < 0.5])
 		_plants.sort_custom(func(a: Array, b: Array) -> bool: return (a[0] as Vector2).y < (b[0] as Vector2).y)
 
+	static func sheet() -> ImageTexture:
+		if _sheet == null:
+			var img := Image.create_empty(CELL.x * STEPS.size(), CELL.y * 2, false, Image.FORMAT_RGBA8)
+			for step in STEPS.size():
+				var rows: Array = STEPS[step]
+				for y in rows.size():
+					var row: String = rows[y]
+					for x in row.length():
+						if row[x] == " ":
+							continue
+						var foot := CELL.y - rows.size() + y
+						img.set_pixel(step * CELL.x + x, foot, INK[row[x]])
+						img.set_pixel(step * CELL.x + CELL.x - 1 - x, CELL.y + foot, INK[row[x]])
+			_sheet = ImageTexture.create_from_image(img)
+		return _sheet
+
 	func _process(delta: float) -> void:
 		_t += delta
 		queue_redraw()
 
 	func _draw() -> void:
+		var a := clampf((1.74 - _t) / 0.25, 0.0, 1.0)
+		var steps: Array[int] = []
 		for plant: Array in _plants:
 			var since := _t - float(plant[1])
 			var step := -1
 			for i in STEP_AT.size():
 				if since >= STEP_AT[i]:
 					step = i
-			if step < 0:
+			steps.append(step)
+			# It stands on the ground: its shade falls to the lower right. All shades first, so the flowers go out in one draw call.
+			if step >= 0:
+				draw_rect(Rect2(plant[0] as Vector2, Vector2(mini(step + 2, 5), 1)), Color(0.04, 0.02, 0.05, 0.42 * a))
+		for i in _plants.size():
+			if steps[i] < 0:
 				continue
-			var a := clampf((1.74 - _t) / 0.25, 0.0, 1.0)
-			var rows: Array = STEPS[step]
-			var foot: Vector2 = plant[0]
-			# It stands on the ground: its shade falls to the lower right.
-			draw_rect(Rect2(foot + Vector2(0, 0), Vector2(mini(step + 2, 5), 1)), Color(0.04, 0.02, 0.05, 0.42 * a))
-			for y in rows.size():
-				var row: String = rows[y]
-				for x in row.length():
-					var ink := row[x]
-					if ink == " ":
-						continue
-					var dx := 3 - x if plant[2] else x - 3
-					draw_rect(Rect2(foot + Vector2(dx, y - rows.size()), Vector2.ONE), Color(INK[ink], a))
+			var cell := Rect2(Vector2(steps[i] * CELL.x, CELL.y if _plants[i][2] else 0), CELL)
+			draw_texture_rect_region(sheet(), Rect2((_plants[i][0] as Vector2) + Vector2(-3, -CELL.y), CELL), cell, Color(1, 1, 1, a))

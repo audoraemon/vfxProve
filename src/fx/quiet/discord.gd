@@ -124,6 +124,11 @@ class Eddy extends Node2D:
 				var ang := TAU * float(arm) / 3.0 + _t * 6.4 - far * 2.6
 				var p := Vector2(cos(ang), sin(ang) * 0.5) * _r * (0.30 + 0.72 * far)
 				draw_rect(Rect2(p.round(), Vector2(3 - int(far * 2.0), 1)), Color(0.90, 0.84, 0.77, 0.55 * show * (1.0 - far)))
+		# All straws go down in one line call at the end: a line between two rectangles costs a draw call each time.
+		var straws := PackedVector2Array()
+		var straw_cols := PackedColorArray()
+		var tips: Array[Rect2] = []
+		var tip_cols: Array[Color] = []
 		for b: Array in _bits:
 			var k := (_t - float(b[3])) / (LASTS - 0.18)
 			if k <= 0.0 or k >= 1.0:
@@ -145,11 +150,18 @@ class Eddy extends Node2D:
 			if int(b[4]) == 0:
 				# A straw: three or four px along the way it flies, lit at its upper end.
 				var way := Vector2(cos(spin), sin(spin) * 0.7) * 2.8
-				draw_line(at - way, at + way, Color(col, a), 1.0)
-				draw_rect(Rect2((at - way if way.y > 0.0 else at + way).round(), Vector2.ONE), Color(col.lightened(0.35), a))
+				straws.append(at - way)
+				straws.append(at + way)
+				straw_cols.append(Color(col, a))
+				tips.append(Rect2((at - way if way.y > 0.0 else at + way).round(), Vector2.ONE))
+				tip_cols.append(Color(col.lightened(0.35), a))
 			else:
 				# A scrap: broad, then on its edge, then broad again.
 				var broad := absf(cos(spin))
 				var size := Vector2(4 if broad > 0.7 else (3 if broad > 0.35 else 1), 3 if broad > 0.35 else 4)
 				draw_rect(Rect2(at, size), Color(col if cos(spin) > 0.0 else col.darkened(0.28), a))
 				draw_rect(Rect2(at, Vector2(size.x, 1)), Color(col.lightened(0.18), a))
+		if not straws.is_empty():
+			draw_multiline_colors(straws, straw_cols, 1.0)
+			for i in tips.size():
+				draw_rect(tips[i], tip_cols[i])

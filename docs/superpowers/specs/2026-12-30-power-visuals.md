@@ -169,6 +169,11 @@ Measured against the version before it (2026-12-31, laptop, noon, whole town):
 - The whole screen flashes less: Wrath of the Sky 8 times instead of 23 by day, 5 instead of 22 by night; the dragon and the volcano no longer
   turn it nearly white.
 
+The first full check moved 132 of the 1204 recorded missions, although no power, rule or die had changed. Four new shaders had made the warm-up
+before a mission 12 frames longer. The camera's shake counts its time from before the start, so every shake moved the picture a little differently, and
+people at its edge took their steps at other moments. The warm-up now always takes the same 81 frames (`FxParts.PREWARM_STEPS`, pinned in
+`tests/test_fire_art.gd`). GitHub calls a run with moved missions a success: read its MISMATCH lines.
+
 To compare with an older version, run the older version's own folder. Laying old files over the new ones (`load_resource_pack`) leaves every class the
 script names already loaded, and half of the "old" version is then the new one.
 

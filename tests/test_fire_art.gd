@@ -15,6 +15,21 @@ static func run(t) -> void:
 	_cracks(t)
 	await t.process_frame  # the tree is live only now, and a power draws nothing outside it
 	_storm(t)
+	await _warm_up(t)
+
+
+## The camera's shake counts its time from before the mission starts, and who stands in the picture steps more often than who does not. So a
+## warm-up that takes one frame more moves people in every recorded mission with a shake in it (132 of 1204, 2026-12-31).
+static func _warm_up(t) -> void:
+	var stage := Node2D.new()
+	t.root.add_child(stage)
+	var most := [0]
+	stage.child_entered_tree.connect(func(_n: Node) -> void: most[0] += 1)
+	var from: int = Engine.get_process_frames()
+	await FxParts.prewarm(stage)
+	t.check(Engine.get_process_frames() - from == 81, "the warm-up takes 81 frames, however many shaders there are (%d)" % (Engine.get_process_frames() - from))
+	t.check(most[0] >= 31, "and it draws every shader (%d)" % most[0])
+	stage.queue_free()
 
 
 static func _pixels(tex: Texture2D) -> Image:

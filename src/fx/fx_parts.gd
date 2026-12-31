@@ -52,16 +52,27 @@ const MIST_LIFE := [Color(0.85, 0.92, 1.0, 0.45), Color(0.75, 0.85, 0.98, 0.35),
 const LASER_LIFE := [Color("fff0e8"), Color("ff9a6a"), Color("ff3a2a"), Color("c8141e"), Color(0.4, 0.03, 0.05, 0.5)]
 
 
+## The warm-up takes this many steps, however many shaders there are: more of them share a step. Never let a new shader make it longer. The
+## camera's shake counts its time from before the mission starts, and who stands in the picture steps more often than who does not, so one
+## frame more moves people in every recorded mission with a shake in it (2026-12-31: 4 new shaders moved 132 of 1204).
+const PREWARM_STEPS := 27
+
+
 ## Draw every VFX shader once, nearly invisible, so the renderer compiles them up front
 ## instead of hitching on an effect's first impact frame.
 static func prewarm(parent: Node2D, frames := 3) -> void:
-	for shader in [SH_RINGS, SH_SHOCK, SH_DOME, SH_BEAM, SH_DECAL, SH_FOG, SH_SING, SH_LIGHT, SH_RAYS, SH_HAZE, SH_REFRACT, SH_BEAM_ADD, SH_MOLTEN, SH_MUSHROOM, SH_FROST, preload("res://shaders/tsunami_wall.gdshader"), preload("res://shaders/tsunami_body.gdshader"), preload("res://shaders/flood_water.gdshader"), preload("res://shaders/flame_stream.gdshader"), preload("res://shaders/tornado_funnel.gdshader"), preload("res://shaders/fire_cone.gdshader"), preload("res://shaders/flame_tail.gdshader"), preload("res://shaders/crack.gdshader"), preload("res://shaders/chasm.gdshader"), preload("res://shaders/storm_clouds.gdshader"), preload("res://shaders/storm_column.gdshader"), preload("res://shaders/solar_beam.gdshader"), preload("res://shaders/solaris_pit.gdshader"), preload("res://shaders/mirror_fold.gdshader"), preload("res://shaders/divine_sigil.gdshader"), preload("res://shaders/schism_sigil.gdshader")]:
-		var q := QuadFx.new().setup(shader, Vector2(4, 4))
-		q.modulate.a = 0.02
-		parent.add_child(q)
+	var shaders := [SH_RINGS, SH_SHOCK, SH_DOME, SH_BEAM, SH_DECAL, SH_FOG, SH_SING, SH_LIGHT, SH_RAYS, SH_HAZE, SH_REFRACT, SH_BEAM_ADD, SH_MOLTEN, SH_MUSHROOM, SH_FROST, preload("res://shaders/tsunami_wall.gdshader"), preload("res://shaders/tsunami_body.gdshader"), preload("res://shaders/flood_water.gdshader"), preload("res://shaders/flame_stream.gdshader"), preload("res://shaders/tornado_funnel.gdshader"), preload("res://shaders/fire_cone.gdshader"), preload("res://shaders/flame_tail.gdshader"), preload("res://shaders/crack.gdshader"), preload("res://shaders/chasm.gdshader"), preload("res://shaders/storm_clouds.gdshader"), preload("res://shaders/storm_column.gdshader"), preload("res://shaders/solar_beam.gdshader"), preload("res://shaders/solaris_pit.gdshader"), preload("res://shaders/mirror_fold.gdshader"), preload("res://shaders/divine_sigil.gdshader"), preload("res://shaders/schism_sigil.gdshader")]
+	for step in PREWARM_STEPS:
+		var shown: Array[QuadFx] = []
+		for k in range(step, shaders.size(), PREWARM_STEPS):
+			var q := QuadFx.new().setup(shaders[k], Vector2(4, 4))
+			q.modulate.a = 0.02
+			parent.add_child(q)
+			shown.append(q)
 		for i in frames:
 			await parent.get_tree().process_frame
-		q.queue_free()
+		for q in shown:
+			q.queue_free()
 
 
 static func quad(fx: FxTimeline, shader: Shader, size: Vector2, parent: Node, anchor := Vector2(0.5, 0.5)) -> QuadFx:

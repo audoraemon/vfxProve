@@ -104,6 +104,11 @@ static func run(t) -> void:
 	# A house that smokes (never the chimneyless workshop) falls.
 	smoker.destroy(smoker.center(), &"nova")
 	t.check(town.smoke.wisp_count() == before - 1, "a fallen house stops smoking")
+	for st in env.structures():
+		if st != smoker and st.kind == Structure.Kind.HOUSE and town.smoke._smokes(st):
+			env.remove(st, true, true)
+			break
+	t.check(town.smoke.wisp_count() == before - 2, "one taken away whole stops smoking too")
 	town.teardown()
 	t.check(env.decor().is_empty() and town.smoke == null, "teardown takes the decor and the smoke away")
 	d0.free()

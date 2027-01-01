@@ -319,7 +319,7 @@ func piece_of(s: Object) -> Dictionary:
 ## Whether piece `d` still stands, so the light map shows it.
 static func shows(d: Dictionary) -> bool:
 	var s = d.s
-	return is_instance_valid(s) and not (s as Node).is_queued_for_deletion() and not (s.down if s is Decor else s.destroyed)
+	return is_instance_valid(s) and not (s as Node).is_queued_for_deletion() and not (s.down if s is Decor else (s.destroyed or s.taken))
 
 
 func redraw() -> void:

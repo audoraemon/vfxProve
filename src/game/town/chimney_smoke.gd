@@ -64,7 +64,7 @@ func wisp_count() -> int:
 
 
 func _smokes(h: Structure) -> bool:
-	return is_instance_valid(h) and not h.destroyed and h._collapse < 0.0 and tip_of(h) != Vector2.INF
+	return is_instance_valid(h) and not h.destroyed and not h.taken and h._collapse < 0.0 and tip_of(h) != Vector2.INF
 
 
 ## A house's smoke level (levels): 0-3, or -1 for none set (today's plume).

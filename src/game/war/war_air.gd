@@ -52,6 +52,8 @@ func setup(f: WarField, town: Town, river: WarRiver, bridge: WarStoneBridge, tow
 		_bridge = bridge
 		if _grade != null:
 			_full = float(_grade.get_shader_parameter("light_gain"))
+			if WarNight.on:
+				_grade.set_shader_parameter("light_knee", WarNight.KNEE)
 		if river != null:
 			_water = river.material as ShaderMaterial
 		if bridge != null:

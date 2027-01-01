@@ -149,6 +149,8 @@ func _bulk(kind: StringName, z: int, at: Vector2, idx := -1) -> Bulk:
 	b.kind = kind
 	b.z_index = z
 	b.position = at
+	if kind in [&"back", &"front", &"dress", &"tall", &"litter", &"wreck"]:  # (nothing among them burns)
+		b.material = WarNight.cloth()
 	add_child(b)
 	return b
 

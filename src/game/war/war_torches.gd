@@ -40,7 +40,7 @@ const STEAD := Rect2(-44.0, -62.0, 88.0, 62.0)
 const WALL_HIGH := 46.0
 const BOXES := 12
 ## The light of each row (war_torch_light.gdshader): how wide its pool is (px), how strong, how strong what stands in it is lit, how high the fire is.
-const POOL: Array[Vector4] = [Vector4(54.0, 0.42, 0.34, 17.0), Vector4(54.0, 0.42, 0.34, 17.0), Vector4(42.0, 0.40, 0.20, 4.0), Vector4(26.0, 0.34, 0.12, 4.0), Vector4(62.0, 0.44, 0.30, 12.0),
+const POOL: Array[Vector4] = [Vector4(54.0, 0.34, 0.18, 17.0), Vector4(54.0, 0.34, 0.18, 17.0), Vector4(42.0, 0.40, 0.20, 4.0), Vector4(26.0, 0.34, 0.12, 4.0), Vector4(62.0, 0.44, 0.30, 12.0),
 	Vector4(34.0, 0.32, 0.22, 8.0), Vector4.ZERO]
 
 static var here: WarTorches
@@ -584,6 +584,24 @@ func counts() -> Dictionary:
 
 # ---- the pictures
 
+## Picture `p` of a flame whose foot is at `foot`: one tongue about `high` px high and `wide` wide, and a small one that licks up at either side. The pictures follow each other round without a jump.
+static func _flame(img: Image, foot: Vector2i, high: int, wide: int, p: int) -> void:
+	var turn := TAU * float(p) / float(PICTURES)
+	for k: int in [-1, 1, 0]:
+		var h := roundi(float(high) * (0.82 + 0.18 * sin(turn * 2.0))) if k == 0 else roundi(float(high) * (0.34 + 0.20 * sin(turn * float(2 + k) + 1.3 * float(k))))
+		var w := wide if k == 0 else maxi(wide - 2, 2)
+		for r in h:
+			var t := float(r) / float(h)
+			var half := float(w) * (1.0 - pow(t, 1.5)) * 0.5
+			var x := float(foot.x) + 0.5 + float(k) * float(wide) * 0.42 + sin(turn + t * 2.6 + float(k)) * t * 2.0
+			var y := foot.y - r - 1
+			for px in range(floori(x - half), ceili(x + half)):
+				var off := absf(float(px) + 0.5 - x)
+				if off >= maxf(half, 0.5) or px < 0 or y < 0:
+					continue
+				img.set_pixel(px, y, WarFire.CORE if t < 0.45 and off < half - 1.6 else (WarFire.BODY if t < 0.78 and off < half - 0.8 else WarFire.RIM))
+
+
 static func sheet() -> ImageTexture:
 	if _sheet != null:
 		return _sheet
@@ -591,7 +609,6 @@ static func sheet() -> ImageTexture:
 	for row: int in Row.size():
 		for p in PICTURES + 1:
 			var foot := Vector2i(p * CELL.x + CELL.x / 2, (row + 1) * CELL.y)
-			var t := float(p) / 10.0
 			var burns := p < PICTURES  # (the last picture of a row is the thing with its fire out)
 			match row:
 				Row.THEIRS, Row.OURS:
@@ -602,26 +619,29 @@ static func sheet() -> ImageTexture:
 					img.fill_rect(Rect2i(foot.x - 1, foot.y - GRIP - 1, 3, 3), skin)
 					img.fill_rect(Rect2i(foot.x - 1, foot.y - GRIP + 1, 3, 1), skin.darkened(0.45))
 					if burns:
-						WarFire.flame(img, foot - Vector2i(0, TIP), 1.0, 31, t)
+						_flame(img, foot - Vector2i(0, TIP), 12, 5, p)
 					else:
 						img.set_pixel(foot.x, foot.y - TIP - 1, Color(0.84, 0.25, 0.08))
 				Row.FALLEN:
 					img.fill_rect(Rect2i(foot.x - 7, foot.y - 3, 10, 2), Color("1c1210"))
 					img.fill_rect(Rect2i(foot.x - 6, foot.y - 3, 9, 1), Color("5c3c24"))
 					if burns:
-						WarFire.flame(img, foot + Vector2i(3, -1), 0.9, 12, t)
+						_flame(img, foot + Vector2i(3, -1), 10, 5, p)
 				Row.STUCK:
 					if burns:
-						WarFire.flame(img, foot - Vector2i(0, 1), 0.62, 47, t)
+						_flame(img, foot - Vector2i(0, 1), 7, 4, p)
 				Row.BOWL:
-					for leg: int in [-4, 4]:
-						img.fill_rect(Rect2i(foot.x + leg, foot.y - 6, 1, 6), Color("15131a"))
-					img.fill_rect(Rect2i(foot.x, foot.y - 5, 1, 5), Color("15131a"))
-					img.fill_rect(Rect2i(foot.x - 5, foot.y - 9, 11, 3), Color("15131a"))
-					img.fill_rect(Rect2i(foot.x - 4, foot.y - 9, 9, 1), Color("5a5666"))
-					img.fill_rect(Rect2i(foot.x - 3, foot.y - 6, 7, 1), Color("2b2833"))
+					for k in 3:  # (three legs, the outer two aslant)
+						for y in 6:
+							img.fill_rect(Rect2i(foot.x + [-3 - y / 3, 0, 3 + y / 3][k] - 1, foot.y - 6 + y, 3, 1), Color("15131a"))
+							img.set_pixel(foot.x + [-3 - y / 3, 0, 3 + y / 3][k], foot.y - 6 + y, Color("4a4656"))
+					for y in 5:
+						var half: int = [6, 6, 6, 5, 3][y]
+						img.fill_rect(Rect2i(foot.x - half, foot.y - 12 + y, half * 2 + 1, 1), Color("15131a"))
+						if y > 0:
+							img.fill_rect(Rect2i(foot.x - half + 1, foot.y - 12 + y, half * 2 - 1, 1), [Color("15131a"), Color("8a8296"), Color("4a4656"), Color("38343f"), Color("2b2833")][y])
 					if burns:
-						WarFire.flame(img, foot - Vector2i(0, 9), 1.1, 5, t)
+						_flame(img, foot - Vector2i(0, 11), 13, 8, p)
 				Row.LANTERN:
 					img.fill_rect(Rect2i(foot.x - 2, foot.y - 8, 5, 7), Color("1a1418"))
 					img.fill_rect(Rect2i(foot.x - 1, foot.y - 6, 3, 4), Color(1.0, 0.66, 0.20) if burns else Color("3a2c26"))
@@ -630,7 +650,7 @@ static func sheet() -> ImageTexture:
 						img.fill_rect(Rect2i(foot.x, foot.y - 5 + p % 2, 1, 2), WarFire.CORE)
 				Row.SMOKE:
 					for j in 3:
-						var k := t * 1.1 - float(j) * 0.14
+						var k := float(p) * 0.11 - float(j) * 0.14
 						if k < 0.0 or not burns:
 							continue
 						var s := 2 + int(k * 4.0)

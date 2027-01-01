@@ -46,8 +46,8 @@ void vertex() {
 	px = (corner + 0.5) * CELL;
 	cell = vec2(picture, row) * CELL;
 	bool hidden = row < 0.0 || (!aloft && behind(s, s + off + vec2(0.0, -TIP * PIXEL)));
-	// (the anchor is a whole pixel, and so is the place off it: only the hand is not)
-	VERTEX = hidden ? vec2(0.0) : s - MODEL_MATRIX[3].xy + floor(off + 0.5) + vec2(corner.x * CELL.x, (corner.y - 0.5) * CELL.y) * PIXEL;
+	// (his feet are on a whole pixel, and the hand is so many of the figure's own pixels off them)
+	VERTEX = hidden ? vec2(0.0) : s - MODEL_MATRIX[3].xy + floor(off / PIXEL + 0.5) * PIXEL + vec2(corner.x * CELL.x, (corner.y - 0.5) * CELL.y) * PIXEL;
 }
 
 void fragment() {

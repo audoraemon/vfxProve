@@ -119,6 +119,8 @@ func _layer(kind: StringName) -> Layer:
 	l.name = String(kind)
 	l.scars = self
 	l.kind = kind
+	if kind == &"flat":
+		l.material = WarNight.cloth()
 	add_child(l)
 	return l
 

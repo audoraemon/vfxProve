@@ -9,6 +9,10 @@ static var on := not "--night=old" in OS.get_cmdline_user_args()
 ## Everybody in the war has a number below this (WarRanks.look_for). BEARERS of them carry a torch: one man in ten.
 const NUMBERS := 240
 const BEARERS := 24
+## The most red that gold and yellow keep, before the colour grade (war_cloth_night.gdshader).
+const DULL := 0.7
+## How bright the lightest thing in a fire's light may be on the War Field (town_grade.gdshader, light_knee; the towns have 0.6): white tabards shine in it, so the two armies are told apart.
+const KNEE := 0.75
 ## One arrow in so many burns, by night.
 const BURNS := 3
 
@@ -18,9 +22,13 @@ const FREE_OF := {
 	"pikeman": [-1.0, 1.0, 1.0, -1.0], "holy_knight": [-1.0, 1.0, 1.0, -1.0],
 	"militia_spear": [1.0, -1.0, -1.0, 1.0], "halcyon_rider": [1.0, -1.0, -1.0, 1.0],
 }
-## Where that hand is, in world pixels off his feet: how far to the side, and how high.
-const HAND := Vector2(5.0, 6.5)
-const HAND_RIDING := Vector2(5.0, 21.0)
+## Where that hand is, in world pixels off his feet: how far to the side when he shows his face and when he shows his back (measured on his pictures, standing and walking), and how high.
+const REACH := {
+	"crusader_footman": [4.8, 5.5], "pikeman": [3.5, 4.8], "crossbowman": [4.8, 4.2], "flagellant": [3.5, 4.2], "holy_knight": [5.0, 5.0], "halcyon_rider": [5.0, 5.0],
+	"militia_spear": [3.5, 3.5], "militia_archer": [3.5, 2.4], "zealot_brawler": [4.2, 5.5], "shield_veteran": [4.8, 6.0],
+}
+const HIGH := 6.5
+const HIGH_RIDING := 21.0
 ## The kinds that carry one: no captain, priest or bearer of the colours, who have their hands full or are marked already.
 const CARRY := ["crusader_footman", "pikeman", "crossbowman", "flagellant", "holy_knight", "halcyon_rider", "militia_spear", "militia_archer", "zealot_brawler", "shield_veteran"]
 
@@ -44,8 +52,8 @@ static func carries(design: String) -> bool:
 ## Where the free hand of one who faces `facing` is, off his feet (world px, y up the screen).
 static func hand(design: String, facing: int) -> Vector2:
 	var kind := PeopleArt.plain(design)
-	var at := HAND_RIDING if WarFight.rides(kind) else HAND
-	return Vector2(at.x * float((FREE_OF.get(kind, FREE) as Array)[facing & 3]), -at.y)
+	var reach: Array = REACH.get(kind, [4.5, 4.5])
+	return Vector2(float(reach[int(facing & 3 >= 2)]) * float((FREE_OF.get(kind, FREE) as Array)[facing & 3]), -(HIGH_RIDING if WarFight.rides(kind) else HIGH))
 
 
 ## For what has the colour of fire and is none (war_cloth_night.gdshader): null by day, and with --night=old.
@@ -62,7 +70,7 @@ static func cloth() -> ShaderMaterial:
 static func unlit(c: Color) -> Color:
 	if not on or TownLook.active != Town.Look.NIGHT:
 		return c
-	var k := lerpf(1.0, minf(0.6 / maxf(c.r, 0.01), 1.0), smoothstep(0.16, 0.24, c.r - c.b))
+	var k := lerpf(1.0, minf(DULL / maxf(c.r, 0.01), 1.0), smoothstep(0.16, 0.24, c.r - c.b))
 	return Color(c.r * k, c.g * k, c.b * k, c.a)
 
 

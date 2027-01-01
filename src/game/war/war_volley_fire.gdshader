@@ -7,7 +7,9 @@ render_mode unshaded;
 uniform float clock = 0.0;
 
 const float ROUND = 64.0;
-const float WIDE = 34.0;
+const float WIDE = 30.0;
+// The figures' pixel, in world pixels.
+const float PIXEL = 0.65025;
 const float HEAD = 5.0;
 
 varying vec2 px;
@@ -35,15 +37,15 @@ float chance(float a, float b) {
 }
 
 void fragment() {
-	vec2 p = floor(px) + 0.5;
+	vec2 p = (floor(px / PIXEL) + 0.5) * PIXEL;
 	vec4 c = vec4(0.0);
 	// The flame: hot at the head, redder and thinner behind it.
 	for (int j = 5; j >= 0; j--) {
 		float f = float(j);
-		vec2 at = -along * f * 1.9 + vec2(0.0, -0.25 * f) + (vec2(chance(own, f), chance(own, f + 9.0)) - 0.5) * (0.5 + 0.25 * f);
-		float r = 2.5 - 0.38 * f;
+		vec2 at = -along * f * 1.7 + vec2(0.0, -0.35 * f) + (vec2(chance(own, f), chance(own, f + 9.0)) - 0.5) * (0.4 + 0.3 * f);
+		float r = 1.9 - 0.25 * f;
 		if (dot(p - at, p - at) < r * r) {
-			c = vec4(j < 2 ? vec3(1.0, 0.90, 0.50) : (j < 4 ? vec3(1.0, 0.56, 0.14) : vec3(0.84, 0.22, 0.07)), 1.0);
+			c = vec4(j < 1 ? vec3(1.0, 0.86, 0.42) : (j < 3 ? vec3(1.0, 0.56, 0.14) : vec3(0.84, 0.22, 0.07)), 1.0);
 		}
 	}
 	// And three sparks it leaves.
@@ -51,8 +53,8 @@ void fragment() {
 		float f = float(j);
 		float gone = fract(own * 0.13 + f * 0.37);
 		vec2 at = -along * (9.0 + 7.0 * gone) + vec2(chance(floor(own * 0.13 + f * 0.37), f) * 6.0 - 3.0, 3.0 * gone);
-		vec2 far = abs(p - floor(at) - 0.5);
-		if (c.a == 0.0 && max(far.x, far.y) < 0.6) {
+		vec2 far = abs(p - (floor(at / PIXEL) + 0.5) * PIXEL);
+		if (c.a == 0.0 && max(far.x, far.y) < 0.5) {
 			c = vec4(1.0, 0.62, 0.2, 1.0 - gone);
 		}
 	}

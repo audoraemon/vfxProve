@@ -328,9 +328,9 @@ static func _gold_is_cloth(t) -> void:
 	TownLook.active = Town.Look.NIGHT
 	for c: Color in [WarPalette.HALCYON_GOLD, WarBanners.GOLD, WarFlags.SUN_GOLD, TownFloor.FLOWERS[1], TownFloor.FLOWERS[2]]:
 		var shown := WarNight.unlit(c)
-		t.check(shown.r <= 0.601 and absf(shown.h - c.h) < 0.01, "%s is no light by night" % c.to_html(false))
+		t.check(shown.r <= WarNight.DULL + 0.001 and absf(shown.h - c.h) < 0.01, "%s is no light by night" % c.to_html(false))
 	for c: Color in [WarBanners.IVORY, TownFloor.FLOWERS[0], TownFloor.FLOWERS[4], Color("7a1f1f")]:
-		t.check(WarNight.unlit(c).is_equal_approx(c) or WarNight.unlit(c).r >= minf(c.r, 0.6) - 0.001, "%s is what it was, or no darker than the rest" % c.to_html(false))
+		t.check(WarNight.unlit(c).is_equal_approx(c) or WarNight.unlit(c).r >= minf(c.r, WarNight.DULL) - 0.001, "%s is what it was, or no darker than the rest" % c.to_html(false))
 	TownLook.active = Town.Look.DAY
 	t.check(WarNight.unlit(WarPalette.HALCYON_GOLD) == WarPalette.HALCYON_GOLD, "by day gold is gold")
 	TownLook.active = was

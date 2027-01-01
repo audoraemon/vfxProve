@@ -45,11 +45,11 @@ void fragment() {
 		e = min(e, open * 1.6 + torn * 0.55 * (1.0 - lids) + step(1.0, lids) * r);
 	}
 	float a = 0.0;
-	if (e > 0.0) a = 0.34;
-	if (e > 0.10 * size) a = 0.56;
-	if (e > 0.28 * size) a = 0.74;
-	if (e > 1.15 * size) a = 0.82;
-	if (e > 2.10 * size) a = 0.89;
+	if (e > 0.0) a = 0.30;
+	if (e > 0.20 * size) a = 0.50;
+	if (e > 0.50 * size) a = 0.66;
+	if (e > 1.10 * size) a = 0.78;
+	if (e > 2.10 * size) a = 0.87;
 	a = min(a, deep);
 	if (a <= 0.0 && lids < 0.0 && rag > 0.6 && d > front * 0.85) a = dark_joint(g, e / size, stone_at(g * 2.5 + seed).z, seed) * min(deep * 1.1, 1.0);
 	a *= floor(fade * 6.0 + 0.5) / 6.0;

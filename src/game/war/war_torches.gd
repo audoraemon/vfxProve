@@ -1,0 +1,640 @@
+class_name WarTorches
+extends MultiMeshInstance2D
+## Every small fire of the War Field by night (WarNight): the torches in the men's hands, in the ranks and out of them, those that fell with their man and burn on, arrows that burn in the ground, the
+## archers' bowls of fire, the helpers' lanterns. One MultiMesh: war_torches.gdshader shows the flames over the figures, and the same slots, drawn once more by war_torch_light.gdshader into the towns'
+## light map (TownPools.buffer), are their light. The battle's own lights (LightField) know none of them.
+##
+## A block of ranks has an anchor that goes with it, so its men's slots are written only when they stand otherwise than before. It reads the battle and is read by nothing.
+
+enum Row { THEIRS, OURS, FALLEN, STUCK, BOWL, LANTERN, SMOKE }
+
+const CAP := 384
+const ANCHORS := 128
+## Out of the picture.
+const FAR := Vector2(-20000.0, -20000.0)
+## The shader's clock goes round after this long (WarDust says why).
+const ROUND := 64.0
+## How long a fallen torch burns on, and an arrow in the ground; then it smokes. And how many there are of each at the most.
+const FALLEN := 6.0
+const FALLEN_MOST := 48
+const STUCK := 4.0
+const STUCK_MOST := 40
+const SMOKE := 3.0
+## The bearers among the fighters are looked up so often (one who wakes out of the ranks is told at once: take()).
+const SCAN := 0.25
+## The light map is drawn again for torches that move at most this often (seconds).
+const LIGHT_EVERY := 1.0 / 30.0
+## A dark power that leaves a fire less than this of its light has put it out.
+const OUT_BELOW := 0.35
+## A fighter on his way is looked at every frame; which way he faces, every so many.
+const FACE_EVERY := 6
+## The figures' pixel, in world pixels.
+const PIXEL := 0.65025
+const CELL := Vector2i(20, 34)
+const PICTURES := 8
+## How high over the cell's lower edge the hand is, and the flame's foot.
+const GRIP := 5
+const TIP := 15
+## What stands before the men: farms by their foot (world px: left, top, right, lower edge off it), the curtain wall by its line (ground x) and its height (px).
+const STEAD := Rect2(-44.0, -62.0, 88.0, 62.0)
+const WALL_HIGH := 46.0
+const BOXES := 12
+## The light of each row (war_torch_light.gdshader): how wide its pool is (px), how strong, how strong what stands in it is lit, how high the fire is.
+const POOL: Array[Vector4] = [Vector4(54.0, 0.42, 0.34, 17.0), Vector4(54.0, 0.42, 0.34, 17.0), Vector4(42.0, 0.40, 0.20, 4.0), Vector4(26.0, 0.34, 0.12, 4.0), Vector4(62.0, 0.44, 0.30, 12.0),
+	Vector4(34.0, 0.32, 0.22, 8.0), Vector4.ZERO]
+
+static var here: WarTorches
+static var _sheet: ImageTexture
+
+
+class Block:
+	extends RefCounted
+	var layer: Variant  # (untyped: it may be gone)
+	var ranks: WarRanks
+	var anchor := 0
+	var size := -1
+	var changes := -1
+	var row := Row.THEIRS
+	var hands: Array[Vector2] = []
+	var who := PackedInt32Array()
+	var slots := PackedInt32Array()
+	var offs := PackedVector2Array()
+	var faces := PackedInt32Array()
+	var fades := PackedFloat32Array()
+	var walks := false
+
+
+class Man:
+	extends RefCounted
+	var p: Variant
+	var slot := -1
+	var at := Vector2.INF
+	var face := -1
+	var goes := false
+
+
+## The light of them, in the towns' light map.
+var light: MultiMeshInstance2D
+## How many slots were written so far (the tests read that a block that goes on costs none).
+var written := 0
+var _pools: TownPools
+var _dref: WeakRef
+var _clock := 0.0
+var _free := PackedInt32Array()
+var _blocks := {}  # layer's instance id -> Block
+var _men := {}  # the fighter's instance id -> Man
+var _anchors := PackedVector2Array()
+var _free_anchors := PackedInt32Array()
+var _fallen: Array[Vector2] = []  # [slot, when it is over], the oldest first
+var _stuck: Array[Vector2] = []
+var _bowls := 0
+var _lanterns := {}  # the pair's instance id -> [slot, place]
+var _scan_in := 0.0
+var _turn := 0
+var _moved := true
+var _dirty := true
+var _light_in := 0.0
+var _darks := -1
+var _boxes := []
+
+
+## For the battle of `d`; `pools` is the light map (null: none, as in a test).
+func setup(d: CrusadeDirector, pools: TownPools) -> WarTorches:
+	name = "WarTorches"
+	z_index = 2
+	_dref = weakref(d)
+	_pools = pools
+	here = self
+	_anchors.resize(ANCHORS)
+	_anchors.fill(FAR)
+	_anchors[0] = Vector2.ZERO
+	for i in range(ANCHORS - 1, 0, -1):
+		_free_anchors.append(i)
+	for i in range(CAP - 1, -1, -1):
+		_free.append(i)
+	if DisplayServer.get_name() != "headless":
+		var quad := QuadMesh.new()
+		quad.size = Vector2.ONE
+		multimesh = MultiMesh.new()
+		multimesh.use_colors = true
+		multimesh.use_custom_data = true
+		multimesh.mesh = quad
+		multimesh.instance_count = CAP
+		for i in CAP:
+			multimesh.set_instance_custom_data(i, Color(0.0, 0.0, -1.0, 0.0))
+		_dress(self, preload("res://src/game/war/war_torches.gdshader"))
+		texture = sheet()
+		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		RenderingServer.canvas_item_set_custom_rect(get_canvas_item(), true, Rect2(-4096.0, -2048.0, 8192.0, 4096.0))
+	if pools != null:
+		light = MultiMeshInstance2D.new()
+		light.name = "Torches"
+		light.multimesh = multimesh
+		if multimesh != null:
+			_dress(light, preload("res://src/game/war/war_torch_light.gdshader"))
+			RenderingServer.canvas_item_set_custom_rect(light.get_canvas_item(), true, Rect2(-4096.0, -2048.0, 8192.0, 4096.0))
+		pools.add_light(light)
+	_set_boxes()
+	add_bowls(bowl_places(), true)
+	return self
+
+
+func _dress(on: MultiMeshInstance2D, shader: Shader) -> void:
+	var mat := ShaderMaterial.new()
+	mat.shader = shader
+	mat.set_shader_parameter("anchors", _anchors)
+	mat.set_shader_parameter("wall", Vector2(WarTown.WALK_IN, WALL_HIGH))
+	mat.set_shader_parameter("pool", PackedVector4Array(POOL))
+	on.material = mat
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		if here == self:
+			here = null
+		if is_instance_valid(light):
+			if light.is_inside_tree():
+				light.queue_free()
+			else:
+				light.free()
+
+
+func _director() -> CrusadeDirector:
+	return _dref.get_ref() as CrusadeDirector if _dref != null else null
+
+
+# ---- slots
+
+func _take_slot() -> int:
+	if _free.is_empty():
+		return -1
+	var s := _free[_free.size() - 1]
+	_free.remove_at(_free.size() - 1)
+	return s
+
+
+func _give(slot: int) -> void:
+	if slot < 0:
+		return
+	_free.append(slot)
+	_dirty = true
+	if multimesh != null:
+		multimesh.set_instance_custom_data(slot, Color(0.0, 0.0, -1.0, 0.0))
+
+
+## Slot `slot` burns at `at` off its anchor: `hand` is where it is held, off the feet (ZERO: it stands on the ground itself); `life` how long (0: until it is given back).
+func _write(slot: int, anchor: int, at: Vector2, row: Row, hand: Vector2, fade: float, walks: bool, aloft: bool, life := 0.0) -> void:
+	written += 1
+	_dirty = true
+	if multimesh == null:
+		return
+	multimesh.set_instance_transform_2d(slot, Transform2D(0.0, at))
+	multimesh.set_instance_color(slot, Color(life, hand.x, hand.y, fade))
+	multimesh.set_instance_custom_data(slot, Color(float(anchor), float(slot * 37 % 64) / 64.0 + (1.0 if walks else 0.0) + (2.0 if aloft else 0.0), float(row), fposmod(_clock, ROUND)))
+
+
+# ---- the ranks
+
+## The layer of a block, or of a front at rest, has drawn its men anew (WarRankLayer.tick).
+func layer_laid(layer: WarRankLayer) -> void:
+	var b: Block = _blocks.get(layer.get_instance_id())
+	if b == null:
+		b = _block_for(layer)
+		if b == null:
+			return
+	var ranks := b.ranks
+	if b.size != ranks.size() or (b.changes != ranks.changes and layer.rigid):  # (in a front at rest a row is now one man, now another)
+		_muster(b)
+	b.changes = ranks.changes
+	var walks := layer._anim != WarRankLayer.ANIM_IDLE
+	var all := walks != b.walks
+	b.walks = walks
+	var state := ranks.state
+	var rel := layer._rel
+	var fade := layer._fade
+	var veiled := not fade.is_empty()
+	for k in b.who.size():
+		var i := b.who[k]
+		var slot := b.slots[k]
+		var s := state[i]
+		if s == WarRanks.State.DEAD or s == WarRanks.State.GONE or s == WarRanks.State.OUT or i >= rel.size():
+			if slot >= 0:
+				if s == WarRanks.State.DEAD:
+					drop(_anchors[b.anchor] + b.offs[k])
+				_give(slot)
+				b.slots[k] = -1
+			continue
+		var here_is := 1.0
+		if veiled:
+			here_is = fade[i] if i < fade.size() and ranks.pos[i].x >= ranks.veil_x else 0.0
+		if here_is <= 0.0:
+			if slot >= 0:
+				_give(slot)
+				b.slots[k] = -1
+			continue
+		var face := layer.face_of(i)
+		if slot < 0:
+			slot = _take_slot()
+			if slot < 0:
+				continue
+			b.slots[k] = slot
+		elif not all and rel[i] == b.offs[k] and face == b.faces[k] and here_is == b.fades[k]:
+			continue
+		b.offs[k] = rel[i]
+		b.faces[k] = face
+		b.fades[k] = here_is
+		_write(slot, b.anchor, rel[i], b.row, b.hands[face], here_is, walks, false)
+
+
+func _block_for(layer: WarRankLayer) -> Block:
+	if layer._ranks == null or layer._sq == null or _free_anchors.is_empty() or not WarNight.carries(layer._design):
+		return null
+	var b := Block.new()
+	b.layer = layer
+	b.ranks = layer._ranks
+	b.anchor = _free_anchors[_free_anchors.size() - 1]
+	_free_anchors.remove_at(_free_anchors.size() - 1)
+	b.row = Row.OURS if layer._sq.side == WarSquad.SIDE_OURS else Row.THEIRS
+	for face in 4:
+		b.hands.append(WarNight.hand(layer._design, face))
+	_blocks[layer.get_instance_id()] = b
+	_anchors[b.anchor] = layer.position if layer.visible else FAR
+	_moved = true
+	return b
+
+
+## The bearers among the men of `b`, each with the slot he has already.
+func _muster(b: Block) -> void:
+	var had := {}
+	for k in b.who.size():
+		if b.slots[k] >= 0:
+			had[b.who[k]] = k
+	var who := PackedInt32Array()
+	var slots := PackedInt32Array()
+	var offs := PackedVector2Array()
+	var faces := PackedInt32Array()
+	var fades := PackedFloat32Array()
+	var look := b.ranks.look
+	for i in look.size():
+		if not WarNight.bears(look[i]):
+			continue
+		var k: int = had.get(i, -1)
+		had.erase(i)
+		who.append(i)
+		slots.append(b.slots[k] if k >= 0 else -1)
+		offs.append(b.offs[k] if k >= 0 else Vector2.INF)
+		faces.append(b.faces[k] if k >= 0 else -1)
+		fades.append(b.fades[k] if k >= 0 else 0.0)
+	for i: int in had:  # (his row is another man's now)
+		_give(b.slots[had[i]])
+	b.who = who
+	b.slots = slots
+	b.offs = offs
+	b.faces = faces
+	b.fades = fades
+	b.size = b.ranks.size()
+
+
+func _drop_block(id: int) -> void:
+	var b: Block = _blocks[id]
+	for s in b.slots:
+		_give(s)
+	_anchors[b.anchor] = FAR
+	_free_anchors.append(b.anchor)
+	_moved = true
+	_blocks.erase(id)
+
+
+# ---- the fighters
+
+## `p` is a fighter with a number of his own: if it is a bearer's he carries his torch from now on. `from` and `rank`: he has just woken out of that rank.
+func take(p: Person, from: WarRankLayer = null, rank := -1) -> void:
+	if not WarNight.bears(p.war_look):
+		return
+	if from != null:
+		var b: Block = _blocks.get(from.get_instance_id())
+		var k := b.who.find(rank) if b != null else -1
+		if k >= 0 and b.slots[k] >= 0:
+			_give(b.slots[k])
+			b.slots[k] = -1
+	var id := p.get_instance_id()
+	if _men.has(id) or not WarNight.carries(p.design_wanted):
+		return
+	var m := Man.new()
+	m.p = p
+	_men[id] = m
+
+
+func _step_men() -> void:
+	_turn += 1
+	for id: int in _men.keys():
+		var m: Man = _men[id]
+		var p: Variant = m.p
+		if not is_instance_valid(p) or not WarNight.bears(p.war_look):  # (he left, or the figure is another man now)
+			_give(m.slot)
+			_men.erase(id)
+			continue
+		if not p.is_alive():
+			if m.slot >= 0 and p.deck_h <= 0.0 and p.visible:
+				drop(m.at)
+			_give(m.slot)
+			_men.erase(id)
+			continue
+		if p.parked or not p.visible:
+			if m.slot >= 0:
+				_give(m.slot)
+				m.slot = -1
+				m.at = Vector2.INF
+			continue
+		var at: Vector2 = p.position
+		var moved := at != m.at
+		if not moved and (_turn + id) % FACE_EVERY != 0:
+			continue
+		var face: int = p.drawn_facing()
+		if not moved and face == m.face and not m.goes:
+			continue
+		if m.slot < 0:
+			m.slot = _take_slot()
+			if m.slot < 0:
+				continue
+		m.at = at
+		m.face = face
+		m.goes = moved
+		_write(m.slot, 0, at - Vector2(0.0, p.deck_h + roundf(p.sort_bias)), Row.OURS if p.side == WarSquad.SIDE_OURS else Row.THEIRS, WarNight.hand(p.design_wanted, face), 1.0, moved, p.deck_h > 0.0)
+
+
+## Looks for bearers among the fighters of every squad.
+func _scan() -> void:
+	var d := _director()
+	if d == null:
+		return
+	for list: Array in [d.halcyon, d.ours, d.host_reserve, d.wall_archers]:
+		for sq: WarSquad in list:
+			for p: Variant in sq.members():
+				if is_instance_valid(p) and p.war_look >= 0 and not _men.has(p.get_instance_id()):
+					take(p)
+
+
+# ---- what burns on the ground
+
+## A torch falls where its man did (world px) and burns on, but not on water.
+func drop(at: Vector2) -> void:
+	if at == Vector2.INF or at.x < FAR.x * 0.5 or WarLand.wet(Iso.screen_to_ground(at)):
+		return
+	_burn_down(_fallen, FALLEN_MOST, at, Row.FALLEN, FALLEN)
+
+
+## An arrow that burns stands at the ground point `g`, or `up` px over it in an engine's wood.
+func stuck(g: Vector2, up := 0.0) -> void:
+	if WarLand.wet(g):
+		return
+	_burn_down(_stuck, STUCK_MOST, Iso.ground_to_screen(g).round() - Vector2(0.0, up), Row.STUCK, STUCK, up > 0.0)
+
+
+func _burn_down(list: Array[Vector2], most: int, at: Vector2, row: Row, life: float, aloft := false) -> void:
+	if list.size() >= most:
+		_give(int(list.pop_front().x))
+	var slot := _take_slot()
+	if slot < 0:
+		return
+	list.append(Vector2(slot, _clock + life + SMOKE))
+	_write(slot, 0, at, row, Vector2.ZERO, 1.0, false, aloft, life)
+
+
+func _step_ground() -> void:
+	for list: Array[Vector2] in [_fallen, _stuck]:
+		while not list.is_empty() and _clock >= list[0].y:
+			_give(int(list.pop_front().x))
+
+
+## Bowls of fire that stand all night (world px; on the wall walk: `aloft`).
+func add_bowls(at: PackedVector2Array, aloft: bool) -> void:
+	for g in at:
+		var slot := _take_slot()
+		if slot >= 0:
+			_bowls += 1
+			_write(slot, 0, g, Row.BOWL, Vector2.ZERO, 1.0, false, aloft)
+
+
+## The helpers with a stretcher have a lantern on it.
+func _step_lanterns() -> void:
+	var d := _director()
+	var strays: WarStrays = d.strays if d != null and is_instance_valid(d.strays) else null
+	var seen := {}
+	if strays != null:
+		for s: WarStrays.Stray in strays.strays:
+			if s.horse or not is_instance_valid(s):
+				continue
+			var id := s.get_instance_id()
+			seen[id] = true
+			var mine: Array = _lanterns.get(id, [])
+			if mine.is_empty():
+				mine = [_take_slot(), Vector2.INF]
+				_lanterns[id] = mine
+			if mine[0] >= 0 and mine[1] != s.position:
+				mine[1] = s.position
+				_write(mine[0], 0, s.position, Row.LANTERN, Vector2(0.0, -7.0), s.left, false, false)
+	for id: int in _lanterns.keys():
+		if not seen.has(id):
+			_give(int(_lanterns[id][0]))
+			_lanterns.erase(id)
+
+
+## The first volley of the night is lit as soon as there is one.
+func _step_arrows() -> void:
+	var d := _director()
+	var v: WarVolley = d.shots.volley if d != null and is_instance_valid(d.shots) else null
+	if v == null:
+		return
+	if not v.burning:
+		v.ignite(_pools)
+	elif v.glow != null and v.burn() > 0:
+		_dirty = true
+
+
+## Between the archers' places on the wall walk, every other one, over the gate's both sides: where a bowl of fire stands (world px).
+static func bowl_places() -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for side: float in [-1.0, 1.0]:
+		for k in 3:
+			var y := side * (WarWallWalk.Y_FIRST + 1.5 + 3.0 * float(k))
+			out.append(Iso.ground_to_screen(Vector2(WarWallWalk.FRONT_X, y)).round() - Vector2(0.0, WarWallWalk.deck_h(y)))
+	return out
+
+
+# ---- each frame
+
+func _process(delta: float) -> void:
+	step(delta)
+
+
+func step(delta: float) -> void:
+	_clock += delta
+	_scan_in -= delta
+	if _scan_in <= 0.0:
+		_scan_in = SCAN
+		_scan()
+	for id: int in _blocks.keys():
+		var b: Block = _blocks[id]
+		if not is_instance_valid(b.layer):
+			_drop_block(id)
+			continue
+		var at: Vector2 = b.layer.position if b.layer.visible else FAR
+		if at != _anchors[b.anchor]:
+			_anchors[b.anchor] = at
+			_moved = true
+	_step_men()
+	_step_ground()
+	_step_lanterns()
+	_step_arrows()
+	_show(delta)
+
+
+## What moved is told to the two shaders: the flames at once, their light at most LIGHT_EVERY.
+func _show(delta: float) -> void:
+	var timed := not _fallen.is_empty() or not _stuck.is_empty()
+	_light_in -= delta
+	var dims := TownPools.dims_serial()
+	var dark := dims != _darks
+	if multimesh == null:
+		_darks = dims
+		return
+	var mat := material as ShaderMaterial
+	mat.set_shader_parameter("clock", fposmod(_clock, ROUND))
+	if _moved:
+		mat.set_shader_parameter("anchors", _anchors)
+	if dark:
+		_darks = dims
+		_tell_dark(mat)
+	if _turn % 4 == 0:
+		_set_boxes()
+	if light == null or not (_moved or _dirty or timed or dark) or _light_in > 0.0:
+		return
+	_light_in = LIGHT_EVERY
+	var lit := light.material as ShaderMaterial
+	lit.set_shader_parameter("clock", fposmod(_clock, ROUND))
+	lit.set_shader_parameter("anchors", _anchors)
+	_tell_dark(lit)
+	_moved = false
+	_dirty = false
+	_pools.touch_once()
+
+
+## The dark powers over the field (TownPools.dim()).
+func _tell_dark(mat: ShaderMaterial) -> void:
+	var list := TownPools.dims()
+	var out := PackedVector4Array()
+	for v: Array in list:
+		if out.size() < 8:
+			out.append(Vector4(v[0].x, v[0].y, v[1], v[2]))
+	mat.set_shader_parameter("darks", out.size())
+	out.resize(8)
+	mat.set_shader_parameter("dark", out)
+
+
+## How much of its light a fire at ground point `g` keeps now; it is out below OUT_BELOW.
+static func strength_at(g: Vector2) -> float:
+	return TownPools.dim_factor(g)
+
+
+## What may stand before a flame: the engines, where each is now, and the farms.
+func _set_boxes() -> void:
+	var boxes := PackedVector4Array()
+	var feet := PackedVector2Array()
+	for id: int in WarEngineBody.standing:
+		var e: Variant = WarEngineBody.standing[id]
+		if not is_instance_valid(e) or boxes.size() >= BOXES - WarFarm.STEADS.size():
+			continue
+		var r: Array = e.extent()
+		boxes.append(r[0])
+		feet.append(r[1])
+	for s: Dictionary in WarFarm.STEADS:
+		var f := Iso.ground_to_screen(s.at)
+		boxes.append(Vector4(f.x + STEAD.position.x, f.y + STEAD.position.y, f.x + STEAD.end.x, f.y + STEAD.end.y))
+		feet.append(Vector2(f.y, f.y))
+	var now := [boxes, feet]
+	if now == _boxes:
+		return
+	_boxes = now.duplicate(true)
+	_dirty = true
+	if multimesh == null:
+		return
+	var n := boxes.size()
+	boxes.resize(BOXES)
+	feet.resize(BOXES)
+	for on: CanvasItem in [self, light]:
+		if on != null:
+			var mat := on.material as ShaderMaterial
+			mat.set_shader_parameter("boxes", n)
+			mat.set_shader_parameter("box", boxes)
+			mat.set_shader_parameter("foot_line", feet)
+
+
+## What burns now.
+func counts() -> Dictionary:
+	var carried := 0
+	for id: int in _blocks:
+		for s in (_blocks[id] as Block).slots:
+			carried += int(s >= 0)
+	var fighters := 0
+	for id: int in _men:
+		fighters += int((_men[id] as Man).slot >= 0)
+	return {"carried": carried + fighters, "fighters": fighters, "fallen": _fallen.size(), "stuck": _stuck.size(), "bowls": _bowls, "lanterns": _lanterns.size(), "free": _free.size()}
+
+
+# ---- the pictures
+
+static func sheet() -> ImageTexture:
+	if _sheet != null:
+		return _sheet
+	var img := Image.create_empty(CELL.x * (PICTURES + 1), CELL.y * Row.size(), false, Image.FORMAT_RGBA8)
+	for row: int in Row.size():
+		for p in PICTURES + 1:
+			var foot := Vector2i(p * CELL.x + CELL.x / 2, (row + 1) * CELL.y)
+			var t := float(p) / 10.0
+			var burns := p < PICTURES  # (the last picture of a row is the thing with its fire out)
+			match row:
+				Row.THEIRS, Row.OURS:
+					img.fill_rect(Rect2i(foot.x - 1, foot.y - TIP, 3, TIP), Color("1c1210"))
+					img.fill_rect(Rect2i(foot.x, foot.y - TIP + 1, 1, TIP - 2), Color("7a5230"))
+					img.fill_rect(Rect2i(foot.x - 1, foot.y - TIP - 2, 3, 3), Color("2a1a14"))  # (the wrapped head)
+					var skin := Color("8f96a8") if row == Row.THEIRS else Color("c98d66")
+					img.fill_rect(Rect2i(foot.x - 1, foot.y - GRIP - 1, 3, 3), skin)
+					img.fill_rect(Rect2i(foot.x - 1, foot.y - GRIP + 1, 3, 1), skin.darkened(0.45))
+					if burns:
+						WarFire.flame(img, foot - Vector2i(0, TIP), 1.0, 31, t)
+					else:
+						img.set_pixel(foot.x, foot.y - TIP - 1, Color(0.84, 0.25, 0.08))
+				Row.FALLEN:
+					img.fill_rect(Rect2i(foot.x - 7, foot.y - 3, 10, 2), Color("1c1210"))
+					img.fill_rect(Rect2i(foot.x - 6, foot.y - 3, 9, 1), Color("5c3c24"))
+					if burns:
+						WarFire.flame(img, foot + Vector2i(3, -1), 0.9, 12, t)
+				Row.STUCK:
+					if burns:
+						WarFire.flame(img, foot - Vector2i(0, 1), 0.62, 47, t)
+				Row.BOWL:
+					for leg: int in [-4, 4]:
+						img.fill_rect(Rect2i(foot.x + leg, foot.y - 6, 1, 6), Color("15131a"))
+					img.fill_rect(Rect2i(foot.x, foot.y - 5, 1, 5), Color("15131a"))
+					img.fill_rect(Rect2i(foot.x - 5, foot.y - 9, 11, 3), Color("15131a"))
+					img.fill_rect(Rect2i(foot.x - 4, foot.y - 9, 9, 1), Color("5a5666"))
+					img.fill_rect(Rect2i(foot.x - 3, foot.y - 6, 7, 1), Color("2b2833"))
+					if burns:
+						WarFire.flame(img, foot - Vector2i(0, 9), 1.1, 5, t)
+				Row.LANTERN:
+					img.fill_rect(Rect2i(foot.x - 2, foot.y - 8, 5, 7), Color("1a1418"))
+					img.fill_rect(Rect2i(foot.x - 1, foot.y - 6, 3, 4), Color(1.0, 0.66, 0.20) if burns else Color("3a2c26"))
+					img.set_pixel(foot.x, foot.y - 9, Color("1a1418"))
+					if burns:
+						img.fill_rect(Rect2i(foot.x, foot.y - 5 + p % 2, 1, 2), WarFire.CORE)
+				Row.SMOKE:
+					for j in 3:
+						var k := t * 1.1 - float(j) * 0.14
+						if k < 0.0 or not burns:
+							continue
+						var s := 2 + int(k * 4.0)
+						var c := Color(0.42, 0.42, 0.50, 0.55 * (1.0 - float(p) / float(PICTURES)))
+						img.fill_rect(Rect2i(foot.x - s / 2 + roundi(sin(k * 5.0 + float(j)) * 2.0 + k * 3.0), foot.y - 3 - int(k * 26.0), s, s), c)
+	_sheet = ImageTexture.create_from_image(img)
+	return _sheet

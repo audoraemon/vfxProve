@@ -20,6 +20,8 @@ const HANGS := 4
 const DAY_DUST := Color(0.86, 0.77, 0.62)
 const NIGHT_DUST := Color(0.55, 0.52, 0.52)
 const CLOD_COL := Color(0.30, 0.22, 0.15)
+## What flies off a gate that gives way.
+const WOOD_CHIP := Color(0.42, 0.30, 0.18)
 ## How far from the bridge's deck a ring lies clear of its wall: behind it, where the wall stands before the water, and before it.
 const BEHIND_WALL := 0.8
 const BEFORE_WALL := 0.4
@@ -82,15 +84,15 @@ func setup(d: CrusadeDirector, night: bool, floor_node: WarFieldFloor = null) ->
 	return self
 
 
-## One thing born at screen point `at`: `size` px (a puff's radius, a clod's side, a ring's last radius), `tint` its colour, `life` seconds.
-func _put(kind: Kind, at: Vector2, size: float, tint: Color, life: float) -> void:
+## One thing born at screen point `at` in `wait` seconds: `size` px (a puff's radius, a clod's side, a ring's last radius), `tint` its colour, `life` seconds.
+func _put(kind: Kind, at: Vector2, size: float, tint: Color, life: float, wait := 0.0) -> void:
 	_serial += 1
-	_born[_head] = _clock
+	_born[_head] = _clock + wait
 	_life[_head] = life
 	if multimesh != null:
 		multimesh.set_instance_transform_2d(_head, Transform2D(0.0, at.round()))
 		multimesh.set_instance_color(_head, tint)
-		multimesh.set_instance_custom_data(_head, Color(fposmod(_clock, ROUND), life, float(posmod(_serial * 167, 997)) / 997.0, float(kind) + size / WIDEST))
+		multimesh.set_instance_custom_data(_head, Color(fposmod(_clock + wait, ROUND), life, float(posmod(_serial * 167, 997)) / 997.0, float(kind) + size / WIDEST))
 	_head = (_head + 1) % CAP
 	_count = mini(_count + 1, CAP)
 
@@ -103,6 +105,22 @@ func _share(salt: int) -> float:
 func add(at: Vector2, big := false) -> void:
 	var jitter := Vector2(float(posmod(_serial * 37, 11)) - 5.0, float(posmod(_serial * 53, 7)) - 3.0) * 0.06
 	_put(Kind.PUFF, Iso.ground_to_screen(at + jitter), 9.0 if big else 6.0, Color(colour, 0.50), 1.5)
+
+
+## A wave is on its way: dust goes up at ground point `at` for `seconds`.
+func plume(at: Vector2, seconds: float) -> void:
+	var n := maxi(int(seconds / 0.3), 3)
+	for i in n:
+		var p := Iso.ground_to_screen(at + Vector2(_share(1) * 4.0 - 2.0, _share(2) * 7.0 - 3.5))
+		_put(Kind.PUFF, p - Vector2(0.0, 6.0 * _share(3)), 12.0 + 9.0 * _share(4), Color(colour, 0.38), LIFE, seconds * float(i) / float(n))
+
+
+## The gate has given way at `at`: dust, and splinters of it.
+func burst(at: Vector2) -> void:
+	for i in 16:
+		var p := Iso.ground_to_screen(at + Vector2(_share(1) * 3.0 - 1.5, _share(2) * 5.0 - 2.5))
+		_put(Kind.PUFF, p - Vector2(0.0, 12.0 * _share(3)), 9.0 + 9.0 * _share(4), Color(colour, 0.55), 1.8 + 1.2 * _share(5), 0.25 * _share(6))
+		_put(Kind.CLOD, p, 2.0 + float(_serial % 2), WOOD_CHIP.lightened(0.2 * _share(2)), 1.0)
 
 
 ## A man (or a horse) walked to `at`, where the ground is worn `worn`: dust where it is dry.

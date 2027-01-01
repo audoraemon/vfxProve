@@ -393,6 +393,8 @@ func record_now() -> void:
 	records += 1
 	last_record_tick = _tick
 	_redraw()
+	if WarTorches.here != null:
+		WarTorches.here.layer_laid(self)
 	_set_asides()
 
 
@@ -531,6 +533,8 @@ func tick(delta: float) -> void:
 		records += 1
 		last_record_tick = _tick
 		_redraw_changed()
+		if WarTorches.here != null:
+			WarTorches.here.layer_laid(self)
 	_set_asides()
 
 

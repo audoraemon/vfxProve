@@ -163,6 +163,8 @@ var shots: WarShots
 ## The loose horses and the helpers with stretchers (WarFight): null with --fight=old.
 var strays: WarStrays
 var dust: WarDust
+## The torches in the men's hands and every other small fire (WarNight): null by day and with --night=old.
+var torches: WarTorches
 var banners: WarBanners
 var champion: Person
 var prophet: Person
@@ -357,6 +359,13 @@ func _begin() -> void:
 		dust.z_index = WarFieldArt.FLAT_Z + 1  # on the ground, under every figure
 		_art.add_child(dust)
 		_art.feet_raise(dust)
+		if WarNight.on and town.look == Town.Look.NIGHT:
+			var map: TownPools = null
+			for n in town.look_nodes():
+				if n is TownPools:
+					map = n
+			torches = WarTorches.new().setup(self, map)
+			_art.add_child(torches)
 		banners = WarBanners.new().setup(self)
 		banners.name = "WarBanners"
 		banners.z_index = 1  # above the figures: the colours lead the column
@@ -497,7 +506,7 @@ func teardown() -> void:
 	_champion_at = Vector2.INF
 	if is_instance_valid(_moments):
 		_moments.teardown()
-	for n: Node in [marks, shots, strays, dust, banners, _moments]:
+	for n: Node in [marks, shots, strays, dust, torches, banners, _moments]:
 		if is_instance_valid(n):
 			if n.is_inside_tree():
 				n.queue_free()
@@ -507,6 +516,7 @@ func teardown() -> void:
 	shots = null
 	strays = null
 	dust = null
+	torches = null
 	banners = null
 	_snd = null
 	_moments = null

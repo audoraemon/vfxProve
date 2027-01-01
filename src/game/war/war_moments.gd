@@ -28,6 +28,8 @@ const GLIDE_SECONDS := 1.6
 ## An arrow that comes down has the men within COVER_REACH hold their shields up, or duck, for about COVER_SECONDS. Who stands beside one is looked up every COVER_LOOK seconds for all that fell
 ## since (COVERS_A_LOOK at most): asked arrow by arrow, a volley cost more than drawing the men.
 const COVER_REACH := 1.5
+## An arrow that burns in an engine's wood burns this high over the ground, px.
+const IN_WOOD := 14.0
 const COVER_SECONDS := 1.5
 const COVER_LOOK := 0.12
 const COVERS_A_LOOK := 8
@@ -79,6 +81,7 @@ func setup(d: CrusadeDirector, ctx: FxContext) -> WarMoments:
 	flags = WarFlags.new()
 	flags.name = "WarFlags"
 	flags.z_index = 3
+	flags.material = WarNight.cloth()
 	flags.gone = func(at: Vector2) -> bool:
 		var dd := _director()
 		return dd != null and dd.over_hole(at)
@@ -113,12 +116,17 @@ func _arrow_landed(from: Vector2, to: Vector2, kind: int) -> void:
 		_clash_n += 1
 		if d != null and is_instance_valid(d.dust) and _clash_n % CLASH_EVERY == 0 and not WarWallWalk.on_walk(to):
 			d.dust.add(to)
+	var burns := d != null and is_instance_valid(d.torches) and d.shots != null and d.shots.volley != null and d.shots.volley.last_burnt
 	if d != null and d.arrow_in_engine(from, to):
+		if burns:
+			d.torches.stuck(to, IN_WOOD)
 		return
 	if PeopleArt.war_looks and _fell.size() < COVERS_A_LOOK:
 		_fell.append(to)
 	if d != null and is_instance_valid(d._art) and d._art.arrows != null:
-		d._art.arrows.land(from, to, kind == WarShots.Kind.BOLT)
+		var stands: Vector2 = d._art.arrows.land(from, to, kind == WarShots.Kind.BOLT)
+		if burns and stands != Vector2.INF:
+			d.torches.stuck(stands)
 
 
 ## The men the arrows came down among cover themselves for a moment. For the eye alone.
@@ -180,7 +188,10 @@ func _on_cue(kind: StringName, at: Vector2) -> void:
 		return
 	match kind:
 		&"horn":
-			fx.plume(_on_horizon(at), TELEGRAPH_SECONDS)
+			if _by_night(d):
+				d.dust.plume(_on_horizon(at), TELEGRAPH_SECONDS)
+			else:
+				fx.plume(_on_horizon(at), TELEGRAPH_SECONDS)
 			_nudge_toward(at)
 		&"champion":
 			if _real() and not d.benching:
@@ -191,7 +202,10 @@ func _on_cue(kind: StringName, at: Vector2) -> void:
 		&"ram":
 			_shake(at, SHAKE_RAM, STOP_RAM)
 		&"gate_break":
-			fx.burst(at)
+			if _by_night(d):
+				d.dust.burst(at)
+			else:
+				fx.burst(at)
 			_shake(at, SHAKE_GATE, STOP_GATE)
 		&"rout":
 			flags.drop(at, WarPalette.HALCYON_GOLD)
@@ -214,6 +228,11 @@ func _on_cue(kind: StringName, at: Vector2) -> void:
 		&"lose":
 			flags.raise_sun(at)
 			_shot(at, [GLIDE_SECONDS], false)
+
+
+## By night the great dust is WarDust's, which has the night's colour (WarNight).
+func _by_night(d: CrusadeDirector) -> bool:
+	return is_instance_valid(d.torches) and is_instance_valid(d.dust)
 
 
 ## The view is pushed toward `at` and springs back (CameraShake.kick), as a hand nudges a map.

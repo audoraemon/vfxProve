@@ -439,6 +439,19 @@ func damp(polys: Array[PackedVector2Array]) -> void:
 	art_changed()
 
 
+## Light from elsewhere, drawn by `n` in world px and added to the map's own; the water drinks it as it drinks the lamps'.
+func add_light(n: Node2D) -> void:
+	buffer.add_child(n)
+	if _wet != null:
+		buffer.move_child(n, _wet.get_index())
+	touch()
+
+
+## The light buffer is drawn once more, in this frame: for what moves all the time.
+func touch_once() -> void:
+	_stale = maxi(_stale, 1)
+
+
 func art_changed() -> void:
 	if _wet != null:
 		_wet.visible = SpriteArt.on() or relief == null  # (the War Field's river is the same with the drawn art)
@@ -517,6 +530,15 @@ static func dim(source: int, at: Vector2, radius: float, amount: float) -> void:
 static func undim(source: int) -> void:
 	if _dims.erase(source):
 		_dims_serial += 1
+
+
+## Every dim laid now, each [ground point, radius, amount], and a number that is another one whenever any of them has changed.
+static func dims() -> Array:
+	return _dims.values()
+
+
+static func dims_serial() -> int:
+	return _dims_serial
 
 
 ## How much of its light a pool at ground point `g` keeps under every dim laid now: the product of each dim's

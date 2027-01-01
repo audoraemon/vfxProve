@@ -477,7 +477,7 @@ static func has_anim(design: String, anim: int, facing := Facing.SE) -> bool:
 ## (rows_of()), where its clothes start (Vector2.INF: nothing to dye), the row of its clothes for each ANIMS index, its dye, where its feet are
 ## (by the same rows), how wide its shadow is (under()), the frames on the sheet by the same rows: as many as the counts, but
 ## that a soldier's idle row holds his Alive frames behind his breath, for those who know of them, and how far the head sinks in
-## each frame of the walk, from the front and from behind]. The same numbers as frame_rect(),
+## each frame of the walk, from the front and from behind, and only for a soldier with a look of his own: his blood (draw_blood())]. The same numbers as frame_rect(),
 ## silhouette_rect(), foot() and frame_count(), which look them up in the manifest's dictionaries call by call (and
 ## allocate their defaults): a person on screen needs them a few times a second, a crowd ~0.4 ms a frame.
 static func info(design: String) -> Array:
@@ -585,14 +585,14 @@ static func _wear_look(made: Array, look: Dictionary, moves: Array) -> void:
 
 ## The blood on the cloth of a hurt soldier (WarFight): one small spot over the frame of `row` and `frame` that `draw` has just put at `dst` (his whole cell). From his own sheet: still one run of draws.
 static func draw_blood(on: CanvasItem, design_info: Array, row: int, frame: int, dst: Rect2, tint := Color.WHITE) -> void:
-	if design_info.size() < 17:
+	if design_info.size() < 18:
 		return
-	var spots: PackedByteArray = design_info[16][1]
+	var spots: PackedByteArray = design_info[17][1]
 	var at := (int(design_info[9][row]) * 8 + frame) * 2
 	if at + 1 >= spots.size() or spots[at] == 126:
 		return
 	var k := dst.size.x / (design_info[3] as Vector2).x
-	var src := Rect2(_stains + Vector2(STAIN * float(int(design_info[16][0]) * 2 + (row & 1)), 0.0), Vector2(3.0, 3.0))
+	var src := Rect2(_stains + Vector2(STAIN * float(int(design_info[17][0]) * 2 + (row & 1)), 0.0), Vector2(3.0, 3.0))
 	on.draw_texture_rect_region(design_info[6], Rect2(dst.position + Vector2(spots[at] - 48, spots[at + 1] - 48) * k, src.size * k), src, tint, false, false)
 
 

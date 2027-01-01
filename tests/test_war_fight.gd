@@ -246,7 +246,7 @@ static func _limps(t) -> void:
 		var few := ""
 		for k in PeopleArt.looks_of(kind):
 			var info := PeopleArt.info("%s~%d" % [kind, k])
-			var spots: PackedByteArray = info[16][1]
+			var spots: PackedByteArray = info[17][1]
 			for f in 4:
 				var row: int = PeopleArt.LIMP * 4 + f
 				if int(info[15][row]) != int(info[15][4 + f]):

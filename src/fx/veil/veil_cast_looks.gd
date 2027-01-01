@@ -184,10 +184,10 @@ const STRAND_STEP := 3.0
 
 ## One strand of black smoke along `mid` (screen pixels), `wide` and `thick` (1: whole, toward 0: frayed and thin) at each point, drawn on `ci`:
 ## a string of the sheet's puffs (PuffArt), every body first, then every lit side over them, so that they join into one rope of smoke with the
-## light on its upper left. The puffs travel along it at `run` px/s of `clock`; `own` tells one strand from the next, `tone` how light it is. One
-## call to the renderer.
+## light on its upper left. The puffs travel along it at `run` px/s of `clock`; `own` tells one strand from the next, `tone` how light it is,
+## `rough` how lumpy (1: billowing, 0: drawn out smooth). One call to the renderer.
 static func strand(ci: CanvasItem, mid: PackedVector2Array, wide: PackedFloat32Array, thick: PackedFloat32Array, clock: float, run: float,
-		own: float, fade := 1.0, tone := 1.0) -> void:
+		own: float, fade := 1.0, tone := 1.0, rough := 1.0) -> void:
 	if not PuffArt.on() or mid.size() < 2:
 		return
 	var body := Color(SMOKE_BODY.r * tone, SMOKE_BODY.g * tone, SMOKE_BODY.b * tone)
@@ -205,9 +205,9 @@ static func strand(ci: CanvasItem, mid: PackedVector2Array, wide: PackedFloat32A
 		while next <= walked + long and long > 0.0:
 			var k := (next - walked) / long
 			var h := fposmod(float(n) * 0.618034 + own * 0.37, 1.0)
-			var r := lerpf(wide[j], wide[j + 1], k) * (0.95 + 0.5 * h)
+			var r := lerpf(wide[j], wide[j + 1], k) * (lerpf(1.05, 0.95, rough) + 0.5 * rough * h)
 			var th := lerpf(thick[j], thick[j + 1], k)
-			var off := step.orthogonal() / long * (fposmod(float(n) * 0.754878 + own, 1.0) - 0.5) * r * 0.9
+			var off := step.orthogonal() / long * (fposmod(float(n) * 0.754878 + own, 1.0) - 0.5) * r * 0.9 * rough
 			if th > 0.02:
 				var at := (a + step * k + off).round()
 				spots.append(Vector4(at.x, at.y, r, 1.0 - th))
@@ -319,63 +319,29 @@ static func ribbon(ci: CanvasItem, pts: PackedVector2Array, wide: PackedFloat32A
 			ci.draw_rect(Rect2(at + across * w, Vector2.ONE), shade)
 
 
-## Cloak of Night's cast: a cloth of night is thrown open over the click (night_gauze.gdshader), comes apart, and a strip of it flies to each
-## person it hides, where it closes round him (CloakOfNightFx.CloakShimmer). Screen space; one node for the cast, following each person by
-## instance id.
+## Cloak of Night's cast: out of the shadow that runs together at the click strips of night cloth fly up to each person it hides, where they close
+## round him (CloakOfNightFx.CloakShimmer). Screen space; one node for the cast, following each person by instance id.
 class CloakCast extends Node2D:
-	## The cloth's top, over the click.
-	var cloth_at := Vector2.ZERO
+	## Where the strips come up (the click).
+	var from := Vector2.ZERO
 	var ids: Array[int] = []
 	## When the strips arrive (the cast's T_LAND).
 	var land := 0.5
 	var clock := 0.0
-	const UNFURL := 0.32
-	const FLY_FROM := 0.18
-	const WRAP := 0.6
-	## The cloth's half width when it is open, and its quad.
-	const WIDE := 24.0
-	const SPAN := Vector2(72.0, 72.0)
-	var _cloth := Node2D.new()
-	var _mat := ShaderMaterial.new()
+	## When the first strip leaves the ground, how long a strip takes to run in round him once it is there, and the strips for each.
+	const FLY_FROM := 0.10
+	const WRAP := 0.3
+	const EACH := 3
 
 	func life() -> float:
-		return land + WRAP + 0.15
-
-	func _ready() -> void:
-		_mat.shader = UnseenHourFx.Blanket.SHADER
-		_mat.set_shader_parameter(&"span", SPAN)
-		_mat.set_shader_parameter(&"click", SPAN * 0.5)
-		_mat.set_shader_parameter(&"points", 3.0)
-		_mat.set_shader_parameter(&"dense", 0.42)
-		_mat.set_shader_parameter(&"hang", 0.3)
-		_cloth.material = _mat
-		_cloth.position = cloth_at.round()
-		_cloth.draw.connect(func() -> void: _cloth.draw_texture_rect(EvernightSky.white(), Rect2(-SPAN * 0.5, SPAN), false))
-		add_child(_cloth)
-		_show()
+		return land + WRAP
 
 	func _process(delta: float) -> void:
 		clock += delta
 		if clock >= life():
 			queue_free()
 			return
-		_show()
 		queue_redraw()
-
-	func _show() -> void:
-		var e := clampf(clock / UNFURL, 0.0, 1.0)
-		e = e * (2.0 - e)
-		# It is drawn out into the strips and is gone when they land.
-		var gone := clampf((clock - FLY_FROM) / (land - FLY_FROM), 0.0, 1.0)
-		var s := maxf(e * (1.0 - 0.75 * gone * gone), 0.05)
-		_cloth.visible = gone < 1.0
-		_mat.set_shader_parameter(&"semi", Vector2(WIDE * s, WIDE * 0.62 * s))
-		_mat.set_shader_parameter(&"lift", 2.0)
-		_mat.set_shader_parameter(&"droop", 6.0 * s)
-		_mat.set_shader_parameter(&"ripple", 1.6 * s)
-		_mat.set_shader_parameter(&"run", clock * 16.0)
-		_mat.set_shader_parameter(&"clock", clock * 4.0)
-		_mat.set_shader_parameter(&"fade", clampf((1.0 - gone) * 3.0, 0.0, 1.0))
 
 	func _who(id: int) -> Person:
 		return instance_from_id(id) as Person
@@ -385,29 +351,34 @@ class CloakCast extends Node2D:
 			var p := _who(id)
 			if p == null or not p.is_alive() or p.inside:
 				continue
-			_draw_strip(p.foot_px() + Vector2(0, -VeilCastLooks.head_of(p) * 0.7), float(id % 7))
+			for j in EACH:
+				# One after another, each by its own way, to his head, his shoulders and his waist.
+				_draw_strip(p.foot_px() + Vector2(float(j - 1) * 2.0, -VeilCastLooks.head_of(p) * (0.9 - 0.22 * float(j))), float(id % 7) + float(j) * 2.1, j)
 
 	static func _bez(a: Vector2, c: Vector2, b: Vector2, u: float) -> Vector2:
 		return a.lerp(c, u).lerp(c.lerp(b, u), u)
 
-	func _draw_strip(to: Vector2, own: float) -> void:
-		var head_k := clampf((clock - FLY_FROM) / (land - FLY_FROM), 0.0, 1.0)
-		var tail_k := clampf((clock - land + 0.1) / 0.3, 0.0, 1.0)
+	func _draw_strip(to: Vector2, own: float, j: int) -> void:
+		var late := 0.07 * float(j)
+		var head_k := clampf((clock - FLY_FROM - late) / (land - FLY_FROM - 0.14), 0.0, 1.0)
+		var tail_k := clampf((clock - land + 0.14 - late) / 0.28, 0.0, 1.0)
 		if head_k <= 0.0 or tail_k >= 1.0:
 			return
-		var from := cloth_at + Vector2(0, 8)
-		var ctrl := (from + to) * 0.5 + Vector2(0, -26)
+		# It leaves the ground slowly and is quick when it gets there.
+		head_k = head_k * head_k * (3.0 - 2.0 * head_k)
+		var start := from + Vector2(float(j - 1) * 7.0, float(j % 2) * 4.0)
+		var ctrl := (start + to) * 0.5 + Vector2(float(j - 1) * 14.0, -30.0 - 9.0 * float(j))
 		var pts := PackedVector2Array()
 		var wide := PackedFloat32Array()
 		var turn := PackedFloat32Array()
-		var n := 16
+		var n := 18
 		for i in n + 1:
 			var k := float(i) / float(n)
-			var u := lerpf(maxf(tail_k, head_k - 0.55), head_k, k)
-			pts.append(_bez(from, ctrl, to, u) + Vector2(0, sin(k * 8.0 - clock * 22.0 + own) * 2.6 * (1.0 - k)))
+			var u := lerpf(maxf(tail_k, head_k - 0.62), head_k, k)
+			pts.append(_bez(start, ctrl, to, u) + Vector2(0, sin(k * 8.0 - clock * 20.0 + own) * 2.6 * (1.0 - k)))
 			# It runs out thin behind, and turns over as it flies.
-			wide.append(3.2 * smoothstep(0.0, 0.45, k) * (1.0 - 0.45 * smoothstep(0.85, 1.0, k)))
-			turn.append(cos(k * 7.5 - clock * 13.0 + own * 1.7))
+			wide.append(3.0 * smoothstep(0.0, 0.45, k) * (1.0 - 0.45 * smoothstep(0.85, 1.0, k)))
+			turn.append(cos(k * 6.5 - clock * 12.0 + own * 1.7))
 		VeilCastLooks.ribbon(self, pts, wide, turn)
 
 

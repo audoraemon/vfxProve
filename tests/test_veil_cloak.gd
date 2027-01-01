@@ -269,7 +269,7 @@ static func _looks(t, made: Array) -> void:
 	var fx := _cast(ctx, at)
 	var look := fx.cast_look as VeilCastLooks.CloakCast
 	t.check(look != null and look.get_parent() == ctx.overhead and look.ids.size() == 3 and is_equal_approx(look.land, CloakOfNightFx.T_LAND)
-		and look.ids.has(ps[0].get_instance_id()), "staged: the cloth over the click, a strand and a wrap for each of the 3, overhead")
+		and look.ids.has(ps[0].get_instance_id()), "staged: strips of cloth on their way to each of the 3, overhead")
 	fx.end_now()
 	await t.process_frame
 	t.check(not is_instance_valid(look), "staged: end_now takes the cast's look")

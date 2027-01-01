@@ -612,9 +612,7 @@ func _take_building(s: Structure) -> void:
 ## feels its way up, curls in over the hole, comes apart in shreds at its tip and sinks back, on its own phase. Drawn only; the cast sets where
 ## it stands each frame. One call to the renderer.
 class SwallowTendril extends Node2D:
-	const SEGMENTS := 11
-	## The smoke from its foot to its tip: whole at the foot, frayed at the tip.
-	const THICK := [1.0, 1.0, 1.0, 1.0, 1.0, 0.92, 0.80, 0.66, 0.52, 0.40, 0.28, 0.16]
+	const SEGMENTS := 15
 	var k := 0
 	## Its full height in pixels, toward the middle of the hole, the cast's clock, and how far it reaches now (0 = gone).
 	var height := 40.0
@@ -635,13 +633,15 @@ class SwallowTendril extends Node2D:
 		var side := Vector2(-inw.y, inw.x)
 		var mid := PackedVector2Array()
 		var wide := PackedFloat32Array()
+		var thick := PackedFloat32Array()
 		for j in SEGMENTS + 1:
 			var u := float(j) / float(SEGMENTS)
-			mid.append(Vector2(0.0, -span * u * (1.0 - 0.55 * curl * u)) + inw * span * curl * u * u * 0.95
-				+ side * sin(u * 4.6 - clock * 1.7 + float(k)) * 4.5 * u)
-			# Broad at the foot, where it wells out of the dark, and drawn out to the tip.
-			wide.append(maxf(lerpf(8.5, 1.2, pow(u, 0.6)) * minf(1.0, span / 26.0), 0.8))
-		VeilCastLooks.strand(self, mid, wide, PackedFloat32Array(THICK), clock, 17.0, float(k), fade, 0.5)
+			mid.append(Vector2(0.0, -span * 1.15 * u * (1.0 - 0.5 * curl * u * u)) + inw * span * 1.15 * curl * pow(u, 2.4)
+				+ side * sin(u * 5.2 - clock * 1.7 + float(k)) * 7.5 * u * (1.0 - 0.35 * u))
+			# Broad at the foot, where it wells out of the dark, and drawn out long to the tip, which comes apart.
+			wide.append(maxf((lerpf(5.4, 1.1, pow(u, 0.85)) + 3.2 * exp(-u * 6.0)) * minf(1.0, span / 26.0), 0.8))
+			thick.append(1.0 - 0.6 * smoothstep(0.78, 1.0, u))
+		VeilCastLooks.strand(self, mid, wide, thick, clock, 17.0, float(k), fade, 0.55, 0.3)
 		# Shreds that have come off the tip.
 		for j in 4:
 			var go := fposmod(clock * 0.55 + float(j) * 0.25 + float(k) * 0.37, 1.0)

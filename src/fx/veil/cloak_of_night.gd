@@ -17,8 +17,6 @@ const KEY := &"cloak"
 ## The person's meta that names the cast keeping his cloak.
 const OWNER := &"cloak_owner"
 
-## The cast's look (Veil review): how high over the click the cloth unfurls.
-const CLOTH_UP := -34.0
 ## Averted Eyes: how often the cast looks for the watch near the cloaked (seconds), how near (ground units) and how long he is turned.
 const TICK := 0.25
 const TURN_R := 2.0
@@ -26,7 +24,7 @@ const TURN_TIME := 6.0
 
 ## The instance ids of the people this cast cloaked (they may be freed meanwhile).
 var _ids: Array[int] = []
-## The cast's look while it plays (tests): the cloth, the strands and the wraps.
+## The cast's look while it plays (tests): the strips of cloth on their way.
 var cast_look: Node2D
 ## The shimmers, one per cloaked person.
 var shimmers: Array[Node2D] = []
@@ -70,13 +68,22 @@ func _build() -> void:
 	if ctx != null:
 		ctx.play(&"v_cloak", origin)
 	if ctx != null and ctx.overhead != null and DominionParts.staged(self):
-		# The cast's look: a cloth of night is thrown open over the click, comes apart, and a strip of it flies to each one it hides.
+		# The cast's look: shadow runs together at the click, and strips of night cloth fly up out of it to each one it hides.
 		var c := VeilCastLooks.CloakCast.new()
-		c.cloth_at = Iso.ground_to_screen(origin) + Vector2(0, CLOTH_UP)
+		c.from = Iso.ground_to_screen(origin)
 		c.land = T_LAND
 		for p in marked:
 			c.ids.append(p.get_instance_id())
 		cast_look = track(c, ctx.overhead) as Node2D
+		if ctx.ground != null:
+			var pool := VeilCastLooks.Wave.new()
+			pool.r = 1.1
+			pool.grow = 0.28
+			pool.hold = 0.12
+			pool.fade = 0.7
+			pool.position = origin
+			pool.z_index = 2
+			track(pool, ctx.ground)
 	if marked.is_empty():
 		duration = 1.0
 		return

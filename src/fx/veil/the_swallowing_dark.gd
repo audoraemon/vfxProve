@@ -639,9 +639,14 @@ class SwallowTendril extends Node2D:
 			mid.append(Vector2(0.0, -span * 1.15 * u * (1.0 - 0.5 * curl * u * u)) + inw * span * 1.15 * curl * pow(u, 2.4)
 				+ side * sin(u * 5.2 - clock * 1.7 + float(k)) * 7.5 * u * (1.0 - 0.35 * u))
 			# Broad at the foot, where it wells out of the dark, and drawn out long to the tip, which comes apart.
-			wide.append(maxf((lerpf(5.4, 1.1, pow(u, 0.85)) + 3.2 * exp(-u * 6.0)) * minf(1.0, span / 26.0), 0.8))
+			wide.append(maxf((lerpf(5.2, 1.1, pow(u, 0.85)) + 1.2 * exp(-u * 8.0)) * minf(1.0, span / 26.0), 0.8))
 			thick.append(1.0 - 0.6 * smoothstep(0.78, 1.0, u))
-		VeilCastLooks.strand(self, mid, wide, thick, clock, 17.0, float(k), fade, 0.55, 0.3)
+		# It stands in a flat pool of its own on the stones (rows of whole pixels, not a ball).
+		var pool := 13.0 * minf(1.0, span / 26.0)
+		for row in range(-3, 5):
+			var half := roundf(pool * sqrt(maxf(1.0 - pow((float(row) - 0.5) / 4.5, 2.0), 0.0)))
+			draw_rect(Rect2(-half, float(row), half * 2.0, 1.0), Color(0.022, 0.020, 0.032, 0.9 * fade))
+		VeilCastLooks.strand(self, mid, wide, thick, clock, 17.0, float(k), fade, 0.75, 0.3)
 		# Shreds that have come off the tip.
 		for j in 4:
 			var go := fposmod(clock * 0.55 + float(j) * 0.25 + float(k) * 0.37, 1.0)

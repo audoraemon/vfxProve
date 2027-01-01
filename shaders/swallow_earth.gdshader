@@ -56,7 +56,7 @@ vec4 bowl(vec2 g, vec2 w) {
 	float level = floor(h);
 	float f = h - level;
 	float slope = h - ground_h(g + vec2(-0.16, -0.02));
-	float tone = 0.80 - 0.045 * h - clamp(slope * 0.9, -0.16, 0.16);
+	float tone = 0.93 - 0.040 * h - clamp(slope * 0.9, -0.16, 0.16);
 	if (f < 0.07) tone += slope > 0.0 ? -0.20 : 0.16;
 	// Dried out: plates of earth with open cracks between them, smaller ones in the big ones.
 	vec3 big = stone_at(g * 1.1 + seed * 2.0 + 0.35 * vnoise(g * 2.0));
@@ -78,9 +78,9 @@ vec4 bowl(vec2 g, vec2 w) {
 	}
 	tone = floor(clamp(tone, 0.0, 1.0) * 9.0) / 9.0;
 	// (The dark ground the Veil leaves lies over it for a while: hence light earth.)
-	vec3 col = mix(vec3(0.070, 0.056, 0.054), vec3(0.70, 0.575, 0.46), tone);
+	vec3 col = mix(vec3(0.070, 0.056, 0.054), vec3(0.94, 0.75, 0.56), tone);
 	// The last of the shadow in the deepest part.
-	col = mix(col, DARK, step(4.3, h) * 0.20 + step(5.2, h) * 0.16);
+	col = mix(col, DARK, step(4.3, h) * 0.08 + step(5.2, h) * 0.08);
 	return vec4(col, 1.0);
 }
 

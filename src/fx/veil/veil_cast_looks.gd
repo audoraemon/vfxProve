@@ -331,7 +331,7 @@ class CloakCast extends Node2D:
 	## When the first strip leaves the ground, how long a strip takes to run in round him once it is there, and the strips for each.
 	const FLY_FROM := 0.10
 	const WRAP := 0.3
-	const EACH := 3
+	const EACH := 2
 
 	func life() -> float:
 		return land + WRAP
@@ -352,8 +352,8 @@ class CloakCast extends Node2D:
 			if p == null or not p.is_alive() or p.inside:
 				continue
 			for j in EACH:
-				# One after another, each by its own way, to his head, his shoulders and his waist.
-				_draw_strip(p.foot_px() + Vector2(float(j - 1) * 2.0, -VeilCastLooks.head_of(p) * (0.9 - 0.22 * float(j))), float(id % 7) + float(j) * 2.1, j)
+				# One after another, each by its own way, to his shoulders and his waist.
+				_draw_strip(p.foot_px() + Vector2((float(j) - 0.5) * 3.0, -VeilCastLooks.head_of(p) * (0.85 - 0.35 * float(j))), float(id % 7) + float(j) * 2.1, j)
 
 	static func _bez(a: Vector2, c: Vector2, b: Vector2, u: float) -> Vector2:
 		return a.lerp(c, u).lerp(c.lerp(b, u), u)
@@ -366,8 +366,8 @@ class CloakCast extends Node2D:
 			return
 		# It leaves the ground slowly and is quick when it gets there.
 		head_k = head_k * head_k * (3.0 - 2.0 * head_k)
-		var start := from + Vector2(float(j - 1) * 7.0, float(j % 2) * 4.0)
-		var ctrl := (start + to) * 0.5 + Vector2(float(j - 1) * 14.0, -30.0 - 9.0 * float(j))
+		var start := from + Vector2((float(j) - 0.5) * 9.0, float(j % 2) * 4.0)
+		var ctrl := (start + to) * 0.5 + Vector2((float(j) - 0.5) * 24.0, -30.0 - 9.0 * float(j))
 		var pts := PackedVector2Array()
 		var wide := PackedFloat32Array()
 		var turn := PackedFloat32Array()
@@ -377,7 +377,7 @@ class CloakCast extends Node2D:
 			var u := lerpf(maxf(tail_k, head_k - 0.62), head_k, k)
 			pts.append(_bez(start, ctrl, to, u) + Vector2(0, sin(k * 8.0 - clock * 20.0 + own) * 2.6 * (1.0 - k)))
 			# It runs out thin behind, and turns over as it flies.
-			wide.append(3.0 * smoothstep(0.0, 0.45, k) * (1.0 - 0.45 * smoothstep(0.85, 1.0, k)))
+			wide.append(2.2 * smoothstep(0.0, 0.45, k) * (1.0 - 0.45 * smoothstep(0.85, 1.0, k)))
 			turn.append(cos(k * 6.5 - clock * 12.0 + own * 1.7))
 		VeilCastLooks.ribbon(self, pts, wide, turn)
 

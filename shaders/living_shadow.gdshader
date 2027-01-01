@@ -5,6 +5,7 @@ shader_type canvas_item;
 render_mode blend_mul, unshaded;
 #include "res://shaders/common.gdshaderinc"
 #include "res://shaders/living_shadow.gdshaderinc"
+#include "res://shaders/stones.gdshaderinc"
 
 // Its radius, and the room round it in the quad (ground units).
 uniform float r = 3.0;
@@ -51,7 +52,7 @@ void fragment() {
 	if (e > 1.10 * size) a = 0.78;
 	if (e > 2.10 * size) a = 0.87;
 	a = min(a, deep);
-	if (a <= 0.0 && lids < 0.0 && rag > 0.6 && d > front * 0.85) a = dark_joint(g, e / size, stone_at(g * 2.5 + seed).z, seed) * min(deep * 1.1, 1.0);
+	if (a <= 0.0 && lids < 0.0 && rag > 0.6 && d > front * 0.85 && on_stones(g)) a = dark_joint(g, e / size, stone_at(g * 2.5 + seed).z, seed) * min(deep * 1.1, 1.0);
 	a *= floor(fade * 6.0 + 0.5) / 6.0;
 	if (a <= 0.0) discard;
 	COLOR = vec4(dark_left(a), 1.0);

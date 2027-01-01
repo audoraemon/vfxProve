@@ -800,6 +800,7 @@ class Pool extends Node2D:
 		mat.set_shader_parameter(&"dark", ImageTexture.create_from_image(img))
 		_span = float(side) * DreadShade.CELL
 		mat.set_shader_parameter(&"span", _span)
+		VeilCastLooks.tell_ground(mat, position)
 		mat.set_shader_parameter(&"seed", fposmod(position.x * 3.7 + position.y * 1.9, 61.0))
 		queue_redraw()
 

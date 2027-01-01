@@ -5,14 +5,17 @@ shader_type canvas_item;
 render_mode blend_mul, unshaded;
 #include "res://shaders/common.gdshaderinc"
 #include "res://shaders/living_shadow.gdshaderinc"
+#include "res://shaders/stones.gdshaderinc"
 
 // Ground units of room round the patch for its edge (Dusk.ROOM).
 uniform float room = 0.7;
 varying vec2 v_world;
 varying flat vec3 v_patch;
+varying vec2 v_ground;
 
 void vertex() {
 	v_world = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy;
+	v_ground = VERTEX;
 	v_patch = vec3(COLOR.r * 32.0, COLOR.g * 64.0, COLOR.b);
 }
 
@@ -31,7 +34,7 @@ void fragment() {
 	if (e > 0.14) a = 0.34;
 	if (e > 0.42 * size) a = 0.46;
 	if (e > 1.60 * size) a = 0.52;
-	if (a <= 0.0) a = dark_joint(g, e / size, stone_at(g * 2.5 + seed).z, seed) * 0.5;
+	if (a <= 0.0 && on_stones(v_ground)) a = dark_joint(g, e / size, stone_at(g * 2.5 + seed).z, seed) * 0.5;
 	a *= floor(shown * 6.0 + 0.5) / 6.0;
 	if (a <= 0.0) discard;
 	COLOR = vec4(dark_left(a), 1.0);

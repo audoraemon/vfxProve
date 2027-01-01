@@ -333,18 +333,18 @@ static func _paint(open: float, k := 1.0) -> Image:
 			var top := -lerpf(-0.6, 4.1, open) * arch
 			var low := 2.9 * arch
 			var c := Color(0, 0, 0, 0)
-			if open <= 0.0 and arch > 0.0 and p.y > -3.4 * arch and p.y < low + 0.3:
-				# Shut: the lid itself, round over the ball, its lashes lying on the lower one.
-				var skin := 0.66 - 0.024 * (p.x + 7.0) - 0.035 * (p.y + 3.4)
-				c = Color(skin, skin * 0.93, skin * 1.10)
-				if p.y < -3.4 * arch + 1.0:
-					c = Color(0.05, 0.045, 0.075)
-				elif p.y < -3.4 * arch + 1.6:
-					c = c.darkened(0.45)  # the fold over the lid
-				elif p.y > low - 0.5:
-					c = Color(0.04, 0.035, 0.06)
-			elif open <= 0.0 and arch > 0.12 and p.y >= low + 0.3 and p.y < low + 2.1:
-				c = Color(0.04, 0.035, 0.06) if posmod(x, 3 if k > 1.5 else 2) == 0 else Color(0.34, 0.31, 0.40)
+			if open <= 0.0 and arch > 0.0 and p.y > -2.9 * arch and p.y < low + 0.3:
+				# Shut: the lid itself, dim, round over the ball, and the black line where it lies on the lower one.
+				var skin := 0.47 - 0.020 * (p.x + 7.0) - 0.030 * absf(p.y + 1.2)
+				c = Color(skin, skin * 0.93, skin * 1.12)
+				if p.y < -2.9 * arch + 0.95:
+					c = c.darkened(0.62)  # the fold over it
+				elif p.y > low - 0.6:
+					c = Color(0.02, 0.018, 0.03)
+			elif open <= 0.0 and arch > 0.10 and p.y >= low + 0.3 and p.y < low + 2.0 * arch + 0.3:
+				# Its lashes, spread out over the shade under the eye.
+				var root := p.x - 0.16 * p.x * (p.y - low) / 2.0
+				c = Color(0.02, 0.018, 0.03) if absf(fposmod(root + 1.3, 2.6) - 1.3) < 0.45 else Color(0.185, 0.17, 0.225)
 			elif arch > 0.0 and p.y > top and p.y < low:
 				# The ball of the eye.
 				var v := 0.86 - 0.030 * (p.x + 7.0) - 0.05 * absf(p.y)

@@ -5,6 +5,7 @@ shader_type canvas_item;
 render_mode blend_mul, unshaded;
 #include "res://shaders/common.gdshaderinc"
 #include "res://shaders/living_shadow.gdshaderinc"
+#include "res://shaders/stones.gdshaderinc"
 
 uniform sampler2D dark : filter_linear, repeat_disable;
 // The quad's side (ground units; the click is its middle), how far from the click the front is, and how far the farthest dark ground is.
@@ -36,7 +37,7 @@ void fragment() {
 	if (e > 0.16) a = 0.40;
 	if (e > 0.42) a = 0.52;
 	if (e > 0.85) a = 0.60;
-	if (a <= 0.0 && front < far && m > 0.3) a = dark_joint(g, ahead, stone_at(g * 2.5 + seed).z, seed) * 0.8;
+	if (a <= 0.0 && front < far && m > 0.3 && on_stones(g)) a = dark_joint(g, ahead, stone_at(g * 2.5 + seed).z, seed) * 0.8;
 	a *= floor(shown * 6.0 + 0.5) / 6.0;
 	if (a <= 0.0) discard;
 	COLOR = vec4(dark_left(a), 1.0);

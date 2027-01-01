@@ -153,6 +153,7 @@ func _build_look() -> void:
 		_hole.position = origin
 		_hole.z_index = 7  # over the town's lamp pools (absolute -4): light does not lie on a hole
 		_hole.set_param("reach", full_r + APRON)
+		VeilCastLooks.tell_ground(_hole.mat, origin)
 		_hole.set_param("hole", 0.0)
 		_hole.set_param("open", 0.0)
 		_hole.set_param("seed", float(_look_seed() % 97))

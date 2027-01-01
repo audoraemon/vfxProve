@@ -43,6 +43,8 @@ func lay(at: Vector2, r: float, seconds: float) -> int:
 		return 0
 	var id := _next_id
 	_next_id += 1
+	if _patches.is_empty():
+		VeilCastLooks.tell_ground(material)
 	_patches.append({"id": id, "at": at, "r": r, "left": seconds if seconds >= 0.0 else INF, "age": 0.0})
 	laid.emit(at, r)
 	_dirty()

@@ -5,6 +5,7 @@
 shader_type canvas_item;
 #include "res://shaders/common.gdshaderinc"
 #include "res://shaders/living_shadow.gdshaderinc"
+#include "res://shaders/stones.gdshaderinc"
 
 // Half the quad's side in ground units, and the hole's radius as a share of it (grows with the cast).
 uniform float reach = 12.0;
@@ -48,7 +49,12 @@ void fragment() {
 		// The shadow round it, torn, and ahead of it in the joints.
 		float e = (r - d) * 1.15 + 0.55 + dark_torn(g, dir, seed, time) * (0.85 + 0.35 * heave);
 		a = dark_shade(e, 0.80);
-		if (a <= 0.0) a = dark_joint(g, e, stone_at(g * STONES + seed).z, seed);
+		if (a <= 0.0 && on_stones(g)) a = dark_joint(g, e, stone_at(g * STONES + seed).z, seed);
+	} else if (d > r - 2.9 && on_water(g)) {
+		// The river does not break: its light goes out step by step towards the hole, in slow rags that the water draws in.
+		float rag = vnoise(g * vec2(1.1, 2.6) + vec2(seed, u_time * 0.30)) - 0.5;
+		a = clamp(0.42 + (r + 0.35 - d) / 3.0 * 0.62 + rag * 0.30, 0.0, 1.0);
+		a = floor(a * 6.0 + 0.5) / 6.0;
 	} else if (d > r - 2.9) {
 		// The edge. Up the screen from here, the first paving that stands high enough to be what is seen: its top, or the cut side of it.
 		float drop = -1.0;

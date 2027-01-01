@@ -33,6 +33,27 @@ static func particles(fx: FxTimeline, parent: Node, screen_pos: Vector2, shape: 
 	return p
 
 
+## Tells a ground look's material (shaders/stones.gdshaderinc) where the town's paving and water lie round `at`, the look's own middle: joints
+## and broken slabs are drawn on stones only. In a pocket of the Deep all is stone; on the battlefield nothing is.
+static func tell_ground(mat: ShaderMaterial, at := Vector2.ZERO) -> void:
+	var city := City.current()
+	if city.pocket():
+		return
+	var stones := Rect2() if city is WarFieldCity else city.town()
+	mat.set_shader_parameter(&"paving", _edges(stones, at))
+	var water: Array[Vector4] = []
+	for w: Rect2 in TownFloor._geo().wet:
+		if water.size() < 4:
+			water.append(_edges(w, at))
+	mat.set_shader_parameter(&"waters", water.size())
+	water.resize(4)
+	mat.set_shader_parameter(&"water", water)
+
+
+static func _edges(r: Rect2, at: Vector2) -> Vector4:
+	return Vector4(r.position.x - at.x, r.position.y - at.y, r.end.x - at.x, r.end.y - at.y)
+
+
 ## How tall `p` stands on screen, feet to crown, in pixels.
 static func head_of(p: Person) -> float:
 	return PeopleArt.FIGURE_H + (float(PeopleArt.extra_height(p._design())) if p != null and is_instance_valid(p) else 0.0)
@@ -96,6 +117,7 @@ class Wave extends Node2D:
 		_mat.set_shader_parameter(&"r", r)
 		_mat.set_shader_parameter(&"room", room())
 		_mat.set_shader_parameter(&"deep", deep)
+		VeilCastLooks.tell_ground(_mat, position)
 		_mat.set_shader_parameter(&"seed", fposmod(position.x * 3.7 + position.y * 1.9, 61.0))
 		_show()
 		draw_texture_rect(EvernightSky.white(), Rect2(-half, -half, half * 2.0, half * 2.0), false)

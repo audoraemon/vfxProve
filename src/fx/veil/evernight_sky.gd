@@ -12,10 +12,9 @@ extends RefCounted
 
 const SH_SHADE := preload("res://shaders/evernight_shade.gdshader")
 const SH_AIR := preload("res://shaders/evernight_air.gdshader")
-const SH_WALL := preload("res://shaders/evernight_wall.gdshader")
-## The wall's height in pixels at full size, and the pixels of wall per noise tile along it.
+const SH_WALL := preload("res://shaders/dark_bank.gdshader")
+## The wall's height in pixels at full size.
 const WALL_H := 420.0
-const WALL_TILE := 240.0
 ## The torch is held this far above the bearer's feet (pixels).
 const HELD := 20.0
 ## The night multiplied over the town: in the middle of the view and at its edge; lighter when the town's own look is already
@@ -102,7 +101,6 @@ class Wall extends Node2D:
 		mat.set_shader_parameter(&"ring_a", semi.x)
 		mat.set_shader_parameter(&"ring_b", semi.y)
 		mat.set_shader_parameter(&"wall_h", h)
-		mat.set_shader_parameter(&"tiles", maxf(semi.x / EvernightSky.WALL_TILE, 0.25))
 		draw_texture_rect(EvernightSky.white(), box, false)
 
 

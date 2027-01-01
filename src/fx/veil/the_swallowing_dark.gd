@@ -46,7 +46,6 @@ const APRON := 2.2
 const TENDRILS := 22
 const SH_HOLE := preload("res://shaders/swallow_hole.gdshader")
 const SH_UNDER := preload("res://shaders/swallow_under.gdshader")
-const SH_BANK := preload("res://shaders/dark_bank.gdshader")
 ## Dust and loose ground drawn in over the rim (spawns a second), and their colours: street dust going out in the dark.
 const DUST_RATE := 34.0
 const CHUNK_RATE := 6.0
@@ -144,7 +143,7 @@ func _build_look() -> void:
 	_scatter.seed = _look_seed()
 	# The fold's shaders drawn once now, all but unseen, so the renderer compiles them at the cast and not on the fold's frame.
 	if ctx.ground != null:
-		for sh: Shader in [SH_UNDER, SH_BANK, BareEarth.SHADER]:
+		for sh: Shader in [SH_UNDER, EvernightSky.SH_WALL, BareEarth.SHADER]:
 			var warm := FxParts.quad(self, sh, Vector2.ONE * 0.1, ctx.ground)
 			warm.position = origin
 			warm.modulate.a = 0.02
@@ -185,7 +184,6 @@ func _build_look() -> void:
 		_rim.center = origin
 		_rim.height = RIM_H
 		_rim.rise_with_front = false
-		_rim.mat.shader = SH_BANK
 		track(_rim, ctx.overhead_back)
 
 
@@ -615,8 +613,8 @@ func _take_building(s: Structure) -> void:
 ## it stands each frame. One call to the renderer.
 class SwallowTendril extends Node2D:
 	const SEGMENTS := 11
-	## The smoke from its foot to its tip: how much of it is there, in flat steps.
-	const THICK := [0.97, 0.97, 0.97, 0.94, 0.94, 0.90, 0.84, 0.74, 0.60, 0.44, 0.28]
+	## The smoke from its foot to its tip: whole at the foot, frayed at the tip.
+	const THICK := [1.0, 1.0, 1.0, 1.0, 1.0, 0.92, 0.80, 0.66, 0.52, 0.40, 0.28, 0.16]
 	var k := 0
 	## Its full height in pixels, toward the middle of the hole, the cast's clock, and how far it reaches now (0 = gone).
 	var height := 40.0
@@ -641,18 +639,14 @@ class SwallowTendril extends Node2D:
 			var u := float(j) / float(SEGMENTS)
 			mid.append(Vector2(0.0, -span * u * (1.0 - 0.55 * curl * u)) + inw * span * curl * u * u * 0.95
 				+ side * sin(u * 4.6 - clock * 1.7 + float(k)) * 4.5 * u)
-			# Broad at the foot, drawn out to the tip, in knots that travel up it.
-			wide.append(maxf((lerpf(9.0, 0.9, pow(u, 0.7)) + 2.6 * (1.0 - u) * u * 4.0 * sin(u * 11.0 - clock * 3.1 + float(k) * 2.4)) * minf(1.0, span / 26.0), 0.7))
-		var at := PackedVector2Array()
-		var ink := PackedColorArray()
-		VeilCastLooks.strand(at, ink, mid, wide, PackedFloat32Array(THICK), fade)
+			# Broad at the foot, where it wells out of the dark, and drawn out to the tip.
+			wide.append(maxf(lerpf(8.5, 1.2, pow(u, 0.6)) * minf(1.0, span / 26.0), 0.8))
+		VeilCastLooks.strand(self, mid, wide, PackedFloat32Array(THICK), clock, 17.0, float(k), fade)
 		# Shreds that have come off the tip.
 		for j in 4:
 			var go := fposmod(clock * 0.55 + float(j) * 0.25 + float(k) * 0.37, 1.0)
 			var p := (mid[SEGMENTS] + Vector2(sin(float(j) * 2.1 + float(k)) * 5.0 + 5.0 * go, -3.0 - 13.0 * go)).round()
-			var s := 2.0 if go < 0.45 else 1.0
-			VeilCastLooks.quad(at, ink, p, p + Vector2(s, 0), p + Vector2(s, s), p + Vector2(0, s), Color(VeilCastLooks.SMOKE_BODY, (0.75 - 0.5 * go) * fade * grow))
-		VeilCastLooks.lay(get_canvas_item(), at, ink)
+			draw_rect(Rect2(p, Vector2.ONE * (2.0 if go < 0.45 else 1.0)), Color(VeilCastLooks.SMOKE_BODY, (0.75 - 0.5 * go) * fade * grow))
 
 
 ## Bare dark earth where the dark closed: a shallow scorched bowl on the ground (its shader), kept for the mission. A lasting

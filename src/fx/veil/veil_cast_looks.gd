@@ -181,42 +181,58 @@ class DustFall extends Node2D:
 					draw_rect(Rect2(at, Vector2.ONE), Color(0.66, 0.67, 0.76, 0.9 * a))
 
 
-const SMOKE_LIT := Color(0.190, 0.185, 0.235)
-const SMOKE_BODY := Color(0.040, 0.037, 0.055)
+const SMOKE_LIT := Color(0.270, 0.265, 0.340)
+const SMOKE_BODY := Color(0.060, 0.056, 0.082)
+## Pixels between two puffs of a strand.
+const STRAND_STEP := 3.0
 
 
-## One strand of black smoke along `mid` (screen pixels), `wide` and `thick` (how much of it is there) at each point, added to the triangle
-## arrays `at` and `ink`: the lit upper left first, then the dark body a pixel down and to the right of it, in flat steps.
-static func strand(at: PackedVector2Array, ink: PackedColorArray, mid: PackedVector2Array, wide: PackedFloat32Array, thick: PackedFloat32Array, fade := 1.0) -> void:
-	for pass_i in 2:
-		var off := Vector2.ZERO if pass_i == 0 else Vector2(1, 1)
-		for j in mid.size() - 1:
-			var nrm := (mid[j + 1] - mid[j]).normalized().orthogonal()
-			var col := Color(SMOKE_LIT if pass_i == 0 else SMOKE_BODY, thick[j] * fade)
-			quad(at, ink, mid[j] - nrm * (wide[j] - 0.5 * pass_i) + off, mid[j + 1] - nrm * (wide[j + 1] - 0.5 * pass_i) + off,
-				mid[j + 1] + nrm * (wide[j + 1] - 0.5 * pass_i) + off, mid[j] + nrm * (wide[j] - 0.5 * pass_i) + off, col)
-
-
-## Four corners on whole pixels in one tone, added to `at` and `ink`.
-static func quad(at: PackedVector2Array, ink: PackedColorArray, a: Vector2, b: Vector2, c: Vector2, d: Vector2, col: Color) -> void:
-	at.append_array([a.round(), b.round(), c.round(), d.round()])
-	ink.append_array([col, col, col, col])
-
-
-## Draws what strand() and quad() gathered on `ci`: one call.
-static func lay(ci: RID, at: PackedVector2Array, ink: PackedColorArray) -> void:
-	if at.is_empty():
+## One strand of black smoke along `mid` (screen pixels), `wide` and `thick` (1: whole, toward 0: frayed and thin) at each point, drawn on `ci`:
+## a string of the sheet's puffs (PuffArt), every body first, then every lit side over them, so that they join into one rope of smoke with the
+## light on its upper left. The puffs travel along it at `run` px/s of `clock`; `own` tells one strand from the next. One call to the renderer.
+static func strand(ci: CanvasItem, mid: PackedVector2Array, wide: PackedFloat32Array, thick: PackedFloat32Array, clock: float, run: float,
+		own: float, fade := 1.0) -> void:
+	if not PuffArt.on() or mid.size() < 2:
 		return
-	var order := PackedInt32Array()
-	for j in range(0, at.size(), 4):
-		order.append_array([j, j + 1, j + 2, j, j + 2, j + 3])
-	RenderingServer.canvas_item_add_triangle_array(ci, order, at, ink)
+	var gone := clock * run / STRAND_STEP
+	var spots: Array[Vector4] = []  # place, radius, how far frayed
+	var picks := PackedFloat32Array()
+	var n := -floori(gone)
+	var next := fposmod(gone, 1.0) * STRAND_STEP
+	var walked := 0.0
+	for j in mid.size() - 1:
+		var a := mid[j]
+		var step := mid[j + 1] - a
+		var long := step.length()
+		while next <= walked + long and long > 0.0:
+			var k := (next - walked) / long
+			var h := fposmod(float(n) * 0.618034 + own * 0.37, 1.0)
+			var r := lerpf(wide[j], wide[j + 1], k) * (0.95 + 0.5 * h)
+			var th := lerpf(thick[j], thick[j + 1], k)
+			var off := step.orthogonal() / long * (fposmod(float(n) * 0.754878 + own, 1.0) - 0.5) * r * 0.9
+			if th > 0.02:
+				var at := (a + step * k + off).round()
+				spots.append(Vector4(at.x, at.y, r, 1.0 - th))
+				picks.append(h)
+			next += STRAND_STEP
+			n += 1
+		walked += long
+	for pass_i in 2:
+		for i in spots.size():
+			var s := spots[i]
+			var a := fade * (1.0 if s.w < 0.45 else 0.85 if s.w < 0.7 else 0.6)
+			if s.z < 1.5:
+				if pass_i == 0:
+					ci.draw_rect(Rect2(s.x, s.y, 1.0, 1.0) if s.z < 1.0 else Rect2(s.x, s.y, 2.0, 2.0), Color(SMOKE_BODY, 0.85 * a))
+				continue
+			PuffArt.draw_puff(ci, Vector2(s.x, s.y), s.z, picks[i], s.w, Color(SMOKE_BODY if pass_i == 0 else SMOKE_LIT, a),
+				PuffArt.Puff.WHOLE if pass_i == 0 else PuffArt.Puff.LIT)
 
 
 ## Silent Doom: over each one it takes a strand of black smoke comes down out of the air, winds once round him and, at the strike, draws tight
 ## and comes apart (screen space; one node for the cast). It follows him by instance id until the strike.
 class DoomStrand extends Node2D:
-	const POINTS := 15
+	const POINTS := 24
 	## How high over him it starts, and how long it takes to come apart after the strike.
 	const UP := 62.0
 	const APART := 0.55
@@ -241,11 +257,13 @@ class DoomStrand extends Node2D:
 		queue_redraw()
 
 	func _draw() -> void:
-		var at := PackedVector2Array()
-		var ink := PackedColorArray()
 		var down := clampf(clock / (strike * 0.8), 0.0, 1.0)
 		down = down * (2.0 - down)
 		var apart := clampf((clock - strike) / APART, 0.0, 1.0)
+		# It lets go from its upper end; what is round him frays last.
+		var from := apart * 1.1
+		if from >= down:
+			return
 		for i in spots.size():
 			var feet: Vector2 = spots[i][1]
 			var tall: float = spots[i][2]
@@ -253,29 +271,26 @@ class DoomStrand extends Node2D:
 			var mid := PackedVector2Array()
 			var wide := PackedFloat32Array()
 			var thick := PackedFloat32Array()
-			var from := maxf(apart * 1.1, 0.0)
-			if from >= down:
-				continue
 			for j in POINTS + 1:
 				var u := lerpf(from, down, float(j) / float(POINTS))
 				var pt := Vector2.ZERO
-				if u < 0.6:
+				var seen := 1.0
+				if u < 0.55:
 					# Down out of the air in a slow curve.
-					var k := u / 0.6
-					pt = Vector2(side * (13.0 * (1.0 - k) * cos(k * 2.6 - clock * 1.2) + 5.0 * k), lerpf(-tall - UP * 0.72, -tall * 0.92, k))
+					var k := u / 0.55
+					pt = Vector2(side * (13.0 * (1.0 - k) * cos(k * 2.6 - clock * 1.2) + 7.0 * k), lerpf(-tall - UP * 0.72, -tall * 0.86, k))
 				else:
-					# Once round him, tighter at the strike.
-					var k := (u - 0.6) / 0.4
-					var ang := k * TAU * 1.05
-					var tight := lerpf(1.0, 0.55, clampf((clock - strike * 0.85) / 0.12, 0.0, 1.0)) + 1.5 * apart
-					pt = Vector2(side * cos(ang) * 6.0 * tight, lerpf(-tall * 0.92, -tall * 0.38, k) + sin(ang) * 2.0)
+					# Once and a half round him, tighter at the strike; where it is behind him he hides it.
+					var k := (u - 0.55) / 0.45
+					var ang := k * TAU * 1.5
+					var tight := lerpf(1.0, 0.6, clampf((clock - strike * 0.85) / 0.12, 0.0, 1.0)) + 1.6 * apart
+					pt = Vector2(side * cos(ang) * 7.0 * tight, lerpf(-tall * 0.86, -tall * 0.25, k) + sin(ang) * 2.5)
+					seen = smoothstep(-0.55, -0.1, sin(ang))
 				pt.y -= 10.0 * apart * u
 				mid.append(feet + pt + Vector2(sin(u * 9.0 - clock * 5.0 + float(i)) * 1.2, 0.0))
-				var knots := 0.75 + 0.25 * sin(u * 23.0 - clock * 9.0 + float(i) * 2.0)
-				wide.append(maxf((0.8 + 2.7 * smoothstep(0.0, 0.5, u)) * knots * (1.0 - 0.6 * smoothstep(down - 0.12, down, u)), 0.6))
-				thick.append(ceilf(smoothstep(0.0, 0.35, u) * (1.0 - apart) * 4.0) / 4.0 * 0.94)
-			VeilCastLooks.strand(at, ink, mid, wide, thick)
-		VeilCastLooks.lay(get_canvas_item(), at, ink)
+				wide.append(maxf((0.9 + 2.6 * smoothstep(0.0, 0.45, u)) * (1.0 - 0.45 * smoothstep(down - 0.10, down, u)) * (1.0 + 0.5 * apart), 0.6))
+				thick.append(smoothstep(0.0, 0.30, u) * (1.0 - apart) * seen)
+			VeilCastLooks.strand(self, mid, wide, thick, clock, 46.0, float(i))
 
 
 ## A strip of night cloth along `pts` (screen pixels), `wide` at each point, drawn on `ci` as one triangle array: its upper edge catches the light,

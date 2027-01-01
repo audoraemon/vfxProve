@@ -19,7 +19,7 @@ const WALL_GAP := 0.3
 const BREATH := [Color("4d5068"), Color("262838"), Color("101018"), Color(0.03, 0.03, 0.05, 0.5)]
 
 ## The cast's look (Veil review): the dark breath sinking at the click.
-const SINK := [Color("4d5068"), Color("262838"), Color("12121c"), Color(0.05, 0.05, 0.08, 0.4)]
+const SINK := [Color(0.20, 0.20, 0.26), Color(0.13, 0.13, 0.17), Color(0.08, 0.08, 0.11), Color(0.05, 0.05, 0.08, 0.5)]
 
 ## The look's pieces while they play (tests): the breath on the ground, the threads.
 var breath: Node2D

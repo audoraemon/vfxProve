@@ -85,6 +85,23 @@ static var hd_scale := _scale_arg()
 const DYES := {"own": Color.WHITE, "madder": Color8(208, 64, 52), "moss": Color8(116, 166, 74), "linen": Color8(234, 222, 190), "woad": Color8(94, 134, 206),
 	"orange": Color8(228, 130, 54), "plum": Color8(170, 90, 152), "teal": Color8(66, 160, 150), "weld": Color8(234, 188, 74), "rose": Color8(220, 128, 136)}
 static var dyes := DisplayServer.get_name() != "headless" and not "--clothes=own" in OS.get_cmdline_user_args()
+## More faces (docs/superpowers/specs/2027-01-01-town-folk.md): of the people of a role who would wear a look, so many in a hundred wear one of these
+## instead, by the same number their dye goes by, so that nobody's look, place or day is drawn anew. Off headless, as the dyes are, so that a suite meets
+## the plain designs; `-- --folk=off` turns them off in the game. {role (CitizenProfile.Role): {the look: [[the other look, in a hundred], ...]}}
+const FOLK := {
+	0: {"resident_a": [["youth", 24], ["elder_a", 20], ["pedlar", 5], ["juggler", 6]], "resident_b": [["maiden", 28], ["elder_b", 20]]},
+	1: {"merchant_a": [["pedlar", 22], ["innkeeper", 22]]},
+	2: {"craft_a": [["youth", 15]], "craft_b": [["juggler", 14]]},
+	3: {"laborer": [["youth", 22]]},
+	5: {"caregiver_b": [["elder_b", 25]]},
+	6: {"farmer": [["farmwife", 42]]},
+	12: {"merchant_a": [["innkeeper", 60]]},
+	13: {"resident_a": [["youth", 30]], "resident_b": [["maiden", 50]]},
+	14: {"laborer": [["youth", 20]]},
+	16: {"resident_b": [["elder_a", 40], ["elder_b", 40]]},
+}
+static var folk_on := DisplayServer.get_name() != "headless" and not "--folk=off" in OS.get_cmdline_user_args()
+static var _acts := {}
 static var _hd_designs := {}
 static var _hd_cell := Vector2(32, 32)
 static var _hd_atlas: Texture2D
@@ -159,6 +176,7 @@ static func set_hd(on: bool) -> void:
 ## The sharper people's manifest and atlas, while `hd` is on.
 static func _load_hd() -> void:
 	_hd_designs = {}
+	_acts = {}
 	_hd_loads = {}
 	_hd_atlas = null
 	_hd_big = null
@@ -277,6 +295,67 @@ static func dyed(design: String, n: int) -> String:
 		return design
 	var dye: String = DYES.keys()[n * 3 % DYES.size()]
 	return design if dye == "own" else design + "#" + dye
+
+
+## The look of the `n`-th person of `role` who would wear `design`: it, or one of the faces of FOLK.
+static func folk(design: String, role: int, n: int) -> String:
+	if not folk_on or not FOLK.has(role):
+		return design
+	var at := int(ArtKit.hash01(n, 41) * 100.0)
+	for other: Array in FOLK[role].get(design, []):
+		at -= int(other[1])
+		if at < 0:
+			return other[0] if in_hd(other[0]) else design
+	return design
+
+
+## An act of `design` (a move outside ANIMS: tools/dev/make_folk_acts.json), [] when it has none of that name: [where its pictures start, its cell, its
+## foot, pictures in a row, how many from the front, how many from behind, pictures a second, the one it goes back to after its last (-1: it holds that),
+## where its clothes start (Vector2.INF: none), its dye].
+static func act_of(design: String, act: StringName) -> Array:
+	var key := [design, act]
+	if _acts.has(key):
+		return _acts[key]
+	var made := []
+	var a: Dictionary = _hd_designs[plain(design)].get("acts", {}).get(String(act), {}) if in_hd(design) else {}
+	if not a.is_empty():
+		var dye := design.get_slice("#", 1) if "#" in design else ""
+		var worn: bool = a.has("cloth") and DYES.has(dye)
+		made = [Vector2(a.at[0], a.at[1]), Vector2(a.cell[0], a.cell[1]), Vector2(a.foot[0], a.foot[1]), int(a.cols), int(a.frames[0]), int(a.frames[1]),
+			float(a.fps), int(a.from), Vector2(a.cloth[0], a.cloth[1]) if worn else Vector2.INF, DYES[dye] if worn else Color.WHITE]
+	_acts[key] = made
+	return made
+
+
+## Whether `design` is drawn in `act`, seen from the side `facing` shows.
+static func has_act(design: String, act: StringName, facing := Facing.SE) -> bool:
+	var a := act_of(design, act)
+	return not a.is_empty() and int(a[5 if facing >= Facing.NE else 4]) > 0
+
+
+## Which picture of `act` shows `t` seconds into it.
+static func act_frame(a: Array, facing: int, t: float) -> int:
+	var n: int = maxi(a[5 if facing >= Facing.NE else 4], 1)
+	var i := int(t * float(a[6]))
+	if i < n:
+		return i
+	var back := int(a[7])
+	return n - 1 if back < 0 or back >= n else back + (i - n) % (n - back)
+
+
+## Draws picture `frame` of the act `a` (act_of()) with the feet at `at`, `k` canvas px to a pixel: mirrored where it looks west, its clothes over it.
+static func draw_act(on: CanvasItem, design_info: Array, a: Array, frame: int, facing: int, at: Vector2, k: float, tint := Color.WHITE) -> void:
+	var cell: Vector2 = a[1]
+	var foot_at: Vector2 = a[2]
+	var i: int = frame + (int(a[4]) if facing >= Facing.NE else 0)
+	var cut := Vector2(float(i % int(a[3])) * cell.x, float(i / int(a[3])) * cell.y)
+	var west := facing & 1 == 1
+	var dst := Rect2(at + Vector2(-(cell.x - foot_at.x) if west else -foot_at.x, -foot_at.y) * k, cell * k)
+	if west:
+		dst.size.x = -dst.size.x  # (drawn mirrored in the same place)
+	on.draw_texture_rect_region(design_info[6], dst, Rect2((a[0] as Vector2) + cut, cell), tint, false, false)
+	if a[8] != Vector2.INF:
+		on.draw_texture_rect_region(design_info[6], dst, Rect2((a[8] as Vector2) + cut, cell), (a[9] as Color) * tint, false, false)
 
 
 ## Whether the design is drawn from the sharper people's atlas now.

@@ -1,0 +1,23 @@
+{"length": 4.6, "lufs": -19.0, "reverb": {"rt60": 2.4, "mix": 0.2, "predelay_ms": 18, "damp": 4200}, "layers": [
+  {"src": "lib:oga/35-wooden-crackshitsdestructions/wood_impact/crack02.mp3.flac", "at": 0.0, "cut": [0.0, 1.8], "pitch": -4, "hp": 60, "lp": 6000, "fade_in": 3.0, "fade_out": 600},
+  {"src": "lib:oga/75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_wood_breaking_01.ogg", "at": 0.03, "onset": true, "pitch": -5, "gain_db": -1, "hp": 60, "lp": 5000, "fade_in": 3.0, "fade_out": 700},
+  {"src": "lib:oga/moving-boulder/boulder_drop_0.ogg", "at": 0.5, "onset": true, "pitch": -2, "gain_db": -5, "hp": 52, "lp": 600, "fade_in": 3.0, "fade_out": 600},
+  {"src": "lib:oga/battle-at-sea/cannon_hit_wall_1.ogg", "at": 0.5, "onset": true, "pitch": -3, "gain_db": -4, "hp": 70, "lp": 3200, "fade_in": 3.0, "fade_out": 900},
+  {"src": "lib:oga/75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_metal_falling_03.ogg", "at": 0.62, "onset": true, "pitch": -5, "gain_db": -9, "lp": 4500, "fade_in": 3.0, "fade_out": 500},
+  {"src": "lib:oga/75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_metal_falling_05.ogg", "at": 1.15, "onset": true, "pitch": -3, "gain_db": -12, "lp": 4500, "fade_in": 3.0, "fade_out": 500},
+  {"src": "lib:oga/35-wooden-crackshitsdestructions/wood_impact/impactwood04.mp3.flac", "at": 0.55, "cut": [0.275, 1.49], "pitch": -4, "gain_db": -3, "hp": 60, "lp": 3200, "fade_in": 2.0, "fade_out": 500},
+  {"src": "lib:oga/35-wooden-crackshitsdestructions/wood_impact/impactwood06.mp3.flac", "at": 0.76, "cut": [0.165, 1.38], "pitch": -5, "gain_db": -4, "hp": 60, "lp": 3200, "fade_in": 2.0, "fade_out": 500},
+  {"src": "lib:oga/35-wooden-crackshitsdestructions/wood_impact/impactwood08.mp3.flac", "at": 0.97, "cut": [0.085, 1.3], "pitch": -6, "gain_db": -5, "hp": 60, "lp": 3200, "fade_in": 2.0, "fade_out": 500},
+  {"src": "lib:oga/35-wooden-crackshitsdestructions/wood_impact/impactwood10.mp3.flac", "at": 1.18, "cut": [0.035, 1.25], "pitch": -4, "gain_db": -6, "hp": 60, "lp": 3200, "fade_in": 2.0, "fade_out": 500},
+  {"src": "lib:oga/35-wooden-crackshitsdestructions/wood_impact/impactwood12.mp3.flac", "at": 1.39, "cut": [0.125, 1.34], "pitch": -5, "gain_db": -7, "hp": 60, "lp": 3200, "fade_in": 2.0, "fade_out": 500},
+  {"src": "lib:oga/35-wooden-crackshitsdestructions/wood_impact/impactwood14.mp3.flac", "at": 1.6, "cut": [0.095, 1.31], "pitch": -6, "gain_db": -8, "hp": 60, "lp": 3200, "fade_in": 2.0, "fade_out": 500},
+  {"src": "lib:oga/35-wooden-crackshitsdestructions/wood_impact/impactwood16.mp3.flac", "at": 1.81, "cut": [0.075, 1.29], "pitch": -4, "gain_db": -9, "hp": 60, "lp": 3200, "fade_in": 2.0, "fade_out": 500},
+  {"src": "lib:oga/male-gruntyelling-sounds/yelling sounds/yelling sounds/yell9.wav", "at": 0.503, "cut": [0.0, 1.5], "pitch": -4.3, "gain_db": -17.36, "hp": 130, "lp": 3242.590017165426, "fade_in": 20, "fade_out": 450},
+  {"src": "lib:oga/male-gruntyelling-sounds/yelling sounds/yelling sounds/yell13.wav", "at": 0.561, "cut": [0.0, 1.5], "pitch": -4.3, "gain_db": -16.39, "hp": 130, "lp": 3139.370520446984, "fade_in": 20, "fade_out": 450},
+  {"src": "lib:oga/male-gruntyelling-sounds/yelling sounds/yelling sounds/2yell1.wav", "at": 0.566, "cut": [0.0, 1.5], "pitch": -0.6, "gain_db": -18.97, "hp": 130, "lp": 4008.7900659170978, "fade_in": 20, "fade_out": 450},
+  {"src": "lib:oga/male-gruntyelling-sounds/yelling sounds/yelling sounds/1yell8.wav", "at": 0.855, "cut": [0.0, 1.5], "pitch": -2.3, "gain_db": -17.48, "hp": 130, "lp": 2805.118831766292, "fade_in": 20, "fade_out": 450},
+  {"src": "lib:oga/male-gruntyelling-sounds/yelling sounds/yelling sounds/yell12.wav", "at": 0.537, "cut": [0.0, 1.5], "pitch": -4.9, "gain_db": -20.64, "hp": 130, "lp": 3635.875863744717, "fade_in": 20, "fade_out": 450},
+  {"src": "lib:oga/male-gruntyelling-sounds/yelling sounds/yelling sounds/3yell8.wav", "at": 0.598, "cut": [0.0, 1.5], "pitch": -3.0, "gain_db": -17.19, "hp": 130, "lp": 2862.84201484033, "fade_in": 20, "fade_out": 450},
+  {"src": "lib:oga/male-gruntyelling-sounds/yelling sounds/yelling sounds/3yell3.wav", "at": 0.605, "cut": [0.0, 1.5], "pitch": -3.7, "gain_db": -18.51, "hp": 130, "lp": 3433.6659544402796, "fade_in": 20, "fade_out": 450},
+  {"src": "lib:oga/male-gruntyelling-sounds/yelling sounds/yelling sounds/1yell1.wav", "at": 1.252, "cut": [0.0, 1.5], "gain_db": -17.13, "hp": 130, "lp": 3914.5990654328834, "fade_in": 20, "fade_out": 450}
+]}

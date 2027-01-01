@@ -299,6 +299,12 @@ var homeward := false
 ## The move a written scene asks of him while somebody speaks (a place in PeopleArt.ANIMS), below 0 for none; act_on() and
 ## act_off() set it. Drawing only, never read by the brain: it shows while he stands and nothing else has his body.
 var acting := -1
+## The act he performs (PeopleArt.act_of()), &"" for none: perform() and act_off() set it. Shown where `acting` is, which is ACT then.
+const ACT := 99
+var act := &""
+var _act_shown := -1
+## The act he walks in while nothing troubles him (StreetLife.GAITS: with a lantern, skipping, with a tray), &"" for his plain walk. Drawing only.
+var walk_act := &""
 ## What he carries (a place in PeopleArt.LOADS), or -1: in his arms as he walks, on the ground beside him as he stands (Loads). Drawing only, as are the
 ## ways he has gone since the night began.
 var burden := -1
@@ -4442,6 +4448,8 @@ func _design() -> String:
 		_design_key = key
 		_design_name = PeopleArt.design_named(design_wanted, soldier) if design_wanted != "" \
 			else PeopleArt.design_for(soldier, role, corps, _look)
+		if design_wanted == "" and not soldier:
+			_design_name = PeopleArt.folk(_design_name, role, stagger_key())
 		if design_wanted == "" and not soldier and role != CitizenProfile.Role.MAYOR and role != CitizenProfile.Role.NOBLE:
 			_design_name = PeopleArt.dyed(_design_name, stagger_key())  # (who has a part to play wears what he is known by)
 		if war_look >= 0:
@@ -4494,6 +4502,7 @@ func _sprite_pose_code() -> int:
 	var anim := 0
 	var t := _anim
 	var span := 0.0
+	_act_shown = -1
 	if state == State.DEAD and _kind != &"gone":  # one gone through a door of stars does not fall: it fades standing
 		anim = 4
 		t = _dead_time
@@ -4578,6 +4587,9 @@ func _sprite_pose_code() -> int:
 		t = span - clampf(assist_wait, 0.0, span)
 	elif acting >= 0 and state == State.WANDER and mind != Mind.PANIC and mind != Mind.FLEE \
 			and not held_by_god() and _act_anim() >= 0:
+		if acting == ACT:
+			_act_shown = PeopleArt.act_frame(PeopleArt.act_of(_design(), act), facing, _life_t - _act_from if kept else minf(_still_t, _life_t - _act_from))
+			return _act_shown << 7 | facing  # (he stands, to all who ask for his pose: his shadow, his outline)
 		anim = _act_anim()
 		t = _life_t - _act_from
 		if not kept:  # (a kept one's shuffle does not begin the move again)
@@ -4591,6 +4603,11 @@ func _sprite_pose_code() -> int:
 		if with_cart == 1 and _own_art(CART_ANIM):
 			anim = CART_ANIM
 		_design()
+		if walk_act != &"" and (mind == Mind.CALM or (mind == Mind.DUTY and walk_act == &"round")) and with_cart == 0 \
+				and (burden < 0 or walk_act == &"tray") and PeopleArt.has_act(_design_name, walk_act, facing):  # (the tray is his load)
+			var way := PeopleArt.act_of(_design_name, walk_act)
+			_act_shown = PeopleArt.act_frame(way, facing, t * _legs(8) * PeopleArt.FPS_AT[1] / (way[6] as float))
+			return _act_shown << 7 | 1 << 2 | facing
 		t *= _legs(_design_info[4][anim * 4 + facing])
 	var frame := int(t * PeopleArt.FPS_AT[anim])
 	if span > 0.0:
@@ -4703,6 +4720,8 @@ func _at_trade() -> bool:
 
 ## The move asked of him, or the talk where his design has no art of it (a guard has no pray), or -1.
 func _act_anim() -> int:
+	if acting == ACT:
+		return 0 if PeopleArt.has_act(_design(), act) else -1
 	if _own_art(acting):
 		return acting
 	return 13 if _own_art(13) else -1
@@ -4714,8 +4733,23 @@ func act_on(anim: int) -> void:
 	if acting == anim:
 		return
 	acting = anim
+	act = &""
 	_act_from = _life_t
 	queue_redraw()
+
+
+## Asks him to perform `name`, a move outside PeopleArt.ANIMS, from its first picture (`late`: so many seconds into it); asked again, he goes on with it.
+## False: he is not drawn in it.
+func perform(name: StringName, late := 0.0) -> bool:
+	if acting == ACT and act == name:
+		return true
+	if not PeopleArt.has_act(_design(), name):
+		return false
+	acting = ACT
+	act = name
+	_act_from = _life_t - late
+	queue_redraw()
+	return true
 
 
 ## The scream, the start or the flinch it is in ends here (the aftermath: nobody cries out any more).
@@ -4729,6 +4763,7 @@ func act_off() -> void:
 	if acting < 0:
 		return
 	acting = -1
+	act = &""
 	queue_redraw()
 
 
@@ -4940,7 +4975,8 @@ func _draw_sprite(lift: int, top_only: int) -> void:
 	# its own (Withering.TINT); still one batch.
 	var grey := _grey() if state != State.DEAD else 0
 	# His load: before him as he comes toward us, behind him as he goes away, and beside his feet as he stands.
-	var held := burden >= 0 and at_counter == null and state != State.DEAD and _lift <= 0.0 and not (code >> 2 & 31) in EMPTY_HANDED
+	var held := burden >= 0 and at_counter == null and state != State.DEAD and _lift <= 0.0 and not (code >> 2 & 31) in EMPTY_HANDED \
+		and not (_act_shown >= 0 and (code >> 2 & 31) == 1)  # (the innkeeper, who carries his tray)
 	var in_front := held and (code >> 2 & 31) == 1 and (code & 3) < PeopleArt.Facing.NE
 	if held and not in_front:
 		_draw_burden(code, lift)
@@ -4948,10 +4984,13 @@ func _draw_sprite(lift: int, top_only: int) -> void:
 	if at_counter != null and is_instance_valid(at_counter) and state != State.DEAD:
 		_draw_at_counter(skin)
 		return
-	draw_texture_rect_region(atlas, dst, src, skin, false, false)
-	PeopleArt.draw_cloth(self, _design_info, row, (code >> 7) % n, dst, skin, src.size.y)
-	if war_fight and badly_hurt() and top_only == 0:
-		PeopleArt.draw_blood(self, _design_info, row, (code >> 7) % n, dst, skin)
+	if _act_shown >= 0:
+		PeopleArt.draw_act(self, _design_info, PeopleArt.act_of(_design_name, walk_act if (code >> 2 & 31) == 1 else act), _act_shown, code & 3, Vector2(0.0, lift), sk, skin)
+	else:
+		draw_texture_rect_region(atlas, dst, src, skin, false, false)
+		PeopleArt.draw_cloth(self, _design_info, row, (code >> 7) % n, dst, skin, src.size.y)
+		if war_fight and badly_hurt() and top_only == 0:
+			PeopleArt.draw_blood(self, _design_info, row, (code >> 7) % n, dst, skin)
 	var tint := _sprite_tint()
 	if tint.a > 0.01:
 		draw_texture_rect_region(atlas, dst, sil, tint, false, false)
@@ -4965,7 +5004,7 @@ func _draw_sprite(lift: int, top_only: int) -> void:
 		_draw_crew_stone(code, n, lift)
 	if sick_left > 0.0:
 		_px(2 if _facing > 0 else -3, -16 - int(_anim * 2.0) % 4 + lift - _design_taller, 1, 1, sick_color().lightened(0.35))
-	if _is_watchman():
+	if _is_watchman() and _act_shown < 0:
 		# His lantern (v0.08), hanging from the leading hand beside the sprite: an iron cap over a 1x2 glow.
 		var at := _sprite_lantern()
 		_px(at.x, at.y + lift, 1, 1, COL_DARK)

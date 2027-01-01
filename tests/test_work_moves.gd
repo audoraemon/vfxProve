@@ -3,9 +3,11 @@ extends RefCounted
 ## the chores, the reaper's scythe and the shepherd's crook are drawn in the figures, not laid over them; what they hold is never dyed with their clothes;
 ## and each shows it only where it is his work.
 
-const TRADES := ["farmer", "merchant_a", "merchant_b", "craft_a", "craft_b", "laborer", "clergy", "bellkeeper", "engineer"]
-const CHOPPERS := ["resident_a", "farmer", "laborer", "craft_a", "merchant_a", "engineer"]
-const SWEEPERS := ["resident_a", "resident_b", "caregiver_a", "caregiver_b", "merchant_b", "craft_b"]
+const TRADES := ["farmer", "merchant_a", "merchant_b", "craft_a", "craft_b", "laborer", "clergy", "bellkeeper", "engineer", "innkeeper", "pedlar", "juggler"]
+const CHOPPERS := ["resident_a", "farmer", "laborer", "craft_a", "merchant_a", "engineer", "juggler"]
+const SWEEPERS := ["resident_a", "resident_b", "caregiver_a", "caregiver_b", "merchant_b", "craft_b", "farmwife", "maiden", "youth"]
+## Drawn from behind too, where the others show their front instead.
+const BACK_TOO := {&"sweep": ["youth"]}
 const NEW := [&"trade", &"chop", &"sweep", &"crook", &"lean"]
 
 
@@ -49,7 +51,7 @@ static func _drawn(t, img: Image) -> void:
 			if not PeopleArt.has_anim(d, PeopleArt.ANIMS.find(a)):
 				continue
 			var foot := PeopleArt.foot(d)
-			var front_only := a in [&"chop", &"sweep"]
+			var front_only: bool = a in [&"chop", &"sweep"] and not d in BACK_TOO.get(a, [])
 			for f in 4:
 				var n := PeopleArt.frame_count(d, a, f)
 				var changes := 0
@@ -82,7 +84,7 @@ static func _undyed(t, img: Image) -> void:
 			var info := PeopleArt.info(d + "#woad")
 			var c: Vector2 = info[3]
 			for f in [0, 2]:
-				if f == 2 and a in [&"chop", &"sweep"]:
+				if f == 2 and a in [&"chop", &"sweep"] and not d in BACK_TOO.get(a, []):
 					continue
 				for k in PeopleArt.frame_count(d, a, f):
 					var row: int = PeopleArt.ANIMS.find(a) * 4 + f

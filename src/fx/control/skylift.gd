@@ -67,9 +67,8 @@ const BLUE := Color(0.20, 0.29, 0.38)
 const T_OPEN := 0.3
 const SH_BEAM := preload("res://shaders/lift_beam.gdshader")
 const TALL := 640.0
-## How wide the tube stands against the circle it takes, and px half the bright shaft in its middle.
-const TUBE := 0.30
-const SHAFT := 11.0
+## How far the glow of its white heart reaches, against the beam's own breadth (the beam is as wide as the circle it takes).
+const HEART := 0.36
 ## Those taken turn to light over this long before the take, and back where they are set down.
 const T_LIGHT := 0.45
 const PALE := [Color(0.27, 0.56, 0.92), Color(0.46, 0.75, 0.97), Color(0.70, 0.89, 0.99), Color(0.89, 0.96, 0.98)]
@@ -186,6 +185,13 @@ func _build() -> void:
 	_drive(_beam, "climb", 0.0, 420.0, lv_t_take + 0.3, 0.0, Tween.TRANS_QUAD, Tween.EASE_IN)
 	at(lv_t_take - T_OPEN, _show_landing)
 	at(lv_t_take - T_LIGHT, func() -> void: _turn_to_light(origin, [], false))
+	# Dust and chaff come off the stones and go up it, more and more.
+	var up := PassageParts.grains(self, ctx.overhead, Iso.ground_to_screen(origin), PixelParticles.Shape.SQUARE, [Color.WHITE, PALE[3], PALE[2], PALE[1]], _seed + 31)
+	up.gravity = -120.0
+	for i in 8:
+		at(lv_t_take * (0.25 + 0.09 * float(i)), func() -> void:
+			if is_instance_valid(up):
+				up.burst(5 + i * 2, {"radius": FxParts.particle_radius(lv_radius) * 0.9, "speed": Vector2(0, 8), "alt": Vector2(0, 6), "alt_speed": Vector2(20, 120), "life": Vector2(0.6, 1.2), "size": Vector2(1, 2)}))
 	var light := PassageParts.light(self, origin, lv_radius * 2.2, BLUE)
 	light.tween_param("intensity", 0.0, 2.0, lv_t_take, 0.0, Tween.TRANS_QUAD, Tween.EASE_IN)
 	light.tween_param("intensity", 2.0, 0.0, 0.3, lv_t_take)
@@ -207,15 +213,15 @@ func _light_on(at_ground: Vector2) -> QuadFx:
 	return q
 
 
-## A beam let down on `at_ground`: its light on the ground, its far wall, the shaft in its middle and its near wall, each sorted among the people and the houses
-## where it stands.
+## A beam let down on `at_ground`, as wide as the circle it takes: its light on the ground, its far half, its heart and its near half, each sorted among the people
+## and the houses where it stands.
 func _let_down(at_ground: Vector2, open: float) -> Array[QuadFx]:
 	var out: Array[QuadFx] = []
 	var sp := Iso.ground_to_screen(at_ground).round()
-	var half := FxParts.particle_radius(lv_radius) * TUBE
+	var half := FxParts.particle_radius(lv_radius)
 	out.append(_light_on(at_ground))
 	for part: int in [0, 2, 1]:
-		var wide := SHAFT if part == 2 else half
+		var wide := half * HEART if part == 2 else half
 		var q := FxParts.quad(self, SH_BEAM, Vector2(wide * 2.0 + 2.0, TALL + wide * 0.5), ctx.world, Vector2(0.5, TALL / (TALL + wide * 0.5)))
 		# (Sorted by its far edge, its middle, its near edge; drawn on its foot.)
 		var sort := Vector2(0, half * 0.5 * (-1.0 if part == 0 else (1.0 if part == 1 else 0.0))).round()
@@ -453,8 +459,8 @@ func _root(set_down: Array) -> void:
 	# The place is held: the beam's light stays on the ground they were set down on, drawing in toward its middle, until the hold wears off (one place for
 	# them all, however many were set down).
 	var pin := _light_on(to)
-	pin.tween_param("power", 0.0, 0.45, 0.4, 0.35)
-	pin.tween_param("power", 0.45, 0.0, 1.2, STAY - 1.2)
+	pin.tween_param("power", 0.0, 0.7, 0.4, 0.35)
+	pin.tween_param("power", 0.7, 0.0, 1.2, STAY - 1.2)
 	pin.tween_param("climb", 0.0, 900.0, STAY)
 	pin.life = STAY + 0.05
 	var glow := PassageParts.light(self, to, lv_radius * 1.4, BLUE, 0.6)
@@ -575,7 +581,7 @@ class Rise extends Node2D:
 		draw_set_transform(Vector2.ZERO)
 
 
-## People as figures of light: over those standing in the beam it comes up in steps, over those just set down it goes.
+## People as figures of light: on those standing in the beam it climbs from the feet to the head, each in their own moment; off those just set down it drains away.
 class Lit extends Node2D:
 	var fx: SkyliftFx
 	var middle := Vector2.ZERO
@@ -595,12 +601,6 @@ class Lit extends Node2D:
 		var k := clampf(_age / T_LIGHT, 0.0, 1.0)
 		if back:
 			k = 1.0 - maxf(k - 0.2, 0.0) / 0.8
-		var tone: Color = PALE[0] if k < 0.5 else (PALE[1] if k < 0.8 else Color.WHITE)  # blue against the pale ground; white only as they go
-		if PassageParts.by_night() and k < 0.8:
-			tone = Color(0.60, 0.88, 1.0)  # (the night dims all that is not white-hot)
-		tone.a = roundf(minf(k * 1.3, 1.0) * 5.0) / 5.0
-		if tone.a <= 0.0:
-			return
 		for e in (who if back else SkyliftFx.lifted_at(fx.ctx.field, middle, fx.lv_radius)):
 			if not is_instance_valid(e) or not e is Person:
 				continue
@@ -608,9 +608,21 @@ class Lit extends Node2D:
 			var sil := ShadowPlayFx.sil_of(p)
 			if not sil.has_area() or p.drawn_atlas == null:
 				continue
+			var own := clampf(k * 1.35 - 0.35 * ArtKit.hash01(p.get_instance_id() % 997, 4), 0.0, 1.0)
 			draw_set_transform(((p.get_global_transform() * Transform2D(0.0, p._draw_origin)).origin - global_position).round())
-			draw_texture_rect_region(p.drawn_atlas, p.drawn_dst, sil, tone)
+			_lit(p, sil, minf(own + 0.12, 1.0), PALE[1])  # (its rim runs before it)
+			_lit(p, sil, own, Color.WHITE)
 		draw_set_transform(Vector2.ZERO)
+
+
+	## The lowest part `k` (0 to 1) of a person's figure in one tone.
+	func _lit(p: Person, sil: Rect2, k: float, tone: Color) -> void:
+		var high := roundf(absf(p.drawn_dst.size.y) * k)
+		if high < 1.0:
+			return
+		var part := high / absf(p.drawn_dst.size.y)
+		var dst := Rect2(p.drawn_dst.position + Vector2(0, p.drawn_dst.size.y * (1.0 - part)), Vector2(p.drawn_dst.size.x, p.drawn_dst.size.y * part))
+		draw_texture_rect_region(p.drawn_atlas, dst, Rect2(sil.position + Vector2(0, sil.size.y * (1.0 - part)), Vector2(sil.size.x, sil.size.y * part)), tone)
 
 
 ## Those taken, as they go: figures of light drawn out thin and up the beam, while they themselves already stand elsewhere. add() them before they are moved.

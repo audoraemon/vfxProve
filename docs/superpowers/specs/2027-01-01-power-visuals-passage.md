@@ -17,7 +17,7 @@ Recommended: A, with B's wind as its breath.
 
 **Decided by the user (2027-01-01):** A, from a picture of all three sketched on Skylift by day and by night.
 
-**Changed by the user (2027-01-01), for Skylift alone:** "Skylift looks too different from the original, I still want it like a teleport beam." Skylift is a beam again; the other nine keep the opening.
+**Changed by the user (2027-01-01), for Skylift alone:** "Skylift looks too different from the original, I still want it like a teleport beam." Skylift is a beam again; the other nine keep the opening. Then, on seeing it: "Can you make a beam radius much larger to fit the area and make it more realistic effect?" The beam is now as wide as the circle it takes, at every level, and made as light in haze is.
 
 ## What is wrong now, and what each becomes
 
@@ -25,7 +25,7 @@ Judged from photographs of the version before (`41345b936`), by day and by night
 
 | Power | Now | It becomes |
 |---|---|---|
-| Skylift | A ruler-straight neon beam, a white blot, white spokes, glassy hoops. Houses turn white. | Still a teleport beam: a round tube of blue light one sees through, with rings climbing in its walls and a white-hot shaft in its middle. Its light lies over the whole circle it takes, with the paving still to be seen. Those it takes turn to figures of light and are drawn up thin; a thread of light marks the second place and bursts open as they arrive. |
+| Skylift | A ruler-straight neon beam, a white blot, white spokes, glassy hoops. Houses turn white. | Still a teleport beam, as wide as the circle it takes, so its edge shows who goes. It is light in haze: shafts that turn slowly round it, drifting haze, thin rays, dust drawn up, a white-hot heart with threads at its skin. It adds light to the houses, the people and the paving instead of painting over them. Light climbs each person from the feet to the head, and they are drawn up thin; a thread of light marks the second place and bursts open as they arrive. |
 | Mirrorfold Passage | Two white frames drawn over ground and roofs alike. No mirror, no reflection. | Two sheets of still, silvered glass on the paving, under houses and people: the houses beside them stand in them upside down, and so does whoever walks over. A thin bevelled edge. A crossing sends one ripple through both. |
 | The Folded Ward | A violet wire fence with drawn arrows, a violet glaze over the square. | A wall of folded air, as heavy as thick old glass: each pleat bends the town behind it, one face lit, one in shade, with a foot that casts a shadow. Which way it lets people pass shows by the way its folds lean and run. |
 | Door to the Deep | A black disc with a clean white rim. | A hole broken in the paving: torn edge, wet stone and earth down its far wall, water that bends over the lip and falls into the dark. |
@@ -59,7 +59,7 @@ shader that includes the hole and says what is seen through it.
 
 | Power | Its own shaders | What went |
 |---|---|---|
-| Skylift | `lift_beam` (its two walls, its shaft and its light on the ground) | blot, spokes, hoops |
+| Skylift | `lift_beam` (its far and near halves, its heart and its light on the ground) | blot, spokes, hoops |
 | Mirrorfold Passage | `mirror_fold`, `mirror_image` | the two frames over the roofs |
 | The Folded Ward | `fold_wall`, `fold_foot` | the drawn wall, the glaze over the square |
 | Door to the Deep | `deep_water` | five drawn layers and the bent screen; one picture now |

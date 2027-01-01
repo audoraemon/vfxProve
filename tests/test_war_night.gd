@@ -257,13 +257,41 @@ static func _light(t) -> void:
 			var buffer := d.torches._pools.buffer
 			var wet := d.torches._pools._wet
 			t.check(d.torches.light.get_parent() == buffer and (wet == null or d.torches.light.get_index() < wet.get_index()), "their light is in the towns' light map, and the river drinks it")
+		if on and d.torches != null:
+			_dark(t, d)
 		CDT._done(s)
 	WarNight.on = true
 	t.check(at[0] == at[1], "the battle's lights, its men and its dice know nothing of them")
-	TownPools.dim(99, Vector2(10.0, 0.0), 4.0, 1.0)
-	t.check(WarTorches.strength_at(Vector2(10.0, 0.0)) == 0.0 and WarTorches.strength_at(Vector2(15.0, 0.0)) == 1.0 and TownPools.dims().size() == 1, "a dark power puts out what is in it, and nothing else")
+
+
+static func _dark(t, d: CrusadeDirector) -> void:
+	var w := d.torches
+	var in_it := Vector2(10.0, 0.0)
+	var beside := Vector2(15.0, 0.0)
+	TownPools.dim(99, in_it, 4.0, 1.0)
+	w.step(0.0)
+	t.check(w.strength_at(in_it) == 0.0 and w.strength_at(beside) == 1.0, "a darkness over the lamps puts out what is in it, and nothing else")
+	WarAir.doused[99] = true
+	w.step(0.0)
+	t.check(w.strength_at(in_it) == 1.0, "but not where only a fire of the field's own is out")
+	WarAir.doused.erase(99)
 	TownPools.undim(99)
-	t.check(WarTorches.strength_at(Vector2(10.0, 0.0)) == 1.0 and TownPools.dims().is_empty(), "and when it is over they burn again")
+	var dusk := d.crowd.dusk
+	var was := dusk.enabled
+	dusk.enabled = true
+	var id := dusk.lay(in_it, 3.0, -1.0)
+	w.step(0.0)
+	t.check(id != 0 and w.strength_at(in_it) == 0.0 and w.strength_at(in_it + Vector2(2.9, 0.0)) == 0.0 and w.strength_at(beside) == 1.0, "no torch burns in the dusk a power of Veil leaves")
+	dusk.end(id)
+	w.step(0.0)
+	t.check(w.strength_at(in_it) == 1.0, "and when it is over they burn again")
+	dusk.everywhere = true
+	w.step(0.0)
+	t.check(w.strength_at(beside) == 0.0, "in Evernight none burns")
+	dusk.everywhere = false
+	dusk.enabled = was
+	w.step(0.0)
+	t.check(w.strength_at(beside) == 1.0, "till the dawn")
 
 
 static func _again(t) -> void:

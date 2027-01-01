@@ -53,7 +53,7 @@ static func carries(design: String) -> bool:
 static func hand(design: String, facing: int) -> Vector2:
 	var kind := PeopleArt.plain(design)
 	var reach: Array = REACH.get(kind, [4.5, 4.5])
-	return Vector2(float(reach[int(facing & 3 >= 2)]) * float((FREE_OF.get(kind, FREE) as Array)[facing & 3]), -(HIGH_RIDING if WarFight.rides(kind) else HIGH))
+	return Vector2(float(reach[int((facing & 3) >= 2)]) * float((FREE_OF.get(kind, FREE) as Array)[facing & 3]), -(HIGH_RIDING if WarFight.rides(kind) else HIGH))
 
 
 ## For what has the colour of fire and is none (war_cloth_night.gdshader): null by day, and with --night=old.

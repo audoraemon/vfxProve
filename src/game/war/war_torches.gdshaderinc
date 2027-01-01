@@ -3,9 +3,10 @@
 // when it was lit.
 uniform vec2 anchors[128];
 uniform float clock = 0.0;
-// Dark powers: ground point, radius, how much they take.
-uniform vec4 dark[8];
+// Dark powers: ground point, radius, how much they take (-1: all of it, up to the edge). And whether everywhere is dark.
+uniform vec4 dark[16];
 uniform int darks = 0;
+uniform bool all_out = false;
 // What may stand before a flame: left, top, right, lower edge; and the height of its foot at either side. The town's wall: its ground x and its height.
 uniform vec4 box[12];
 uniform vec2 foot_line[12];
@@ -24,10 +25,10 @@ float age_of(float born) {
 // How much of its light a fire at the screen point `s` (on the ground) keeps.
 float kept(vec2 s) {
 	vec2 g = vec2(s.x / 32.0 + s.y / 16.0, s.y / 16.0 - s.x / 32.0) * 0.5;
-	float k = 1.0;
+	float k = all_out ? 0.0 : 1.0;
 	for (int i = 0; i < darks; i++) {
 		float d = distance(g, dark[i].xy);
-		k *= d < dark[i].z ? 1.0 - dark[i].w * (1.0 - d / dark[i].z) : 1.0;
+		k *= d < dark[i].z ? (dark[i].w < 0.0 ? 0.0 : 1.0 - dark[i].w * (1.0 - d / dark[i].z)) : 1.0;
 	}
 	return k;
 }

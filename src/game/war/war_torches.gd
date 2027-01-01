@@ -10,6 +10,7 @@ enum Row { THEIRS, OURS, FALLEN, STUCK, BOWL, LANTERN, SMOKE }
 
 const CAP := 384
 const ANCHORS := 128
+const DARKS := 16
 ## Out of the picture.
 const FAR := Vector2(-20000.0, -20000.0)
 ## The shader's clock goes round after this long (WarDust says why).
@@ -94,7 +95,9 @@ var _turn := 0
 var _moved := true
 var _dirty := true
 var _light_in := 0.0
-var _darks := -1
+## The dark powers over the field, as the shaders read them (war_torches.gdshaderinc), and whether everywhere is dark (Evernight).
+var _darks := PackedVector4Array()
+var _all_out := false
 var _boxes := []
 
 
@@ -494,17 +497,14 @@ func step(delta: float) -> void:
 func _show(delta: float) -> void:
 	var timed := not _fallen.is_empty() or not _stuck.is_empty()
 	_light_in -= delta
-	var dims := TownPools.dims_serial()
-	var dark := dims != _darks
+	var dark := _look_for_dark()
 	if multimesh == null:
-		_darks = dims
 		return
 	var mat := material as ShaderMaterial
 	mat.set_shader_parameter("clock", fposmod(_clock, ROUND))
 	if _moved:
 		mat.set_shader_parameter("anchors", _anchors)
 	if dark:
-		_darks = dims
 		_tell_dark(mat)
 	if _turn % 4 == 0:
 		_set_boxes()
@@ -520,21 +520,43 @@ func _show(delta: float) -> void:
 	_pools.touch_once()
 
 
-## The dark powers over the field (TownPools.dim()).
+## Every darkness laid over the field now: Veil's dusk, in which no fire burns, and what dims the towns' lamps (TownPools.dim()), but for the dims that are a fire of the field's own that is out. Whether
+## any of it has changed.
+func _look_for_dark() -> bool:
+	var now := PackedVector4Array()
+	var d := _director()
+	var dusk: Dusk = d.crowd.dusk if d != null and is_instance_valid(d.crowd) and is_instance_valid(d.crowd.dusk) else null
+	var everywhere := dusk != null and dusk.everywhere
+	if dusk != null:
+		for p: Dictionary in dusk._patches:
+			now.append(Vector4(p.at.x, p.at.y, p.r, -1.0))
+	var dims := TownPools.dims()
+	for who: int in dims:
+		if not WarAir.doused.has(who):
+			now.append(Vector4(dims[who][0].x, dims[who][0].y, dims[who][1], dims[who][2]))
+	if now == _darks and everywhere == _all_out:
+		return false
+	_darks = now
+	_all_out = everywhere
+	return true
+
+
 func _tell_dark(mat: ShaderMaterial) -> void:
-	var list := TownPools.dims()
-	var out := PackedVector4Array()
-	for v: Array in list:
-		if out.size() < 8:
-			out.append(Vector4(v[0].x, v[0].y, v[1], v[2]))
-	mat.set_shader_parameter("darks", out.size())
-	out.resize(8)
-	mat.set_shader_parameter("dark", out)
+	var list := _darks.slice(0, DARKS)
+	mat.set_shader_parameter("darks", list.size())
+	mat.set_shader_parameter("all_out", _all_out)
+	list.resize(DARKS)
+	mat.set_shader_parameter("dark", list)
 
 
-## How much of its light a fire at ground point `g` keeps now; it is out below OUT_BELOW.
-static func strength_at(g: Vector2) -> float:
-	return TownPools.dim_factor(g)
+## How much of its light a fire at ground point `g` keeps now (as the shaders reckon it); it is out below OUT_BELOW.
+func strength_at(g: Vector2) -> float:
+	var k := 0.0 if _all_out else 1.0
+	for v in _darks:
+		var off := g.distance_to(Vector2(v.x, v.y))
+		if off < v.z:
+			k *= 0.0 if v.w < 0.0 else 1.0 - v.w * (1.0 - off / v.z)
+	return k
 
 
 ## What may stand before a flame: the engines, where each is now, and the farms.

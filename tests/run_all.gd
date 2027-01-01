@@ -646,6 +646,7 @@ const SUITES := [
 	"res://tests/test_veil_shadowplay.gd",
 	"res://tests/test_veil_swallow.gd",
 	"res://tests/test_veil_evernight.gd",
+	"res://tests/test_veil_looks.gd",
 	"res://tests/test_house_registry.gd",
 	"res://tests/test_house_windows.gd",
 	"res://tests/test_rest_indoors.gd",

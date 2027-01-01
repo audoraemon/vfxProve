@@ -62,6 +62,7 @@ The eleven lines of batch 1 hold. For Veil above all:
 - Smoke: `VeilCastLooks.strand()` draws a rope of smoke along a path from the shared puff sheet (`PuffArt`): Silent Doom's strand and the Swallowing Dark's fingers. `dark_bank.gdshader` is a standing ring of black billows: the Swallowing Dark's rim and Evernight's front (it replaces `evernight_wall.gdshader`). `dread_wall.gdshader` is Dread's wall.
 - Eyes: `PaleEye` is painted once into three small pictures (open, half shut, shut) and only blinks.
 - No look takes a number from `ctx.rng`; each has a seed made from where it was cast.
+- No picture asks `field.in_radius()`, `in_rect()`, `in_lane()` or `in_cone()` who stands somewhere: in a Crusade battle these wake the ranks, and the recorded battle runs another way (found by the Passage session). `field.fighters_in_radius()` and `field.alive()` wake nobody. `tests/test_veil_looks.gd` guards the files that only draw.
 
 ## Checks
 

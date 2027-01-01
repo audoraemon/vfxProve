@@ -1,9 +1,11 @@
 {
- "hash": "db1474a650ac3823",
- "updated": "2027-01-01T17:45:51+07:00",
+ "hash": "06f6f4c81c7ab3e5",
+ "updated": "2027-01-01T18:04:57+07:00",
  "changes": {
-  "date": "<t:1798800351:f>",
-  "items": []
+  "date": "<t:1798801497:f>",
+  "items": [
+   "New: Dominion and Decree sound like a church and a law cut in stone"
+  ]
  },
  "snapshot": {
   "project": {
@@ -1050,6 +1052,15 @@
     "needs_you": false,
     "updated": "2026-10-23",
     "order": 0
+   },
+   "holy-power-sounds": {
+    "title": "Dominion and Decree sound like a church and a law cut in stone",
+    "status": "done",
+    "area": "Sound",
+    "needs_you": true,
+    "branch": "feat/holy-power-sounds",
+    "updated": "2027-01-01",
+    "order": 984
    },
    "homes-in-use": {
     "title": "Homes in use",
@@ -3162,19 +3173,11 @@
     "pushed": false
    },
    {
-    "name": "feat/holy-power-sounds",
+    "name": "feat/staging",
     "ahead": 4,
     "behind": 0,
     "date": "2027-01-01",
     "subject": "feat: Dominion and Decree sound like a church and a law cut in stone",
-    "pushed": false
-   },
-   {
-    "name": "feat/staging",
-    "ahead": 2,
-    "behind": 0,
-    "date": "2027-01-01",
-    "subject": "fix: loudness rows for the sounds of the carts and the market",
     "pushed": true
    },
    {

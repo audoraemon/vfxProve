@@ -77,9 +77,10 @@ vec4 bowl(vec2 g, vec2 w) {
 		else if (c.y >= 2.0 && c.x < wide + 1.0) tone -= 0.20;
 	}
 	tone = floor(clamp(tone, 0.0, 1.0) * 9.0) / 9.0;
-	vec3 col = mix(vec3(0.050, 0.040, 0.040), vec3(0.50, 0.40, 0.315), tone);
+	// (The dark ground the Veil leaves lies over it for a while: hence light earth.)
+	vec3 col = mix(vec3(0.070, 0.056, 0.054), vec3(0.64, 0.525, 0.42), tone);
 	// The last of the shadow in the deepest part.
-	col = mix(col, DARK, step(4.3, h) * 0.30 + step(5.2, h) * 0.22);
+	col = mix(col, DARK, step(4.3, h) * 0.20 + step(5.2, h) * 0.16);
 	return vec4(col, 1.0);
 }
 

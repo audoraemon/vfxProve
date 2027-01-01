@@ -33,12 +33,12 @@ The eleven lines of batch 1 hold. For Veil above all:
 
 | Power | As it was | As it will be (under A) |
 |---|---|---|
-| The Swallowing Dark | violet whirlpool with a white lip, houses hang over it | a pool of black with no ground under it; the stones at its edge sink and go out one by one; a slow inward current; smoke-like fingers feel over the edge; the dark climbs the houses' walls; at the end a black billowing rim closes over it; bare, slumped earth stays |
+| The Swallowing Dark | violet whirlpool with a white lip, houses hang over it | a pool of black with no ground under it; the stones at its edge sink and go out one by one; a slow inward current; long smooth fingers stand up out of flat pools of the dark and feel their way over the ground; the dark climbs the houses' walls; at the end a black billowing rim closes over it; pale, dry, cracked earth stays |
 | Unseen Hour | violet glaze with a net of lines, a shut eye in a ring | evening in one circle under a thin dark gauze with folds and a torn hem; a cloud's shadow on the ground |
 | Slumber | violet hoop, a drawn eye | the circle itself closes like an eye: shade comes in from the far side and the near side and meets in the middle; then low mist, dust settling on the sleepers |
 | Shadow Play | three hoops, flat black paper people | real long shadows lengthen, darken and stand up out of the ground; ragged at the feet, a dim edge of light from the upper left |
 | Dreamless | flat blots on a hoop | shade creeps out of the nearest wall; one thin thread like moonlit silk is drawn from each head; a slow breath that fails |
-| Cloak of Night | a purple frame round each man | a real dark cloth with folds comes down over them and is torn into strips; a hem that moves |
+| Cloak of Night | a purple frame round each man | strips of dark cloth fly up out of a shadow on the ground, wind round each man and become a cloak with folds, a hood and a hem that moves |
 | Blight | a house turned dark green in one step | mould stains climb the walls from the ground, spores and plaster dust fall; to be seen by night too |
 | Silent Doom | a few flat squares | a thin strand of black smoke curls into each victim; a shade stays under the body |
 | Dread of the Dark | rows of dark with drawn eyes | the same wall with a real body: billows, wet pale eyes that catch the light |
@@ -58,11 +58,17 @@ The eleven lines of batch 1 hold. For Veil above all:
 - `living_shadow.gdshaderinc` holds the Dark: its five tones (`dark_shade`, `dark_left`), its torn edge (`dark_torn`), the joints it runs ahead in (`dark_joint`), and the black smoke's whirl and tones (`dark_whirl`, `dark_tone`). Every shader of this batch takes them from there.
 - On the ground: `living_shadow.gdshader` through `VeilCastLooks.Wave` (a pool, a front that runs out, two lids that close), `dusk_ground.gdshader` (the dark ground left behind, all patches in one call; also the shade under Dreamless's sitters), `dread_pool.gdshader` (the ground a Dread holds, read from a small picture of its dark cells; it used to be drawn in rows of cells over everybody, and now lies under the people), `swallow_hole` and `swallow_earth`, `moon_crater`.
 - On walls: `dark_lap` (`DarkLap`, the dark climbing a house's foot), `rot_creep` (`RotCreep`, Blight's mould). The mould is a stain (it multiplies what is under it): painted over the wall it also covered lit lanterns and windows.
-- Cloth: `night_gauze` (Unseen Hour's blanket, the cloth Cloak of Night throws open), `night_cloak` (the cloak on each person; it is cut to `VeilCastLooks.head_of()`, feet to crown, because `PeopleArt.head_y()` is the top of the picture's cell and made every cloak half as tall again as its man). The strips that fly to them are `VeilCastLooks.ribbon()`, drawn in whole pixels and turning over in the air.
-- Smoke: `VeilCastLooks.strand()` draws a rope of smoke along a path from the shared puff sheet (`PuffArt`): Silent Doom's strand and the Swallowing Dark's fingers. `dark_bank.gdshader` is a standing ring of black billows: the Swallowing Dark's rim and Evernight's front (it replaces `evernight_wall.gdshader`). `dread_wall.gdshader` is Dread's wall.
+- Cloth: `night_gauze` (Unseen Hour's blanket), `night_cloak` (the cloak on each person; it is cut to `VeilCastLooks.head_of()`, feet to crown, because `PeopleArt.head_y()` is the top of the picture's cell and made every cloak half as tall again as its man). The strips that fly to them out of the shadow on the ground (a `Wave`) are `VeilCastLooks.ribbon()`, two to a man, drawn in whole pixels and turning over in the air. A dome of gauze over the whole group was tried first: it looked like a black rock.
+- Smoke: `VeilCastLooks.strand()` draws a rope of smoke along a path from the shared puff sheet (`PuffArt`): Silent Doom's strand (rough) and the Swallowing Dark's fingers (smooth and darker, each on a flat pool of pixel rows; with a round foot they looked like onions). `dark_bank.gdshader` is a standing ring of black billows: the Swallowing Dark's rim and Evernight's front (it replaces `evernight_wall.gdshader`). `dread_wall.gdshader` is Dread's wall.
 - Eyes: `PaleEye` is painted once into three small pictures (open, half shut, shut) and only blinks.
 - No look takes a number from `ctx.rng`; each has a seed made from where it was cast.
 - No picture asks `field.in_radius()`, `in_rect()`, `in_lane()` or `in_cone()` who stands somewhere: in a Crusade battle these wake the ranks, and the recorded battle runs another way (found by the Passage session). `field.fighters_in_radius()` and `field.alive()` wake nobody. `tests/test_veil_looks.gd` guards the files that only draw.
+
+- The bare earth the Swallowing Dark leaves is painted far paler than it is meant to look: the dark ground that every Veil power leaves, and the day's own tint, darken it to about a quarter.
+
+## Seen on the way, not changed here
+
+After the Swallowing Dark has taken a house, two of the town's own layers do not know it is gone, in the old version as well: by night the light on its walls stays in the picture in the house's shape (`TownRelief.shows()` asks only for `destroyed`), and its chimney goes on smoking (`ChimneySmoke._smokes()`). Both need `not taken`. Eminent Domain takes houses the same way.
 
 ## Checks
 

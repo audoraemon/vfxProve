@@ -647,7 +647,7 @@ func add_look_props(ld: TownLookDecor) -> void:
 	if img == null:
 		return
 	for p: Dictionary in ld.props:
-		if not TownLookDecor.SPRITES.has(p.prop) or float(p.lift) > 0.0:
+		if not TownLookDecor.SPRITES.has(p.prop) or float(p.lift) > 0.0 or TownLookDecor.hung(p) != "":  # (a lantern on a wall has no foot)
 			continue
 		var sp := TownLookDecor.sprite_of(p.prop)
 		var key := "look_prop_%d|%s" % [int(p.prop), TownHour.sun_fall()]

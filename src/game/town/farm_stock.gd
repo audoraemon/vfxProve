@@ -38,27 +38,33 @@ static func frames(name: String, row: int) -> int:
 	return int(s.frames[row]) if not s.is_empty() else 0
 
 
-## Draws frame (`row`, `col`) with its feet at the canvas item's middle; `size` 1 for a grown one. `fallen`: it lies dead on its side.
-static func draw(c: CanvasItem, name: String, row: int, col: int, facing: int, size: float, fallen := false) -> void:
+## Draws frame (`row`, `col`) with its feet at `at` on the canvas item; `size` 1 for a grown one. `fallen`: it lies dead on its side.
+static func draw(c: CanvasItem, name: String, row: int, col: int, facing: int, size: float, fallen := false, at := Vector2.ZERO) -> void:
 	var s := sheet(name)
 	if s.is_empty():
 		return
 	var k := PeopleArt.hd_scale * size
 	var half: Vector2 = SHADOW[is_cow(name)] * k
-	var shadow := Person.foot_shadow(Rect2(-half.x, -half.y * 0.6, half.x * 2.0, half.y), Color(0.0, 0.0, 0.0, 0.28))
+	var cell: int = s.cell
+	var foot: Vector2 = s.foot
+	var src := Rect2(col * cell, row * cell, cell, cell)
+	if PeopleArt.casts() and not fallen:
+		PeopleArt.draw_cast(c, s.tex, src, foot, k, facing, at)
+		c.draw_set_transform(at, 0.0, Vector2(facing, 1.0))
+		c.draw_texture_rect_region(s.tex, Rect2(-foot.x * k, -foot.y * k, cell * k, cell * k), src)
+		c.draw_set_transform(Vector2.ZERO)
+		return
+	var shadow := Person.foot_shadow(Rect2(at + Vector2(-half.x, -half.y * 0.6), Vector2(half.x * 2.0, half.y)), Color(0.0, 0.0, 0.0, 0.28))
 	# Line by line, narrower at its near and far side: a beast's shadow is as long as a person's is not, and a bar shows.
 	var bar := Rect2((shadow[0] as Rect2).position.round(), (shadow[0] as Rect2).size.round())
 	for i in int(bar.size.y):
 		var off := absf(i + 0.5 - bar.size.y * 0.5) / maxf(bar.size.y * 0.5, 0.5)
 		var cut := roundf(bar.size.x * 0.5 * (1.0 - sqrt(maxf(1.0 - off * off, 0.0))))
 		c.draw_rect(Rect2(bar.position + Vector2(cut, i), Vector2(bar.size.x - cut * 2.0, 1.0)), shadow[1])
-	var cell: int = s.cell
-	var foot: Vector2 = s.foot
-	var src := Rect2(col * cell, row * cell, cell, cell)
 	if fallen:
-		c.draw_set_transform(Vector2(0.0, -2.0), PI * 0.5 * facing, Vector2(0.8, 1.0))
+		c.draw_set_transform(at + Vector2(0.0, -2.0), PI * 0.5 * facing, Vector2(0.8, 1.0))
 		c.draw_texture_rect_region(s.tex, Rect2(-foot.x * k, -foot.y * 0.62 * k, cell * k, cell * k), src, FALLEN)
 	else:
-		c.draw_set_transform(Vector2.ZERO, 0.0, Vector2(facing, 1.0))
+		c.draw_set_transform(at, 0.0, Vector2(facing, 1.0))
 		c.draw_texture_rect_region(s.tex, Rect2(-foot.x * k, -foot.y * k, cell * k, cell * k), src)
 	c.draw_set_transform(Vector2.ZERO)

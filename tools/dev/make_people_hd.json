@@ -1,5 +1,6 @@
 {
  "_citizen": {
+  "sit": [["sit", [2, 5, 8, 9, 11, 12, 14, 15], [2, 5, 8, 9, 11, 12, 14, 15]]],
   "walk": [["walk", null]],
   "run": [["panic", [4, 5, 6, 7, 8]]],
   "scream": [["panic", [1, 2, 3, 4, 5]]],
@@ -48,6 +49,7 @@
   "sleep": [["sleep", [1, 2, 3, 8]]]
  },
  "resident_a": {
+  "sit": [["sit", [2, 5, 8, 9, 11, 12, 14, 15], [2, 5, 8, 9, 11, 12, 14, 15]]],
   "walk": [["walk", null]],
   "run": [["panic_ne", [4, 5, 6, 7, 8]], ["panic_run", [4, 5, 6, 7, 8]]],
   "scream": [["panic_ne", [1, 2, 3, 4, 5]], ["panic_run", [1, 2, 3, 4, 5]]],
@@ -78,6 +80,7 @@
   "douse": [["sdouse4", null], ["douse3", null], ["sdouse2", null], ["sdouse", null]]
  },
  "clergy": {
+  "sit": [["sit", [2, 5, 8, 9, 11, 12, 14, 15], [2, 5, 8, 9, 11, 12, 14, 15]]],
   "walk": [["walking", null]],
   "run": [["run", [4, 5, 6, 7, 8]]],
   "death": [["fall", null], ["falling_backward", null]],
@@ -152,6 +155,7 @@
   "trade": [["work2", null, [2, 3, 4, 5, 6, 7]]],
   "reap": [["reap", null]],
   "carry": [["carry", null]],
+  "cart": [["cart", [3, 4, 5, 6, 7, 8], null]],
   "crook": [["crook", [1, 2, 3, 4, 5, 6, 7, 8]]],
   "lean": [["crook", [0]]]
  },
@@ -173,7 +177,8 @@
  },
  "+laborer": {
   "chop": [["chop", [1, 1, 2, 3, 4, 5, 6, 8]]],
-  "trade": [["trade", [1, 2, 3, 4, 5, 6, 7]]]
+  "trade": [["trade", [1, 2, 3, 4, 5, 6, 7]]],
+  "cart": [["cart", null]]
  },
  "+bellkeeper": {
   "trade": [["trade", null, [1, 2, 3, 4, 5, 6, 7]]]

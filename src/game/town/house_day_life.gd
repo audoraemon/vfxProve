@@ -208,9 +208,11 @@ static func reaches(s: Structure, points: Array, radius: float) -> bool:
 ## Draws `breed`'s sheet frame (row, col; a column past the row's last holds the last) with its feet at `at` (the canvas item's px),
 ## mirrored when `facing` is -1, over a small shadow. The breed's shape from rows when it has no sheet. Used by the dogs too.
 static func draw_animal(c: CanvasItem, breed: Animal.Breed, row: int, col: int, at: Vector2, facing: int) -> void:
-	var shadow := Person.foot_shadow(Rect2(at + Vector2(-5.0, -1.0), Vector2(10.0, 2.0)), Color(0.0, 0.0, 0.0, 0.28))
-	c.draw_rect(shadow[0], shadow[1])
 	var sh := Animal.sheet(breed)
+	var shaped := PeopleArt.casts() and not sh.is_empty()
+	if not shaped:
+		var shadow := Person.foot_shadow(Rect2(at + Vector2(-5.0, -1.0), Vector2(10.0, 2.0)), Color(0.0, 0.0, 0.0, 0.28))
+		c.draw_rect(shadow[0], shadow[1])
 	if sh.is_empty():
 		var rows: Array = Animal.DOG_SIT if breed in Animal.DOGS else Animal.CAT_SIT
 		var pal: Array = Animal.PALETTE[breed]
@@ -234,8 +236,10 @@ static func draw_animal(c: CanvasItem, breed: Animal.Breed, row: int, col: int, 
 		row = Animal.Row.STILL
 		col = 0
 	col = clampi(col, 0, maxi(int(frames[row]) - 1, 0))
-	c.draw_set_transform(at.round(), 0.0, Vector2(float(facing), 1.0))
 	var k := Animal.sheet_scale(sh)  # (the sharper sheets are drawn smaller, here as in the streets)
+	if shaped:
+		PeopleArt.draw_cast(c, sh.tex, Rect2(col * cell, row * cell, cell, cell), foot, k, facing, at.round())
+	c.draw_set_transform(at.round(), 0.0, Vector2(float(facing), 1.0))
 	c.draw_texture_rect_region(sh.tex, Rect2(-foot.x * k, -foot.y * k, cell * k, cell * k), Rect2(col * cell, row * cell, cell, cell))
 	c.draw_set_transform(Vector2.ZERO)
 
@@ -589,7 +593,7 @@ func _draw_piece(c: Node2D, p: Plan) -> void:
 		# A short line carries two pieces: three would hang over each other.
 		for i in [0, 1, 2] if absf(tb.x - ta.x) >= WASH_THREE else [0, 2]:
 			var q := ta.lerp(tb, (i + 1) / 4.0) + Vector2(0.0, SAG * (1.0 - absf(float(i) - 1.0) * 0.5))
-			SmallProps.draw_washing(c, ArtKit.pick(p.seed, 57 + i, SmallProps.WASHING.size()), q, p.cloth_col[i], sin(TAU * (sway_t + i / 3.0)) * 1.2)
+			SmallProps.draw_washing(c, ArtKit.pick(p.seed, 57 + i, SmallProps.wash_kinds()), q, p.cloth_col[i], sin(TAU * (sway_t + i / 3.0)) * 1.2)
 	if p.shows_boxes():
 		var at := (Iso.ground_to_screen(p.box_at) - o + Vector2(0.0, -roundf(p.s.height * BOX_UP))).round()
 		var buds: Array[Color] = []

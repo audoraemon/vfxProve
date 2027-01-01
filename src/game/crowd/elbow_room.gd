@@ -119,6 +119,9 @@ var _after := PackedInt32Array()
 var _next := 0
 ## The town's dogs and cats, looked at after the people; and how many times everyone has looked.
 var _pets: Array = []
+## The carts in the streets stand after the people in the lists: from which place on, and whose each is.
+var _carts_from := 0
+var _whose: Array = []
 var _looks := 0
 ## The place before a stall -> the step aside at which a shopper there is seen (CityDef.stall_steps()).
 var _stalls := {}
@@ -318,8 +321,40 @@ func _gather() -> void:
 		var cell := (floori(drawn.x / CELL) & MASK) + (floori(drawn.y / CELL) & MASK) * (MASK + 1)
 		_after.append(_first[cell])
 		_first[cell] = i
+	_add_carts()
 	_looks += 1
 	_pets = _crowd.animals.animals.duplicate() if lanes and is_instance_valid(_crowd.animals) else []
+
+
+## Nobody is drawn in a cart, a donkey or a cart that lies about: they are bodies here, but they do not step aside themselves.
+func _add_carts() -> void:
+	_carts_from = _who.size()
+	_whose.clear()
+	if not lanes or not is_instance_valid(_crowd.carts):
+		return
+	for b: Array in _crowd.carts.bodies():
+		var at: Vector2 = b[0]
+		var go: Vector2 = b[1]
+		var i := _who.size()
+		_who.append(null)
+		_whose.append(b[2])
+		_at.append(at)
+		_go.append(go)
+		_aside.append(Vector2.ZERO)
+		_soon.append(Vector2.ZERO)
+		_body.append(BODY)
+		_way.append(Way.FIXED if go == Vector2.ZERO else Way.WALKS)
+		_left.append(INF)
+		_end.append(at)
+		_stood.append(INF)
+		var cell := (floori(at.x / CELL) & MASK) + (floori(at.y / CELL) & MASK) * (MASK + 1)
+		_after.append(_first[cell])
+		_first[cell] = i
+
+
+## Whether body `k` is his own cart.
+func _his(k: int, p: Person) -> bool:
+	return k >= _carts_from and is_instance_valid(_whose[k - _carts_from]) and _whose[k - _carts_from] == p
 
 
 ## Whether he gets nowhere for all his steps: his way of the last second or so, evened out.
@@ -529,7 +564,7 @@ func _look_round(i: int, seconds: float) -> void:
 			while j >= 0:
 				var k := j
 				j = _after[k]
-				if k == i:
+				if k == i or _his(k, p):
 					continue
 				var goes := _way[k] == Way.WALKS
 				var unit := UNIT if lanes else Vector2(2.0 / (body.x + _body[k].x), 2.0 / (body.y + _body[k].y))
@@ -611,7 +646,7 @@ func _gaze(i: int, p: Person) -> void:
 		for x in range(cx - 1, cx + 2):
 			var j := _first[(x & MASK) + (y & MASK) * (MASK + 1)]
 			while j >= 0:
-				if j != i and _way[j] != Way.WALKS:
+				if j != i and j < _carts_from and _way[j] != Way.WALKS:
 					var off := _at[j] + _aside[j] - here
 					off.y *= 2.0
 					var far := off.length()

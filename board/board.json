@@ -1,10 +1,14 @@
 {
- "hash": "607bec9098419931",
- "updated": "2027-01-01T15:21:03+07:00",
+ "hash": "c7c7f4d1f7057765",
+ "updated": "2027-01-01T16:42:54+07:00",
  "changes": {
-  "date": "<t:1798791663:f>",
+  "date": "<t:1798796574:f>",
   "items": [
-   "Done: Crusade War: the men, not all alike (visual round 2 of 6)"
+   "Done: Livelier town 1 and 2: painted lanterns and washing, people who carry and sit",
+   "Done: Livelier town 3: a market with real trades",
+   "Done: Livelier town 4: carts on the streets",
+   "New: New townspeople, street life and small animals (in progress)",
+   "New: Crusade War: the fight (visual round 3 of 6) (in progress)"
   ]
  },
  "snapshot": {
@@ -1101,7 +1105,7 @@
    },
    "lively-people": {
     "title": "Livelier town 1 and 2: painted lanterns and washing, people who carry and sit",
-    "status": "doing",
+    "status": "done",
     "area": "Town",
     "needs_you": false,
     "branch": "feat/lively-town",
@@ -1173,7 +1177,7 @@
    },
    "market-trades": {
     "title": "Livelier town 3: a market with real trades",
-    "status": "todo",
+    "status": "done",
     "area": "Town",
     "needs_you": false,
     "branch": "feat/lively-town",
@@ -2260,6 +2264,15 @@
     "updated": "2026-11-13",
     "order": 901
    },
+   "town-folk": {
+    "title": "New townspeople, street life and small animals",
+    "status": "doing",
+    "area": "Town",
+    "needs_you": false,
+    "branch": "feat/town-folk",
+    "updated": "2027-01-01",
+    "order": 983
+   },
    "town-suspicion": {
     "title": "Town Suspicion: weather-like powers raise doubt before the bell",
     "status": "done",
@@ -2280,7 +2293,7 @@
    },
    "town-traffic": {
     "title": "Livelier town 4: carts on the streets",
-    "status": "todo",
+    "status": "done",
     "area": "Town",
     "needs_you": false,
     "branch": "feat/lively-town",
@@ -2983,6 +2996,16 @@
     "updated": "2026-12-31",
     "order": 1
    },
+   "war-fight-look": {
+    "title": "Crusade War: the fight (visual round 3 of 6)",
+    "status": "doing",
+    "area": "Soldiers",
+    "version": "CW4",
+    "needs_you": false,
+    "branch": "feat/war-fight-look",
+    "updated": "2027-01-01",
+    "order": 1
+   },
    "war-marks": {
     "title": "Crusade War: the army marks the land",
     "status": "done",
@@ -3130,10 +3153,34 @@
   "branches": [
    {
     "name": "claude/nostalgic-snyder-0415af",
-    "ahead": 12,
+    "ahead": 14,
     "behind": 14,
     "date": "2027-01-01",
-    "subject": "docs: Passage's frame times by night, and what had made four powers slower",
+    "subject": "docs: frame times of Skylift's beam by night",
+    "pushed": false
+   },
+   {
+    "name": "feat/war-fight-look",
+    "ahead": 5,
+    "behind": 0,
+    "date": "2027-01-01",
+    "subject": "feat: arrows fly in an arc and come down with their blow (the fight, second part)",
+    "pushed": false
+   },
+   {
+    "name": "feat/staging",
+    "ahead": 2,
+    "behind": 0,
+    "date": "2027-01-01",
+    "subject": "fix: loudness rows for the sounds of the carts and the market",
+    "pushed": true
+   },
+   {
+    "name": "feat/lively-town",
+    "ahead": 2,
+    "behind": 0,
+    "date": "2027-01-01",
+    "subject": "fix: loudness rows for the sounds of the carts and the market",
     "pushed": false
    },
    {
@@ -3153,19 +3200,11 @@
     "pushed": true
    },
    {
-    "name": "feat/staging",
-    "ahead": 0,
+    "name": "feat/town-folk",
+    "ahead": 1,
     "behind": 0,
     "date": "2027-01-01",
-    "subject": "chore: the living town's recipe script drops a recording it does not use",
-    "pushed": true
-   },
-   {
-    "name": "feat/lively-town",
-    "ahead": 0,
-    "behind": 0,
-    "date": "2027-01-01",
-    "subject": "chore: the living town's recipe script drops a recording it does not use",
+    "subject": "feat: a livelier town: a market of twelve trades, loads, seats and carts",
     "pushed": false
    },
    {

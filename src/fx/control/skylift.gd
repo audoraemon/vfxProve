@@ -63,8 +63,16 @@ const STAGGER := 0.02
 const DROP_H := 260.0
 ## The sky's light on the walls round it.
 const BLUE := Color(0.20, 0.29, 0.38)
-## The second place's stones fall away this long before the take.
+## A thread of light marks the second place this long before the take.
 const T_OPEN := 0.3
+const SH_BEAM := preload("res://shaders/lift_beam.gdshader")
+const TALL := 640.0
+## How wide the tube stands against the circle it takes, and px half the bright shaft in its middle.
+const TUBE := 0.30
+const SHAFT := 11.0
+## Those taken turn to light over this long before the take, and back where they are set down.
+const T_LIGHT := 0.45
+const PALE := [Color(0.27, 0.56, 0.92), Color(0.46, 0.75, 0.97), Color(0.70, 0.89, 0.99), Color(0.89, 0.96, 0.98)]
 
 ## This cast's circle and take time at its ability level (RADIUS and T_TAKE at level 1).
 var lv_radius := RADIUS
@@ -89,9 +97,8 @@ var heap: Structure = null
 var _land := Vector2.INF
 var _seed := 0
 var _heap_node: Node2D
-var _well: QuadFx
-var _well_to: QuadFx
-var _wind: PassageParts.Wind
+var _beam: Array[QuadFx] = []
+var _beam_to: Array[QuadFx] = []
 ## The goods seen rising, with their places at the first click (set before the take, for the drawing).
 var _rising: Array = []
 ## Stay Put: those rooted now, by instance id -> [Person, the "slow" they had before (or null)].
@@ -172,16 +179,13 @@ func _build() -> void:
 	if not DominionParts.staged(self):
 		return
 	at(lv_t_take - RISE, _show_rise)
-	# The stones of the place come loose and fall away, one by one from the middle, over open sky; a wind comes up through it, round those who stand
-	# there. The place where they are to be set down opens a moment before they come, and closes under them.
-	_well = _opening(origin)
-	_well.tween_param("loose", 0.0, 1.0, lv_t_take * 0.4, 0.0, Tween.TRANS_QUAD, Tween.EASE_OUT)
-	_well.tween_param("open", 0.0, 1.0, lv_t_take * 0.8, lv_t_take * 0.2, Tween.TRANS_QUAD, Tween.EASE_OUT)
-	_wind = PassageParts.wind(self, origin, lv_radius, 230.0, _seed)
-	_wind.blow(0.0, 1.0, lv_t_take * 0.75)
-	at(lv_t_take * 0.25, func() -> void: PassageParts.stones(self, origin, lv_radius * 0.35, 9, _seed + 3))
-	at(lv_t_take * 0.55, func() -> void: PassageParts.stones(self, origin, lv_radius * 0.8, 12, _seed + 4))
+	# A thread of light comes down on the place and opens into a beam; its light lies over the whole circle it will take, and those in it turn to light.
+	_beam = _let_down(origin, 0.05)
+	_drive(_beam, "wide", 0.05, 1.0, lv_t_take * 0.45, 0.0, Tween.TRANS_CUBIC, Tween.EASE_OUT)
+	_drive(_beam, "power", 0.55, 1.0, lv_t_take * 0.9, 0.0, Tween.TRANS_SINE, Tween.EASE_IN_OUT)
+	_drive(_beam, "climb", 0.0, 420.0, lv_t_take + 0.3, 0.0, Tween.TRANS_QUAD, Tween.EASE_IN)
 	at(lv_t_take - T_OPEN, _show_landing)
+	at(lv_t_take - T_LIGHT, func() -> void: _turn_to_light(origin, [], false))
 	var light := PassageParts.light(self, origin, lv_radius * 2.2, BLUE)
 	light.tween_param("intensity", 0.0, 2.0, lv_t_take, 0.0, Tween.TRANS_QUAD, Tween.EASE_IN)
 	light.tween_param("intensity", 2.0, 0.0, 0.3, lv_t_take)
@@ -191,21 +195,64 @@ func _build() -> void:
 	ctx.shake.add_trauma(0.1)
 
 
-## A piece of sky in the ground at `at_ground`, still shut.
-func _opening(at_ground: Vector2) -> QuadFx:
-	var q := PassageParts.well(self, at_ground, lv_radius, PassageParts.SH_SKY)
-	if PassageParts.by_night():
-		q.set_param("bright", 1.5)
-		q.set_param("below", Vector3(0.50, 0.64, 0.95))
+## The beam's light on the ground round `at_ground`, over the whole circle it takes.
+func _light_on(at_ground: Vector2) -> QuadFx:
+	var q := FxParts.quad(self, SH_BEAM, Vector2.ONE * lv_radius * 3.9, ctx.ground)
+	q.position = at_ground
+	q.z_index = 3
+	q.set_param("middle", Iso.ground_to_screen(at_ground).round())
+	q.set_param("radius", lv_radius)
+	q.set_param("night", 1.0 if PassageParts.by_night() else 0.0)
+	q.set_param("part", 3)
 	return q
 
 
-## The second place opens, T_OPEN before the take.
+## A beam let down on `at_ground`: its light on the ground, its far wall, the shaft in its middle and its near wall, each sorted among the people and the houses
+## where it stands.
+func _let_down(at_ground: Vector2, open: float) -> Array[QuadFx]:
+	var out: Array[QuadFx] = []
+	var sp := Iso.ground_to_screen(at_ground).round()
+	var half := FxParts.particle_radius(lv_radius) * TUBE
+	out.append(_light_on(at_ground))
+	for part: int in [0, 2, 1]:
+		var wide := SHAFT if part == 2 else half
+		var q := FxParts.quad(self, SH_BEAM, Vector2(wide * 2.0 + 2.0, TALL + wide * 0.5), ctx.world, Vector2(0.5, TALL / (TALL + wide * 0.5)))
+		# (Sorted by its far edge, its middle, its near edge; drawn on its foot.)
+		var sort := Vector2(0, half * 0.5 * (-1.0 if part == 0 else (1.0 if part == 1 else 0.0))).round()
+		q.position = sp + sort
+		q.set_param("lift", -sort.y)
+		q.set_param("half_px", wide)
+		q.set_param("tall", TALL)
+		q.set_param("part", part)
+		q.set_param("night", 1.0 if PassageParts.by_night() else 0.0)
+		out.append(q)
+	for q in out:
+		q.set_param("wide", open)
+	return out
+
+
+## Drives one number of every piece of a beam.
+func _drive(beam: Array[QuadFx], param: StringName, from: float, till: float, seconds: float, delay := 0.0, trans := Tween.TRANS_LINEAR, how := Tween.EASE_IN_OUT) -> void:
+	for q in beam:
+		if is_instance_valid(q):
+			q.tween_param(param, from, till, seconds, delay, trans, how)
+
+
+## The second place is marked, T_OPEN before the take: a thread of light.
 func _show_landing() -> void:
-	_well_to = _opening(to)
-	_well_to.tween_param("loose", 0.0, 1.0, T_OPEN * 0.5)
-	_well_to.tween_param("open", 0.0, 1.0, T_OPEN, 0.0, Tween.TRANS_QUAD, Tween.EASE_OUT)
-	PassageParts.stones(self, to, lv_radius * 0.6, 8, _seed + 5)
+	_beam_to = _let_down(to, 0.03)
+	_drive(_beam_to, "power", 0.0, 0.5, T_OPEN * 0.9)
+
+
+## Those at `at_ground` seen as figures of light: `who` (nobody named: whoever the beam would take), turning to light, or `back` from it.
+func _turn_to_light(at_ground: Vector2, who: Array, back: bool) -> void:
+	var g := Lit.new()
+	g.fx = self
+	g.middle = at_ground
+	g.who = who
+	g.back = back
+	g.position = Iso.ground_to_screen(at_ground).round() + Vector2(0, FxParts.particle_radius(lv_radius) * 0.5 + 1.0)
+	track(g, ctx.world)
 
 
 ## The goods begin to rise into the column (what stands there now; the take itself reads the place again).
@@ -223,15 +270,14 @@ func _show_rise() -> void:
 ## Everything is taken, and set down.
 func _take() -> void:
 	var set_down: Array = []
-	var swept: PassageParts.Swept = null
+	var gone: Gone = null
 	if DominionParts.staged(self):
-		swept = PassageParts.Swept.new()
-		swept.middle = Iso.ground_to_screen(origin)
-		swept.z_index = 5
-		track(swept, ctx.overhead)
+		gone = Gone.new()
+		gone.z_index = 5
+		track(gone, ctx.overhead)
 	for e in lifted_at(ctx.field, origin, lv_radius):
-		if swept != null:
-			swept.add(e)
+		if gone != null:
+			gone.add(e)
 		if e.fold(to + (e.ground_pos - origin)):
 			taken += 1
 			set_down.append(e)
@@ -257,22 +303,28 @@ func _take() -> void:
 	ctx.impact.hitstop(0.05)
 	ctx.impact.aberration(2.0, 0.3)
 	ctx.shake.add_trauma(0.35)
-	# Where they stood: the wind takes them up, then dies, and the stones come back over the sky.
-	if is_instance_valid(_well):
-		_well.tween_param("open", 1.0, 0.0, 0.55, 0.12, Tween.TRANS_QUAD, Tween.EASE_IN)
-		_well.tween_param("loose", 1.0, 0.0, 0.7, 0.6)
-		_well.life = _well.age + 1.32
-	if is_instance_valid(_wind):
-		_wind.blow(1.0, 0.0, 0.6, 0.15)
-	# Where they are set down: the wind comes down with them, dust goes out from under it, and the sky closes before a foot falls through.
-	if is_instance_valid(_well_to):
-		_well_to.tween_param("open", 1.0, 0.0, 0.3, 0.02, Tween.TRANS_QUAD, Tween.EASE_IN)
-		_well_to.tween_param("loose", 1.0, 0.0, 0.8, 0.5)
-		_well_to.life = _well_to.age + 1.32
-	var down := PassageParts.wind(self, to, lv_radius, 190.0, _seed + 9, true)
-	down.blow(1.0, 0.0, T_SET + 0.5)
+	# Where they stood: the beam draws together into a thread and is gone, and a wave of light runs out over the ground.
+	_drive(_beam, "power", 1.2, 0.0, 0.34, 0.0, Tween.TRANS_QUAD, Tween.EASE_IN)
+	_drive(_beam, "wide", 1.0, 0.04, 0.26, 0.0, Tween.TRANS_CUBIC, Tween.EASE_IN)
+	# Where they are set down: the thread bursts open, and they stand in its light as it dies.
+	if _beam_to.is_empty():
+		_show_landing()
+	_drive(_beam_to, "wide", 0.03, 1.0, 0.11, 0.0, Tween.TRANS_CUBIC, Tween.EASE_OUT)
+	_drive(_beam_to, "power", 1.2, 0.0, T_SET + 0.25, 0.0, Tween.TRANS_SINE, Tween.EASE_IN)
+	_drive(_beam_to, "climb", 200.0, 0.0, T_SET + 0.25)
+	_turn_to_light(to, set_down, true)
+	for beam: Array[QuadFx] in [_beam, _beam_to]:
+		for q in beam:
+			if is_instance_valid(q):
+				q.life = q.age + T_SET + 0.5
+		if not beam.is_empty() and is_instance_valid(beam[0]):
+			beam[0].tween_param("wave", 0.1, 1.0, 0.5, 0.0, Tween.TRANS_QUAD, Tween.EASE_OUT)
 	PassageParts.dust_ring(self, to, lv_radius * 0.75, _seed + 11)
-	PassageParts.dust_ring(self, origin, lv_radius * 0.9, _seed + 12, 30, Vector2(-60, -15), Vector2(3, 6))
+	for place: Vector2 in [origin, to]:
+		var bits := PassageParts.grains(self, ctx.overhead, Iso.ground_to_screen(place), PixelParticles.Shape.STREAK, [PALE[3], PALE[2], PALE[1], PALE[0]], _seed + 21)
+		bits.gravity = -60.0 if place == origin else 160.0
+		bits.burst(26, {"radius": FxParts.particle_radius(lv_radius) * 0.8, "speed": Vector2(0, 10), "alt": Vector2(4, 120),
+			"alt_speed": Vector2(120, 320) if place == origin else Vector2(-60, 40), "life": Vector2(0.35, 0.8), "size": Vector2(1, 2)})
 	var light := PassageParts.light(self, to, lv_radius * 2.2, BLUE, 2.0)
 	light.tween_param("intensity", 2.0, 0.0, T_SET + 0.4)
 	light.life = T_SET + 0.42
@@ -398,12 +450,12 @@ func _root(set_down: Array) -> void:
 	duration = maxf(duration, rooted_until + 0.1)
 	if not DominionParts.staged(self):
 		return
-	# The place is held: the stones they were set down on stay loose, with the sky's light in their joints, until the hold wears off (one place for them
-	# all, however many were set down).
-	var pin := _opening(to)
-	pin.z_index = 2
-	pin.tween_param("loose", 0.0, 0.62, 0.4, 0.35)
-	pin.tween_param("fade", 1.0, 0.0, 1.2, STAY - 1.2)
+	# The place is held: the beam's light stays on the ground they were set down on, drawing in toward its middle, until the hold wears off (one place for
+	# them all, however many were set down).
+	var pin := _light_on(to)
+	pin.tween_param("power", 0.0, 0.45, 0.4, 0.35)
+	pin.tween_param("power", 0.45, 0.0, 1.2, STAY - 1.2)
+	pin.tween_param("climb", 0.0, 900.0, STAY)
 	pin.life = STAY + 0.05
 	var glow := PassageParts.light(self, to, lv_radius * 1.4, BLUE, 0.6)
 	glow.tween_param("intensity", 0.6, 0.0, 1.2, STAY - 1.2)
@@ -520,6 +572,76 @@ class Rise extends Node2D:
 			var rot := own * (2.5 + 2.0 * ArtKit.hash01(i, 5)) * (1.0 if i % 2 == 0 else -1.0)
 			WindfallFx.paint_piece(self, g, p, rot, 1.0 - 0.7 * own)
 			i += 1
+		draw_set_transform(Vector2.ZERO)
+
+
+## People as figures of light: over those standing in the beam it comes up in steps, over those just set down it goes.
+class Lit extends Node2D:
+	var fx: SkyliftFx
+	var middle := Vector2.ZERO
+	var who: Array = []
+	var back := false
+	var _age := 0.0
+	var _beat := PassageParts.Beat.new()
+
+	func _process(delta: float) -> void:
+		_age += delta
+		if _age >= T_LIGHT or not is_instance_valid(fx):
+			queue_free()
+		elif _beat.due(delta):
+			queue_redraw()
+
+	func _draw() -> void:
+		var k := clampf(_age / T_LIGHT, 0.0, 1.0)
+		if back:
+			k = 1.0 - maxf(k - 0.2, 0.0) / 0.8
+		var tone: Color = PALE[0] if k < 0.5 else (PALE[1] if k < 0.8 else Color.WHITE)  # blue against the pale ground; white only as they go
+		if PassageParts.by_night() and k < 0.8:
+			tone = Color(0.60, 0.88, 1.0)  # (the night dims all that is not white-hot)
+		tone.a = roundf(minf(k * 1.3, 1.0) * 5.0) / 5.0
+		if tone.a <= 0.0:
+			return
+		for e in (who if back else SkyliftFx.lifted_at(fx.ctx.field, middle, fx.lv_radius)):
+			if not is_instance_valid(e) or not e is Person:
+				continue
+			var p := e as Person
+			var sil := ShadowPlayFx.sil_of(p)
+			if not sil.has_area() or p.drawn_atlas == null:
+				continue
+			draw_set_transform(((p.get_global_transform() * Transform2D(0.0, p._draw_origin)).origin - global_position).round())
+			draw_texture_rect_region(p.drawn_atlas, p.drawn_dst, sil, tone)
+		draw_set_transform(Vector2.ZERO)
+
+
+## Those taken, as they go: figures of light drawn out thin and up the beam, while they themselves already stand elsewhere. add() them before they are moved.
+class Gone extends Node2D:
+	const LIFE := 0.36
+	var _who: Array = []
+	var _age := 0.0
+
+	func add(e: Node2D) -> void:
+		var p := e as Person
+		if p == null or p.drawn_atlas == null:
+			return
+		var sil := ShadowPlayFx.sil_of(p)
+		if sil.has_area():
+			_who.append([p.drawn_atlas, sil, p.drawn_dst, (p.get_global_transform() * Transform2D(0.0, p._draw_origin)).origin])
+
+	func _process(delta: float) -> void:
+		_age += delta
+		if _age >= LIFE:
+			queue_free()
+		queue_redraw()
+
+	func _draw() -> void:
+		for i in _who.size():
+			var w: Array = _who[i]
+			var k := clampf(_age / LIFE * 1.35 - 0.35 * ArtKit.hash01(i, 2), 0.0, 1.0)
+			if k >= 1.0:
+				continue
+			var tone: Color = Color.WHITE if k < 0.7 else PALE[2]  # (they end as a line, not as a fog)
+			draw_set_transform(((w[3] as Vector2) + Vector2(0, -k * k * 330.0)).round(), 0.0, Vector2(maxf(1.0 - 1.3 * k, 0.12), 1.0 + 5.0 * k))
+			draw_texture_rect_region(w[0], w[2], w[1], tone)
 		draw_set_transform(Vector2.ZERO)
 
 

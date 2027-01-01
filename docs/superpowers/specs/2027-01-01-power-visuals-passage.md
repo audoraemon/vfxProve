@@ -17,13 +17,15 @@ Recommended: A, with B's wind as its breath.
 
 **Decided by the user (2027-01-01):** A, from a picture of all three sketched on Skylift by day and by night.
 
+**Changed by the user (2027-01-01), for Skylift alone:** "Skylift looks too different from the original, I still want it like a teleport beam." Skylift is a beam again; the other nine keep the opening.
+
 ## What is wrong now, and what each becomes
 
 Judged from photographs of the version before (`41345b936`), by day and by night, five moments each. The right column is written for direction A.
 
 | Power | Now | It becomes |
 |---|---|---|
-| Skylift | A ruler-straight neon beam, a white blot, white spokes, glassy hoops. Houses turn white. | The paving opens on the sky: clouds drift deep under the feet of those it takes, a wind goes up round them with straw and dust. At the second place the same sky closes under them as they come down. |
+| Skylift | A ruler-straight neon beam, a white blot, white spokes, glassy hoops. Houses turn white. | Still a teleport beam: a round tube of blue light one sees through, with rings climbing in its walls and a white-hot shaft in its middle. Its light lies over the whole circle it takes, with the paving still to be seen. Those it takes turn to figures of light and are drawn up thin; a thread of light marks the second place and bursts open as they arrive. |
 | Mirrorfold Passage | Two white frames drawn over ground and roofs alike. No mirror, no reflection. | Two sheets of still, silvered glass on the paving, under houses and people: the houses beside them stand in them upside down, and so does whoever walks over. A thin bevelled edge. A crossing sends one ripple through both. |
 | The Folded Ward | A violet wire fence with drawn arrows, a violet glaze over the square. | A wall of folded air, as heavy as thick old glass: each pleat bends the town behind it, one face lit, one in shade, with a foot that casts a shadow. Which way it lets people pass shows by the way its folds lean and run. |
 | Door to the Deep | A black disc with a clean white rim. | A hole broken in the paving: torn edge, wet stone and earth down its far wall, water that bends over the lip and falls into the dark. |
@@ -52,12 +54,12 @@ shader that includes the hole and says what is seen through it.
 | `shaders/lane_glass.gdshaderinc` | Which pixels lie on Mirrorfold's glass, and the ring that runs through it. |
 | `PassageParts.well()` | The quad for such a hole. |
 | `PassageParts.light()`, `flare()` | A light the walls, the people and the war know of, without a pool of its own on the ground. Its colour is calm, so no wall goes white. |
-| `PassageParts.dust_ring()`, `stones()`, `wind()`, `Swept` | Dust that rolls out, stones thrown up, a wind with straw in it, the picture of those who are carried off. |
+| `PassageParts.dust_ring()`, `stones()` | Dust that rolls out, stones thrown up. |
 | `PassageParts.dice()` | Stands in for what an old picture drew from the god's dice. |
 
 | Power | Its own shaders | What went |
 |---|---|---|
-| Skylift | `sky_well` | beam, blot, spokes, hoops |
+| Skylift | `lift_beam` (its two walls, its shaft and its light on the ground) | blot, spokes, hoops |
 | Mirrorfold Passage | `mirror_fold`, `mirror_image` | the two frames over the roofs |
 | The Folded Ward | `fold_wall`, `fold_foot` | the drawn wall, the glaze over the square |
 | Door to the Deep | `deep_water` | five drawn layers and the bent screen; one picture now |

@@ -108,7 +108,8 @@ vec4 torn(vec2 s, out bool deep, out float fall) {
 		col = lean > 0.55 ? vec4(1.0, 0.95, 0.84, 0.20 * shaken) : vec4(0.08, 0.07, 0.11, 0.28 * shaken);
 	}
 	if (open > 0.0) {
-		if (over < 0.8 && (gone(s + vec2(0.0, 1.0)) || gone(s - vec2(1.0, 0.0)) || gone(s + vec2(1.0, 0.0)))) {
+		// (One px on lies another stone only where the joint is near, or well inside the hole: the rest need not look.)
+		if (over < 0.8 && (st.z < 0.2 || length(g) < radius * open - 0.6) && (gone(s + vec2(0.0, 1.0)) || gone(s - vec2(1.0, 0.0)) || gone(s + vec2(1.0, 0.0)))) {
 			col = vec4(min(stone_top * 1.32, vec3(0.86)), 0.75);
 		}
 		float glow = floor(exp(-max(length(g) - radius * open + 0.1, 0.0) * 3.4) * 5.0 + 0.5) / 5.0 * mix(0.26, 0.34, night) * smoothstep(0.0, 0.3, open);

@@ -86,8 +86,8 @@ static var _hd_big: Texture2D
 static var _hd_big_white := Rect2()
 ## The Crusade War's foot soldiers are not all alike (docs/superpowers/specs/2026-12-31-kak-war-men-look-design.md): each kind in several looks (head, shield, cloth, height) on a sheet of its own
 ## (looks.png, tools/dev/men/make_looks.py). A design may name one after a "~" ("militia_spear~3"): his frames, silhouettes and cheers are that look's, all else is his kind's. Read when the
-## first of them is asked for: a town has none. `-- --men=old` has every man of a kind in one look again.
-static var war_looks := not "--men=old" in OS.get_cmdline_user_args()
+## first of them is asked for: a town has none. Off only in the test that the looks change no battle.
+static var war_looks := true
 static var _looks := {}
 static var _looks_atlas: Texture2D
 static var _looks_white := Rect2()

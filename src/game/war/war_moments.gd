@@ -42,6 +42,8 @@ const FRONT_MARGIN := Vector2(90.0, 80.0)
 
 var fx: WarFx
 var flags: WarFlags
+## What flies of a blow (WarFight).
+var sparks: WarSparks
 ## The kinds of cue answered, newest last (a test reads it).
 var heard: Array[StringName] = []
 
@@ -72,6 +74,8 @@ func setup(d: CrusadeDirector, ctx: FxContext) -> WarMoments:
 	fx = WarFx.new()
 	fx.name = "WarFx"
 	add_child(fx)
+	sparks = WarSparks.new()
+	add_child(sparks)
 	flags = WarFlags.new()
 	flags.name = "WarFlags"
 	flags.z_index = 3
@@ -137,10 +141,30 @@ func _on_struck(e: DummyEnemy, by: DummyEnemy) -> void:
 	var b := by as Person
 	if a == null or b == null or a.side == 0 or b.side == 0 or a.side == b.side:
 		return
+	if WarFight.on:
+		_blow(a, b)
+		return
 	_clash_n += 1
 	if _clash_n % CLASH_EVERY != 0:
 		return
 	fx.clash((a.ground_pos + b.ground_pos) * 0.5)
+
+
+## `b` has struck `a`: what flies of it, where the camera sees it. An arrow tells for itself (_arrow_landed).
+func _blow(a: Person, b: Person) -> void:
+	if b.shoots() or not a._in_view():
+		return
+	var design := b.design_worn()
+	sparks.blow(b.ground_pos, a.ground_pos, WarFight.arm_of(design), WarFight.meets(a.design_worn()), maxf(a.deck_h, b.deck_h))
+	var d := _director()
+	if d == null or not is_instance_valid(d.dust) or a.deck_h > 0.0 or WarLand.wet(a.ground_pos):
+		return
+	_clash_n += 1
+	if WarFight.rides(design):
+		d.dust.clods(a.ground_pos, 4)
+		d.dust.add(a.ground_pos, true)
+	elif _clash_n % CLASH_EVERY == 0:
+		d.dust.add(a.ground_pos)
 
 
 func _on_cue(kind: StringName, at: Vector2) -> void:

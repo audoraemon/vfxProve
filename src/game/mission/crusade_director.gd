@@ -574,6 +574,7 @@ func _squad(side: int, unit: String, n: int, role: String, at: Vector2, kind: St
 func _dress_figure(sq: WarSquad, p: Person, unit: String, side: int) -> void:
 	var role := sq.role_of(p)
 	_fig[p] = true
+	p.war_fight = WarFight.on
 	if p.fight_reach > 1.0 and shots != null:
 		p.shot_layer = shots
 		p.shot_kind = WarShots.Kind.BOLT if unit == WarUnits.H3 else WarShots.Kind.ARROW

@@ -328,5 +328,5 @@ static func _same_battle(t) -> void:
 static func _old(t) -> void:
 	PeopleArt.set_war_looks(false)
 	t.check(PeopleArt.looks_of("crusader_footman") == 1 and PeopleArt.look_name("crusader_footman", 7) == "crusader_footman" and PeopleArt.looks_at("crusader_footman").is_empty(),
-		"--men=old: all alike again")
+		"without the looks all are alike")
 	PeopleArt.set_war_looks(true)

@@ -595,6 +595,12 @@ var _down_lie := DOWN_SECONDS  # how long the pending knock-down will lie
 var _getup_left := 0.0
 ## Seconds left of showing the swing pose after a blow it struck.
 var _swing_left := 0.0
+## The Crusade's fight as it is shown (WarFight; off for everybody in a town). A blow on him makes him give way once the blade is down: when that is, on his own clock (`_reel_at`), and where to,
+## in screen pixels (`_reel_way`). `_blows_until`: till then he shows a blow, his own or another's. No rule reads any of them.
+var war_fight := false
+var _reel_at := -INF
+var _reel_way := Vector2.ZERO
+var _blows_until := -INF
 ## Seconds left frozen in fright before running (v0.11.2, STARTLE); see startled().
 var _startle_left := 0.0
 ## The flinch (fair life, 2026-11-20): seconds left of it, how long it has run and where it looks.
@@ -1034,6 +1040,8 @@ func die(kind: StringName, source := Vector2.INF) -> void:
 		knock_down(deathless_lie, true)
 		return
 	super(kind, source)
+	if war_fight and kind == &"frenzy":
+		_flash = 0.0  # (no man turns white on the Crusade's field)
 
 
 ## For the people sprites only: whether it stepped this tick, and whether toward the back of the screen.
@@ -1253,8 +1261,7 @@ func face_toward(dir: Vector2) -> void:
 ## Shoots at the ground point `to` where no Person stands (a rank of the Great Host): the swing shows and the shot flies as at a figure. The blow is the caller's.
 func shoot_at_point(to: Vector2) -> void:
 	_facing = 1 if to.x - to.y > ground_pos.x - ground_pos.y else -1
-	_swing_left = SWING_SHOW
-	_struck_out_at = _life_t
+	_strikes_now()
 	if shot_layer != null and fight_reach > 1.0:
 		shot_layer.add(ground_pos, to, shot_kind, 0.0, deck_h, 0.0)
 
@@ -1264,9 +1271,51 @@ func shoot_at_point(to: Vector2) -> void:
 func strike_by(foe: Person, blow: float) -> void:
 	if is_frozen() or is_down() or (crowd != null and crowd.disarmed(self, foe)):
 		return
+	_strikes_now()
+	foe.hurt(blow * blow_scale, self)
+
+
+## His blow or his shot falls now: the swing shows, and his arm must rest.
+func _strikes_now() -> void:
 	_swing_left = SWING_SHOW
 	_struck_out_at = _life_t
-	foe.hurt(blow * blow_scale, self)
+	if war_fight:
+		_blows_until = maxf(_blows_until, _life_t + SWING_SHOW)
+
+
+## `by` has struck him (WarFight): he gives way when the blade is down, or now if it was an arrow.
+func reel(by: Person) -> void:
+	if _life_t < _reel_at:
+		return  # (one blow at a time)
+	var near := is_instance_valid(by)
+	_reel_at = _life_t + (0.0 if not near or by.shoots() else WarFight.BLADE_DOWN)
+	_reel_way = Vector2.ZERO
+	if near:
+		_reel_way = (Iso.ground_to_screen(ground_pos) - Iso.ground_to_screen(by.ground_pos)).normalized() * (WarFight.BACK_RIDDEN_PX if WarFight.rides(by.design_worn()) else WarFight.BACK_PX)
+	_blows_until = maxf(_blows_until, _reel_at + WarFight.REEL)
+
+
+## Whether his blow is a shot.
+func shoots() -> bool:
+	return shot_layer != null and fight_reach > 1.0
+
+
+## The pose code of the blow he strikes or takes now without its facing, or -1: he shows what he does as ever.
+func _blow_pose(facing: int) -> int:
+	if state != State.WANDER and state != State.KNOCKBACK:
+		return -1
+	var since := _life_t - _struck_out_at
+	if since < SWING_SHOW:
+		_design()
+		var n: int = _design_info[4][7 * 4 + facing]
+		return mini(int(since / SWING_SHOW * float(n)), n - 1) << 7 | 7 << 2
+	if _life_t < _reel_at + WarFight.REEL:
+		var guard := WarFight.guard_of(_design()) if _life_t >= _reel_at else -1
+		if guard >= 0:
+			return guard << 7 | 7 << 2
+		if state == State.KNOCKBACK:
+			return 0
+	return -1
 
 
 ## The seconds until his arm is ready again after his last blow or shot (0: ready).
@@ -3233,8 +3282,7 @@ func _fight_step(delta: float) -> void:
 		# Under Decree's NO ARMS (LawZone) no guard strikes, in it or into it (Crowd.disarmed()): he stands over him.
 		if _swing_in <= 0.0 and not (crowd != null and LawMark.is_guard(self) and crowd.disarmed(self, fight_target)):
 			_swing_in = fight_swing
-			_struck_out_at = _life_t
-			_swing_left = SWING_SHOW
+			_strikes_now()
 			if shot_layer != null and fight_reach > 1.0:
 				shot_layer.add(ground_pos, fight_target.ground_pos, shot_kind, 0.0, deck_h, fight_target.deck_h)
 			fight_target.hurt(_fight_blow * blow_scale, self)
@@ -3255,7 +3303,10 @@ func hurt(amount: float, by: Person) -> void:
 	health -= amount
 	if statuses.has(&"frail"):
 		health = 0.0  # the frail fall to any blow (Death Mark)
-	flash(0.08)
+	if war_fight:
+		reel(by)
+	else:
+		flash(0.08)
 	var lying := is_down()  # already on the ground: struck again, it neither slides nor rises sooner
 	if by != null and is_instance_valid(by) and not lying and not braced:
 		var away := ground_pos - by.ground_pos
@@ -4322,6 +4373,10 @@ func _sprite_pose_code() -> int:
 	if state == State.DEAD and _kind != &"gone":  # one gone through a door of stars does not fall: it fades standing
 		anim = 4
 		t = _dead_time
+		if war_fight and _kind == &"frenzy" and _life_t < _reel_at:
+			return facing  # (the blade is not down yet)
+		if war_fight and _kind == &"frenzy" and _life_t - _reel_at < _dead_time:
+			t = _life_t - _reel_at
 	elif _frozen > 0.0:
 		return facing
 	elif _scream_left > 0.0 and state == State.WANDER:
@@ -4340,6 +4395,8 @@ func _sprite_pose_code() -> int:
 	elif crouching and not striding:
 		anim = 3
 		t = STUMBLE_SECONDS  # the stumble's last frame, held
+	elif _life_t < _blows_until and _lift <= 8.0 and _blow_pose(facing) >= 0:
+		return _blow_pose(facing) | facing
 	elif _swing_left > 0.0 and state == State.WANDER:
 		anim = 7
 		t = SWING_SHOW - _swing_left
@@ -4641,6 +4698,8 @@ func _sprite_tint() -> Color:
 		if _kind == &"lightning" and int(_flash * 40.0) % 2 == 0:
 			return Color(COL_LIGHTNING_FLASH, 1.0)
 		return Color(1.0, 1.0, 1.0, 1.0)
+	if _life_t < _blows_until and _life_t >= _reel_at and _life_t < _reel_at + WarFight.LIT:
+		return WarFight.LIGHT
 	if is_frozen():
 		return Color(COL_ICE, 0.6 * clampf(_frozen, 0.0, 1.0))
 	if _kind == &"gravity" and state == State.DEAD:
@@ -4713,6 +4772,8 @@ func _draw_sprite(lift: int, top_only: int) -> void:
 		src.size.y = keep
 		sil.size.y = keep
 		dst.size.y = keep * sk
+	if _life_t < _blows_until and _lift <= 8.0:
+		dst.position += (_reel_way * WarFight.given(_life_t - _reel_at)).round()
 	var atlas: Texture2D = _design_info[6]
 	drawn_atlas = atlas
 	drawn_src = src
@@ -4985,6 +5046,8 @@ func _art_signature() -> int:
 func _sprite_signature() -> int:
 	if state == State.DEAD:
 		return super._art_signature()
+	if _life_t < _blows_until and _life_t >= _reel_at and _life_t < _reel_at + WarFight.REEL:
+		return -2 - int(_life_t * 1000.0)  # (he gives way: another picture every frame)
 	var code := _sprite_pose_code()
 	var sig: int = (code >> 2 & 31) * 4 + (code & 3)
 	sig = sig * 16 + (code >> 7) % 16

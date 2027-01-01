@@ -78,7 +78,7 @@ var _tpl: Array[Vector2] = []
 var _now := 0.0
 var _stepping := 0
 var _wounded := 0
-## Whether any of them was ever brought to half his health (the drawing looks for the lame then, and only then).
+## Whether any of them is at half his health or less (the drawing looks for the lame then, and only then).
 var lame := false
 ## How many ranks are OUT now.
 var _out := 0
@@ -307,6 +307,17 @@ func kill(i: int, to := State.DEAD) -> void:
 	_alive -= 1
 	_gap = true
 	_bounds_stale = true  # (nobody else moved: the points stand)
+	if lame and hp[i] <= hp_full * 0.5:
+		_look_for_lame()
+
+
+## Whether any of the living is still at half his health or less, now that one of those is gone.
+func _look_for_lame() -> void:
+	lame = false
+	for k in hp.size():
+		if is_living(k) and hp[k] <= hp_full * 0.5:
+			lame = true
+			return
 
 
 func _touch() -> void:
@@ -335,6 +346,7 @@ func heal_all() -> void:
 	if _wounded == 0:
 		return
 	_wounded = 0
+	lame = false
 	for i in hp.size():
 		if is_living(i):
 			hp[i] = hp_full

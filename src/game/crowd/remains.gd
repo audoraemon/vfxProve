@@ -125,7 +125,7 @@ func _oldest() -> Remain:
 var stirs := false
 var _stir_in := 0.0
 var _stir_seen := 0
-const STIR_TICK := 0.12
+const STIR_TICK := 0.2
 const STIR_ROUND := 1.9
 
 

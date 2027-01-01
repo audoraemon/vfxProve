@@ -287,13 +287,14 @@ static func _bleeds(t) -> void:
 	var w := WarStains.new()
 	w.add(Vector2(1.0, 1.0))
 	w.add(Vector2(4.0, 1.0), true)
-	t.check(w.count() == 2, "one stain a man")
+	w.add(Vector2(1.1, 1.1))
+	t.check(w.count() == 2, "one stain a man, none over another")
 	for k in 3:
 		w.sink(func(at: Vector2) -> bool: return at.x > 3.0)
 	t.check(w.count() == 1, "the ground that falls away takes its stain with it")
 	for k in WarStains.CAP + 50:
 		w.add(Vector2(float(k % 60) - 30.0, float(k / 60) - 8.0))
-	t.check(w.count() == WarStains.CAP, "never more than %d" % WarStains.CAP)
+	t.check(w.count() == WarStains.CAP and w._taken.size() == WarStains.CAP, "never more than %d" % WarStains.CAP)
 	w.free()
 	var s := CDT._world(1)
 	var d := s.d as CrusadeDirector
@@ -348,7 +349,7 @@ static func _still(d: CrusadeDirector) -> Array:
 	var out := []
 	for list: Array in [d.halcyon, d.ours]:
 		for sq: WarSquad in list:
-			out.append([sq.alive_count(), sq.centre()])
+			out.append([sq.alive_count(), sq.lead(), [sq.ranks._walk_s, sq.ranks._seen_at, sq.ranks.changes, sq.ranks.cur] if sq.ranks != null else []])
 	return [out, d.crowd._rng.state]
 
 

@@ -19,6 +19,8 @@ const DRAW := 0.55
 const SHOT_SHOW := 0.75
 ## His blow may come this much sooner or later than his arrow and is still that arrow's.
 const SAME_SHOT := 0.12
+## And that arrow's man is no farther than this from where it was sent (he may have walked on; another man he turns to since gets his own).
+const SAME_MAN := 1.5
 
 enum Arm { NONE, BLADE, POINT, HEAVY }
 enum Hit { CLOTH, STEEL, WOOD }

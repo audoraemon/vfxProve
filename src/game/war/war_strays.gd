@@ -116,6 +116,8 @@ var _turn := 0
 var _crowds: Array[Vector3] = []
 var _crowds_in := 0.0
 const CROWDS := 0.5
+## Farther off a horse minds no men.
+const SEES := 16.0
 ## So many of the fallen are looked at when helpers may set out.
 const ASKED := 14
 
@@ -264,9 +266,10 @@ func _run(d: CrusadeDirector, s: Stray, delta: float) -> void:
 		s.way = s.way.slerp(_way_off(d, s.at, s.way), 0.6).normalized()
 	var far := GALLOP * minf(0.45 + s.gone * 0.3, 1.0) * delta
 	if _blocked(d, s.at + s.way * (far + 0.5)):
-		var turned := _way_off(d, s.at, s.way)
-		s.way = turned
-		if _blocked(d, s.at + turned * (far + 0.3)):
+		if s.look_in <= 0.2:
+			s.look_in = 0.4
+			s.way = _way_off(d, s.at, s.way)
+		if _blocked(d, s.at + s.way * (far + 0.3)):
 			s.stuck += delta
 			if s.stuck > 1.0:
 				s.does = Does.LEAVES  # (shut in)
@@ -288,8 +291,12 @@ func _way_off(d: CrusadeDirector, at: Vector2, now: Vector2) -> Vector2:
 			for sq: WarSquad in list:
 				var n := sq.alive_count()
 				if n > 0:
-					var c := sq.centre()
+					var c := sq.lead()  # (never centre(): it moves the ranks' clock on)
 					_crowds.append(Vector3(c.x, c.y, float(n)))
+	var near: Array[Vector3] = []
+	for c in _crowds:
+		if Vector2(c.x, c.y).distance_squared_to(at) < SEES * SEES:
+			near.append(c)
 	for k in 12:
 		var way := Vector2.from_angle(TAU * float(k) / 12.0)
 		if way.x > 0.75:
@@ -302,7 +309,7 @@ func _way_off(d: CrusadeDirector, at: Vector2, now: Vector2) -> Vector2:
 			cost += 0.12
 			if _blocked(d, g):
 				cost += 6.0 / float(j)
-			for c in _crowds:
+			for c in near:
 				var off := Vector2(c.x, c.y).distance_squared_to(g)
 				if off < 16.0:
 					cost += c.z * 0.012 * (1.0 - off / 16.0)

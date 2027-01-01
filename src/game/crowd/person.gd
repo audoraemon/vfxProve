@@ -608,6 +608,7 @@ var _blows_until := -INF
 ## When the swing he shows began (a shooter draws before his shot falls); when the arrow he has in the air comes down; how long after his blow his arrow lands, had he no time to loose it before.
 var _shows_from := -INF
 var _lands_at := -INF
+var _sent_to := Vector2.INF
 var shot_late := 0.0
 ## Seconds left frozen in fright before running (v0.11.2, STARTLE); see startled().
 var _startle_left := 0.0
@@ -1302,7 +1303,7 @@ func _shot_falls(to: Vector2, up_to: float) -> void:
 		shot_layer.add(ground_pos, to, shot_kind, 0.0, deck_h, up_to)
 		return
 	shot_late = 0.0
-	if absf(_life_t - _lands_at) <= WarFight.SAME_SHOT:
+	if absf(_life_t - _lands_at) <= WarFight.SAME_SHOT and to.distance_squared_to(_sent_to) < WarFight.SAME_MAN * WarFight.SAME_MAN:
 		return
 	shot_late = WarVolley.QUICK
 	_shows_from = _life_t - WarFight.DRAW
@@ -1322,6 +1323,7 @@ func take_aim(to: Vector2, left: float, up_to := 0.0) -> void:
 		_blows_until = maxf(_blows_until, _life_t + WarFight.SHOT_SHOW)
 	if left <= flight:
 		_lands_at = _life_t + left
+		_sent_to = to
 		shot_layer.loose(ground_pos, to, shot_kind, left, deck_h, up_to)
 
 
@@ -5103,7 +5105,8 @@ func _sprite_signature() -> int:
 	if state == State.DEAD:
 		return super._art_signature()
 	if _life_t < _blows_until and _life_t >= _reel_at and _life_t < _reel_at + WarFight.REEL:
-		return -2 - int(_life_t * 1000.0)  # (he gives way: another picture every frame)
+		var off := (_reel_way * WarFight.given(_life_t - _reel_at)).round()  # (he gives way, by whole pixels)
+		return -2 - ((_sprite_pose_code() * 32 + int(off.x) + 16) * 32 + int(off.y) + 16)
 	var code := _sprite_pose_code()
 	var sig: int = (code >> 2 & 31) * 4 + (code & 3)
 	sig = sig * 16 + (code >> 7) % 16

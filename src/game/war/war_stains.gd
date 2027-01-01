@@ -1,7 +1,7 @@
 class_name WarStains
 extends MultiMeshInstance2D
-## Blood on the Crusade's field (WarFight; the user's choice, 2027-01-01: a little): one dark stain under each man whom a blade or an arrow killed. It spreads slowly and stays. Written once; its
-## shader spreads it from the clock. On the ground, under the bodies; none in the river, on the wall or over a hole. For the eye alone.
+## Blood on the Crusade's field (WarFight; the user's choice, 2027-01-01: a little): one dark stain under each man whom a blade or an arrow killed. It spreads slowly, dries brown and
+## stays. Where there is one, no second comes over it. Written once; its shader spreads and dries it from the clock. On the ground, under the bodies; none in the river, on the wall or over a hole. For the eye alone.
 
 const CAP := 900
 const SPREADS := 6.0
@@ -11,6 +11,12 @@ const CELL := Vector2i(15, 7)
 const BLOOD := Color("561a14")
 const RIM := Color("40130f")
 const DENSE := 0.55
+## Dry, it is the colour of wet earth, and fainter.
+const DRY := Color("49301f")
+const DRY_DENSE := 0.34
+const DRIES := 45.0
+## No two in one square of the ground this wide.
+const APART := 0.5
 ## So many are looked at a tick when the ground gives way somewhere.
 const LOOKS := 90
 
@@ -22,6 +28,8 @@ var _count := 0
 var _clock := 0.0
 var _dry_at := 0.0
 var _look := 0
+var _taken := {}  # square -> which
+var _tell_in := 0.0
 
 
 func _init() -> void:
@@ -43,12 +51,19 @@ func _init() -> void:
 	mat.shader = preload("res://src/game/war/war_stains.gdshader")
 	mat.set_shader_parameter("blood", Color(BLOOD, DENSE))
 	mat.set_shader_parameter("rim", Color(RIM, DENSE))
+	mat.set_shader_parameter("dry", Color(DRY, DRY_DENSE))
+	mat.set_shader_parameter("dries", DRIES)
 	material = mat
 	RenderingServer.canvas_item_set_custom_rect(get_canvas_item(), true, Rect2(-4096.0, -2048.0, 8192.0, 4096.0))
 
 
 ## A man fell at the ground point `at`, or a rider with his horse (`big`).
 func add(at: Vector2, big := false) -> void:
+	var square := Vector2i((at / APART).floor())
+	if _taken.has(square):
+		return
+	_forget(_head)
+	_taken[square] = _head
 	var h := absi(hash(Vector2i((at * 16.0).round())))
 	_at[_head] = at
 	if multimesh != null:
@@ -63,6 +78,12 @@ func add(at: Vector2, big := false) -> void:
 		multimesh.visible_instance_count = _count
 
 
+func _forget(i: int) -> void:
+	if _at[i] != Vector2.INF:
+		_taken.erase(Vector2i((_at[i] / APART).floor()))
+		_at[i] = Vector2.INF
+
+
 func count() -> int:
 	var n := 0
 	for at in _at:
@@ -75,14 +96,16 @@ func sink(gone: Callable) -> void:
 	for k in mini(LOOKS, _count):
 		_look = (_look + 1) % _count
 		if _at[_look] != Vector2.INF and gone.call(_at[_look]):
-			_at[_look] = Vector2.INF
+			_forget(_look)
 			if multimesh != null:
 				multimesh.set_instance_custom_data(_look, Color(0.0, 0.0, 0.0, 0.0))
 
 
 func _process(delta: float) -> void:
 	_clock += delta
-	if multimesh != null and _clock < _dry_at:
+	_tell_in -= delta
+	if multimesh != null and (_clock < _dry_at or _tell_in <= 0.0):
+		_tell_in = 1.0
 		(material as ShaderMaterial).set_shader_parameter("clock", _clock)
 
 

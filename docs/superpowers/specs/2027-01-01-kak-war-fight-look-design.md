@@ -1,6 +1,6 @@
 # The fight (battle visuals, round 3 of 6)
 
-2027-01-01. Looks only. Draft: waits for the user's yes.
+2027-01-01. Looks only. Approved by the user the same day, with a little blood.
 
 ## Why
 
@@ -61,7 +61,8 @@ stretcher or a loose horse for something he must act on.
   nearest free edge. It may stop on the way with its head down, and runs on when men come near.
 - It harms nobody and is in nobody's way.
 
-**Blood**: the user decides (none, or a little: dark spots on cloth and under the fallen, nothing that sprays).
+**Blood**: a little, on the Crusade's field alone (the user's choice): a few dark red spots on the cloth of a man with half his health or less, and
+under the fallen. Nothing sprays, nothing runs, and the powers and the town stay without blood.
 
 ## How it holds together
 

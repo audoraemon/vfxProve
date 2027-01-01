@@ -32,12 +32,13 @@ static func _sheet(t) -> void:
 		for k in PeopleArt.looks_of(kind):
 			var info := PeopleArt.info("%s~%d" % [kind, k])
 			for a in PeopleArt.ANIMS.size():
-				if a != 0 and a != PeopleArt.UNDER_ARROWS and not PeopleArt.has_anim(kind, a):
+				var own_row := a == PeopleArt.UNDER_ARROWS or a == PeopleArt.LIMP  # (rows of the looks alone)
+				if a != 0 and not own_row and not PeopleArt.has_anim(kind, a):
 					continue
 				for f in 4:
 					var row := a * 4 + f
 					var n: int = info[15][row]
-					if a != PeopleArt.UNDER_ARROWS and int(info[4][row]) != int(ever[4][row]):  # (who draws a man without knowing of the looks goes round this many)
+					if not own_row and int(info[4][row]) != int(ever[4][row]):  # (who draws a man without knowing of the looks goes round this many)
 						bad = "%d: %s goes round %d frames, his kind %d" % [k, PeopleArt.ANIMS[a], info[4][row], ever[4][row]]
 					if n != (PeopleArt.Alive.COVER + 1 if a == 0 else int(info[4][row])):
 						bad = "%d: %s has %d frames on the sheet" % [k, PeopleArt.ANIMS[a], n]
@@ -328,5 +329,5 @@ static func _same_battle(t) -> void:
 static func _old(t) -> void:
 	PeopleArt.set_war_looks(false)
 	t.check(PeopleArt.looks_of("crusader_footman") == 1 and PeopleArt.look_name("crusader_footman", 7) == "crusader_footman" and PeopleArt.looks_at("crusader_footman").is_empty(),
-		"--men=old: all alike again")
+		"without the looks all are alike")
 	PeopleArt.set_war_looks(true)

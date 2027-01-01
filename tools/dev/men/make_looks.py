@@ -20,7 +20,7 @@ CELL, COLS = hd.CELL, hd.COLS
 DIRS = hd.DIRS
 CREW = ["push", "haul", "load"]
 # The rows of a look's block, each in the four facings. `idle` holds the breath's four frames and then LOOK, SHIFT, LIFT, COVER (PeopleArt.Alive); `under` is the walk under arrows.
-ROWS = ["idle", "walk", "under", "swing", "death", "getup"]
+ROWS = ["idle", "walk", "under", "swing", "death", "getup", "limp"]
 # head, shield, cloth, taller (1) or shorter (-1). The first is the soldier as he always was.
 LOOKS = {
     "crusader_footman": [("", "", "", 0), ("kettle", "gold", "cream", 0), ("nasal", "", "grey", 1), ("great", "half", "", 1), ("coif", "steel", "mud", -1), ("kettle", "worn", "mud", 0),
@@ -447,6 +447,55 @@ def board_up(out, m, cx, cy):
         paint(out, *q, rgba(ink[c]))
 
 
+# --- The wounded (docs/superpowers/specs/2027-01-01-kak-war-fight-look-design.md) -------------------------------------------------------------------------------------------------------
+
+def limped(ms):
+    """His own walk on one bad leg: on that one he goes down in the knee and bends forward over it, and he is off it again at once."""
+    out = []
+    for i, m in enumerate(ms):
+        down = (1, 2, 2, 1, 0, 0, 0, 0)[i * 8 // len(ms)]
+        f = sunk(m.im, down) if down else m.im
+        if down:
+            y = m.chin + 3 + down
+            lean = Image.new("RGBA", f.size, CLEAR)
+            lean.paste(f.crop((0, y, f.width, f.height)), (0, y))
+            lean.paste(f.crop((0, 0, f.width, y)), (1, 0))
+            f = lean
+        out.append(f)
+    return out
+
+
+# The spots on the cloth of a hurt man, one of them a man: drawn over him by PeopleArt.draw_blood() where spot() says.
+STAIN = {"1": "6e1a17", "2": "4a1010", ".": None}
+STAINS = [("1..", "12.", ".2."), (".1.", ".2.", "..."), ("...", "211", ".1.")]
+
+
+def spot(f, near, stain):
+    """Where that spot lies on him nearest to `near`: every pixel of it on his cloth, none on the dark lines. None: nowhere."""
+    at_ = [(i, j) for j, row in enumerate(stain) for i, c in enumerate(row) if c != "."]
+    best = None
+    for y in range(max(0, near[1] - 5), min(f.height - 2, near[1] + 7)):
+        for x in range(max(0, near[0] - 6), min(f.width - 2, near[0] + 7)):
+            far_ = (x + 1 - near[0]) ** 2 + (y + 1 - near[1]) ** 2
+            if (best is None or far_ < best[0]) and all(cloth(at(f, x + i, y + j)) for i, j in at_):
+                best = (far_, x, y)
+    return best and best[1:]
+
+
+def cloth(p):
+    h, s, v = hsv(p)
+    return p[3] > 200 and v > 0.3 and not (p[1] > 200 and p[0] < 120)  # (the god's own green is a sash, which the game paints over)
+
+
+def breast(f, m, lying):
+    """Where his breast is: under his chin, or, lying, between his head and the middle of him."""
+    x, y = (m.box[0] + m.box[2]) // 2, m.chin + 4
+    if not lying:
+        return x, y
+    on = [(i, j) for j in range(f.height) for i in range(f.width) if at(f, i, j)[3]]
+    return (x + sum(i for i, _ in on) // len(on)) // 2, (m.chin + sum(j for _, j in on) // len(on)) // 2
+
+
 # --- A look's block --------------------------------------------------------------------------------------------------------------------------------------------------------------
 
 def block(job):
@@ -467,10 +516,14 @@ def block(job):
         got["idle"] = [m.im, m.im, sunk(m.im), sunk(m.im), turned(m, front, own), got["walk"][STEP[kind][v]],
                        pike_up(m) if kind == "pikeman" and view == NE else got["swing"][TAKES[kind][v]], covered(m)]
         got["under"] = [covered(f) for f in of["walk"]]
+        got["limp"] = limped(of["walk"])
         for s in got:
             if s != "death":
                 got[s] = [tall(f, high) for f in got[s]]
         got["getup"] = list(reversed(got["death"]))
+        men = {"idle": [m] * 8, "under": of["walk"], "limp": of["walk"], "getup": list(reversed(of["death"]))}
+        for s, fs in got.items():
+            out[("spots", s, view)] = [spot(f, breast(f, w, s in ("death", "getup")), STAINS[k % len(STAINS)]) for f, w in zip(fs, of.get(s) or men[s])]
         for s, fs in got.items():
             out[(s, view)] = fs
     return kind, k, out
@@ -553,6 +606,20 @@ def as_ever(sheet_, table):
                         print("NOT as in the atlas:", kind, move, DIRS[d])
 
 
+def spots_of(kind, got):
+    """Where a hurt man's spot lies in every frame of his block, row by row and COLS a row: two letters each, x and y from "0" on; "~~" where he shows none."""
+    text = ""
+    for s in rows_of(kind):
+        for view in DIRS:
+            at_ = got[("spots", s, view.replace("west", "east"))]
+            for i in range(COLS):
+                q = at_[i] if i < len(at_) else None
+                if q and view.endswith("west"):
+                    q = (2 * hd.FOOT[0] - 1 - q[0] - 2, q[1])
+                text += chr(48 + q[0]) + chr(48 + q[1]) if q else "~~"
+    return text
+
+
 def main():
     jobs = [(kind, k) for kind in LOOKS for k in range(len(LOOKS[kind]))]
     with Pool(8) as p:
@@ -584,7 +651,7 @@ def main():
                     pale.putalpha(f.getchannel("A"))
                     out.paste(pale, (cell[0] + wide // 2, cell[1]))
         about = table.setdefault(kind, {"rows": rows_of(kind), "looks": [None] * len(LOOKS[kind])})
-        about["looks"][k] = {"block": [x, y], "sil": [x + wide // 2, y]}
+        about["looks"][k] = {"block": [x, y], "sil": [x + wide // 2, y], "stain": k % len(STAINS), "spots": spots_of(kind, got[(kind, k)])}
         if hat(kind, k):
             about["looks"][k]["hat"] = hat(kind, k)
     for n, ((kind, k), clip) in enumerate(sorted(glad.items())):  # (a row a facing and a column a frame, as in the people's atlas)
@@ -594,8 +661,14 @@ def main():
                 out.paste(hd.flip(f, kind) if view.endswith("west") else f, ((n * len(fs) + i) * CELL, top + d * f.height))
         table[kind]["looks"][k]["cheer"] = {"at": [n * len(fs) * CELL, top], "cell": [CELL, fs[0].height], "foot": [hd.FOOT[0], hd.FOOT[1] + fs[0].height - CELL], "frames": len(fs)}
     out.paste(Image.new("RGBA", (8, 8), (255, 255, 255, 255)), (0, top + high))
+    for n, stain in enumerate(STAINS):  # (each as it is, and mirrored for a man who faces west)
+        for west in (0, 1):
+            for j, row in enumerate(stain):
+                for i, c in enumerate(row[::-1] if west else row):
+                    if STAIN[c]:
+                        out.putpixel((12 + (n * 2 + west) * 4 + i, top + high + j), tuple(bytes.fromhex(STAIN[c])) + (255,))
     as_ever(out, table)
-    text = json.dumps({"cell": [CELL, CELL], "white": [0, top + high], "designs": table}, indent=1)
+    text = json.dumps({"cell": [CELL, CELL], "white": [0, top + high], "stains": [12, top + high], "designs": table}, indent=1)
     if "--check" in sys.argv:
         same = (hd.HD / "looks.png").exists() and Image.open(hd.HD / "looks.png").convert("RGBA").tobytes() == out.tobytes() and (hd.HD / "looks.json").read_text(encoding="utf-8") == text
         print("looks: the sheet is the one these files make" if same else "looks: the sheet is NOT the one these files make")

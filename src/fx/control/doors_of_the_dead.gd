@@ -114,6 +114,8 @@ var _recalled := false
 var _rising: Array = []
 var _fallen := {}
 var _frost: QuadFx
+## The open doors the fog was last told of.
+var _told: Array[Vector4] = []
 var _chill: QuadFx
 ## The cold wind (a looping cue): played as the cold comes in and again at the call back, faded as the cold lifts.
 var _winds: Array[Node] = []
@@ -284,6 +286,9 @@ func _show_doors() -> void:
 		if k > 0.0 and all.size() < 32:
 			var g := d.at - origin
 			all.append(Vector4(g.x, g.y, d.out.angle(), k))
+	if all == _told:
+		return
+	_told = all.duplicate()
 	_frost.set_param("door_count", all.size())
 	if not all.is_empty():
 		all.resize(32)

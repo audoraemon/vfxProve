@@ -63,6 +63,9 @@ var _within := {}
 var _fire_in := FIRE_EVERY
 var _faces: Array[QuadFx] = []
 var _pulse_age: Array[float] = [PULSE, PULSE]
+## What the panes and the images in them were last told of being laid, lifted and the sheen; they are told anew 30 times a second, and only what changed.
+var _told := Vector3.ZERO
+var _beat := PassageParts.Beat.new()
 var _images: Array[MirrorImages] = []
 
 
@@ -222,16 +225,20 @@ func _fx_process(delta: float) -> void:
 	else:
 		var cycle := fmod(t - LAY, SHEEN_EVERY)
 		shimmer = cycle / SHEEN if cycle < SHEEN else 0.0
+	var due := _beat.due(delta)
 	for i in _faces.size():
-		var ran := _pulse_age[i] < PULSE
-		_pulse_age[i] = minf(_pulse_age[i] + delta, PULSE)
-		if ran:
-			_put(i, "pulse", _pulse_age[i] / PULSE)
-		if t < LAY + 0.1 or lifted > 0.0:
+		if _pulse_age[i] < PULSE:
+			_pulse_age[i] = minf(_pulse_age[i] + delta, PULSE)
+			if due or _pulse_age[i] >= PULSE:
+				_put(i, "pulse", _pulse_age[i] / PULSE)
+		if due and laid != _told.x:
 			_put(i, "laid", laid)
+		if due and lifted != _told.y:
 			_put(i, "lifted", lifted)
-		if is_instance_valid(_faces[i]):
+		if due and shimmer != _told.z and is_instance_valid(_faces[i]):
 			_faces[i].set_param("shimmer", shimmer)
+	if due:
+		_told = Vector3(laid, lifted, shimmer)
 
 
 ## Everyone who has stepped onto the way in since the last step comes out of the way out, as far along and across.

@@ -134,6 +134,8 @@ class Wind extends Node2D:
 	var _age := 0.0
 	var _night := PassageParts.by_night()
 	var _beat := Beat.new()
+	var _scraps: Array[Array] = []
+	var _bits: Array[Array] = []
 
 	func blow(from: float, to: float, seconds: float, delay := 0.0) -> void:
 		var tw := create_tween()
@@ -152,44 +154,63 @@ class Wind extends Node2D:
 		var out := foot * wide * (1.0 - 0.42 * k) * (1.0 + 0.10 * sin(k * 9.0 + a * 3.0))
 		return Vector2(cos(turned) * out, sin(turned) * out * 0.5 - pow(k, 1.35) * tall)
 
+	## What of each scrap and each bit never changes: how much wind it takes, where on its way it starts, how fast it goes, from which angle, how wide, and its looks.
+	func _sort_out() -> void:
+		for i in SCRAPS:
+			var puffs := PackedFloat32Array()
+			for j in TAIL:
+				puffs.append(ArtKit.hash01(i * 7 + j, 8))
+			_scraps.append([ArtKit.hash01(seed_value + i, 11), ArtKit.hash01(seed_value + i, 1), 0.42 + 0.22 * ArtKit.hash01(seed_value + i, 2),
+				(float(i * 7 % SCRAPS) + ArtKit.hash01(seed_value + i, 3)) / SCRAPS * TAU, 0.82 + 0.26 * ArtKit.hash01(seed_value + i, 4),
+				6.0 + 6.0 * ArtKit.hash01(seed_value + i, 5), int(ArtKit.hash01(i, 6) * 1.6), puffs])
+		for i in BITS:
+			_bits.append([ArtKit.hash01(seed_value + i, 21), ArtKit.hash01(seed_value + i, 22), ArtKit.hash01(seed_value + i, 23),
+				ArtKit.hash01(seed_value + i, 24) * TAU, 0.45 + 0.6 * ArtKit.hash01(seed_value + i, 25)])
+
 	func _draw() -> void:
 		if strength <= 0.01:
 			return
+		if _bits.is_empty():
+			_sort_out()
 		var dim := Color(0.62, 0.70, 0.95) if _night else Color.WHITE
 		if PuffArt.on():
 			for near in 2:
-				for i in SCRAPS:
-					var own := ArtKit.hash01(seed_value + i, 11)
+				for s: Array in _scraps:
+					var own: float = s[0]
 					if own > strength:
 						continue
-					var k := fposmod(ArtKit.hash01(seed_value + i, 1) + _age * (0.42 + 0.22 * ArtKit.hash01(seed_value + i, 2)), 1.0)
+					var k := fposmod(s[1] + _age * s[2], 1.0)
 					if down:
 						k = 1.0 - k
-					var a := (float(i * 7 % SCRAPS) + ArtKit.hash01(seed_value + i, 3)) / SCRAPS * TAU
-					var wide := 0.82 + 0.26 * ArtKit.hash01(seed_value + i, 4)
+					var a: float = s[3]
 					if (sin(a + k * 3.4 + _age * 0.9) > 0.0) != (near == 1):
 						continue
-					var big := (6.0 + 6.0 * ArtKit.hash01(seed_value + i, 5)) * (0.55 + 0.75 * sin(PI * clampf(k * 0.85 + 0.12, 0.0, 1.0)))
-					var show := minf(k / 0.08, (1.0 - k) / 0.35)
+					var big: float = s[5] * (0.55 + 0.75 * sin(PI * clampf(k * 0.85 + 0.12, 0.0, 1.0)))
+					var show := clampf(minf(k / 0.08, (1.0 - k) / 0.35), 0.0, 1.0) * (0.84 if near == 1 else 0.6)
+					var tone := mini(s[6] + (0 if near == 1 else 1), 2)
 					for j in range(TAIL - 1, -1, -1):
-						var kk := clampf(k + (0.030 if down else -0.030) * float(j), 0.0, 1.0)
-						var tones: Array = PassageParts.DUST if kk < 0.16 + 0.18 * own else PassageParts.MIST
-						var col: Color = tones[mini(int(ArtKit.hash01(i, 6) * 1.6) + (0 if near == 1 else 1), 2)] * dim
-						col.a = roundf(clampf(show, 0.0, 1.0) * (0.84 if near == 1 else 0.6) * (1.0 - 0.14 * float(j)) * 6.0) / 6.0
-						if col.a > 0.0:
-							var at := _at(kk, a, wide).round()
-							var torn := 0.20 + 0.13 * float(j) + 0.30 * k
-							PuffArt.draw_puff(self, at, big * (1.0 - 0.15 * float(j)), ArtKit.hash01(i * 7 + j, 8), torn, col)
-							if j < 2:
-								PuffArt.draw_puff(self, at, big * (1.0 - 0.15 * float(j)), ArtKit.hash01(i * 7 + j, 8), torn, col, PuffArt.Puff.LIT)
+						var far := float(j)
+						var alpha := roundf(show * (1.0 - 0.14 * far) * 6.0) / 6.0
+						if alpha <= 0.0:
+							continue
+						var kk := clampf(k + (0.030 if down else -0.030) * far, 0.0, 1.0)
+						var col: Color = (PassageParts.DUST if kk < 0.16 + 0.18 * own else PassageParts.MIST)[tone] * dim
+						col.a = alpha
+						var at := _at(kk, a, s[4]).round()
+						var torn := 0.20 + 0.13 * far + 0.30 * k
+						var wide := big * (1.0 - 0.15 * far)
+						PuffArt.draw_puff(self, at, wide, s[7][j], torn, col)
+						if j < 2:
+							PuffArt.draw_puff(self, at, wide, s[7][j], torn, col, PuffArt.Puff.LIT)
 		for i in BITS:
-			if ArtKit.hash01(seed_value + i, 21) > strength:
+			var b: Array = _bits[i]
+			if b[0] > strength:
 				continue
-			var fast := ArtKit.hash01(seed_value + i, 22)
-			var k := fposmod(ArtKit.hash01(seed_value + i, 23) + _age * (0.45 + 0.45 * fast), 1.0)
+			var fast: float = b[1]
+			var k := fposmod(b[2] + _age * (0.45 + 0.45 * fast), 1.0)
 			if down:
 				k = 1.0 - k
-			var p := _at(k, ArtKit.hash01(seed_value + i, 24) * TAU + _age * fast, 0.45 + 0.6 * ArtKit.hash01(seed_value + i, 25)).round()
+			var p := _at(k, b[3] + _age * fast, b[4]).round()
 			var col: Color = PassageParts.STRAW[i % 5] * dim
 			col.a = 1.0 if k < 0.75 else 0.5
 			var flat := int(_age * 9.0 + fast * 7.0) % 2 == 0  # (it tumbles)

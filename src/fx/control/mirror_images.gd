@@ -10,6 +10,7 @@ const REACH := 1.1
 var fx: FxTimeline
 var _middle := Vector2.ZERO
 var _reach := 0.0
+var _pane := PackedVector2Array()
 var _mats: Array[ShaderMaterial] = []
 var _folk: Folk
 
@@ -21,6 +22,11 @@ func setup(owner_fx: FxTimeline, start: Vector2, dir: Vector2, length: float, ha
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_middle = start + dir * length * 0.5
 	_reach = length * 0.5 + half + REACH
+	# The pane on the screen, and the px a crossing's ring may push an image: a house whose image never comes over it has none.
+	var along := dir * (length * 0.5 + 0.3)
+	var wide := Vector2(-dir.y, dir.x) * (half + 0.3)
+	for corner: Vector2 in [along + wide, along - wide, -along - wide, -along + wide]:
+		_pane.append(Iso.ground_to_screen(_middle + corner))
 	if fx.ctx.env != null:
 		for s: Structure in fx.ctx.env.near(_middle, _reach + 3.0):
 			_house(s)
@@ -56,11 +62,16 @@ func _house(s: Structure) -> void:
 	var m := -1.0 if sp.mirror else 1.0
 	var x0: float = src.position.x - sp.anchor.x
 	var x1: float = src.end.x - sp.anchor.x
+	var foot := Iso.ground_to_screen(s.footprint.end)
+	var box := Rect2(minf(x0 * m, x1 * m), -(fp.x + fp.y) * 16.0 - 4.0, x1 - x0, (fp.x + fp.y) * 16.0 + (sp.anchor as Vector2).y + 8.0)
+	var at := Rect2(foot + box.position, box.size)
+	if Geometry2D.intersect_polygons(_pane, PackedVector2Array([at.position, Vector2(at.end.x, at.position.y), at.end, Vector2(at.position.x, at.end.y)])).is_empty():
+		return
 	var h := House.new()
 	h.stands = s
-	h.position = Iso.ground_to_screen(s.footprint.end)
+	h.position = foot
 	h.tex = sp.stills.get(s.sprite_state(), sp.stills[&"intact"])
-	h.box = Rect2(minf(x0 * m, x1 * m), -(fp.x + fp.y) * 16.0 - 4.0, x1 - x0, (fp.x + fp.y) * 16.0 + (sp.anchor as Vector2).y + 8.0)
+	h.box = box
 	var mat := _material(0)
 	for k: Array in [["tex_size", h.tex.get_size()], ["anchor", sp.anchor], ["src_at", src.position], ["src_size", src.size], ["fp", fp], ["mirror", m]]:
 		mat.set_shader_parameter(k[0], k[1])

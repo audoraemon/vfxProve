@@ -35,7 +35,7 @@ became so bright that the night is gone.
 
 **Torchbearers**
 - In both armies a man here and there carries a burning torch in his free hand: on the march, in the line, in the fight: about 1 man in 10 (the user's
-  choice; 1 in 26 was the other). Our militia has its share, the crews of the engines and the last of each troop of riders too.
+  choice; 1 in 26 was the other). Our militia has its share, the crews of the engines and the riders too.
 - He holds it up beside his head; the flame stands higher than the heads round him and leans back when he walks.
 - When he falls, the torch falls beside him, burns on the ground for some seconds and goes out. In the river it goes out at once.
 - Helpers with a stretcher have a small lantern on it.

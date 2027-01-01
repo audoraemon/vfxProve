@@ -15,6 +15,11 @@ const WALLED := [Structure.Kind.HOUSE, Structure.Kind.TEMPLE, Structure.Kind.BAR
 var house: Structure
 var mat := ShaderMaterial.new()
 var _box := Rect2()
+## How near the house's nearest corner and how far its farthest is from the circle's middle (ground units), and what the material was told last.
+var _near := 0.0
+var _far := 0.0
+var _told_r := -1.0
+var _told_amount := -1.0
 
 
 ## One for each house whose walls stand within `r` of `at`, kept until `fx` ends.
@@ -42,6 +47,9 @@ func _dress(s: Structure, at: Vector2, seed_value: float) -> void:
 	var left := Iso.ground_to_screen(Vector2(f.position.x, f.end.y)) - position
 	var right := Iso.ground_to_screen(Vector2(f.end.x, f.position.y)) - position
 	_box = Rect2(left.x - 3.0, minf(left.y, right.y) - HIGH, right.x - left.x + 6.0, -minf(left.y, right.y) + HIGH + 6.0)
+	_near = at.distance_to(at.clamp(f.position, f.end))
+	for c: Vector2 in [f.position, f.end, Vector2(f.position.x, f.end.y), Vector2(f.end.x, f.position.y)]:
+		_far = maxf(_far, c.distance_to(at))
 	mat.set_shader_parameter(&"origin", position)
 	mat.set_shader_parameter(&"foot", f.end - at)
 	mat.set_shader_parameter(&"span", f.size)
@@ -51,9 +59,16 @@ func _dress(s: Structure, at: Vector2, seed_value: float) -> void:
 
 ## The dark is `r` ground units wide now and shows by `amount`.
 func reach(r: float, amount: float) -> void:
-	visible = amount > 0.0 and is_instance_valid(house) and not house.destroyed and not house.taken
-	if visible:
-		mat.set_shader_parameter(&"r", r)
+	visible = amount > 0.0 and r + 0.3 > _near and is_instance_valid(house) and not house.destroyed and not house.taken
+	if not visible:
+		return
+	# Once the circle is well past the house its walls are climbed as high as they will be: nothing more to tell.
+	var upto := minf(r, _far + 2.0)
+	if upto != _told_r:
+		_told_r = upto
+		mat.set_shader_parameter(&"r", upto)
+	if amount != _told_amount:
+		_told_amount = amount
 		mat.set_shader_parameter(&"amount", amount)
 
 

@@ -258,10 +258,9 @@ func _look(delta: float) -> void:
 		var a := float(td.k) * TAU / float(TENDRILS) + 0.09 * sin(t * 0.3 + float(td.k))
 		td.position = Iso.ground_to_screen(origin + Vector2.from_angle(a) * front * 0.985)
 		td.inward = centre - td.position
-		td.clock = t
 		td.reach = opened * clampf(0.35 + r / 8.0, 0.35, 1.0) * (1.0 - closing) * (1.0 - folded)
 		td.fade = opened * (1.0 - folded)
-		td.queue_redraw()
+		td.tell(t)
 	for lap in _laps:
 		if is_instance_valid(lap):
 			lap.reach(r * opened, 1.0 - folded)
@@ -621,6 +620,17 @@ class SwallowTendril extends Node2D:
 	var reach := 0.0
 	## How strongly it shows (0 = gone).
 	var fade := 1.0
+	## It is drawn anew this often, each finger in its own turn: working one out costs more than showing it, and it moves slowly.
+	const EVERY := 1.0 / 24.0
+	var _beat := -1
+
+	## The cast's clock is at `t`.
+	func tell(t: float) -> void:
+		var beat := floori(t / EVERY + fposmod(float(k) * 0.618034, 1.0))
+		if beat != _beat:
+			_beat = beat
+			clock = t
+			queue_redraw()
 
 	func _draw() -> void:
 		var c := fposmod(clock * 0.30 + float(k) * 0.618034, 1.0)

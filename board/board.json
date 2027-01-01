@@ -1,10 +1,11 @@
 {
- "hash": "e6164c2b0b958334",
- "updated": "2027-01-01T23:23:35+07:00",
+ "hash": "a2830d05b007ff0d",
+ "updated": "2027-01-01T23:55:32+07:00",
  "changes": {
-  "date": "<t:1798820615:f>",
+  "date": "<t:1798822532:f>",
   "items": [
-   "Done: Crusade War: the fight (visual round 3 of 6)"
+   "Started: Power visuals 5: Veil and Death",
+   "New: Passage's ten powers redrawn (power visuals 4 of 5)"
   ]
  },
  "snapshot": {
@@ -1608,11 +1609,20 @@
     "updated": "2027-01-01",
     "order": 978.5
    },
-   "power-visuals-rest": {
-    "title": "Power visuals 4 and 5: Passage, Veil and Death",
-    "status": "todo",
+   "power-visuals-passage": {
+    "title": "Passage's ten powers redrawn (power visuals 4 of 5)",
+    "status": "done",
     "area": "Powers",
     "needs_you": true,
+    "branch": "feat/staging",
+    "updated": "2027-01-01",
+    "order": 980
+   },
+   "power-visuals-rest": {
+    "title": "Power visuals 5: Veil and Death",
+    "status": "doing",
+    "area": "Powers",
+    "needs_you": false,
     "updated": "2027-01-01",
     "order": 979
    },
@@ -3157,8 +3167,8 @@
   },
   "branches": [
    {
-    "name": "ci/claude-nostalgic-snyder-0415af",
-    "ahead": 22,
+    "name": "feat/staging",
+    "ahead": 33,
     "behind": 0,
     "date": "2027-01-01",
     "subject": "docs: Skylift's night colours changed after the timing",
@@ -3166,7 +3176,7 @@
    },
    {
     "name": "claude/nostalgic-snyder-0415af",
-    "ahead": 22,
+    "ahead": 33,
     "behind": 0,
     "date": "2027-01-01",
     "subject": "docs: Skylift's night colours changed after the timing",
@@ -3174,7 +3184,7 @@
    },
    {
     "name": "feat/battle-sound",
-    "ahead": 17,
+    "ahead": 19,
     "behind": 0,
     "date": "2027-01-01",
     "subject": "wip: the ear listens at most sixty times a second",
@@ -3187,14 +3197,6 @@
     "date": "2027-01-01",
     "subject": "wip: smooth long fingers for the Swallowing Dark; Cloak's strips fly up out of the shadow on the ground",
     "pushed": false
-   },
-   {
-    "name": "feat/staging",
-    "ahead": 10,
-    "behind": 0,
-    "date": "2027-01-01",
-    "subject": "fix: helpers use the small doors beside the gate, and the fallen take the night's light",
-    "pushed": true
    },
    {
     "name": "ci/war-fight-lab-fight1",

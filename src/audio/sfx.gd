@@ -464,6 +464,19 @@ const CATALOG := {
 	&"duck_flush": {"path": "res://assets/audio/town/duck_flush_%d.wav", "variants": 2, "db": -4.0, "voices": 1, "jitter": 0.05},
 	&"herd_bolt": {"path": "res://assets/audio/town/herd_bolt_%d.wav", "variants": 2, "db": -9.0, "voices": 1, "jitter": 0.04},
 	&"flock_bolt": {"path": "res://assets/audio/town/flock_bolt_%d.wav", "variants": 2, "db": -8.0, "voices": 1, "jitter": 0.04},
+	# The street and the small animals (StreetLife, Critters; tools/audio/street_life.py): a tune from where it is played, the cheer when it ends, children
+	# at their ball, and the beasts of the yards, the bank, the squares and the fields.
+	&"street_lute": {"path": "res://assets/audio/street/street_lute.wav", "db": -6.0, "loop": true},
+	&"street_fiddle": {"path": "res://assets/audio/street/street_fiddle.wav", "db": -8.0, "loop": true},
+	&"street_drum": {"path": "res://assets/audio/street/street_drum.wav", "db": -8.0, "loop": true},
+	&"street_cheer": {"path": "res://assets/audio/street/street_cheer_%d.wav", "variants": 2, "db": -8.0, "voices": 1, "jitter": 0.04},
+	&"kids_play": {"path": "res://assets/audio/street/kids_play_%d.wav", "variants": 4, "db": -9.0, "voices": 2, "jitter": 0.05},
+	&"goose_honk": {"path": "res://assets/audio/street/goose_honk_%d.wav", "variants": 4, "db": -7.0, "voices": 1, "jitter": 0.05},
+	&"goat_bleat": {"path": "res://assets/audio/street/goat_bleat_%d.wav", "variants": 5, "db": -8.0, "voices": 1, "jitter": 0.05},
+	&"pig_grunt": {"path": "res://assets/audio/street/pig_grunt_%d.wav", "variants": 4, "db": -9.0, "voices": 2, "jitter": 0.06},
+	&"raven_caw": {"path": "res://assets/audio/street/raven_caw_%d.wav", "variants": 4, "db": -7.0, "voices": 1, "jitter": 0.05},
+	&"dove_coo": {"path": "res://assets/audio/street/dove_coo_%d.wav", "variants": 3, "db": -10.0, "voices": 1, "jitter": 0.05},
+	&"pigeon_flush": {"path": "res://assets/audio/street/pigeon_flush_%d.wav", "variants": 2, "db": -7.0, "voices": 1, "jitter": 0.05},
 	# The Lantern (v0.11.2, LanternWatch plays them at the Temple): the toll's flare, the burn, and the Bearer's fall.
 	&"lantern_flare": {"path": "res://assets/audio/building/lantern_flare.wav", "db": 0.7},
 	&"lantern_burn": {"path": "res://assets/audio/building/lantern_burn.wav", "db": 1.3},

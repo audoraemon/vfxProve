@@ -1,0 +1,3 @@
+{"length": 1.600000000000001, "lufs": -19.0, "reverb": {"rt60": 1.3, "mix": 0.16, "predelay_ms": 18, "damp": 4200}, "layers": [
+  {"src": "lib:wikimedia/Common_Raven.ogg", "at": 0.0, "cut": [10.35, 11.55], "hp": 350, "lp": 5200, "fade_in": 20, "fade_out": 200}
+]}

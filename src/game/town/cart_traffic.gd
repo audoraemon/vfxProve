@@ -40,6 +40,9 @@ const TO_HAND := 1.4
 ## gone through its walk.
 const SPOKE := 0.2
 const STRIDE := 0.44
+## So many of the carts behind a donkey have a horse instead, and its walk is this long.
+const HORSES := 0.5
+const HORSE_STRIDE := 0.6
 ## The ways a cart is painted, by PeopleArt.Facing, as angles over the ground; and how much nearer another must be before it turns.
 const WAYS: Array[float] = [0.0, PI * 0.5, -PI * 0.5, PI]
 const KEEP := 0.2
@@ -83,6 +86,8 @@ class Cart:
 	var rest := 0.0
 	## The donkey: under its middle, the way it goes, its picture, how far it has walked, whether it walks now; and the cart's own place behind it.
 	var beast := Vector2.ZERO
+	## The coat of the horse that goes there instead of a donkey (Critters.COATS), or "".
+	var horse := ""
 	var beast_way := 0.0
 	var beast_face := 0
 	var walked := 0.0
@@ -224,6 +229,8 @@ func add(p: Person, kind: int, to: int, full: bool) -> Cart:
 	c.way = WAYS[c.face]
 	c.foot = p.seen_ground()
 	var on_ := Vector2.from_angle(c.way)
+	if kind == Kind.DONKEY and Critters.on() and ArtKit.hash01(int(p.rng.seed), SEED + 1) < HORSES:
+		c.horse = Critters.COATS.horse[int(ArtKit.hash01(int(p.rng.seed), SEED + 2) * 2.0)]
 	c.beast = c.foot - on_ * LEAD
 	c.beast_way = c.way
 	c.beast_face = c.face
@@ -235,7 +242,10 @@ func add(p: Person, kind: int, to: int, full: bool) -> Cart:
 		n.cart = c
 		n.part = part
 		if part == Part.BEAST:  # (a cart is a thing of the street, as dark as the rest of it)
-			Moonlit.wear(n)
+			if c.horse == "":
+				Moonlit.wear(n)
+			elif Moonlit.on():
+				n.material = Moonlit.beasts()
 		c.parts.append(n)
 		add_child(n)
 	carts.append(c)
@@ -310,7 +320,7 @@ func step(dt: float) -> void:
 				c.load = move_toward(c.load, c.wish, dt / UNLOADS)
 		if c.kind == Kind.DONKEY and not c.walks and not c.dead:
 			c.ear -= dt
-			if c.ear < -float(FarmStock.frames("donkey", 3)) / EAR_FPS:
+			if c.ear < -float(FarmStock.frames("donkey", 3) if c.horse == "" else Critters.row(c.horse, "idle", false).y) / EAR_FPS:
 				c.ear = lerpf(EAR.x, EAR.y, ArtKit.hash01(roundi(c.walked * 100.0), int(c.at.x * 7.0) + roundi(c.unseen)))
 		if c.state == STANDING and (p == null or not p.is_alive() or p.inside or p.seen_ground().distance_to(c.at) > REACH + 2.5):
 			c.unseen = 0.0 if _seen(c.at) or _seen(c.beast) else c.unseen + dt
@@ -481,6 +491,8 @@ static func _px(g: Vector2, k: float) -> Vector2:
 
 ## The donkey's picture now: row and column of its sheet (make_carts.py: still, walk and idle, each from before and from behind).
 static func beast_frame(c: Cart) -> Vector2i:
+	if c.horse != "":
+		return _horse_frame(c)
 	var back := 1 if c.beast_face >= PeopleArt.Facing.NE else 0
 	if c.dead:
 		return Vector2i(0, back)
@@ -492,11 +504,30 @@ static func beast_frame(c: Cart) -> Vector2i:
 	return Vector2i(0, back)
 
 
+## How far the beast goes in one walk of its four hooves.
+static func stride_of(c: Cart) -> float:
+	return STRIDE if c.horse == "" else HORSE_STRIDE
+
+
+static func _horse_frame(c: Cart) -> Vector2i:
+	var from_behind := c.beast_face >= PeopleArt.Facing.NE
+	var r := Critters.row(c.horse, "walk" if c.walks and not c.dead else "idle", from_behind)
+	if c.dead:
+		return Vector2i(r.x, 0)
+	if c.walks:
+		return Vector2i(r.x, int(c.walked / stride_of(c) * float(r.y)) % maxi(r.y, 1))
+	return Vector2i(r.x, clampi(int(-c.ear * EAR_FPS), 0, r.y - 1) if c.ear < 0.0 else 0)
+
+
 static func _paint(on_: CanvasItem, c: Cart, part: int, back: Vector2) -> void:
 	var t := table()
 	if part == Part.BEAST:
 		var f := beast_frame(c)
-		FarmStock.draw(on_, "donkey", f.x, f.y, 1 if c.beast_face % 2 == 0 else -1, 1.0, c.dead, back)
+		var way_ := 1 if c.beast_face % 2 == 0 else -1
+		if c.horse != "":
+			Critters.paint(on_, c.horse, f, way_, float(Critters.KINDS.horse.k), 0.0, c.dead, back)
+			return
+		FarmStock.draw(on_, "donkey", f.x, f.y, way_, 1.0, c.dead, back)
 		return
 	var cell := Vector2(t.cell[0], t.cell[1])
 	var foot := Vector2(t.foot[0], t.foot[1])

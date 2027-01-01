@@ -8,12 +8,15 @@ extends RefCounted
 const LIFT := 4.5
 const MOST := 1.0
 const MOST_WARM := 0.8
+## The small animals (Critters): their outlines are brown, not black, and would be lifted with the rest.
+const BEASTS := {"lift": 1.9, "most": 0.62, "most_warm": 0.5}
 const LAMPS := {"light_floor": 0.05, "light_mono": 0.25, "light_replace": 0.84}
 
 static var enabled := true
 static var _read := false
 static var _off := false
 static var _mat: ShaderMaterial
+static var _beasts: ShaderMaterial
 
 
 static func on(look = TownLook.active) -> bool:
@@ -32,6 +35,15 @@ static func material() -> ShaderMaterial:
 		_mat.set_shader_parameter("most", MOST)
 		_mat.set_shader_parameter("most_warm", MOST_WARM)
 	return _mat
+
+
+static func beasts() -> ShaderMaterial:
+	if _beasts == null:
+		_beasts = ShaderMaterial.new()
+		_beasts.shader = preload("res://src/game/crowd/moonlit.gdshader")
+		for key: String in BEASTS:
+			_beasts.set_shader_parameter(key, BEASTS[key])
+	return _beasts
 
 
 ## `n`, just come into the town, is drawn so if this is a NIGHT town and it wears no material of its own.

@@ -54,7 +54,7 @@ ANNEX = ["chop", "sweep", "crook", "lean", "sit", "cart"]
 # A reaper with his scythe: moves on cells of their own, as the scythe reaches further than a cell (pack_reap()).
 REAP = {"cell": 48, "foot": (24, 37), "moves": [["reap", "south-east"], ["carry", "south-east"], ["carry", "north-east"]]}
 LOAD = 16
-ACROSS = 6  # designs side by side in the atlas
+ACROSS = 8  # designs side by side in the atlas (its height is near the 16384 pixels a texture may have)
 SEATED = ("look", "scratch", "wash", "sleep")  # an animal's clips that were begun from the last frame of its `sit`: laid exactly over it
 LOOSE = ("douse", "dig")  # moves with drops of water or earth in the air: their loose pixels stay
 # design -> state -> [(clip name in the download, frames kept)], the first one that is there. None keeps all but the reference frame.
@@ -233,9 +233,15 @@ def on_cell(im, rot, label, size=CELL, foot=FOOT):
     fx, fy = foot_of(rot)
     fx += (im.width - rot.width) // 2
     fy += (im.height - rot.height) // 2
-    cell = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-    cell.paste(im, (foot[0] - fx, foot[1] - fy))
-    lost = sum(im.getchannel("A").histogram()[1:]) - sum(cell.getchannel("A").histogram()[1:])
+    all_of = sum(im.getchannel("A").histogram()[1:])
+    tries = []
+    for aside in (0, -1, 1, -2, 2):  # (a hand that would be cut off at the edge: he leans a pixel or two the other way)
+        cell = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+        cell.paste(im, (foot[0] - fx + aside, foot[1] - fy))
+        tries.append((all_of - sum(cell.getchannel("A").histogram()[1:]), len(tries), cell))
+        if tries[-1][0] == 0:
+            break
+    lost, _, cell = min(tries, key=lambda t: t[:2])
     if lost > 0:
         print("  WARNING: %s loses %d px at the cell's edge" % (label, lost))
     return cell
@@ -674,7 +680,7 @@ def pack():
         old = today.get(design)
         manifest["designs"][design] = {"block": list(block), "sil": list(sil), "foot": list(FOOT), "frames": counts, "own": own,
                                        "taller": max(0, (bb[3] - bb[1]) - 17) if old else 0, **stands(design, all_frames, FOOT)}
-        if design in CLIPS["cloth"] or design in ("clergy", "bellkeeper", "engineer"):
+        if design in CLIPS["cloth"] or design in ("clergy", "bellkeeper", "engineer", "juggler"):
             manifest["designs"][design]["bob"] = [bob(all_frames[("walk", d)]) for d in ("south-east", "north-east")]
         if trade:
             counts[TRADE_ROW] = counts["idle"]
@@ -695,6 +701,8 @@ def pack():
     pack_clothes(atlas, manifest, room)
     atlas = pack_cheer(atlas, manifest)
     atlas = pack_annex(atlas, manifest, pack_reap(atlas, manifest))
+    from make_folk_acts import pack_acts  # (it reads this module itself)
+    atlas = pack_acts(atlas, manifest)
     atlas.save(HD / "atlas.png")
     manifest["big"] = pack_big()
     (HD / "manifest.json").write_bytes(json.dumps(manifest, indent=1).encode("utf-8"))

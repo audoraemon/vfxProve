@@ -200,6 +200,47 @@
   "gain_db": 5.5,
   "hp": 30
  },
+ "lute": {
+  "program": 24,
+  "pan": 0.0,
+  "send": 0.2,
+  "gain_db": 0.0,
+  "hp": 80
+ },
+ "fiddle": {
+  "sfz": "sso:Strings - Performance/Violin Solo 1 Marcato.sfz",
+  "pan": 0.0,
+  "send": 0.25,
+  "gain_db": 12.0,
+  "hp": 190
+ },
+ "frame_drum": {
+  "drum": true,
+  "note": 41,
+  "pan": 0.0,
+  "send": 0.2,
+  "hold": 0.4,
+  "gain_db": 0.0,
+  "hp": 60
+ },
+ "drum_rim": {
+  "drum": true,
+  "note": 47,
+  "pan": 0.0,
+  "send": 0.2,
+  "hold": 0.2,
+  "gain_db": 0.0,
+  "hp": 120
+ },
+ "jingles": {
+  "drum": true,
+  "note": 54,
+  "pan": 0.0,
+  "send": 0.2,
+  "hold": 0.2,
+  "gain_db": 0.0,
+  "hp": 1200
+ },
  "organ_loud": {
   "sfz": "vsco:OrganLoud.sfz",
   "pan": 0.0,

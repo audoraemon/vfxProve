@@ -1,0 +1,4 @@
+{"length": 1.5, "lufs": -19.0, "reverb": {"rt60": 0.7, "mix": 0.08, "predelay_ms": 18, "damp": 4200}, "layers": [
+  {"src": "lib:wikimedia/Ducks_landing_in_water/Ducks_landing_in_water.ogg", "at": 0.0, "cut": [5.6, 6.9], "pitch": 5, "hp": 900, "lp": 7500, "fade_in": 10, "fade_out": 600},
+  {"src": "lib:wikimedia/Ducks_landing_in_water/Ducks_landing_in_water.ogg", "at": 0.07, "cut": [5.7, 6.8], "pitch": 3, "gain_db": -5, "hp": 1200, "lp": 8000, "fade_in": 10, "fade_out": 500}
+]}

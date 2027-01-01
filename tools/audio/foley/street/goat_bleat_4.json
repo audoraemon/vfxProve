@@ -1,0 +1,3 @@
+{"length": 1.7000000000000004, "lufs": -19.0, "reverb": {"rt60": 0.8, "mix": 0.1, "predelay_ms": 18, "damp": 4200}, "layers": [
+  {"src": "lib:wikimedia/Herd_of_goats_bleating/Herd_of_goats_bleating.wav", "at": 0.0, "cut": [4.1, 5.5], "hp": 260, "lp": 5200, "fade_in": 15, "fade_out": 150}
+]}

@@ -128,6 +128,7 @@
  "farmer": "citizen",
  "bellkeeper": "citizen",
  "engineer": "citizen",
+ "juggler": "citizen",
  "marshal": "spearman",
  "escort": "spearman",
  "rescue": {
@@ -186,6 +187,35 @@
  "+engineer": {
   "chop": [["chop", [2, 2, 3, 4, 5, 6, 7, 8]]],
   "trade": [["trade", null]]
+ },
+ "+juggler": {
+  "chop": [["chop", [2, 2, 3, 4, 5, 6, 7, 8]]],
+  "trade": [["trade", null]]
+ },
+ "elder_a": "citizen",
+ "elder_b": "citizen",
+ "maiden": "citizen",
+ "youth": "citizen",
+ "innkeeper": "citizen",
+ "pedlar": "citizen",
+ "farmwife": "citizen",
+ "watchman": "citizen",
+ "+youth": {
+  "sweep": [["trade", null]],
+  "run": [["panic", [5, 6, 7, 8], [4, 5, 6, 7, 8]]]
+ },
+ "+farmwife": {
+  "sweep": [["sweep", null]],
+  "run": [["panic", [5, 6, 7, 8], [4, 5, 6, 7, 8]]]
+ },
+ "+maiden": {
+  "sweep": [["sweep", null]]
+ },
+ "+innkeeper": {
+  "trade": [["trade", [1, 2, 4, 6, 8, 10, 12, 15]]]
+ },
+ "+pedlar": {
+  "trade": [["trade", [2, 4, 6, 8, 10, 12, 14, 16]]]
  },
  "child_b": "child",
  "child_c": "child",
@@ -296,6 +326,12 @@
   "death": [["fall_ne", [1, 2, 3, 4, 5, 6, 7]], ["fall", null]]
  },
  "cloth": {
+  "elder_a": {"sure": "576e3e 4a613b 43563a", "shade": "76873d", "bright": "76873d", "tool": "5e4630 b26c2e a7672e 785436 804e2c"},
+  "elder_b": {"sure": "a14022 913720 7c2e21", "shade": "712723 511e25", "bright": "a14022"},
+  "maiden": {"sure": "cd5f27 b15228", "shade": "862f20 dd9474", "bright": "cd5f27"},
+  "youth": {"sure": "24ac4d 146f40 196260 1b7e4b", "shade": "0e323e", "bright": "24ac4d"},
+  "innkeeper": {"sure": "7b233e", "shade": "481431 430827 5f1533", "bright": "7b233e"},
+  "farmwife": {"sure": "4890c7 8ccffa 68b0e3 7fc4f1 579cd5 3a78ac", "shade": "d8f9ff", "bright": "8ccffa"},
   "resident_a": {"sure": "bc8539 cd9640 ddb15a e3ab52", "shade": "8f5834 a56d37 835133 9b6435", "bright": "ddb15a", "tool": "5c6470 929aa6 ccd3da be842a e6b842 fae074 945a2c"},
   "resident_b": {"sure": "469f4d 207f4e", "shade": "205e4e 162e32", "bright": "469f4d"},
   "merchant_a": {"sure": "a22a26", "shade": "6b1a34 5a2428", "bright": "a22a26", "tool": "5c6470 929aa6 ccd3da"},

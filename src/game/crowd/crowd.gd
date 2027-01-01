@@ -263,6 +263,8 @@ var rescue: RescueManager
 var houses: HouseRegistry
 ## The carts in the streets (CartTraffic), or null. Drawing only.
 var carts: CartTraffic
+## What people do in the streets (StreetLife), or null. Drawing only.
+var street: StreetLife
 ## The seed setup() was given, for managers that must not draw from the crowd's own rng (which would move everyone).
 var _seed := 0
 ## Draw the town's responses: over the world (the bell's climb, the clergy's halos) and on the ground (the rite's

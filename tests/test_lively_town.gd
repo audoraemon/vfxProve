@@ -495,7 +495,7 @@ static func _goes(t, w: Dictionary, traffic: CartTraffic, p: Person, kind: int) 
 	t.check(apart < 0.05 and jump < 0.12, "%s: it goes with him, smoothly (%.2f off, %.2f a step)" % [what, apart, jump])
 	t.check((c.at.x > p.ground_pos.x) == (kind == CartTraffic.Kind.HAND) and c.face == PeopleArt.Facing.SE and c.rolled > 3.0, "%s: before him or behind him, turned the way he goes" % what)
 	if kind == CartTraffic.Kind.DONKEY:
-		t.check(c.walks and c.beast.x < p.ground_pos.x and c.beast.x > c.at.x and CartTraffic.beast_frame(c).x == FarmStock.Row.WALK_SE, "the donkey between them, walking")
+		t.check(c.walks and c.beast.x < p.ground_pos.x and c.beast.x > c.at.x and CartTraffic.beast_frame(c).x == (FarmStock.Row.WALK_SE if c.horse == "" else Critters.row(c.horse, "walk", false).x), "the donkey or the horse between them, walking")
 	t.check(traffic.bodies().size() == 2 + kind and traffic.rolling(p.ground_pos)[0] == 1, "%s: the others make room for it" % what)
 	var ear := TownSounds.new()
 	ear._crowd = crowd

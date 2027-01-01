@@ -409,6 +409,9 @@ static func _helpers(t) -> void:
 	scars.lay_body(at, "militia_spear~2", 0)
 	strays._send(d, WarSquad.SIDE_OURS)
 	t.check(strays.strays.size() == 1, "a pair sets out for one of ours")
+	t.check(strays.strays[0].at == WarStrays.DOOR, "from the door on his side of the gate, not out of the gate itself")
+	for near: float in [1.0, -1.0]:
+		t.check(not strays._blocked(d, strays._home(d, WarSquad.SIDE_OURS, Vector2(30.0, near))), "a man can stand at the door (%.0f)" % near)
 	strays._send(d, WarSquad.SIDE_OURS)
 	t.check(strays.strays.size() == 1, "nobody else goes for the same one")
 	var n: int = scars.counts().bodies
@@ -420,6 +423,14 @@ static func _helpers(t) -> void:
 			bore = bore or one.does == WarStrays.Does.BRINGS
 	t.check(bore and strays.fetched == 1 and int(scars.counts().bodies) == n - 1, "they lift him and the ground there is empty")
 	t.check(strays.strays.is_empty(), "and go home with him")
+	var was: LightField = d.crowd._field.lights
+	var lights := LightField.new()
+	d.crowd._field.lights = lights
+	lights.ambient = 0.4
+	scars._light()
+	t.check(is_equal_approx(d.crowd.remains.modulate.r, 0.4 * lights.tint.r) and is_equal_approx(scars._body_layer.modulate.r, WarScars.BODY_TINT.r * 0.4 * lights.tint.r), "the fallen lie in the night's light, as the living stand in it")
+	d.crowd._field.lights = was
+	lights.free()
 	strays.free()
 	scars.free()
 	CDT._done(s)

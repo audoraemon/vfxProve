@@ -243,6 +243,7 @@ func _process(delta: float) -> void:
 	if dry.is_valid():
 		_ruts()
 	_remains()
+	_light()
 	_routs()
 	_sink()
 	if not _ended and director is CrusadeDirector and (director as CrusadeDirector).phase != CrusadeDirector.Phase.BATTLE:
@@ -317,6 +318,17 @@ func _remains() -> void:
 		if rem.age(r) >= LEFT_LYING and WarField.MAP.has_point(t.pos) and not WarLand.wet(t.pos) and not _crowded(_bodies, "pos", t.pos):
 			_add(_bodies, t, CAP_BODIES)
 			_dirty_bodies = true
+
+
+## The world's light on the fallen, as the living have it (WarRankLayer): at night they do not lie there as by day.
+func _light() -> void:
+	if not WarFight.on or not is_instance_valid(crowd) or not is_instance_valid(crowd._field) or crowd._field.lights == null:
+		return
+	var l: LightField = crowd._field.lights
+	var c := Color(l.ambient * l.tint.r, l.ambient * l.tint.g, l.ambient * l.tint.b)
+	_body_layer.modulate = BODY_TINT * c
+	if crowd.remains != null:
+		crowd.remains.modulate = c
 
 
 ## A squad that broke and ran drops its standard where it stood.

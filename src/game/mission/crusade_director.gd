@@ -402,6 +402,7 @@ func teardown() -> void:
 		crowd.hole_check = Callable()
 		if crowd.remains != null:
 			crowd.remains.material = null
+			crowd.remains.modulate = Color.WHITE
 		if _killed_hooked and is_instance_valid(crowd._field) and crowd._field.enemy_killed.is_connected(_on_killed):
 			crowd._field.enemy_killed.disconnect(_on_killed)
 	_killed_hooked = false

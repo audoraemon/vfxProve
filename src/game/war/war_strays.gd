@@ -45,6 +45,7 @@ class Stray:
 	var left := 1.0  # of his fade
 	var road := PackedVector2Array()
 	var body := Vector2.INF
+	var home := Vector2.INF
 	var look_in := 0.0
 	var stuck := 0.0
 	var lit_in := 0
@@ -120,6 +121,8 @@ const CROWDS := 0.5
 const SEES := 16.0
 ## So many of the fallen are looked at when helpers may set out.
 const ASKED := 14
+## Our helpers' small doors in the wall: this one, and its like on the gate's other side.
+const DOOR := Vector2(33.9, 7.0)
 
 
 static func sheet() -> Texture2D:
@@ -321,8 +324,10 @@ func _way_off(d: CrusadeDirector, at: Vector2, now: Vector2) -> Vector2:
 
 # --- the stretcher ---------------------------------------------------------------------------------------------------------------------------------------------------------------
 
-func _home(d: CrusadeDirector, side: int) -> Vector2:
-	return d.field.gate_front() if side == WarSquad.SIDE_OURS else d.field.road()[0]
+## Where the helpers of `side` come from and go home to, for a body at `near`. Ours have a small door on each side of the gate: the wall stands between it and our eye there, and before the
+## gate itself whoever walks is drawn over the wall (WarFieldArt: for the ram's sake).
+func _home(d: CrusadeDirector, side: int, near := Vector2.ZERO) -> Vector2:
+	return Vector2(DOOR.x, DOOR.y if near.y >= 0.0 else -DOOR.y) if side == WarSquad.SIDE_OURS else d.field.road()[0]
 
 
 ## Where the men of both sides are who are at the blade.
@@ -369,6 +374,7 @@ func _send(d: CrusadeDirector, side: int) -> void:
 	if best == Vector2.INF:
 		_next[side] = minf(float(_next[side]), 2.0)  # (nobody yet: they look again soon)
 		return
+	home = _home(d, side, best)
 	var road := _road(d, side, home, best)
 	if road.is_empty():
 		return
@@ -377,6 +383,7 @@ func _send(d: CrusadeDirector, side: int) -> void:
 	s.side = side
 	s.does = Does.GOES
 	s.road = road
+	s.home = home
 	s.body = best
 	s.left = 1.0
 
@@ -409,10 +416,10 @@ func _bear(d: CrusadeDirector, s: Stray, delta: float) -> void:
 				var there := is_instance_valid(scars) and scars.lift(s.body)
 				s.does = Does.BRINGS if there else Does.GOES
 				fetched += int(there)
-				s.road = _road(d, s.side, _home(d, s.side), s.at)
+				s.road = _road(d, s.side, s.home, s.at)
 				s.road.reverse()
 				s.road.remove_at(0)
-				s.road.append(_home(d, s.side))
+				s.road.append(s.home)
 				if not there:
 					s.body = Vector2.INF
 			return
@@ -430,7 +437,7 @@ func _bear(d: CrusadeDirector, s: Stray, delta: float) -> void:
 		s.look_in = LOOK
 		if s.does == Does.GOES and s.body != Vector2.INF and not _quiet(_fighting(d), s.at + s.way):
 			s.body = Vector2.INF  # (the fight has come this way: home again)
-			s.road = PackedVector2Array([_home(d, s.side)])
+			s.road = PackedVector2Array([s.home])
 	var to := s.road[0]
 	var want := to - s.at
 	var far := PACE * delta * (1.0 if s.does != Does.BRINGS else 0.85)

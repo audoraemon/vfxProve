@@ -13,9 +13,9 @@ Batch 1 (`2026-12-30-power-visuals.md`) redrew Ruin and the shared materials, ba
 
 ## The look
 
-Proposed, to be decided by the user; three ways for how a Veil power shows itself:
+The user chose **A** on 2027-01-01, and said yes to drawing the dark ground every Veil power leaves behind (`src/game/crowd/dusk.gd`) in the same way; its size, place and time stay. The three ways that were shown:
 
-- **A, the living shadow (recommended).** The town's own shadows come loose and run together. Nearly colourless, deepest in the middle, the paving still seen in it, the edge torn into fingers, the dark running ahead in the joints of the stones.
+- **A, the living shadow (chosen).** The town's own shadows come loose and run together. Nearly colourless, deepest in the middle, the paving still seen in it, the edge torn into fingers, the dark running ahead in the joints of the stones.
 - **B, black mist.** Low cold billows of darkness, lit faintly from the upper left.
 - **C, a piece of the night.** Inside a torn edge it is moonlit night over ground, houses and people.
 

@@ -80,9 +80,14 @@ class Claim extends Node2D:
 		# The pool, spreading under his feet.
 		var semi := Iso.radius_to_screen(lerpf(EvernightMarks.POOL_FROM, EvernightMarks.POOL_TO, sqrt(k)))
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, semi.y / semi.x))
-		draw_circle(Vector2.ZERO, semi.x * 1.12, Color(VeilParts.VEIL, 0.10 * a))
-		draw_circle(Vector2.ZERO, semi.x, Color(VeilParts.DUSK.darkened(0.55), 0.72 * a))
-		draw_circle(Vector2.ZERO, semi.x * 0.68, Color(VeilParts.BLACK, 0.88 * a))
+		# Torn at its edge, in two flat tones (the Dark of the Veil), its rags creeping round.
+		for ring in 2:
+			var rag := PackedVector2Array()
+			for i in 20:
+				var ang := TAU * float(i) / 20.0
+				var out := 1.0 + 0.16 * sin(ang * 5.0 + phase + clock * 0.6) + 0.11 * sin(ang * 9.0 - phase * 2.0 - clock * 0.9)
+				rag.append(Vector2.from_angle(ang) * semi.x * out * (1.0 if ring == 0 else 0.72))
+			draw_colored_polygon(rag, Color(VeilParts.BLACK, (0.5 if ring == 0 else 0.84) * a))
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		# The dark climbing him: his own outline filled from the feet to the line it has reached, that line licking upward.
 		var top := -EvernightMarks.BODY_H * k
@@ -101,13 +106,13 @@ class Claim extends Node2D:
 			draw_colored_polygon(part, dark)
 		# Its rim, so the line it has climbed to reads at any zoom.
 		for line: PackedVector2Array in Geometry2D.clip_polyline_with_polygon(edge, EvernightMarks.figure()):
-			draw_polyline(line, Color(VeilParts.VEIL, 0.85 * a), 1.0)
+			draw_polyline(line, Color(ShadowPlayFx.EDGE, 0.8 * a), 1.0)
 		# Tendrils reaching above the rim, and motes of dark rising off him.
 		for i in 3:
 			var x0 := lerpf(-3.0, 3.0, float(i) / 2.0)
 			var reach := 2.0 + 3.0 * absf(sin(clock * 3.1 + phase * 1.3 + float(i) * 2.3))
 			var sway := 1.5 * sin(clock * 2.3 + float(i))
-			draw_line(Vector2(x0, top), Vector2(x0 + sway, top - reach), Color(VeilParts.DUSK.lightened(0.15), 0.85 * a), 1.0)
+			draw_line(Vector2(x0, top), Vector2(x0 + sway, top - reach), Color(VeilParts.BLACK, 0.85 * a), 1.0)
 		for i in 3:
 			var rise := fposmod(clock * 9.0 + float(i) * 4.0 + phase, 12.0)
 			var mx := 4.0 * sin(phase + float(i) * 2.1)

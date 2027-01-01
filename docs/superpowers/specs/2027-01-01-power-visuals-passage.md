@@ -92,7 +92,31 @@ Frame time in ms; draw calls are the most in one frame of the whole scene. The o
 | Doors of the Dead | 14.1 | 12.1 | 13.0 | 11.0 | 584 | 527 |
 | Heaven's Door | 12.7 | 10.9 | 10.6 | 9.7 | 598 | 501 |
 
-Not timed: by night, level 5, the two shaders changed afterwards (`worn_road`, `fold_wall`), and level 5's `great_rock`.
+**By night, after the merge with Decree** (`feat/staging` `047edbc29` with and without Passage's work, old and new in turn). Each power at level 1 unless it says
+otherwise; the value is the middle one of the pairs, and the difference is the middle one of the differences within a pair.
+
+| Power | Pairs | Mean old | Mean new | Difference | Draws old | Draws new |
+|---|---|---|---|---|---|---|
+| Skylift | 7 | 6.41 | 6.33 | -0.15 | 601 | 317 |
+| Mirrorfold Passage | 7 | 5.79 | 5.77 | -0.01 | 350 | 319 |
+| The Folded Ward | 4 | 9.85 | 6.03 | -3.80 | 736 | 432 |
+| Door to the Deep | 6 | 6.98 | 6.31 | -1.07 | 433 | 337 |
+| Hellmouth Spark | 10 | 6.15 | 6.01 | -0.17 | 416 | 413 |
+| Hound Gate | 10 | 5.60 | 5.67 | **+0.09** | 382 | 384 |
+| Windfall | 4 | 7.41 | 7.37 | -0.12 | 503 | 504 |
+| All Roads Lead Here | 4 | 8.14 | 6.63 | -1.53 | 649 | 467 |
+| Doors of the Dead | 7 | 9.25 | 9.09 | -0.26 | 647 | 591 |
+| Heaven's Door | 6 | 8.86 | 8.98 | -0.18 | 620 | 522 |
+| The Folded Ward, by day | 4 | 10.27 | 6.41 | -3.77 | 695 | 397 |
+| All Roads Lead Here, by day | 4 | 8.27 | 6.79 | -1.48 | 615 | 427 |
+| Windfall's stones at level 5, by day | 4 | 7.67 | 7.32 | -0.34 | 584 | 566 |
+
+Hound Gate is the one power that stays slower, by 0.09 ms in 8 pairs of 10 (1.6 %). Not timed: level 5 of the other nine powers.
+
+**What made four of them slower at first** (Skylift, Mirrorfold, Hound Gate, Doors of the Dead, by 0.3 to 0.4 ms), found by leaving out one part at a time in one window:
+telling 34 houses a pane the glass's numbers in every frame, of which 7 or 8 ever showed (0.27 ms); building the wind anew in every frame (0.13 ms). Pictures made
+of many small pieces are now built 30 times a second (`PassageParts.Beat`), materials are told only what changed, and a house whose image cannot reach the pane has
+none. Old and new drew the same pixels: 528 settings of the five shaders, 144 moments of the wind, 72 panes.
 
 **Shaders built during a cast.** A test that rebuilds the town in its first second cuts `FxParts.prewarm()` short, and the shaders at the end of its list are
 then built at the first cast: one Folded Ward run froze for 330 ms that way. With the warm-up finished, as in a mission, the Ward builds none. All Roads still

@@ -96,6 +96,10 @@ func _cast_look(r: float) -> void:
 	var th := VeilCastLooks.Threads.new()
 	th.fx_id = get_instance_id()
 	threads = track(th, ctx.overhead) as VeilCastLooks.Threads
+	var shade := VeilCastLooks.Gather.new()
+	shade.threads = threads
+	shade.z_index = 2
+	track(shade, ctx.ground)
 
 
 ## Seconds of the rest still to run (0 once he is found).

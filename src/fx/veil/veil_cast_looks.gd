@@ -390,6 +390,42 @@ class CloakCast extends Node2D:
 		VeilCastLooks.ribbon(get_canvas_item(), pts, wide)
 
 
+## Dreamless: the shade that gathers under each sitter while he rests. It runs in from the wall behind him, widens and deepens as the rest
+## runs out, and sinks away once he is found. One quad for each sitter, all in one batch (dusk_ground.gdshader), on the ground.
+class Gather extends Node2D:
+	const SHADER := preload("res://shaders/dusk_ground.gdshader")
+	const ROOM := 0.45
+	var threads: Threads
+
+	func _init() -> void:
+		var mat := ShaderMaterial.new()
+		mat.shader = SHADER
+		mat.set_shader_parameter(&"room", ROOM)
+		material = mat
+
+	func _process(_delta: float) -> void:
+		if not is_instance_valid(threads):
+			queue_free()
+			return
+		queue_redraw()
+
+	func _draw() -> void:
+		if not is_instance_valid(threads):
+			return
+		var left := threads._left(threads._fx())
+		for e: Array in threads.entries:
+			var shown := clampf((threads.clock - float(e[2])) / 1.6, 0.0, 1.0) * lerpf(1.0, 0.55, left)
+			if float(e[3]) >= 0.0:
+				shown *= 1.0 - clampf((threads.clock - float(e[3])) / Threads.SNAP, 0.0, 1.0)
+			if shown <= 0.0:
+				continue
+			var at := Iso.screen_to_ground((e[1] as Vector2) + Vector2(0, 9))
+			var r := lerpf(0.95, 0.5, left)
+			var half := r + ROOM
+			draw_texture_rect(EvernightSky.white(), Rect2(at - Vector2(half, half), Vector2(half, half) * 2.0), false,
+				Color(r / 32.0, fposmod(at.x * 3.7 + at.y * 1.9, 61.0) / 64.0, shown, 1.0))
+
+
 ## Dreamless's thread: over each sitter a thin silver thread rises and thins as his rest runs out (read from the effect), and
 ## snaps when he is found or freed (screen space; one node for the cast).
 class Threads extends Node2D:

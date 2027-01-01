@@ -77,7 +77,7 @@ Old (staging 8c898ee0b) against new in turn, four runs each, 1280x720, a whole t
 
 | Power | day old | day new | night old | night new | draws old | draws new |
 |---|---|---|---|---|---|---|
-| The Swallowing Dark | 7.01 | 6.94 | - | - | 470 | 546 |
+| The Swallowing Dark | 7.01 | 6.94 | 7.98 | 7.89 | 470 | 546 |
 | Unseen Hour | 6.89 | 5.65 | 6.80 | 5.56 | 350 | 319 |
 | Slumber | 6.04 | 5.60 | 5.98 | 5.42 | 377 | 317 |
 | Shadow Play | 5.70 | 5.64 | 5.80 | 5.56 | 316 | 327 |
@@ -88,7 +88,7 @@ Old (staging 8c898ee0b) against new in turn, four runs each, 1280x720, a whole t
 | Dread of the Dark | 6.63 | 6.54 | 6.68 | 6.46 | 412 | 396 |
 | Evernight | 8.22 | 8.28 | 8.12 | 8.09 | 610 | 606 |
 
-The Swallowing Dark was 12% slower at first (6.98 against 7.88 by day, 6.94 against 7.71 by night): its 22 fingers were worked out anew every frame. Now each is drawn 24 times a second, in its own turn, and the dark on the walls tells its material only what has changed. Its night was not timed again.
+The Swallowing Dark was 12% slower at first (6.98 against 7.88 by day, 6.94 against 7.71 by night): its 22 fingers were worked out anew every frame. Now each is drawn 24 times a second, in its own turn, and the dark on the walls tells its material only what has changed. Its night was timed again on its own at a later hour (three pairs, the mean of all three; a first pair was left out because another program ran beside it), so its numbers stand only against each other, not against the other rows.
 
 ## Checks
 

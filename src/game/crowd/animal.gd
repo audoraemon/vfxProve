@@ -997,8 +997,13 @@ func _draw() -> void:
 	elif breed == Breed.GHOUL:
 		shadow = Rect2(-6, -1, 12, 2)  # low and long
 	var sc := Color(0, 0, 0, 0.28 if not breed in [Breed.GHOST, Breed.SPIRIT, Breed.WRAITH, Breed.PALE_GHOST] else 0.14)
-	var look_shadow := Person.foot_shadow(shadow, sc)
-	draw_rect(look_shadow[0], look_shadow[1])
+	var own := sheet(breed) if state != State.DEAD and PeopleArt.casts() and (breed <= Breed.BROWN_CAT or breed == Breed.HELLHOUND or breed == Breed.DEMON) else {}
+	if own.is_empty():
+		var look_shadow := Person.foot_shadow(shadow, sc)
+		draw_rect(look_shadow[0], look_shadow[1])
+	else:
+		var f := _sprite_frame(own)
+		PeopleArt.draw_cast(self, own.tex, Rect2((f % 100) * int(own.cell), (f / 100) * int(own.cell), own.cell, own.cell), own.foot, sheet_scale(own), facing, Vector2.ZERO, _draw_off)
 	if state == State.DEAD and breed in [Breed.ZOMBIE, Breed.SPIRIT, Breed.WRAITH, Breed.PALE_GHOST, Breed.SKELETON, Breed.GHOUL]:
 		return  # cut down, it is freed at once: only its shadow shows
 	if state == State.DEAD:

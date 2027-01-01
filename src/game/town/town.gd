@@ -118,6 +118,7 @@ func build(env: EnvironmentField, ground: Node2D = null, shake: CameraShake = nu
 	TownSeason.turn(season if look != Look.CURRENT and City.current().fixed_look() < 0 else TownSeason.SUMMER)
 	_look_owner = get_instance_id()
 	Structure.cast_shadows = look == Look.CURRENT
+	Person.shaped = not City.current() is WarFieldCity and not "--shapes=off" in OS.get_cmdline_user_args()
 	Structure.lamp_glow = look != Look.DAY
 	Structure.steady_light = look == Look.NIGHT
 	SpriteView.window_boost = TownLook.window_boost(look)
@@ -442,6 +443,15 @@ func attach_houses(crowd: Crowd) -> void:
 			if n is TownShadows and n.get_parent() == floor_node.get_parent():
 				over = n
 		floor_node.get_parent().move_child(marks, over.get_index() + (1 if over.get_index() < marks.get_index() else 0))
+	if CartTraffic.on():  # before the loads: who has a cart carries nothing
+		_add_look_node(CartTraffic.new().setup(crowd, _env), world)
+	if Loads.on():
+		var loads := Loads.new().setup(crowd, floor_node)
+		if marks != null:
+			_add_look_node(loads, marks.get_parent())
+			marks.get_parent().move_child(loads, marks.get_index() + 1)  # what falls lies on the soot
+		else:
+			_add_look_node(loads)
 	var dogs := HouseDogs.new().setup(houses, self)
 	dogs.name = "HouseDogs"
 	_add_look_node(dogs, world)
@@ -465,7 +475,7 @@ func _detach_houses() -> void:
 	house_life = null
 	marks = null
 	for n in _look_nodes.duplicate():
-		if n is HouseLife or n is HouseDayLife or n is HouseMarks or n is HouseDoors or n is HouseDogs or n is HouseHover or n is HouseSounds or n is TownSounds:
+		if n is HouseLife or n is HouseDayLife or n is HouseMarks or n is Loads or n is CartTraffic or n is HouseDoors or n is HouseDogs or n is HouseHover or n is HouseSounds or n is TownSounds:
 			_look_nodes.erase(n)
 			_free(n)
 

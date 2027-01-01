@@ -299,6 +299,17 @@ var homeward := false
 ## The move a written scene asks of him while somebody speaks (a place in PeopleArt.ANIMS), below 0 for none; act_on() and
 ## act_off() set it. Drawing only, never read by the brain: it shows while he stands and nothing else has his body.
 var acting := -1
+## What he carries (a place in PeopleArt.LOADS), or -1: in his arms as he walks, on the ground beside him as he stands (Loads). Drawing only, as are the
+## ways he has gone since the night began.
+var burden := -1
+## The stall he sells at, while he stands behind its counter (serve()); null otherwise.
+var at_counter: Structure = null
+var trips := 0
+## What he takes along (CartTraffic): 0 nothing, 1 a hand cart he pushes, 2 a donkey before a cart. Drawing only.
+var with_cart := 0
+## The town's people throw a shadow in their own shape, and not a bar (Town.build() sets it, and Mission not for a crusade: a war's ranks have the bar, and one who leaves his rank must not
+## change his). `--shapes=off`: the bar for all.
+static var shaped := false
 ## His own clock (_life_t) when it was asked for: a move that plays once begins then, not when he stopped.
 var _act_from := 0.0
 ## A sweep man sees a power or a death from Crowd.WATCH_SIGHT, not DOOM_WITNESS. Set and cleared only by SweepDuty and GateCheck.
@@ -1223,7 +1234,11 @@ func _think(delta: float) -> void:
 	if env != null and _sort_in <= 0.0 and _in_view():
 		_sort_in = 1.0 / SORT_HZ + float(stagger_key() % 7) * 0.001
 		# Standing where it stood, with no building fallen since, the answer cannot have changed.
-		if deck_of != null and is_instance_valid(deck_of):
+		if at_counter != null and is_instance_valid(at_counter):
+			var behind := seen_ground()  # drawn after the stall he stands in, and seen through its gap only
+			sort_bias = maxf(at_counter.base_position().y + 0.5 - (behind.x + behind.y) * 16.0, 0.0)
+			_sort_drawn = Vector2.INF
+		elif deck_of != null and is_instance_valid(deck_of):
 			# On a deck (the Trial's platform): drawn after the platform he stands on.
 			sort_bias = maxf(deck_of.base_position().y + 1.0 - (ground_pos.x + ground_pos.y) * 16.0, 0.0)
 			stand_bias = sort_bias
@@ -4321,11 +4336,68 @@ func _draw_shadow(r: Rect2, c: Color) -> void:
 		var look_shadow := foot_shadow(r, c)
 		r = look_shadow[0]
 		c = look_shadow[1]
+	if at_counter != null and is_instance_valid(at_counter):
+		return
 	if art:
+		if PeopleArt.casts() and state != State.DEAD and _lift <= 8.0 and deck_h == 0.0 and (_pose_drawn >> 2 & 31) != 4:  # (4: he lies)
+			PeopleArt.draw_shadow(self, _design_info, _pose_drawn & 127, _pose_drawn >> 7, Vector2.ZERO, TownHour.sun_fall(), TownLook.shadow_colour(TownLook.active),
+				_draw_origin, _own_scale())
+			return
 		var from: Array = _design_info[8]
 		draw_texture_rect_region(from[0], r, from[1], c, false, false)
 	else:
 		super(r, c)
+
+
+## A child in a grown-up's design (its own not in the atlas yet) is drawn smaller.
+func _own_scale() -> float:
+	return CHILD_STAND_IN_SCALE if is_child() and not _design_name.begins_with("child") else draw_scale
+
+
+## He stands behind the counter of the stall `s` (HouseChores, Trades), or no longer (null).
+func serve(s: Structure) -> void:
+	if at_counter == s:
+		return
+	at_counter = s
+	_sort_in = 0.0
+	queue_redraw()
+
+
+## Seen behind his counter only where the stall's canopy and its wares leave a gap: no shadow, no load.
+func _draw_at_counter(skin: Color) -> void:
+	_design()
+	var code := _pose_drawn if _pose_drawn >= 0 else _sprite_pose_code()
+	var row := (code >> 2 & 31) * 4 + (code & 3)
+	var n: int = _design_info[4][row]
+	var feet := Iso.ground_to_screen(ground_pos) + elbow
+	PeopleArt.draw_through(self, _design_info, row, (code >> 7) % n, _src_of(_design_info, row, code >> 7, n), _dst_of(_design_info, Vector2.ZERO), skin,
+		Trades.window(SpriteArt.stall_no(at_counter)), (at_counter.base_position() - feet).round())
+
+
+## He takes up load `i` (PeopleArt.LOADS), or has his hands free (-1).
+func carry(i: int) -> void:
+	if burden != i:
+		burden = i
+		queue_redraw()
+
+
+## His load: in his arms as he walks, rising and falling with his head; else on the ground beside him.
+func _draw_burden(code: int, lift: int) -> void:
+	var from := PeopleArt.load_rect(burden)
+	if from.size.x <= 0.0:
+		return
+	var k: float = _design_info[7]
+	var way := 1.0 if (code & 3) == PeopleArt.Facing.SE or (code & 3) == PeopleArt.Facing.NE else -1.0
+	var at := PeopleArt.PUT_BY_SEAT if (code >> 2 & 31) == SIT_ANIM else PeopleArt.PUT_DOWN
+	if (code >> 2 & 31) == 1:
+		var behind := (code & 3) >= PeopleArt.Facing.NE
+		at = PeopleArt.HELD_BACK if behind else PeopleArt.HELD_FRONT
+		var bob: Array = _design_info[16]
+		if not bob.is_empty():
+			var sinks: Array = bob[1 if behind else 0]
+			at.y += float(sinks[(code >> 7) % sinks.size()])
+	at.x *= way
+	draw_texture_rect_region(_design_info[6], Rect2((at - Vector2(from.size.x * 0.5, from.size.y)) * k + Vector2(0.0, lift), from.size * k), from, Color.WHITE, false, false)
 
 
 ## The rect and colour of a foot shadow: as given, or in the DAY and NIGHT looks (Structure.cast_shadows off) a small
@@ -4516,14 +4588,19 @@ func _sprite_pose_code() -> int:
 			anim = shown
 			t = _still_t
 	if anim == 1 and not soldier:
+		if with_cart == 1 and _own_art(CART_ANIM):
+			anim = CART_ANIM
 		_design()
-		t *= _legs(_design_info[4][4 + facing])
+		t *= _legs(_design_info[4][anim * 4 + facing])
 	var frame := int(t * PeopleArt.FPS_AT[anim])
 	if span > 0.0:
 		# The whole clip plays within the window it is shown for.
 		_design()
 		var n: int = _design_info[4][anim * 4 + facing]
 		frame = mini(int(t / span * float(n)), n - 1)
+	elif anim == SIT_ANIM:
+		_design()
+		frame = _sit_frame(t, _design_info[4][anim * 4 + facing])
 	elif PeopleArt.ONCE_AT[anim]:
 		_design()
 		frame = mini(frame, _design_info[4][anim * 4 + facing] - 1)
@@ -4549,6 +4626,25 @@ func _soldier_frame(frame: int, anim: int, facing: int) -> int:
 
 func badly_hurt() -> bool:
 	return health <= war_health * 0.5
+
+
+## The moves (PeopleArt.ANIMS) in which nothing he carried is seen: he runs, falls, lies, fights.
+const EMPTY_HANDED := [2, 3, 4, 5, 6, 7, 8, 12, 16]
+## Sitting (PeopleArt.ANIMS): the frame half way down, the one he rests on, and the bite from there to the last, every so many seconds.
+const SIT_ANIM := 25
+## Walking behind a hand cart, both hands on its shafts (CartTraffic).
+const CART_ANIM := 26
+const SIT_DOWN := 0.22
+const BITE_EVERY := 5.0
+
+
+## The frame of one who has sat for `t` seconds, `n` in the clip: down, then still, with a bite now and then, each in their own time.
+func _sit_frame(t: float, n: int) -> int:
+	if t < SIT_DOWN or n < 3:
+		return 0
+	var since := fmod(t - SIT_DOWN + float(posmod(rng.seed, 89)) / 20.0, BITE_EVERY)
+	var bite := int((since - 1.5) * PeopleArt.FPS_AT[SIT_ANIM])
+	return 2 + bite if since >= 1.5 and bite < n - 2 else 1
 
 
 ## An arrow came down beside him (the war's looks only).
@@ -4818,7 +4914,7 @@ func _draw_sprite(lift: int, top_only: int) -> void:
 	var dst := _dst_of(_design_info, Vector2(0.0, lift))
 	# A child in a grown-up's design (its own not in the atlas yet): smaller, its feet where they were.
 	# Everyone else keeps _dst_of()'s own rect, the very one a rank layer draws (a second sum differs in its last digit).
-	var own_scale := CHILD_STAND_IN_SCALE if is_child() and not _design_name.begins_with("child") else draw_scale
+	var own_scale := _own_scale()
 	var sk := own_scale * (_design_info[7] as float)
 	if own_scale != 1.0:
 		dst = Rect2(Vector2(-foot.x * sk, -foot.y * sk + lift), src.size * sk)
@@ -4843,7 +4939,15 @@ func _draw_sprite(lift: int, top_only: int) -> void:
 	# The guised (Corpse Guise) wear the walking dead's grey, as Death's zombies do (DeathParts.ZOMBIE_TINT), and the withering
 	# its own (Withering.TINT); still one batch.
 	var grey := _grey() if state != State.DEAD else 0
+	# His load: before him as he comes toward us, behind him as he goes away, and beside his feet as he stands.
+	var held := burden >= 0 and at_counter == null and state != State.DEAD and _lift <= 0.0 and not (code >> 2 & 31) in EMPTY_HANDED
+	var in_front := held and (code >> 2 & 31) == 1 and (code & 3) < PeopleArt.Facing.NE
+	if held and not in_front:
+		_draw_burden(code, lift)
 	var skin := Withering.TINT if grey == 2 else (DeathParts.ZOMBIE_TINT if grey == 1 else Color.WHITE)
+	if at_counter != null and is_instance_valid(at_counter) and state != State.DEAD:
+		_draw_at_counter(skin)
+		return
 	draw_texture_rect_region(atlas, dst, src, skin, false, false)
 	PeopleArt.draw_cloth(self, _design_info, row, (code >> 7) % n, dst, skin, src.size.y)
 	if war_fight and badly_hurt() and top_only == 0:
@@ -4853,6 +4957,8 @@ func _draw_sprite(lift: int, top_only: int) -> void:
 		draw_texture_rect_region(atlas, dst, sil, tint, false, false)
 	if state == State.DEAD:
 		return
+	if in_front:
+		_draw_burden(code, lift)
 	if carry_left > 0.0 and not _back:
 		_draw_carry(lift, carry_bob)  # (walking toward us: over the shoulder in front of the body)
 	if crew_show_left > 0.0 and crew_phase >= 0.0 and crew_phase < WarRig.LOAD_LIFT and crew_anim == CREW_LOAD_ANIM and (code >> 2 & 31) == CREW_LOAD_ANIM:

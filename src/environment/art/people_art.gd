@@ -17,18 +17,18 @@ const WAR_DIR := "res://assets/pixellab/war/"
 const HD_DIR := "res://assets/pixellab/people_hd/"
 const ANIMS := [&"idle", &"walk", &"run", &"stumble", &"death", &"scream", &"lurch", &"swing", &"getup", &"pray",
 	&"point", &"lookup", &"cower", &"talk", &"work", &"dig", &"douse", &"push", &"haul", &"load", &"trade",
-	&"chop", &"sweep", &"crook", &"lean"]
+	&"chop", &"sweep", &"crook", &"lean", &"sit", &"cart"]
 ## Frames a second per animation.
 const FPS := {&"idle": 4.0, &"walk": 8.0, &"run": 12.0, &"stumble": 10.0, &"death": 12.0, &"scream": 8.0,
 	&"lurch": 8.0, &"swing": 12.0, &"getup": 10.0, &"pray": 8.0, &"point": 10.0, &"lookup": 6.0, &"cower": 10.0,
-	&"talk": 8.0, &"work": 8.0, &"dig": 10.0, &"douse": 10.0, &"push": 8.0, &"haul": 8.0, &"load": 8.0, &"trade": 7.0, &"chop": 8.0, &"sweep": 7.0, &"crook": 8.0, &"lean": 4.0}
+	&"talk": 8.0, &"work": 8.0, &"dig": 10.0, &"douse": 10.0, &"push": 8.0, &"haul": 8.0, &"load": 8.0, &"trade": 7.0, &"chop": 8.0, &"sweep": 7.0, &"crook": 8.0, &"lean": 4.0, &"sit": 6.0, &"cart": 8.0}
 ## FPS by ANIMS index.
-const FPS_AT: Array[float] = [4.0, 8.0, 12.0, 10.0, 12.0, 8.0, 8.0, 12.0, 10.0, 8.0, 10.0, 6.0, 10.0, 8.0, 8.0, 10.0, 10.0, 8.0, 8.0, 8.0, 7.0, 8.0, 7.0, 8.0, 4.0]
+const FPS_AT: Array[float] = [4.0, 8.0, 12.0, 10.0, 12.0, 8.0, 8.0, 12.0, 10.0, 8.0, 10.0, 6.0, 10.0, 8.0, 8.0, 10.0, 10.0, 8.0, 8.0, 8.0, 7.0, 8.0, 7.0, 8.0, 4.0, 6.0, 8.0]
 ## The animations that play once and hold their last frame.
 const ONCE: Array[StringName] = [&"stumble", &"death", &"scream", &"swing", &"getup", &"pray", &"point", &"lookup",
 	&"cower", &"douse", &"load", &"chop"]
 ## ONCE by ANIMS index, for the per-frame pose code.
-const ONCE_AT: Array[bool] = [false, false, false, true, true, true, false, true, true, true, true, true, true, false, false, false, true, false, false, true, false, true, false, false, false]
+const ONCE_AT: Array[bool] = [false, false, false, true, true, true, false, true, true, true, true, true, true, false, false, false, true, false, false, true, false, true, false, false, false, false, false]
 ## The diagonals, in atlas order: front-right, front-left, back-right, back-left.
 enum Facing { SE, SW, NE, NW }
 const DIR_NAMES := ["south-east", "south-west", "north-east", "north-west"]
@@ -55,6 +55,16 @@ const SOLDIER := ["guard", "marshal", "escort", "rescue", "knight"]
 const FALLBACK_CITIZEN := "resident_a"
 const FALLBACK_SOLDIER := "guard"
 
+## What people carry in their arms (tools/dev/make_town_life.py's LOADS, in this order), painted small into the sharper people's own atlas: a load is
+## one more picture from the sheet a figure is drawn from. What the old art has none of, nobody carries.
+const LOADS: Array[StringName] = [&"bread", &"greens", &"covered", &"water", &"apples", &"fish", &"cloth", &"jug", &"sack", &"wood", &"pots", &"meat"]
+## Where the middle of a load's lower edge is held, in the figures' own px from the feet: before the belly of one who comes toward us, and past the
+## side of one who goes away (it is drawn behind him then); and where it stands when it is put down beside him.
+const HELD_FRONT := Vector2(3.0, -4.0)
+const HELD_BACK := Vector2(5.0, -5.0)
+const PUT_DOWN := Vector2(9.0, 1.0)
+const PUT_BY_SEAT := Vector2(14.0, 2.0)
+
 static var _manifest := {}
 static var _loaded := false
 static var _atlas: Texture2D
@@ -79,6 +89,8 @@ static var _hd_designs := {}
 static var _hd_cell := Vector2(32, 32)
 static var _hd_atlas: Texture2D
 static var _hd_white := Rect2()
+## The loads in the atlas: {at, cell, count}.
+static var _hd_loads := {}
 ## The war's big figures in the sharper art (the mounted knight, the riders and their captain, the Champion): their own texture and larger cells, and only the rows of the moves
 ## they have (a design's "rows"), as the full table of a cell this size would be three times the memory.
 static var _hd_big_cell := Vector2(78, 78)
@@ -147,6 +159,7 @@ static func set_hd(on: bool) -> void:
 ## The sharper people's manifest and atlas, while `hd` is on.
 static func _load_hd() -> void:
 	_hd_designs = {}
+	_hd_loads = {}
 	_hd_atlas = null
 	_hd_big = null
 	_looks = {}
@@ -160,6 +173,7 @@ static func _load_hd() -> void:
 		_hd_cell = Vector2(parsed.cell[0], parsed.cell[1])
 		_hd_atlas = load(HD_DIR + "atlas.png")
 		_hd_white = Rect2(Vector2(parsed.white[0], parsed.white[1]) + Vector2(3, 3), Vector2.ONE)
+		_hd_loads = parsed.get("loads", {})
 		var big: Dictionary = parsed.get("big", {})
 		_hd_big = load(HD_DIR + "big.png") if not big.is_empty() and ResourceLoader.exists(HD_DIR + "big.png") else null
 		if _hd_big != null:
@@ -446,10 +460,13 @@ static func frame_count(design: String, anim: StringName, facing: int) -> int:
 
 
 ## Whether the design has art of its own for the move (ANIMS index): its manifest row exists and is not its idle standing in. Person draws `work` where it has not.
-static func has_anim(design: String, anim: int) -> bool:
+## `facing`: also of that view of it (a move of the annex may be drawn from the front only).
+static func has_anim(design: String, anim: int, facing := Facing.SE) -> bool:
 	if anim < 0 or anim >= ANIMS.size() or not has(design):
 		return false
 	var d: Dictionary = _entry(design)
+	if facing >= Facing.NE and int((d.get("annex", {}) as Dictionary).get(String(ANIMS[anim]), [0, 4])[1]) < 4:
+		return false
 	return d.frames.has(String(ANIMS[anim])) and (int(d.get("own", 0)) >> anim) & 1 == 1
 
 
@@ -458,8 +475,9 @@ static func has_anim(design: String, anim: int) -> bool:
 ## is the design's own art, generated or mirrored, not its idle standing in), the texture it is all in (the people atlas, or
 ## the war atlas for a 48 px design), how large it is drawn (scale_of()), what its flat shapes are painted from (paint_of()), the atlas row of each ANIMS index * 4 + facing
 ## (rows_of()), where its clothes start (Vector2.INF: nothing to dye), the row of its clothes for each ANIMS index, its dye, where its feet are
-## (by the same rows), how wide its shadow is (under()), and the frames on the sheet by the same rows: as many as the counts, but
-## that a soldier's idle row holds his Alive frames behind his breath, for those who know of them]. The same numbers as frame_rect(),
+## (by the same rows), how wide its shadow is (under()), the frames on the sheet by the same rows: as many as the counts, but
+## that a soldier's idle row holds his Alive frames behind his breath, for those who know of them, and how far the head sinks in
+## each frame of the walk, from the front and from behind]. The same numbers as frame_rect(),
 ## silhouette_rect(), foot() and frame_count(), which look them up in the manifest's dictionaries call by call (and
 ## allocate their defaults): a person on screen needs them a few times a second, a crowd ~0.4 ms a frame.
 static func info(design: String) -> Array:
@@ -473,7 +491,7 @@ static func info(design: String) -> Array:
 			counts.append(frame_count(design, anim, f))
 	var made := [Vector2(d.block[0], d.block[1]), Vector2(d.sil[0], d.sil[1]), foot(design), cell_of(design), counts,
 		int(d.get("own", 0)), atlas_for(design), scale_of(design), paint_of(design), rows_of(design),
-		Vector2.INF, PackedInt32Array(), Color.WHITE, PackedFloat32Array(), 0.0, counts]
+		Vector2.INF, PackedInt32Array(), Color.WHITE, PackedFloat32Array(), 0.0, counts, d.get("bob", [])]
 	for x: float in d.get("feet", []):
 		made[13].append(x * (made[7] as float))
 	made[14] = float(d.get("under", 0.0)) * (made[7] as float)
@@ -487,6 +505,50 @@ static func info(design: String) -> Array:
 		made[12] = DYES[dye]
 	_info[design] = made
 	return made
+
+
+## Load `i` (LOADS) in the atlas; Rect2() when the people drawn now have none.
+static func load_rect(i: int) -> Rect2:
+	if _hd_loads.is_empty() or not hd or i < 0 or i >= int(_hd_loads.count):
+		return Rect2()
+	var cell := float(_hd_loads.cell)
+	return Rect2(Vector2(_hd_loads.at[0] + i * cell, _hd_loads.at[1]), Vector2(cell, cell))
+
+
+## The sheet the loads are in (the sharper people's).
+static func hd_atlas() -> Texture2D:
+	manifest()
+	return _hd_atlas
+
+
+## So far behind the lowest pixels of a foot its shadow begins: they are its front, and a shadow that begins before them leaves it in the air.
+const SHOE := 1.5
+
+
+## The shadow a figure throws on the ground, in its own shape: frame `frame` of row `row` of `design_info`, laid down from its feet at `at` toward where
+## the sun throws it (`fall`: how far a pixel of height lands, TownHour.sun_fall()). Only what is above the feet. `back`: the item's transform afterwards.
+static func draw_shadow(ci: CanvasItem, design_info: Array, row: int, frame: int, at: Vector2, fall: Vector2, colour: Color, back := Vector2.ZERO, k := 1.0) -> void:
+	var cell: Vector2 = design_info[3]
+	var foot: Vector2 = design_info[2]
+	var sk: float = (design_info[7] as float) * k
+	var n: int = maxi(1, design_info[4][row])
+	var size := Vector2(cell.x, foot.y)
+	ci.draw_set_transform_matrix(Transform2D(Vector2.RIGHT, -fall, back + at - Vector2(0.0, SHOE)))
+	ci.draw_texture_rect_region(design_info[6], Rect2(-foot * sk, size * sk), Rect2((design_info[1] as Vector2) + Vector2((frame % n) * cell.x, design_info[9][row] * cell.y), size), colour, false, false)
+	ci.draw_set_transform(back)
+
+
+## The same for a picture that has no silhouette beside it (the animals'): `src` of `tex`, its feet at `foot` in it, drawn at scale `k`, mirrored if
+## `facing` is -1. The shadow's colour is so dark that the beast's own colours do not show in it.
+static func draw_cast(ci: CanvasItem, tex: Texture2D, src: Rect2, foot: Vector2, k: float, facing: int, at := Vector2.ZERO, back := Vector2.ZERO) -> void:
+	ci.draw_set_transform_matrix(Transform2D(Vector2(facing, 0.0), -TownHour.sun_fall(), back + at - Vector2(0.0, SHOE)))
+	ci.draw_texture_rect_region(tex, Rect2(-foot * k, Vector2(src.size.x, foot.y) * k), Rect2(src.position, Vector2(src.size.x, foot.y)), TownLook.shadow_colour(TownLook.active), false, false)
+	ci.draw_set_transform(back)
+
+
+## Whether shadows have the shape of who throws them now (Person.shaped, in the looks that have a sun).
+static func casts() -> bool:
+	return Person.shaped and not Structure.cast_shadows
 
 
 ## The table `made` of a kind becomes that of one of its looks: his frames on their own sheet, a row a move he has; every other move is his idle.
@@ -575,6 +637,31 @@ static func draw_cloth(on: CanvasItem, design_info: Array, row: int, frame: int,
 	if row & 1 == 1:
 		dst.size.x = -dst.size.x  # (drawn mirrored in the same place)
 	on.draw_texture_rect_region(design_info[6], dst, src, (design_info[12] as Color) * tint, false, false)
+
+
+## A person seen through a gap in what stands before them (a seller between the stall's canopy and its wares: Trades.window()): the frame `src` at `dst`,
+## the clothes over it, column by column. `gap`: {x, rows}, from `from` on the canvas item.
+static func draw_through(on: CanvasItem, design_info: Array, row: int, frame: int, src: Rect2, dst: Rect2, tint: Color, gap: Dictionary, from: Vector2) -> void:
+	var c: Vector2 = design_info[3]
+	var cloth: Vector2 = design_info[10]
+	var worn := cloth + Vector2(frame * c.x, (design_info[11][row >> 2] * 2 + (row >> 1 & 1)) * c.y) if cloth != Vector2.INF else cloth
+	var k := src.size / dst.size
+	var rows: PackedVector2Array = gap.rows
+	var left := from.x + float(gap.x)
+	for i in range(maxi(ceili(dst.position.x - left), 0), mini(floori(dst.end.x - left), rows.size())):
+		var top := maxf(from.y + rows[i].x, dst.position.y)
+		var low := minf(from.y + rows[i].y, dst.end.y)
+		if low - top < 1.0:
+			continue
+		var part := Rect2(left + i, top, 1.0, low - top)
+		var at := Rect2((part.position - dst.position) * k, part.size * k)
+		on.draw_texture_rect_region(design_info[6], part, Rect2(src.position + at.position, at.size), tint, false, false)
+		if cloth == Vector2.INF:
+			continue
+		if row & 1 == 1:  # (one picture of the clothes for both sides: read from its other end)
+			at.position.x = c.x - at.position.x - at.size.x
+			part.size.x = -part.size.x  # (drawn mirrored in the same place)
+		on.draw_texture_rect_region(design_info[6], part, Rect2(worn + at.position, at.size), (design_info[12] as Color) * tint, false, false)
 
 
 ## Which row of the design's block holds each move and facing (by ANIMS index * 4 + facing): the same number, but a big figure's block holds only the moves it has, and a move

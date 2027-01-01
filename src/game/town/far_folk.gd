@@ -24,8 +24,11 @@ static func paint(c: CanvasItem, design: String, anim: int, facing: int, t: floa
 	var n: int = maxi(1, info[4][row])
 	var f := int(t * PeopleArt.FPS_AT[anim])
 	f = mini(f, n - 1) if PeopleArt.ONCE_AT[anim] else f % n
-	var shade := Person.foot_shadow(PeopleArt.under(info, row, Rect2(-4, -1, 9, 2)), Color(0.0, 0.0, 0.0, 0.28))
-	c.draw_rect(shade[0], shade[1])
+	if PeopleArt.casts() and anim != 4:
+		PeopleArt.draw_shadow(c, info, row, f, Vector2.ZERO, TownHour.sun_fall(), TownLook.shadow_colour(TownLook.active))
+	else:
+		var shade := Person.foot_shadow(PeopleArt.under(info, row, Rect2(-4, -1, 9, 2)), Color(0.0, 0.0, 0.0, 0.28))
+		c.draw_rect(shade[0], shade[1])
 	var cell: Vector2 = info[3]
 	var to := PeopleArt.dst(info, Vector2.ZERO)
 	c.draw_texture_rect_region(info[6], to, Rect2(info[0] + Vector2(f * cell.x, info[9][row] * cell.y), cell), tint, false, false)

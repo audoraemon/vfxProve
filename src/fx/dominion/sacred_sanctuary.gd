@@ -45,6 +45,8 @@ var pressed := 0
 var _rethink_in := 0.0
 var _window: WindowLight
 var _rays: WindowLight.Rays
+## The chord that is held for as long as the wall stands.
+var _hold: Node
 ## This cast's guard cap, pickup reach and span at its ability level (MAX_GUARDS, PICK_R and SPAN at level 1).
 var lv_max_guards := MAX_GUARDS
 var lv_pick_r := PICK_R
@@ -132,6 +134,7 @@ func _build() -> void:
 		duration = 1.0
 		return
 	at(T_CAST, _raise)
+	at(T_CAST + lv_span - 0.6, _cloud_over)
 	ctx.play(&"q_sanctuary", site)
 	if not DominionParts.staged(self):
 		return
@@ -143,6 +146,29 @@ func _build() -> void:
 		WindowLight.Kind.HALL if shape == "rect" else WindowLight.Kind.CLOISTER)
 	_window.drive("reveal", 0.0, 1.0, T_CAST * 1.15, 0.0, Tween.TRANS_QUAD, Tween.EASE_IN)
 	_window.put("gain", 0.85)
+
+
+## The sound of a cloud drawing over the window, as it closes.
+func _cloud_over() -> void:
+	_hush(1.2)
+	ctx.play(&"dom_close", site)
+
+
+## The held chord fades over `seconds`, if the voice is still this window's.
+func _hush(seconds: float) -> void:
+	if _hold != null and is_instance_valid(_hold) and _hold.get_meta(&"cue", &"") == &"dom_hold_ward":
+		ctx.fade_out(_hold, seconds)
+	_hold = null
+
+
+func _finish() -> void:
+	_hush(0.3)
+	super()
+
+
+func _exit_tree() -> void:
+	_hush(0.3)
+	super()
 
 
 ## The wall is raised: the places are set, the hypnotized sent to them, and who stands inside is taken under it.
@@ -172,6 +198,7 @@ func _raise() -> void:
 		if p != null and not guards.has(p) and inside(shape, site, p.ground_pos):
 			sheltered[p] = true
 	ctx.play(&"dom_wall", site)
+	_hold = ctx.play(&"dom_hold_ward", site)
 	if not DominionParts.staged(self):
 		return
 	for p in guards:

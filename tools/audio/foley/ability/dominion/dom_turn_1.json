@@ -1,7 +1,6 @@
-{"length": 2.2, "rms_db": -20.0, "reverb": {"rt60": 1.6, "mix": 0.16, "predelay_ms": 14, "damp": 6000}, "layers": [
-  {"src": "lib:oga/ghost-breath/ghostbreath.flac", "at": 0.0, "from": 0.2, "dur": 0.9, "reverse": true, "pitch": -2, "hp": 300, "lp": 6500, "gain_db": -3, "fade_in": 250, "fade_out": 60},
-  {"src": "lib:oga/dialog-vocal-samples/whisper_1.ogg", "at": 0.32, "onset": true, "pitch": -4, "hp": 600, "lp": 8000, "gain_db": -8, "fade_out": 60},
-  {"src": "lib:oga/dialog-vocal-samples/whisper_2.ogg", "at": 0.5, "onset": true, "pitch": -2, "hp": 600, "lp": 8000, "gain_db": -6, "fade_out": 60},
-  {"src": "lib:oga/dialog-vocal-samples/whisper_3.ogg", "at": 0.66, "onset": true, "pitch": -3, "hp": 600, "lp": 8000, "gain_db": -5, "fade_out": 60},
-  {"src": "lib:wikimedia/SingingBowl2.ogg", "at": 0.82, "from": 0.05, "dur": 1.3, "pitch": -1, "hp": 200, "lp": 8000, "gain_db": -4, "fade_out": 700}
+{"length": 2.2, "lufs": -19.2, "reverb": {"rt60": 3.0, "mix": 0.24, "predelay_ms": 18, "damp": 4200}, "layers": [
+  {"src": "lib:wikimedia/Binging_glass/Binging_glass.wav", "at": 0.0, "cut": [21.715, 23.265], "pitch": -10.56, "hp": 180, "fade_in": 1, "fade_out": 1300},
+  {"src": "lib:wikimedia/Binging_glass/Binging_glass.wav", "at": 0.05, "cut": [25.425, 26.975], "pitch": -3.56, "gain_db": -7, "hp": 180, "fade_in": 1, "fade_out": 1200},
+  {"src": "lib:wikimedia/Windy_breath/Windy_breath.wav", "at": 0.0, "cut": [12.3, 13.9], "gain_db": -9, "hp": 220, "lp": 3000, "fade_in": 250, "fade_out": 900},
+  {"src": "lib:oga/dialog-vocal-samples/whisper_3.ogg", "at": 0.3, "onset": true, "pitch": -4, "gain_db": -12, "hp": 160, "lp": 5000, "fade_in": 3.0, "fade_out": 250}
 ]}

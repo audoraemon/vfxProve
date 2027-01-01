@@ -608,6 +608,7 @@ func start(powers: PackedStringArray, seed_value: int) -> void:
 	_town.season = season_override if season_override >= 0 else TownSeason.from_args(OS.get_cmdline_user_args())
 	add_child(_town)
 	_town.build(_bf.ctx.env, _bf.ground_plane, _bf.camera)
+	Person.shaped = Person.shaped and not CrusadeBook.is_crusade(_def.id)
 	TownDecor.trophies = 0
 	_grid = WalkGrid.new().setup(_bf.ctx.env, _town)
 	_crowd = Crowd.new()

@@ -8,7 +8,7 @@ extends Node
 
 ## The hum at the tree: quiet with one voice, full with HUM_FULL (dB over the cue's own level, from HUM_LOW up to HUM_HIGH); silent
 ## (HUM_OFF) when the tree does not grow. It eases there at HUM_EASE dB a second.
-const HUM := &"wisp_hum"
+const HUM := &"cube_hum"
 const HUM_FULL := 8
 const HUM_LOW := -10.0
 const HUM_HIGH := 2.0
@@ -29,7 +29,7 @@ const FLARE := [&"lantern_flare", &"fire_catch"]
 const BURN := &"fire_burn"
 const BURN_DB := -8.0
 ## The gate stones: grinding up, sinking down.
-const RISE := &"cg_rise"
+const RISE := &"cube_rise"
 const SINK := &"hg_sink"
 const GATE_DB := -4.0
 ## The tree's next form, and a quarter of its growth passed.

@@ -1,4 +1,5 @@
-{"length": 1.0, "peak_db": -1.06, "reverb": {"rt60": 1.4, "mix": 0.16, "predelay_ms": 12, "damp": 3500}, "eq": [["lowshelf", 140, 1.0], ["peak", 3000, -2.0, 0.8]], "layers": [
-  {"src": "lib:orchestra/VSCO-2-CE-1.1.0/Percussion/LogDrumLo_MedM_v3_rr1_Sum.wav", "at": 0.0, "onset": true, "dur": 0.6, "pitch": -7.6, "lp": 1800, "fade_out": 300, "gain_db": -2},
-  {"src": "lib:orchestra/VSCO-2-CE-1.1.0/Percussion/BDrumNewhit_v4_rr1_Sum.wav", "at": 0.0, "onset": true, "dur": 0.7, "lp": 220, "fade_out": 350, "gain_db": -4},
-  {"src": "lib:orchestra/VSCO-2-CE-1.1.0/Percussion/Claves1_Hit_v3_rr1_Sum.wav", "at": 0.0, "onset": true, "dur": 0.3, "pitch": -14.6, "hp": 250, "lp": 3000, "fade_out": 150, "gain_db": -12}]}
+{"length": 1.6, "lufs": -20.17, "reverb": {"rt60": 2.2, "mix": 0.18, "predelay_ms": 18, "damp": 4200}, "layers": [
+  {"src": "lib:wikimedia/Gong_or_bell_vibrant/Gong_or_bell_vibrant.wav", "at": 0.0, "cut": [0.28, 1.453], "pitch": -4.83, "hp": 45, "lp": 2600, "fade_in": 1, "fade_out": 1000},
+  {"src": "lib:wikimedia/Grinding_and_tapping_ro/Grinding_and_tapping_ro.wav", "at": 0.0, "cut": [25.546, 25.706], "pitch": -6, "gain_db": -5, "hp": 60, "fade_in": 1, "fade_out": 80},
+  {"src": "lib:wikimedia/Springlocked_cellar_door/Springlocked_cellar_door.wav", "at": 0.0, "cut": [16.05, 16.2], "pitch": -6, "gain_db": -9, "hp": 120, "lp": 6000, "fade_in": 1, "fade_out": 70}
+]}

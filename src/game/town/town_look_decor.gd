@@ -59,7 +59,7 @@ const BARE_RADIUS := 24.0
 const BARE_ALPHA := 0.5
 
 ## The atlas: the three sprites on its top rows, then the animated band from BAND_Y: rows of four CELL x CELL frames.
-const ATLAS := Vector2i(112, 128)
+const ATLAS := Vector2i(208, 176)
 const BAND_Y := 48
 const CELL := 16
 const ROW_FLAME := 0
@@ -71,6 +71,8 @@ const ROW_GLASS_LANTERN := 3
 const ROW_BRACKET := 4
 const BRACKET_CUP := Vector2i(8, 11)
 const BRACKET_STEM := 3
+## The lit panes of the painted lanterns (HUNG), four frames each.
+const ROW_GLASS_HUNG := 5
 ## Where a glass sits in its cell (top left), and a flame's base (the engine's flame tip) in its cell.
 const GLASS_AT := Vector2i(5, 5)
 const FLAME_BASE := Vector2i(8, 15)
@@ -86,6 +88,20 @@ const SPRITES := {
 ## Where the street lamp stands in the atlas when the whole town has one design (GroundSkin.lamp_set()): its decor set's own picture, in the
 ## picture's finer pixels (town_lamp()), at most DAY_SHIFT.x by BAND_Y px.
 const TOWN_LAMP_AT := Vector2i(48, 0)
+## The painted lanterns (docs/superpowers/specs/2027-01-01-lively-town.md; tools/dev/make_town_life.py), in finer pixels as all small things in the town
+## are: a door lantern on its iron arm, one for a wall that faces to the right (+x) and one for a wall that faces to the left, and the lantern that hangs
+## from a stall. Where each stands in the atlas, by NIGHT and, DAY_SHIFT beside it, by DAY. `--lanterns=old`: the small ones on a post, as before.
+const HUNG_DIR := "res://assets/pixellab/town_life/"
+const HUNG := {"door_right": Vector2i(112, 0), "door_left": Vector2i(112, 24), "stall": Vector2i(160, 0)}
+## So high up on the wall is a door lantern's arm.
+const HANG := 20.0
+## Where a stall's canopy has its front corner, from the near corner of the stall's ground and up from there (make_market.py's plan_hem()), and how far
+## under the lantern that hangs there its light lies: on the wares.
+const STALL_HOOK := Vector2(0.05, -0.15)
+const STALL_LIFT := 22.0
+const WARES_UNDER := Vector2(-4.0, 9.5)
+const WARES_RADIUS := 27.0
+const WARES_ALPHA := 0.62
 ## The props' post colours: its sun-side wood, its shaded side and its foot (round 4: light enough not to read as a black
 ## stick by DAY).
 const COL_POST := Color("9a6438")
@@ -107,6 +123,7 @@ const IRON_POST_DARK := Color("474a54")
 const DAY_SKY_HIGHLIGHT := Color("eaf5ff")
 const FLICKER_HZ := 10.0
 
+static var _hung := {}
 static var _atlas: ImageTexture
 static var _atlas_lamp := ""
 static var _material: ShaderMaterial
@@ -182,7 +199,10 @@ static func plan(town: Town) -> Array[Dictionary]:
 			continue
 		if s.kind == Structure.Kind.MARKET_STALL:
 			# A stall's lantern hangs from its awning's front corner: its glass alone, no post (the market is busy enough).
-			_put(out, Prop.LANTERN, s.footprint.end, s.height, s)
+			if hung_table().is_empty():
+				_put(out, Prop.LANTERN, s.footprint.end, s.height, s)
+			else:
+				_put(out, Prop.LANTERN, s.footprint.end + STALL_HOOK, STALL_LIFT, s)
 			out[out.size() - 1].bare = true
 			continue
 		var g := _lantern_spot(s.footprint, roads, out.size())
@@ -295,6 +315,26 @@ static func _near(pts: PackedVector2Array, g: Vector2, d: float) -> bool:
 	return false
 
 
+## The painted lanterns' own table (the art's manifest): name -> {"size", "hold": the pixel it hangs by, "glass"}; empty without the art.
+static func hung_table() -> Dictionary:
+	if _hung.is_empty() and not "--lanterns=old" in OS.get_cmdline_user_args() and ResourceLoader.exists(HUNG_DIR + "lantern_stall.png"):
+		var all: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(HUNG_DIR + "manifest.json"))
+		for k: String in all.lanterns:
+			var l: Dictionary = all.lanterns[k]
+			_hung[k] = {"size": Vector2(l.size[0], l.size[1]), "hold": Vector2(l.hold[0], l.hold[1]),
+				"glass": Rect2(l.glass[0], l.glass[1], l.glass[2], l.glass[3]), "scale": float(all.scale)}
+	return _hung
+
+
+## Which painted lantern prop `p` is (HUNG), or "" for all that stands on the ground.
+static func hung(p: Dictionary) -> String:
+	if p.prop != Prop.LANTERN or hung_table().is_empty():
+		return ""
+	if p.get("bare", false):
+		return "stall"
+	return "door_right" if p.host != null and (p.at as Vector2).x > (p.host as Structure).footprint.end.x else "door_left"
+
+
 ## A prop's sprite in the atlas.
 static func sprite_of(prop: int) -> Dictionary:
 	return town_lamp() if prop == Prop.LAMP and GroundSkin.lamp_set() != "" else SPRITES[prop]
@@ -321,6 +361,19 @@ static func atlas() -> ImageTexture:
 		post.convert(Image.FORMAT_RGBA8)
 		for at: Vector2i in [TOWN_LAMP_AT, TOWN_LAMP_AT + DAY_SHIFT]:
 			img.blit_rect(post, Rect2i(Vector2i.ZERO, post.get_size()), at)
+	var i := 0
+	for k: String in hung_table():  # by day, by night, then the lit panes alone
+		var l: Dictionary = _hung[k]
+		var own := (load(HUNG_DIR + "lantern_%s.png" % k) as Texture2D).get_image()
+		own.convert(Image.FORMAT_RGBA8)
+		var size := Vector2i(l.size)
+		img.blit_rect(own, Rect2i(Vector2i.ZERO, size), HUNG[k] + DAY_SHIFT)
+		img.blit_rect(own, Rect2i(Vector2i(size.x, 0), size), HUNG[k])
+		for f in 4:
+			img.blit_rect(own, Rect2i(Vector2i(size.x * (2 + f), 0) + Vector2i((l.glass as Rect2).position), Vector2i((l.glass as Rect2).size)),
+				Vector2i(f * CELL, BAND_Y + (ROW_GLASS_HUNG + i) * CELL))
+		l.row = ROW_GLASS_HUNG + i
+		i += 1
 	var fl: Array = Structure.COL_FLAME
 	var torch := Structure.WALL_TORCH.get_image()
 	torch.convert(Image.FORMAT_RGBA8)
@@ -443,6 +496,8 @@ func _rects(p: Dictionary, origin: Vector2) -> Array[Rect2]:
 			out.append_array([Rect2(cup + Vector2(0, 1) - Vector2(FLAME_BASE), cell),
 				Rect2(Vector2(col, BAND_Y + ROW_FLAME_SMALL * CELL), cell)])
 		return out
+	if hung(p) != "":
+		return _hung_rects(p, origin, col)
 	var sp := sprite_of(p.prop)
 	var g: Rect2 = sp.glass
 	var src_at := Vector2(sp.at) + (Vector2(DAY_SHIFT) if look == Town.Look.DAY else Vector2.ZERO)
@@ -462,6 +517,26 @@ func _rects(p: Dictionary, origin: Vector2) -> Array[Rect2]:
 	return out
 
 
+## A painted lantern: on the wall itself, its arm HANG up, or by its hook from the corner of a stall; and its lit panes over it when it burns.
+func _hung_rects(p: Dictionary, origin: Vector2, col: float) -> Array[Rect2]:
+	var kind := hung(p)
+	atlas()  # (it gives the lit panes their row)
+	var l: Dictionary = _hung[kind]
+	var k: float = l.scale
+	var size: Vector2 = l.size
+	var at: Vector2 = p.at
+	var up: float = p.lift
+	if kind != "stall":
+		at -= (Vector2.RIGHT if kind == "door_right" else Vector2.DOWN) * LANTERN_OUT
+		up += HANG
+	var top := (Iso.ground_to_screen(at) - Vector2(0.0, up) - origin).round() - (l.hold as Vector2) * k
+	var out: Array[Rect2] = [Rect2(top, size * k), Rect2(Vector2(HUNG[kind]) + (Vector2(DAY_SHIFT) if look == Town.Look.DAY else Vector2.ZERO), size)]
+	if lit(p):
+		var g: Rect2 = l.glass
+		out.append_array([Rect2(top + g.position * k, g.size * k), Rect2(Vector2(col, BAND_Y + int(l.row) * CELL), g.size)])
+	return out
+
+
 ## Every prop's light for the light map (TownPools.pools_for()): {pos (world screen px), radius, color, flicker, alpha,
 ## structure (its host, so its pool hides while the host is down; null for a street lamp)}.
 func lights() -> Array[Dictionary]:
@@ -476,8 +551,10 @@ func lights() -> Array[Dictionary]:
 		var face := TownPools.face_of(host) if p.prop == Prop.LANTERN and not bare and host != null \
 			and host.kind in TownPools.FACE_KINDS else PackedVector2Array()
 		# A stall's bare lantern is a point: a small pool on its counter (round 4: the market read as one lit sheet).
-		out.append({"pos": Iso.ground_to_screen(p.at) - Vector2(0, p.lift), "radius": BARE_RADIUS if bare else l.radius,
-			"color": Structure.TORCH_LIGHT, "flicker": l.flicker, "alpha": BARE_ALPHA if bare else l.alpha, "structure": host,
+		var hangs := bare and not hung_table().is_empty()
+		out.append({"pos": Iso.ground_to_screen(p.at) - Vector2(0, p.lift) + (WARES_UNDER if hangs else Vector2.ZERO),
+			"radius": (WARES_RADIUS if hangs else BARE_RADIUS) if bare else l.radius, "color": Structure.TORCH_LIGHT, "flicker": l.flicker,
+			"alpha": (WARES_ALPHA if hangs else BARE_ALPHA) if bare else l.alpha, "structure": host,
 			"look_decor": true, "face": face, "g": p.at})
 	return out
 

@@ -47,6 +47,8 @@ VISTULA = OGA + "sea-and-river-wave-sounds/VistulaShort_0.mp3"
 PARK_WIND = OGA + "park-ambiences/park_ambience_wind.wav"
 MILD_WIND = OGA + "mild-wind-background-noise/wind background noise 2.wav"
 HOWL = WM + "Howling_wind.ogg"
+MARKET, FLEA = WM + "Market_activities_record.ogg", pd("Flea_market_in_the_rain").replace("/Flea_market_in_the_rain/", "/")
+STEPS = [f"lib:kenney/impact-sounds/Audio/footstep_concrete_00{i}.ogg" for i in range(5)]
 
 LOOP, SHOT = -23.0, -19.0  # how loud the files are; how loud each is played is the catalog's
 
@@ -148,6 +150,20 @@ def animals() -> None:
                                               L(TROT, 0.21, (hoof + 3.1, hoof + 6.1), p=-3, g=-4, hp=60, lp=1600, fi=150, fo=1000)], (0.9, 0.12))
 
 
+def streets() -> None:
+    """The livelier town (docs/superpowers/specs/2027-01-01-lively-town.md): a cart's wheels on the stones, a donkey's hooves, and the voices of the market."""
+    # Wood and iron grind on, a stone every half second or so, the axle once a turn.
+    stones = [L(STONES[(0, 2, 1, 0, 1, 2, 2)[i % 7]], 0.2 + 0.47 * i + (0.0, 0.09, -0.06, 0.13, 0.03)[i % 5], p=(-6, -4, -8, -5, -9)[i % 5], g=-9 - (0, 5, 2, 7, 3, 6)[i % 6], hp=80, lp=1900, fi=2, fo=130)
+              for i in range(25)]
+    boards = [L(WOODS[(0, 2, 1)[i % 3]], 0.5 + 1.13 * i + (0.0, 0.17, -0.1)[i % 3], p=(-5, -3, -7)[i % 3], g=-17 - (0, 4, 2)[i % 3], hp=120, lp=1700, fi=2, fo=110) for i in range(10)]
+    axle = [L(CREAK, 0.9 + 2.4 * i, (0.25 + 0.2 * (i % 3), 1.0 + 0.2 * (i % 3)), p=(-3, -5, -4)[i % 3], g=-19 - (i % 2) * 3, hp=200, lp=2200, fi=70, fo=300) for i in range(5)]
+    loop("town/cart_loop", 12.0, [bed(QUERN, 6.5, 12, p=-7, hp=70, lp=1100), bed(ROMAN, 11, 12, g=-9, p=-3, hp=60, lp=700), *stones, *boards, *axle])
+    for i in range(5):
+        shot(f"town/donkey_hoof_{i + 1}", 0.4, [L(STEPS[i], 0.0, p=(-2, 0, -3, -1, 1)[i], hp=130, lp=3600, fi=1, fo=90), L(WOODS[i % 3], 0.0, p=(4, 2, 5, 3, 6)[i], g=-9, hp=260, lp=3000, fi=1, fo=60)], None)
+    # Many voices and no word: the near ones are taken down, the far ones lie under them.
+    loop("town/market_loop", 26.0, [bed(MARKET, 115, 26, hp=190, lp=2600), bed(FLEA, 95, 26, g=-5, p=-1, hp=200, lp=2200), bed(MARKET, 40, 26, g=-9, p=-2, hp=190, lp=1500)])
+
+
 def check() -> bool:
     """The bar in numbers: a loop is 8 s or longer, has no seam and no second that stands out; a blow is at full within 0.05 s; nothing is thin (all of
     it over 2.5 kHz), and nothing is silent at either end for long."""
@@ -179,7 +195,7 @@ def check() -> bool:
 
 
 def main() -> None:
-    for make in (water, mills, rain, seasons, work, animals):
+    for make in (water, mills, rain, seasons, work, animals, streets):
         make()
     if "--list" in sys.argv:
         print("\n".join(sorted(p.rsplit("/", 1)[1] for p in rp.RECIPES)))

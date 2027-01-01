@@ -34,7 +34,7 @@ static func _who(t) -> void:
 			if PeopleArt.has_anim(d, PeopleArt.ANIMS.find(pair[0])) != (d in pair[1]):
 				wrong.append("%s %s" % [d, pair[0]])
 	t.check(wrong.is_empty(), "each new move is drawn for those who do it, and for nobody else (%s)" % ", ".join(wrong))
-	t.check(PeopleArt.ANIMS.size() == 25 and PeopleArt.ANIMS.find(&"trade") == Person.TRADE_ANIM, "the new moves come after the twenty old ones")
+	t.check(PeopleArt.ANIMS.size() == 27 and PeopleArt.ANIMS.find(&"trade") == Person.TRADE_ANIM, "the new moves come after the twenty old ones")
 
 
 static func _cell(img: Image, d: String, a: StringName, f: int, k: int) -> Image:

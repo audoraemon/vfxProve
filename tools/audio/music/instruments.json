@@ -199,5 +199,26 @@
   "hold": 0.8,
   "gain_db": 5.5,
   "hp": 30
+ },
+ "organ_loud": {
+  "sfz": "vsco:OrganLoud.sfz",
+  "pan": 0.0,
+  "send": 0.5,
+  "gain_db": 0.0,
+  "hp": 60
+ },
+ "organ_loud_pedal": {
+  "sfz": "vsco:OrganLoudPedal.sfz",
+  "pan": 0.0,
+  "send": 0.4,
+  "gain_db": 0.0,
+  "hp": 25
+ },
+ "organ_soft": {
+  "sfz": "vsco:OrganQuiet.sfz",
+  "pan": 0.0,
+  "send": 0.55,
+  "gain_db": 0.0,
+  "hp": 90
  }
 }

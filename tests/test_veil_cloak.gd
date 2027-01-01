@@ -237,7 +237,7 @@ static func _shimmer(t, made: Array) -> void:
 	var ps := _ring(crowd, at, 3, 40)
 	var plain: Variant = ps[0]._art_signature()
 	var fx := _cast(made[5], at)
-	t.check(fx.shimmers.size() == 3 and fx.shimmers.all(func(m: Node2D) -> bool: return is_instance_valid(m)), "a shimmer for each of the 3")
+	t.check(fx.shimmers.size() == 3 and fx.shimmers.all(func(m: Node2D) -> bool: return is_instance_valid(m)), "a cloak for each of the 3")
 	t.check(ps[0]._art_signature() == plain and ps[0]._sprite_pose()[0] != &"lurch", "they walk normally: no grey, no lurch")
 	var m0: Node2D = fx.shimmers[0]
 	m0._process(0.1)
@@ -278,8 +278,11 @@ static func _looks(t, made: Array) -> void:
 	fx2.free()
 	await t.process_frame
 	t.check(not is_instance_valid(look2), "staged: a freed cast leaves no look")
-	t.check(CloakOfNightFx.CloakShimmer.EDGE_A > 0.0 and CloakOfNightFx.CloakShimmer.EDGE_A + 0.12 < 1.0,
-		"the shimmer keeps a violet hem (alpha %.2f)" % CloakOfNightFx.CloakShimmer.EDGE_A)
+	var worn := CloakOfNightFx.CloakShimmer.new()
+	var before := worn.shut()
+	worn._clock = CloakOfNightFx.T_LAND + 0.5
+	t.check(before == 0.0 and worn.shut() == 1.0, "the cloak closes round him as the strip of cloth lands (%.2f, %.2f)" % [before, worn.shut()])
+	worn.free()
 	ctx.impact = null
 	stub.free()
 	ctx.overhead = keep[0]

@@ -617,8 +617,6 @@ class SwallowTendril extends Node2D:
 	const SEGMENTS := 11
 	## The smoke from its foot to its tip: how much of it is there, in flat steps.
 	const THICK := [0.97, 0.97, 0.97, 0.94, 0.94, 0.90, 0.84, 0.74, 0.60, 0.44, 0.28]
-	const LIT := Color(0.190, 0.185, 0.235)
-	const BODY := Color(0.040, 0.037, 0.055)
 	var k := 0
 	## Its full height in pixels, toward the middle of the hole, the cast's clock, and how far it reaches now (0 = gone).
 	var height := 40.0
@@ -647,28 +645,14 @@ class SwallowTendril extends Node2D:
 			wide.append(maxf((lerpf(9.0, 0.9, pow(u, 0.7)) + 2.6 * (1.0 - u) * u * 4.0 * sin(u * 11.0 - clock * 3.1 + float(k) * 2.4)) * minf(1.0, span / 26.0), 0.7))
 		var at := PackedVector2Array()
 		var ink := PackedColorArray()
-		for pass_i in 2:
-			# The lit upper left first, then the dark body a pixel down and to the right of it.
-			var off := Vector2.ZERO if pass_i == 0 else Vector2(1, 1)
-			for j in SEGMENTS:
-				var nrm := (mid[j + 1] - mid[j]).normalized().orthogonal()
-				var col := Color(LIT if pass_i == 0 else BODY, float(THICK[j]) * fade)
-				_quad(at, ink, mid[j] - nrm * (wide[j] - 0.5 * pass_i) + off, mid[j + 1] - nrm * (wide[j + 1] - 0.5 * pass_i) + off,
-					mid[j + 1] + nrm * (wide[j + 1] - 0.5 * pass_i) + off, mid[j] + nrm * (wide[j] - 0.5 * pass_i) + off, col)
+		VeilCastLooks.strand(at, ink, mid, wide, PackedFloat32Array(THICK), fade)
 		# Shreds that have come off the tip.
 		for j in 4:
 			var go := fposmod(clock * 0.55 + float(j) * 0.25 + float(k) * 0.37, 1.0)
 			var p := (mid[SEGMENTS] + Vector2(sin(float(j) * 2.1 + float(k)) * 5.0 + 5.0 * go, -3.0 - 13.0 * go)).round()
 			var s := 2.0 if go < 0.45 else 1.0
-			_quad(at, ink, p, p + Vector2(s, 0), p + Vector2(s, s), p + Vector2(0, s), Color(BODY, (0.75 - 0.5 * go) * fade * grow))
-		var order := PackedInt32Array()
-		for j in range(0, at.size(), 4):
-			order.append_array([j, j + 1, j + 2, j, j + 2, j + 3])
-		RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), order, at, ink)
-
-	static func _quad(at: PackedVector2Array, ink: PackedColorArray, a: Vector2, b: Vector2, c: Vector2, d: Vector2, col: Color) -> void:
-		at.append_array([a.round(), b.round(), c.round(), d.round()])
-		ink.append_array([col, col, col, col])
+			VeilCastLooks.quad(at, ink, p, p + Vector2(s, 0), p + Vector2(s, s), p + Vector2(0, s), Color(VeilCastLooks.SMOKE_BODY, (0.75 - 0.5 * go) * fade * grow))
+		VeilCastLooks.lay(get_canvas_item(), at, ink)
 
 
 ## Bare dark earth where the dark closed: a shallow scorched bowl on the ground (its shader), kept for the mission. A lasting

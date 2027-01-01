@@ -16,10 +16,10 @@ const REST_SHARE := 0.5
 const WALL_REACH := 2.0
 ## How far off the wall the sitter's back is.
 const WALL_GAP := 0.3
-const BREATH := [Color("3a2a55"), Color("1a1030"), Color("0b0716"), Color(0.03, 0.02, 0.06, 0.5)]
+const BREATH := [Color("4d5068"), Color("262838"), Color("101018"), Color(0.03, 0.03, 0.05, 0.5)]
 
 ## The cast's look (Veil review): the dark breath sinking at the click.
-const SINK := [Color("4a3470"), Color("2a1a48"), Color("140c24"), Color(0.05, 0.03, 0.09, 0.4)]
+const SINK := [Color("4d5068"), Color("262838"), Color("12121c"), Color(0.05, 0.05, 0.08, 0.4)]
 
 ## The look's pieces while they play (tests): the breath on the ground, the threads.
 var breath: Node2D

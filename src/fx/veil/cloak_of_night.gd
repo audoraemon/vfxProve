@@ -7,7 +7,7 @@ extends FxTimeline
 ## soldier's choice of whom to fight. Not a guise: guised() stays false (the cloaked walk normally, Death's undead do not spare
 ## them). A second cast on someone cloaked gives them the full SPAN again and takes over their count: each person's owner is
 ## the cast's instance id, kept on the person (no statics), so one cast ending never lifts another's cloak. Silent: no alarm,
-## no fright. Drawn: a dark shimmer over each cloaked person, in the god's overhead layer only. Lands its dusk.
+## no fright. Drawn: a cloak of dark cloth on each cloaked person, in the god's overhead layer only. Lands its dusk.
 
 const SPAN := 25.0
 ## When the cloak has landed: the other slots unlock then (busy), while the cloak runs on (C16, as Unseen Hour's T_FALL).
@@ -70,8 +70,7 @@ func _build() -> void:
 	if ctx != null:
 		ctx.play(&"v_cloak", origin)
 	if ctx != null and ctx.overhead != null and DominionParts.staged(self):
-		# The cast's look (Veil review, spec 5): the dark cloth unfurls over the click, a strand flies to each one it hides and
-		# wraps him.
+		# The cast's look: a cloth of night is thrown open over the click, comes apart, and a strip of it flies to each one it hides.
 		var c := VeilCastLooks.CloakCast.new()
 		c.cloth_at = Iso.ground_to_screen(origin) + Vector2(0, CLOTH_UP)
 		c.land = T_LAND
@@ -195,15 +194,24 @@ func _notification(what: int) -> void:
 		_release()
 
 
-## The dark shimmer over one cloaked person, for as long as `fx_id`'s cast keeps him. Drawn only (no simulation state); it frees
-## itself when the cloak lifts or he is gone, and hides while he is indoors.
+## The cloak on one person, for as long as `fx_id`'s cast keeps him: a hood and a long dark cloth, open down the front so he is still known by
+## his clothes (night_cloak.gdshader; 2027-01-01). Drawn only (no simulation state); it frees itself when the cloak lifts or he is gone, and
+## hides while he is indoors.
 class CloakShimmer extends Node2D:
-	## The hem's mean alpha (Veil review).
-	const EDGE_A := 0.45
+	const SHADER := preload("res://shaders/night_cloak.gdshader")
+	const SPAN := Vector2(40.0, 56.0)
+	const FEET := Vector2(20.0, 48.0)
 	var who_id := 0
 	var fx_id := 0
 	var _head := 20.0
 	var _clock := 0.0
+	var _mat := ShaderMaterial.new()
+
+	func _init() -> void:
+		_mat.shader = SHADER
+		_mat.set_shader_parameter(&"span", SPAN)
+		_mat.set_shader_parameter(&"feet", FEET)
+		material = _mat
 
 	func _fx() -> CloakOfNightFx:
 		return instance_from_id(fx_id) as CloakOfNightFx
@@ -219,6 +227,7 @@ class CloakShimmer extends Node2D:
 		var design: String = who._design()
 		if PeopleArt.has(design):
 			_head = PeopleArt.head_y(design)
+		_show()
 
 	func _process(delta: float) -> void:
 		var fx := _fx()
@@ -229,23 +238,16 @@ class CloakShimmer extends Node2D:
 		_clock += delta
 		sync()
 		visible = who.is_alive() and not who.inside
-		queue_redraw()
+
+	func _show() -> void:
+		_mat.set_shader_parameter(&"head", _head)
+		_mat.set_shader_parameter(&"clock", _clock)
+		_mat.set_shader_parameter(&"seed", float(who_id % 23))
+		_mat.set_shader_parameter(&"shut", shut())
+
+	## 0..1: how far it has closed round him, from the ground up, as the strip of cloth reaches him.
+	func shut() -> float:
+		return clampf((_clock - T_LAND * 0.8) / 0.35, 0.0, 1.0)
 
 	func _draw() -> void:
-		var fx := _fx()
-		var who := _who()
-		if fx == null or who == null or not fx._keeps(who):
-			return
-		var w := 5.0
-		var top := -_head - 1.0
-		var veil := PackedVector2Array([Vector2(-w, top + 3), Vector2(0, top), Vector2(w, top + 3), Vector2(w + 1, 1), Vector2(-w - 1, 1)])
-		draw_colored_polygon(veil, Color(VeilParts.BLACK, 0.42))
-		# Its edge, a little stronger (Veil review): a violet hem that breathes, so the player finds his own cloaked people.
-		var hem := veil.duplicate()
-		hem.append(veil[0])
-		draw_polyline(hem, Color(VeilParts.VEIL, EDGE_A + 0.12 * sin(_clock * 2.4)), 1.0)
-		# Violet motes drift up the body and fade: the shimmer.
-		for i in 4:
-			var ph := fposmod(_clock * 0.9 + float(i) * 0.25, 1.0)
-			var x := sin(_clock * 2.0 + float(i) * 1.7) * (w - 1.0)
-			draw_rect(Rect2(x, -ph * _head, 1, 2), Color(VeilParts.VEIL, 0.55 * (1.0 - ph)))
+		draw_texture_rect(EvernightSky.white(), Rect2(-FEET, SPAN), false)

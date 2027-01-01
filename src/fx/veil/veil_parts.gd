@@ -8,6 +8,8 @@ const VEIL := Color("b98cff")
 const DUSK := Color("3b1470")
 const SILVER := Color("cfd3e6")
 const BLACK := Color("07050c")
+## The Dark's own tones, for its smoke and motes (2027-01-01): nearly colourless, from what still catches the light down to nothing.
+const SHADE: Array[Color] = [Color("8d90a6"), Color("4d5068"), Color("262838"), Color(0.06, 0.06, 0.10, 0.5)]
 
 
 ## Whether the cast was made on dark ground (decided once, at the cast).

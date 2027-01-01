@@ -4,18 +4,17 @@ extends Node2D
 ## that lasts a while (VeilRules.DUSK_TIME) or until it is ended (a blighted building's lasting foothold). Off by default: with the
 ## ledger off nothing is laid, and an empty ledger changes nothing -- Crowd.in_dark() and Crowd.sight_scale_at() read it, and both
 ## answer as before with no patch. Dusk is quiet: no danger, no alarm, nobody frightened; it only shortens sight (to
-## NightRules.NIGHT_SCALE) and sizes Veil's powers. Drawn as soft violet-black discs on the ground, under the people.
+## NightRules.NIGHT_SCALE) and sizes Veil's powers. Drawn as a light shade with a torn edge on the ground, under the people
+## (dusk_ground.gdshader; the user's choice of 2027-01-01).
 
 ## A patch was laid at `at` with radius `r`.
 signal laid(at: Vector2, r: float)
 
-## Colour of the ground's darkening (Unseen Hour's dusk) and its strength at a patch's middle.
-const COLOR := Color("3b1470")
-const ALPHA := 0.45
+const SHADER := preload("res://shaders/dusk_ground.gdshader")
+## Ground units of room round a patch for its torn edge.
+const ROOM := 0.7
 ## A patch fades in and out over this many seconds (the drawing only).
 const FADE := 1.0
-## Rings in each soft-edged disc, from the edge in.
-const RINGS := 4
 
 var enabled := false
 ## Evernight: everywhere is dark (Crowd.in_dark()). Not a patch: covers() does not read it.
@@ -32,6 +31,10 @@ func _init() -> void:
 	name = "Dusk"
 	transform = Iso.BASIS  # draws in ground units: a circle is the ground's iso ellipse
 	z_index = -3  # on the ground, under the people (as the crowd's ground drawer)
+	var mat := ShaderMaterial.new()
+	mat.shader = SHADER
+	mat.set_shader_parameter(&"room", ROOM)
+	material = mat
 
 
 ## Lays a patch of `r` at `at` for `seconds` (< 0: until end(id)). Returns its id, 0 when the ledger is off.
@@ -131,8 +134,9 @@ func _draw() -> void:
 		var shown := clampf(minf(float(p.age) / FADE, float(p.left) / FADE), 0.0, 1.0)
 		if shown <= 0.0:
 			continue
-		var r := float(p.r)
-		# Soft edge: RINGS discs, each a little smaller, so the dark deepens toward the middle, where the stack reaches ALPHA.
-		var each := 1.0 - pow(1.0 - ALPHA, 1.0 / float(RINGS))
-		for k in RINGS:
-			draw_circle(p.at, r * (1.0 - 0.12 * float(k)), Color(COLOR, each * shown))
+		var half := float(p.r) + ROOM
+		var at: Vector2 = p.at
+		# The quad's colour tells the shader its radius, its own pattern and how much of it shows.
+		var own := fposmod(at.x * 3.7 + at.y * 1.9, 61.0)
+		draw_texture_rect(EvernightSky.white(), Rect2(at - Vector2(half, half), Vector2(half, half) * 2.0), false,
+			Color(float(p.r) / 32.0, own / 64.0, shown, 1.0))

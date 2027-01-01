@@ -1,6 +1,6 @@
 class_name SilentDoom
 extends FxTimeline
-## Silent Doom (v0.05): a quiet death. A dark wisp gathers over everyone within RADIUS of the aim (v0.07.1; before,
+## Silent Doom (v0.05): a quiet death. A strand of black smoke comes down over everyone within RADIUS of the aim (v0.07.1; before,
 ## the nearest three), and they fall without a sound past a whisper and with no danger for the town to see -- no threat
 ## is registered and no alarm raised (Crowd.on_cast() skips quiet powers). The victims are fixed at the cast and fall
 ## T_STRIKE later, except anyone who has gone inside by then (a boat, a shelter). Whether anyone saw it, Crowd decides
@@ -15,7 +15,7 @@ const RADIUS := 0.8
 const T_STRIKE := 0.45
 ## Level 5's answer is registered with the crowd at the strike and taken back in teardown.
 const KEY := "doom"
-const WISP := [Color("0e0b12"), Color("231c2c"), Color("3a3048"), Color("4d4060")]
+const WISP := [Color("0e0e14"), Color("20202a"), Color("343644"), Color("4a4c5c")]
 
 
 ## Who the doom would take at `at`: every living person within `r` (RADIUS in the light, twice that in the dark; v0.07.1: no
@@ -36,10 +36,19 @@ func _build() -> void:
 	_twist = PowerBook.twist_at(extra, "doom")
 	var victims := victims_at(ctx.field, origin, VeilParts.size(self, "doom", "RADIUS"))
 	ctx.play(&"q_doom", origin)
+	var look: VeilCastLooks.DoomStrand = null
+	if ctx.overhead != null and DominionParts.staged(self):
+		look = VeilCastLooks.DoomStrand.new()
+		look.strike = T_STRIKE
+		track(look, ctx.overhead)
 	for v in victims:
 		_wisp(v.foot_px())
+		if look != null:
+			look.add(v.foot_px(), v as Person)
 	if victims.is_empty():
 		_wisp(Iso.ground_to_screen(origin))
+		if look != null:
+			look.add(Iso.ground_to_screen(origin))
 	at(T_STRIKE, func() -> void:
 		var struck := 0
 		var fallen: Array = []

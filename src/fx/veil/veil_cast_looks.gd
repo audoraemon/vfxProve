@@ -181,108 +181,213 @@ class DustFall extends Node2D:
 					draw_rect(Rect2(at, Vector2.ONE), Color(0.66, 0.67, 0.76, 0.9 * a))
 
 
-## Cloak of Night's cast: a dark cloth unfurls over the click, a strand flies from it to each person it hides, and wraps him
-## round from feet to head (screen space; one node for the cast, following each person by instance id).
+const SMOKE_LIT := Color(0.190, 0.185, 0.235)
+const SMOKE_BODY := Color(0.040, 0.037, 0.055)
+
+
+## One strand of black smoke along `mid` (screen pixels), `wide` and `thick` (how much of it is there) at each point, added to the triangle
+## arrays `at` and `ink`: the lit upper left first, then the dark body a pixel down and to the right of it, in flat steps.
+static func strand(at: PackedVector2Array, ink: PackedColorArray, mid: PackedVector2Array, wide: PackedFloat32Array, thick: PackedFloat32Array, fade := 1.0) -> void:
+	for pass_i in 2:
+		var off := Vector2.ZERO if pass_i == 0 else Vector2(1, 1)
+		for j in mid.size() - 1:
+			var nrm := (mid[j + 1] - mid[j]).normalized().orthogonal()
+			var col := Color(SMOKE_LIT if pass_i == 0 else SMOKE_BODY, thick[j] * fade)
+			quad(at, ink, mid[j] - nrm * (wide[j] - 0.5 * pass_i) + off, mid[j + 1] - nrm * (wide[j + 1] - 0.5 * pass_i) + off,
+				mid[j + 1] + nrm * (wide[j + 1] - 0.5 * pass_i) + off, mid[j] + nrm * (wide[j] - 0.5 * pass_i) + off, col)
+
+
+## Four corners on whole pixels in one tone, added to `at` and `ink`.
+static func quad(at: PackedVector2Array, ink: PackedColorArray, a: Vector2, b: Vector2, c: Vector2, d: Vector2, col: Color) -> void:
+	at.append_array([a.round(), b.round(), c.round(), d.round()])
+	ink.append_array([col, col, col, col])
+
+
+## Draws what strand() and quad() gathered on `ci`: one call.
+static func lay(ci: RID, at: PackedVector2Array, ink: PackedColorArray) -> void:
+	if at.is_empty():
+		return
+	var order := PackedInt32Array()
+	for j in range(0, at.size(), 4):
+		order.append_array([j, j + 1, j + 2, j, j + 2, j + 3])
+	RenderingServer.canvas_item_add_triangle_array(ci, order, at, ink)
+
+
+## Silent Doom: over each one it takes a strand of black smoke comes down out of the air, winds once round him and, at the strike, draws tight
+## and comes apart (screen space; one node for the cast). It follows him by instance id until the strike.
+class DoomStrand extends Node2D:
+	const POINTS := 15
+	## How high over him it starts, and how long it takes to come apart after the strike.
+	const UP := 62.0
+	const APART := 0.55
+	## [person id (0: an empty spot), feet (screen), how tall he is]
+	var spots: Array = []
+	var strike := 0.45
+	var clock := 0.0
+
+	func add(feet: Vector2, p: Person = null) -> void:
+		spots.append([p.get_instance_id() if p != null else 0, feet, VeilCastLooks.head_of(p) if p != null else 12.0])
+
+	func _process(delta: float) -> void:
+		clock += delta
+		if clock >= strike + APART:
+			queue_free()
+			return
+		if clock < strike:
+			for s: Array in spots:
+				var p := instance_from_id(int(s[0])) as Person if int(s[0]) != 0 else null
+				if p != null:
+					s[1] = p.foot_px()
+		queue_redraw()
+
+	func _draw() -> void:
+		var at := PackedVector2Array()
+		var ink := PackedColorArray()
+		var down := clampf(clock / (strike * 0.8), 0.0, 1.0)
+		down = down * (2.0 - down)
+		var apart := clampf((clock - strike) / APART, 0.0, 1.0)
+		for i in spots.size():
+			var feet: Vector2 = spots[i][1]
+			var tall: float = spots[i][2]
+			var side := 1.0 if i % 2 == 0 else -1.0
+			var mid := PackedVector2Array()
+			var wide := PackedFloat32Array()
+			var thick := PackedFloat32Array()
+			var from := maxf(apart * 1.1, 0.0)
+			if from >= down:
+				continue
+			for j in POINTS + 1:
+				var u := lerpf(from, down, float(j) / float(POINTS))
+				var pt := Vector2.ZERO
+				if u < 0.6:
+					# Down out of the air in a slow curve.
+					var k := u / 0.6
+					pt = Vector2(side * (13.0 * (1.0 - k) * cos(k * 2.6 - clock * 1.2) + 5.0 * k), lerpf(-tall - UP * 0.72, -tall * 0.92, k))
+				else:
+					# Once round him, tighter at the strike.
+					var k := (u - 0.6) / 0.4
+					var ang := k * TAU * 1.05
+					var tight := lerpf(1.0, 0.55, clampf((clock - strike * 0.85) / 0.12, 0.0, 1.0)) + 1.5 * apart
+					pt = Vector2(side * cos(ang) * 6.0 * tight, lerpf(-tall * 0.92, -tall * 0.38, k) + sin(ang) * 2.0)
+				pt.y -= 10.0 * apart * u
+				mid.append(feet + pt + Vector2(sin(u * 9.0 - clock * 5.0 + float(i)) * 1.2, 0.0))
+				var knots := 0.75 + 0.25 * sin(u * 23.0 - clock * 9.0 + float(i) * 2.0)
+				wide.append(maxf((0.8 + 2.7 * smoothstep(0.0, 0.5, u)) * knots * (1.0 - 0.6 * smoothstep(down - 0.12, down, u)), 0.6))
+				thick.append(ceilf(smoothstep(0.0, 0.35, u) * (1.0 - apart) * 4.0) / 4.0 * 0.94)
+			VeilCastLooks.strand(at, ink, mid, wide, thick)
+		VeilCastLooks.lay(get_canvas_item(), at, ink)
+
+
+## A strip of night cloth along `pts` (screen pixels), `wide` at each point, drawn on `ci` as one triangle array: its upper edge catches the light,
+## its body is nearly black.
+static func ribbon(ci: RID, pts: PackedVector2Array, wide: PackedFloat32Array, a := 1.0) -> void:
+	var n := pts.size()
+	if n < 2:
+		return
+	var v := PackedVector2Array()
+	var c := PackedColorArray()
+	var idx := PackedInt32Array()
+	for i in n:
+		var along := (pts[mini(i + 1, n - 1)] - pts[maxi(i - 1, 0)]).normalized()
+		var side := Vector2(along.y, -along.x)
+		if side.y > 0.0 or (side.y == 0.0 and side.x > 0.0):
+			side = -side  # always the side that faces up
+		var w := wide[i]
+		v.append_array([pts[i] + side * w, pts[i] + side * w * 0.3, pts[i] - side * w])
+		c.append_array([Color(0.27, 0.28, 0.36, 0.95 * a), Color(0.06, 0.063, 0.10, 0.95 * a), Color(0.022, 0.024, 0.042, 0.95 * a)])
+		if i > 0:
+			var k := i * 3
+			idx.append_array([k - 3, k, k + 1, k - 3, k + 1, k - 2, k - 2, k + 1, k + 2, k - 2, k + 2, k - 1])
+	RenderingServer.canvas_item_add_triangle_array(ci, idx, v, c)
+
+
+## Cloak of Night's cast: a cloth of night is thrown open over the click (night_gauze.gdshader), comes apart, and a strip of it flies to each
+## person it hides, where it closes round him (CloakOfNightFx.CloakShimmer). Screen space; one node for the cast, following each person by
+## instance id.
 class CloakCast extends Node2D:
 	## The cloth's top, over the click.
 	var cloth_at := Vector2.ZERO
 	var ids: Array[int] = []
-	## When the strands arrive (the cast's T_LAND).
+	## When the strips arrive (the cast's T_LAND).
 	var land := 0.5
 	var clock := 0.0
 	const UNFURL := 0.32
 	const FLY_FROM := 0.18
 	const WRAP := 0.6
+	## The cloth's half width when it is open, and its quad.
+	const WIDE := 24.0
+	const SPAN := Vector2(72.0, 72.0)
+	var _cloth := Node2D.new()
+	var _mat := ShaderMaterial.new()
 
 	func life() -> float:
 		return land + WRAP + 0.15
+
+	func _ready() -> void:
+		_mat.shader = UnseenHourFx.Blanket.SHADER
+		_mat.set_shader_parameter(&"span", SPAN)
+		_mat.set_shader_parameter(&"click", SPAN * 0.5)
+		_mat.set_shader_parameter(&"points", 3.0)
+		_mat.set_shader_parameter(&"dense", 0.42)
+		_cloth.material = _mat
+		_cloth.position = cloth_at.round()
+		_cloth.draw.connect(func() -> void: _cloth.draw_texture_rect(EvernightSky.white(), Rect2(-SPAN * 0.5, SPAN), false))
+		add_child(_cloth)
+		_show()
 
 	func _process(delta: float) -> void:
 		clock += delta
 		if clock >= life():
 			queue_free()
 			return
+		_show()
 		queue_redraw()
+
+	func _show() -> void:
+		var e := clampf(clock / UNFURL, 0.0, 1.0)
+		e = e * (2.0 - e)
+		# It is drawn out into the strips and is gone when they land.
+		var gone := clampf((clock - FLY_FROM) / (land - FLY_FROM), 0.0, 1.0)
+		var s := maxf(e * (1.0 - 0.75 * gone * gone), 0.05)
+		_cloth.visible = gone < 1.0
+		_mat.set_shader_parameter(&"semi", Vector2(WIDE * s, WIDE * 0.56 * s))
+		_mat.set_shader_parameter(&"lift", 2.0)
+		_mat.set_shader_parameter(&"droop", 15.0 * s)
+		_mat.set_shader_parameter(&"ripple", 3.0 * s)
+		_mat.set_shader_parameter(&"run", clock * 16.0)
+		_mat.set_shader_parameter(&"clock", clock * 4.0)
+		_mat.set_shader_parameter(&"fade", clampf((1.0 - gone) * 3.0, 0.0, 1.0))
 
 	func _who(id: int) -> Person:
 		return instance_from_id(id) as Person
 
 	func _draw() -> void:
-		_draw_cloth()
 		for id in ids:
 			var p := _who(id)
 			if p == null or not p.is_alive() or p.inside:
 				continue
-			var feet := p.foot_px()
-			var head := VeilCastLooks.head_of(p)
-			_draw_strand(feet + Vector2(0, -head * 0.6))
-			_draw_wrap(feet, head)
-
-	func _draw_cloth() -> void:
-		var e := clampf(clock / UNFURL, 0.0, 1.0)
-		e = 1.0 - (1.0 - e) * (1.0 - e)
-		var shrink := clampf((clock - land) / 0.35, 0.0, 1.0)
-		var s := e * (1.0 - shrink)
-		if s <= 0.02:
-			return
-		var w := 26.0 * s
-		var h := 18.0 * s
-		var pts := PackedVector2Array()
-		pts.append(cloth_at + Vector2(-w * 0.5, 0))
-		pts.append(cloth_at + Vector2(w * 0.5, 0))
-		var n := 6
-		for i in range(n, -1, -1):
-			var u := float(i) / float(n)
-			var x := lerpf(-w * 0.5, w * 0.5, u) + sin(clock * 6.0 + u * 5.0) * 1.5 * s
-			var y := h + sin(clock * 9.0 + u * 9.0) * 2.0 * s
-			pts.append(cloth_at + Vector2(x, y))
-		draw_colored_polygon(pts, Color(VeilParts.BLACK, 0.85))
-		var line := pts.duplicate()
-		line.append(pts[0])
-		draw_polyline(line, Color(VeilParts.VEIL, 0.75), 1.0)
-		# Its fold catching the light.
-		draw_line(cloth_at + Vector2(-w * 0.2, 1), cloth_at + Vector2(-w * 0.1, h * 0.8), Color(VeilParts.DUSK, 0.9), 1.0)
+			_draw_strip(p.foot_px() + Vector2(0, -VeilCastLooks.head_of(p) * 0.7), float(id % 7))
 
 	static func _bez(a: Vector2, c: Vector2, b: Vector2, u: float) -> Vector2:
 		return a.lerp(c, u).lerp(c.lerp(b, u), u)
 
-	func _draw_strand(to: Vector2) -> void:
+	func _draw_strip(to: Vector2, own: float) -> void:
 		var head_k := clampf((clock - FLY_FROM) / (land - FLY_FROM), 0.0, 1.0)
-		var tail_k := clampf((clock - land) / 0.25, 0.0, 1.0)
+		var tail_k := clampf((clock - land + 0.1) / 0.3, 0.0, 1.0)
 		if head_k <= 0.0 or tail_k >= 1.0:
 			return
 		var from := cloth_at + Vector2(0, 8)
 		var ctrl := (from + to) * 0.5 + Vector2(0, -26)
 		var pts := PackedVector2Array()
-		var n := 14
+		var wide := PackedFloat32Array()
+		var n := 16
 		for i in n + 1:
-			var u := lerpf(tail_k, head_k, float(i) / float(n))
-			pts.append(_bez(from, ctrl, to, u))
-		draw_polyline(pts, Color(VeilParts.BLACK, 0.85), 3.0)
-		draw_polyline(pts, Color(VeilParts.VEIL, 0.8), 1.0)
-		if head_k < 1.0:
-			draw_rect(Rect2(pts[pts.size() - 1].round() - Vector2.ONE, Vector2(3, 3)), Color(VeilCastLooks.PALE, 0.9))
-
-	func _draw_wrap(feet: Vector2, head: float) -> void:
-		var k := (clock - land) / WRAP
-		if k <= 0.0 or k >= 1.25:
-			return
-		var reveal := clampf(k, 0.0, 1.0)
-		var a := clampf((1.25 - k) / 0.4, 0.0, 1.0)
-		var n := 36
-		var prev := Vector2.INF
-		for i in n + 1:
-			var u := float(i) / float(n)
-			if u > reveal:
-				break
-			var ang := u * TAU * 2.5 + clock * 5.0
-			var at := feet + Vector2(cos(ang) * 6.5, -u * (head + 2.0) + sin(ang) * 2.2)
-			if prev != Vector2.INF:
-				var front := sin(ang) > 0.0
-				draw_line(prev, at, Color(VeilParts.BLACK, 0.8 * a), 3.0 if front else 2.0)
-				if front:
-					draw_line(prev, at, Color(VeilParts.VEIL, 0.85 * a), 1.0)
-			prev = at
+			var k := float(i) / float(n)
+			var u := lerpf(maxf(tail_k, head_k - 0.55), head_k, k)
+			pts.append(_bez(from, ctrl, to, u) + Vector2(0, sin(k * 7.0 - clock * 22.0 + own) * 2.2 * (1.0 - k)))
+			# A strip: pointed behind, full in front, its edge fluttering.
+			wide.append((0.6 + 3.0 * sin(PI * clampf(k * 0.92 + 0.04, 0.0, 1.0))) * (1.0 + 0.2 * sin(k * 15.0 + own)))
+		VeilCastLooks.ribbon(get_canvas_item(), pts, wide)
 
 
 ## Dreamless's thread: over each sitter a thin silver thread rises and thins as his rest runs out (read from the effect), and
@@ -357,16 +462,14 @@ class Threads extends Node2D:
 				# The snap: a spark where it breaks; the top drifts off upward, the stub falls back.
 				_thread(base + Vector2(0, -h * 0.5 - ks * 16.0), h * 0.5, 1.0, h * 0.5, a)
 				_thread(base + Vector2(0, ks * 2.0), h * 0.5 * (1.0 - ks), 1.0, 0.0, a)
-				if ks < 0.6:
-					# The break: a flash of pale silver, two sparks flung off sideways.
-					var at := base + Vector2(0, -h * 0.5)
-					var ka := 1.0 - ks / 0.6
-					draw_rect(Rect2((at - Vector2(2, 2)).round(), Vector2(5, 5)), Color(VeilParts.BLACK, 0.5 * ka))
-					draw_rect(Rect2((at - Vector2(1, 1)).round(), Vector2(3, 3)), Color(VeilCastLooks.PALE, ka))
-					for sgn: float in [-1.0, 1.0]:
-						draw_rect(Rect2((at + Vector2(sgn * (2.0 + ks * 14.0), -ks * 6.0)).round(), Vector2(2, 2)), Color(VeilCastLooks.SILVER, ka))
+				# What breaks off drifts down in short ends.
+				for k in 5:
+					var q := fposmod(float(k) * 0.618034 + 0.13, 1.0)
+					var at := (base + Vector2(sin(clock * 3.0 + q * 9.0) * 3.0 + (q - 0.5) * 12.0 * ks, -h * (0.35 + 0.5 * q) + 12.0 * ks * ks)).round()
+					draw_rect(Rect2(at, Vector2(1, 2) if k % 2 == 0 else Vector2(2, 1)), Color(VeilCastLooks.SILVER, 0.8 * a))
 
-	## One thread of height `h` up from `base`: a wavering line of single pixels, frayed (gaps) as `left` runs low.
+	## One thread of height `h` up from `base`: a single line as fine as a spider's, hanging on nothing, that catches the light in places and
+	## sways; it frays (gaps) as `left` runs low.
 	func _thread(base: Vector2, h: float, left: float, phase: float, a: float) -> void:
 		var steps := int(h)
 		for y in steps:
@@ -374,17 +477,13 @@ class Threads extends Node2D:
 			var fray := fposmod(sin(fy * 12.9898) * 43758.5453, 1.0)
 			if fray > left + 0.7:
 				continue
-			var sway := sin(fy * 0.35 + clock * 1.6) * 1.6 * (float(y) / maxf(h, 1.0))
-			var al := (0.8 + 0.2 * left) * a * (1.0 - 0.3 * float(y) / maxf(h, 1.0))
-			var at := (base + Vector2(sway, -float(y))).round()
-			# A dark line either side, so the silver reads on bright cobbles as well as in the dark.
-			draw_rect(Rect2(at + Vector2(-1, 0), Vector2(3, 1)), Color(VeilParts.BLACK, 0.7 * al))
-			draw_rect(Rect2(at, Vector2.ONE), Color(VeilCastLooks.SILVER, al))
-		if h > 4.0:
-			# A bead of silver climbing it.
-			var b := fposmod(clock * 0.5, 1.0)
-			var at := base + Vector2(sin((b * h) * 0.35 + clock * 1.6) * 1.6 * b, -b * h)
-			draw_rect(Rect2(at.round() - Vector2(0, 1), Vector2(2, 2)), Color(VeilCastLooks.PALE, a * (1.0 - b) * (0.5 + 0.5 * left)))
+			var up := float(y) / maxf(h, 1.0)
+			var at := (base + Vector2(sin(fy * 0.16 + clock * 1.1) * 2.4 * up, -float(y))).round()
+			# Where it turns to the light it shines; between, it is hardly there.
+			var shine := 0.5 + 0.5 * sin(fy * 0.42 - clock * 2.6)
+			var al := (0.45 + 0.5 * shine * shine) * a * (1.0 - 0.45 * up)
+			draw_rect(Rect2(at + Vector2(1, 0), Vector2.ONE), Color(0.03, 0.03, 0.05, 0.34 * al))
+			draw_rect(Rect2(at, Vector2.ONE), Color(VeilCastLooks.PALE if shine > 0.9 else VeilCastLooks.SILVER, al))
 
 
 ## Shadow Play's peel: each shadow lies stretched on the ground from its owner's feet and stands up into him (his own
@@ -405,9 +504,10 @@ class Peel extends Node2D:
 	func _draw() -> void:
 		var k := clampf(clock / RISE, 0.0, 1.0)
 		k = k * k * (3.0 - 2.0 * k)
-		var a := 0.92 * clampf(1.0 - (clock - RISE) / MELT, 0.0, 1.0)
-		var ky := lerpf(-0.6, 1.0, k)
-		var skew := lerpf(0.9, 0.0, k)
+		var a := clampf(1.0 - (clock - RISE) / MELT, 0.0, 1.0)
+		# It lies away from the light, as the town's own shadows do, then comes up off the stones.
+		var ky := lerpf(-0.34, 1.0, k)
+		var skew := lerpf(-1.15, 0.0, k)
 		for id in ids:
 			var p := instance_from_id(id) as Person
 			if p == null or not p.is_alive() or p.inside:
@@ -417,15 +517,17 @@ class Peel extends Node2D:
 				continue
 			var feet := p.foot_px()
 			draw_set_transform_matrix(Transform2D(Vector2(1, 0), Vector2(skew, ky), feet))
-			for d: Vector2 in [Vector2(-1, 0), Vector2(1, 0), Vector2(0, -1), Vector2(0, 1)]:
-				draw_texture_rect_region(p.drawn_atlas, Rect2(p.drawn_dst.position + d, p.drawn_dst.size), sil,
-					Color(VeilParts.VEIL, 0.55 * a), false, false)
-			draw_texture_rect_region(p.drawn_atlas, p.drawn_dst, sil, Color(VeilParts.BLACK, a), false, false)
+			# As thin as a shadow while it lies, a body when it stands; the light finds its edge as it comes up.
+			if k > 0.35:
+				for d: Vector2 in [Vector2(-1, 0), Vector2(0, -1)]:
+					draw_texture_rect_region(p.drawn_atlas, Rect2(p.drawn_dst.position + d, p.drawn_dst.size), sil,
+						Color(ShadowPlayFx.EDGE, a * (k - 0.35) / 0.65), false, false)
+			draw_texture_rect_region(p.drawn_atlas, p.drawn_dst, sil, Color(VeilParts.BLACK, a * lerpf(0.5, 1.0, k)), false, false)
 		draw_set_transform_matrix(Transform2D.IDENTITY)
 
 
 ## Shadow Play in the dark: a soldier's shadow fading where it stands, made an event -- it stretches up thin and pale-edged, a ring
-## of silver goes out at its feet, dark motes rise. Outlives the cast (it ends on the same frame): SolarisPit.GROUP, frees itself.
+## of shreds runs out from its feet, dark motes rise. Outlives the cast (it ends on the same frame): SolarisPit.GROUP, frees itself.
 class ShadeFade extends Node2D:
 	var sil := Rect2()
 	var dst := Rect2()
@@ -442,7 +544,7 @@ class ShadeFade extends Node2D:
 		var m := PixelParticles.new()
 		m.rng.seed = seed_value
 		m.shape = PixelParticles.Shape.PUFF
-		m.ramp = PackedColorArray([Color("3b1470"), Color("1c0c34"), Color("07050c"), Color(0.03, 0.02, 0.05, 0.4)])
+		m.ramp = PackedColorArray([Color("4d5068"), Color("262838"), Color("0c0c14"), Color(0.03, 0.03, 0.05, 0.4)])
 		m.gravity = -30.0
 		m.drag = 1.2
 		m.burst(9, {"radius": 6.0, "speed": Vector2(2, 10), "alt": Vector2(4, 24), "alt_speed": Vector2(16, 40),
@@ -459,20 +561,20 @@ class ShadeFade extends Node2D:
 
 	func _draw() -> void:
 		var k := clampf(clock / LIFE, 0.0, 1.0)
-		# The ring at the feet.
-		var rk := clampf(clock / 0.7, 0.0, 1.0)
-		if rk < 1.0:
-			draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.5))
-			draw_arc(Vector2.ZERO, lerpf(4.0, 22.0, rk), 0.0, TAU, 28, Color(VeilCastLooks.SILVER, 0.8 * (1.0 - rk)), 1.5)
-			draw_set_transform(Vector2.ZERO)
+		# What he stood in runs out over the stones in shreds.
+		for i in 9:
+			var h := fposmod(float(i) * 0.618034 + 0.27, 1.0)
+			var out := Vector2.from_angle(TAU * float(i) / 9.0 + h) * Vector2(1.0, 0.5) * (4.0 + 20.0 * k * (0.5 + h))
+			var w := roundf(lerpf(5.0, 1.0, k) * (0.6 + 0.6 * h))
+			draw_rect(Rect2((out - Vector2(w, 0.0)).round(), Vector2(w * 2.0, 1.0 if h > 0.5 else 2.0)), Color(VeilParts.BLACK, ceilf((1.0 - k) * 3.0) / 3.0 * 0.66))
 		if sil.size == Vector2.ZERO or dst.size == Vector2.ZERO:
 			return
 		var sx := lerpf(1.0, 0.25, k * k)
 		var sy := lerpf(1.0, 2.1, k)
 		var a := 1.0 - k
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2(sx, sy))
-		for d: Vector2 in [Vector2(-1, 0), Vector2(1, 0), Vector2(0, -1), Vector2(0, 1)]:
-			draw_texture_rect_region(atlas, Rect2(dst.position + d, dst.size), sil, Color(VeilCastLooks.SILVER, 0.9 * a), false, false)
+		for d: Vector2 in [Vector2(-1, 0), Vector2(0, -1)]:
+			draw_texture_rect_region(atlas, Rect2(dst.position + d, dst.size), sil, Color(ShadowPlayFx.EDGE, 0.9 * a), false, false)
 		draw_texture_rect_region(atlas, dst, sil, Color(VeilParts.BLACK, a), false, false)
 		draw_set_transform(Vector2.ZERO)
 

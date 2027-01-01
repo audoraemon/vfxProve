@@ -19,14 +19,17 @@ uniform float fade = 1.0;
 uniform float seed = 0.0;
 varying vec2 v_world;
 
-const float POINTS = 9.0;
+// How many points of its edge it hangs by.
+uniform float points = 9.0;
+// How much denser it is than the thinnest gauze.
+uniform float dense = 0.0;
 
 void vertex() {
 	v_world = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy;
 }
 
 float sag(float ang) {
-	return 0.5 - 0.5 * cos(POINTS * ang);
+	return 0.5 - 0.5 * cos(points * ang);
 }
 
 float height(vec2 q) {
@@ -42,9 +45,9 @@ float folds(vec2 q) {
 	float s = sag(ang);
 	float bend = vnoise(q * 3.1 + seed) - 0.5;
 	// Pleats, tight at the points and opening toward the middle; no two alike.
-	float k = ang * POINTS / 6.2832;
+	float k = ang * points / 6.2832;
 	float own = hash21(vec2(floor(k + 0.5), seed + 3.0));
-	float pleat = sin(ang * POINTS * 3.0 + bend * (3.0 + 2.0 * own) + own * 5.0) * smoothstep(0.25, 0.95, rho) * (1.0 - 0.55 * s);
+	float pleat = sin(ang * points * 3.0 + bend * (3.0 + 2.0 * own) + own * 5.0) * smoothstep(0.25, 0.95, rho) * (1.0 - 0.55 * s);
 	// Swags from point to point, hanging lower the further from the points.
 	float swag = sin((rho - 0.17 * s * rho) * 20.0 + bend * 3.4 + own * 2.0) * (0.25 + 0.75 * s) * smoothstep(0.15, 0.6, rho);
 	float calm = sin(dot(q, vec2(3.3, 5.9)) + bend * 7.0 + clock * 0.35) * (1.0 - smoothstep(0.25, 0.7, rho));
@@ -98,6 +101,7 @@ void fragment() {
 			if (drop >= -1.0 && drop < len && hash21(vec2(col, seed + 2.0)) > 0.62) { a = drop < len * 0.5 ? 0.55 : 0.34; c = vec3(0.045, 0.048, 0.078); }
 		}
 	}
+	if (a > 0.0) a = min(a + dense, 0.94);
 	a *= floor(fade * 6.0 + 0.5) / 6.0;
 	if (a <= 0.01) discard;
 	COLOR = vec4(c, a);

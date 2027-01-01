@@ -622,7 +622,6 @@ class DreadShade extends Node2D:
 		if _mat == null:
 			_mat = ShaderMaterial.new()
 			_mat.shader = WALL_SHADER
-			_mat.set_shader_parameter(&"rim_color", VeilParts.VEIL)
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_2D
 		mm.use_colors = true
@@ -652,18 +651,17 @@ class DreadShade extends Node2D:
 		var near_buf := PackedFloat32Array()
 		var far_buf := PackedFloat32Array()
 		var span := maxf(_d_max - _d_min + CELL * 2.0, 0.01)
-		var haze := VeilParts.DUSK.lerp(VeilParts.VEIL, 0.35)
 		for i in _p_order:
 			var far := _p_far[i]
 			var a := 0.85 if far else 0.62
 			if i < _p_thin.size() and _p_thin[i]:
 				a *= 0.45
-			var foot := Iso.ground_to_screen(pillars[i])
+			var foot := Iso.ground_to_screen(pillars[i]).round()
 			var at := SPREAD * (pillars[i].distance_to(center) - _d_min) / span
 			var tall := HIGH * share(i)
 			var ph := _p_phase[i]
 			var buf := far_buf if split and far else near_buf
-			_instance(buf, foot, Color(haze, 0.34 * a), ph + 1.3, at, tall, _p_wide[i], 0)
+			_instance(buf, foot, Color(VeilParts.BLACK, a), ph + 1.3, at, tall, _p_wide[i], 0)
 			for t in 3:
 				_instance(buf, foot, Color(VeilParts.BLACK, a), ph + float(t) * 2.1, at, tall, _p_wide[i], t + 1)
 		_fill(_near_mm.multimesh, near_buf)
@@ -746,7 +744,8 @@ class DreadShade extends Node2D:
 				continue
 			var f := p.foot_px()
 			on.draw_rect(Rect2(f + Vector2(-4, -1), Vector2(8, 2)), Color(VeilParts.BLACK, 0.7 * k))
-			on.draw_rect(Rect2(f + Vector2(-3, -2), Vector2(6, 1)), Color(VeilParts.VEIL, 0.35 * k))
+			on.draw_rect(Rect2(f + Vector2(-6, 0), Vector2(3, 1)), Color(VeilParts.BLACK, 0.5 * k))
+			on.draw_rect(Rect2(f + Vector2(3, 1), Vector2(4, 1)), Color(VeilParts.BLACK, 0.5 * k))
 
 	## Spreading and holding at full strength; sinking with it once the dread has lifted.
 	func _shown() -> float:
@@ -777,13 +776,14 @@ class DreadShade extends Node2D:
 			if ph < 0.08 or up <= 0.2:
 				continue
 			var s := (Iso.ground_to_screen(eyes[e]) + Vector2(0.0, -_eye_h[e] * up)).round()
-			var c := Color(VeilParts.SILVER, 0.9 * up)
-			on.draw_rect(Rect2(s + Vector2(-4, -1), Vector2(8, 3)), Color(VeilParts.VEIL, 0.18 * up))
-			on.draw_rect(Rect2(s + Vector2(-3, 0), Vector2(2, 1)), c)
-			on.draw_rect(Rect2(s + Vector2(1, 0), Vector2(2, 1)), c)
+			# Two wet eyes deep in the smoke: a dark hollow round each, the white grey in the shade, one bright drop where the light finds it.
+			on.draw_rect(Rect2(s + Vector2(-4, -1), Vector2(9, 3)), Color(VeilParts.BLACK, 0.85 * up))
+			for side: float in [-3.0, 2.0]:
+				on.draw_rect(Rect2(s + Vector2(side, 0), Vector2(2, 1)), Color(0.56, 0.57, 0.66, 0.95 * up))
+				on.draw_rect(Rect2(s + Vector2(side, 0), Vector2.ONE), Color(0.93, 0.94, 1.0, up))
 
-	## The thickened dark: each run cut to the front's circle. While it spreads, the front is a soft band (three steps of fading dusk
-	## on half rows, strongest at the leading edge) with a faint pale line along the circle wherever it crosses dark ground.
+	## The thickened dark: each run cut to the front's circle. While it spreads, the front is a torn band (three steps of fading shade on
+	## half rows, strongest at the leading edge, each row running ahead or hanging back on its own).
 	func _draw_ground(k: float) -> void:
 		var f := front()
 		var band := CELL * 2.0
@@ -806,14 +806,15 @@ class DreadShade extends Node2D:
 			for h in 2:
 				var y := a.y + CELL * 0.5 * float(h)
 				var dh := y + CELL * 0.25 - center.y
+				var own := 0.42 * sin(y * 5.3 + _clock * 1.9) + 0.30 * sin(y * 11.7 - _clock * 1.3)
 				for j in 3:
-					var outer := f - band * float(j) / 3.0
-					var inner := f - band * float(j + 1) / 3.0
+					var outer := f + own - band * float(j) / 3.0
+					var inner := f + own - band * float(j + 1) / 3.0
 					if absf(dh) >= outer:
 						continue
 					var wo := sqrt(outer * outer - dh * dh)
 					var wi := sqrt(inner * inner - dh * dh) if absf(dh) < inner else 0.0
-					var col := Color(VeilParts.DUSK, (0.5 - 0.15 * float(j)) * k)
+					var col := Color(VeilParts.BLACK, (0.44 - 0.13 * float(j)) * k)
 					for side in 2:
 						var s0 := center.x - wo if side == 0 else center.x + wi
 						var s1 := center.x - wi if side == 0 else center.x + wo
@@ -821,19 +822,6 @@ class DreadShade extends Node2D:
 						s1 = minf(s1, b.x)
 						if s0 < s1:
 							_strip(s0, s1, y, CELL * 0.5, col)
-		if not spreading:
-			return
-		var seg := PackedVector2Array()
-		var line := Color(VeilParts.VEIL, 0.35 * k)
-		for n in 97:
-			var g := center + Vector2.from_angle(TAU * float(n) / 96.0) * f
-			var on := _dark.has(Vector2i(floori((g.x - center.x) / CELL), floori((g.y - center.y) / CELL)))
-			if on:
-				seg.append(Iso.ground_to_screen(g))
-			if (not on or n == 96) and seg.size() > 1:
-				draw_polyline(seg, line, 2.0)
-			if not on:
-				seg = PackedVector2Array()
 
 	func _strip(x0: float, x1: float, y: float, tall: float, c: Color) -> void:
 		draw_primitive(PackedVector2Array([Iso.ground_to_screen(Vector2(x0, y)), Iso.ground_to_screen(Vector2(x1, y)),

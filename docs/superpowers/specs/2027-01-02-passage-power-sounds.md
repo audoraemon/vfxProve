@@ -58,7 +58,9 @@ looting, the plague and the small stones of Windfall.
 
 ## Levels
 
-A cue keeps the loudness it had. Exceptions: Skylift's jump is louder than its warm-up now, and four small cues are a little softer, because they come often.
+A cue keeps the loudness it had, as the game plays it, within 0.2 dB. Exceptions, measured on 2027-01-02: Skylift's jump +9 dB (it stands over its warm-up now),
+the meteor's strike +2 dB, the Hound Gate's landing +1 dB; Skylift's warm-up, Heaven's Door's swell and a step through the mirror -1 dB, a person taken by
+Heaven's Door -2 dB (many are taken at once). Filmed in the game with the old and the new sound: no sample reaches full scale.
 
 ## What borrowed the old sounds
 

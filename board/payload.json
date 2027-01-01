@@ -7,31 +7,31 @@
    "embeds": [
     {
      "title": "KAK project board",
-     "description": "**v0.12** is the latest release (`kak-sight-calm`)\n**13** in progress · **45** to do · **280** done\n**346** active branches besides Develop-Main\n\n**Since the last update** (<t:1798796574:f>)\n• Done: Livelier town 1 and 2: painted lanterns and washing, people who carry and sit\n• Done: Livelier town 3: a market with real trades\n• Done: Livelier town 4: carts on the streets\n• New: New townspeople, street life and small animals (in progress)\n• New: Crusade War: the fight (visual round 3 of 6) (in progress)",
+     "description": "**v0.12** is the latest release (`kak-sight-calm`)\n**13** in progress · **45** to do · **280** done\n**346** active branches besides Develop-Main",
      "color": 15249483,
      "footer": {
       "text": "Updated"
      },
-     "timestamp": "2027-01-01T16:42:54+07:00"
+     "timestamp": "2027-01-01T17:45:51+07:00"
     },
     {
      "title": "claude/nostalgic-snyder-0415af",
-     "description": "14 commits not in Develop-Main · last commit today · local only\n> docs: frame times of Skylift's beam by night\n\n_No Ledger task points at this branch._",
+     "description": "15 commits not in Develop-Main · last commit today · local only\n> feat: Skylift's beam is as wide as the circle it takes, made as light in haze\n\n_No Ledger task points at this branch._",
      "color": 5016537
     },
     {
      "title": "feat/war-fight-look",
-     "description": "5 commits not in Develop-Main · last commit today · local only\n> feat: arrows fly in an arc and come down with their blow (the fight, second part)\n\n**In progress** (1)\n• Crusade War: the fight (visual round 3 of 6)",
+     "description": "7 commits not in Develop-Main · last commit today · local only\n> fix: one stain a spot that dries brown, fewer redraws of a struck man, a loose horse no longer moves the ranks' clock, an arrow for each man shot\n\n**In progress** (1)\n• Crusade War: the fight (visual round 3 of 6)",
+     "color": 5016537
+    },
+    {
+     "title": "feat/holy-power-sounds",
+     "description": "4 commits not in Develop-Main · last commit today · local only\n> feat: Dominion and Decree sound like a church and a law cut in stone\n\n_No Ledger task points at this branch._",
      "color": 5016537
     },
     {
      "title": "feat/staging",
      "description": "2 commits not in Develop-Main · last commit today\n> fix: loudness rows for the sounds of the carts and the market\n\n**To do** (5)\n• Play test the three higher Awaken rites — **needs you**\n• Play test: sharper people in the town — **needs you**\n• Play test: the new UI font — **needs you**\n• Play test: Tarot Mission Cards (oil paintings) — **needs you**\n• Staging: wishes_t1.tsv rows stale (14 bad, 4 flips)",
-     "color": 5016537
-    },
-    {
-     "title": "feat/lively-town",
-     "description": "2 commits not in Develop-Main · last commit today · local only\n> fix: loudness rows for the sounds of the carts and the market\n\n_No Ledger task points at this branch._",
      "color": 5016537
     },
     {

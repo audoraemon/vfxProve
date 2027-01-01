@@ -1,15 +1,9 @@
 {
- "hash": "c7c7f4d1f7057765",
- "updated": "2027-01-01T16:42:54+07:00",
+ "hash": "db1474a650ac3823",
+ "updated": "2027-01-01T17:45:51+07:00",
  "changes": {
-  "date": "<t:1798796574:f>",
-  "items": [
-   "Done: Livelier town 1 and 2: painted lanterns and washing, people who carry and sit",
-   "Done: Livelier town 3: a market with real trades",
-   "Done: Livelier town 4: carts on the streets",
-   "New: New townspeople, street life and small animals (in progress)",
-   "New: Crusade War: the fight (visual round 3 of 6) (in progress)"
-  ]
+  "date": "<t:1798800351:f>",
+  "items": []
  },
  "snapshot": {
   "project": {
@@ -1617,7 +1611,7 @@
     "area": "Powers",
     "needs_you": false,
     "branch": "claude/power-visuals-65ace4",
-    "updated": "2026-12-31",
+    "updated": "2027-01-01",
     "order": 978
    },
    "prayers-passage-decree-idle": {
@@ -3153,18 +3147,26 @@
   "branches": [
    {
     "name": "claude/nostalgic-snyder-0415af",
-    "ahead": 14,
+    "ahead": 15,
     "behind": 14,
     "date": "2027-01-01",
-    "subject": "docs: frame times of Skylift's beam by night",
+    "subject": "feat: Skylift's beam is as wide as the circle it takes, made as light in haze",
     "pushed": false
    },
    {
     "name": "feat/war-fight-look",
-    "ahead": 5,
+    "ahead": 7,
     "behind": 0,
     "date": "2027-01-01",
-    "subject": "feat: arrows fly in an arc and come down with their blow (the fight, second part)",
+    "subject": "fix: one stain a spot that dries brown, fewer redraws of a struck man, a loose horse no longer moves the ranks' clock, an arrow for each man shot",
+    "pushed": false
+   },
+   {
+    "name": "feat/holy-power-sounds",
+    "ahead": 4,
+    "behind": 0,
+    "date": "2027-01-01",
+    "subject": "feat: Dominion and Decree sound like a church and a law cut in stone",
     "pushed": false
    },
    {
@@ -3174,14 +3176,6 @@
     "date": "2027-01-01",
     "subject": "fix: loudness rows for the sounds of the carts and the market",
     "pushed": true
-   },
-   {
-    "name": "feat/lively-town",
-    "ahead": 2,
-    "behind": 0,
-    "date": "2027-01-01",
-    "subject": "fix: loudness rows for the sounds of the carts and the market",
-    "pushed": false
    },
    {
     "name": "ci/war-men-lab-men3",

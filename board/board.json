@@ -1,9 +1,11 @@
 {
- "hash": "39909deb06acf364",
- "updated": "2027-01-01T15:17:57+07:00",
+ "hash": "607bec9098419931",
+ "updated": "2027-01-01T15:21:03+07:00",
  "changes": {
-  "date": "<t:1798791477:f>",
-  "items": []
+  "date": "<t:1798791663:f>",
+  "items": [
+   "Done: Crusade War: the men, not all alike (visual round 2 of 6)"
+  ]
  },
  "snapshot": {
   "project": {
@@ -1583,8 +1585,8 @@
     "title": "Decree's ten powers redrawn (power visuals 3 of 5)",
     "status": "done",
     "area": "Powers",
-    "needs_you": true,
-    "branch": "feat/staging",
+    "needs_you": false,
+    "branch": "feat/Develop-Main",
     "updated": "2027-01-01",
     "order": 978.6
    },
@@ -2993,10 +2995,10 @@
    },
    "war-men-look": {
     "title": "Crusade War: the men, not all alike (visual round 2 of 6)",
-    "status": "review",
+    "status": "done",
     "area": "Soldiers",
     "version": "CW4",
-    "needs_you": true,
+    "needs_you": false,
     "branch": "feat/war-men-look",
     "updated": "2027-01-01",
     "order": 1
@@ -3160,14 +3162,6 @@
    },
    {
     "name": "feat/lively-town",
-    "ahead": 0,
-    "behind": 0,
-    "date": "2027-01-01",
-    "subject": "chore: the living town's recipe script drops a recording it does not use",
-    "pushed": false
-   },
-   {
-    "name": "feat/war-men-look",
     "ahead": 0,
     "behind": 0,
     "date": "2027-01-01",

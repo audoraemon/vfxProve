@@ -1,0 +1,6 @@
+{"length": 24.0, "lufs": -23.0, "loop": true, "layers": [
+  {"src": "lib:oga/sea-and-river-wave-sounds/VistulaShort_0.mp3", "at": 0.0, "cut": [40, 64.6], "hp": 90, "lp": 4500, "fade_in": 600, "fade_out": 600},
+  {"src": "lib:oga/sea-and-river-wave-sounds/VistulaShort_0.mp3", "at": 0.0, "cut": [150, 174.6], "pitch": -3, "gain_db": -5, "hp": 80, "lp": 2500, "fade_in": 600, "fade_out": 600},
+  {"src": "lib:oga/tree-creaking/tree_creak.flac", "at": 3.5, "cut": [0.2, 1.6], "pitch": -4, "gain_db": -15, "hp": 120, "lp": 2200, "fade_in": 60, "fade_out": 500},
+  {"src": "lib:oga/tree-creaking/tree_creak.flac", "at": 14.0, "cut": [0.6, 2.2], "pitch": -6, "gain_db": -16, "hp": 110, "lp": 2000, "fade_in": 80, "fade_out": 500}
+]}

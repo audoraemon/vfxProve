@@ -1,0 +1,5 @@
+{"length": 0.8, "lufs": -19.0, "layers": [
+  {"src": "lib:oga/40-cc0-water-splash-slime-sfx/water-splash-slime-sfx/splash_06.ogg", "at": 0.0, "onset": true, "pitch": -3, "hp": 300, "lp": 4500, "fade_in": 3.0, "fade_out": 150},
+  {"src": "lib:oga/40-cc0-water-splash-slime-sfx/water-splash-slime-sfx/splash_13.ogg", "at": 0.06, "onset": true, "pitch": 1, "gain_db": -8, "hp": 350, "lp": 5000, "fade_in": 3.0, "fade_out": 250},
+  {"src": "lib:oga/40-cc0-water-splash-slime-sfx/water-splash-slime-sfx/bubble_03.ogg", "at": 0.05, "onset": true, "pitch": 2, "gain_db": -17, "hp": 250, "lp": 4000, "fade_in": 3.0, "fade_out": 120}
+]}

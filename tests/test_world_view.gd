@@ -343,7 +343,7 @@ static func _seams(t) -> void:
 ## The little that is soft on purpose says so itself: scripts that write words on the world, and nothing else may ask for linear than this list.
 static func _soft(t) -> void:
 	const ALLOWED := ["core/pixel_aa.gd", "game/town/town_pools.gd", "game/cube/cube_art.gd", "game/town/gpt_showcase.gd",
-		"fx/decree/fenced_rule.gd", "fx/decree/redefine.gd", "fx/decree/the_sealed_verdict.gd", "fx/dominion/voice_of_god.gd"]
+		"fx/decree/law_art.gd", "fx/dominion/voice_of_god.gd"]
 	var dirs := ["res://src/"]
 	while not dirs.is_empty():
 		var at: String = dirs.pop_back()

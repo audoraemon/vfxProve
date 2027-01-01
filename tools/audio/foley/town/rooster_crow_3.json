@@ -1,0 +1,3 @@
+{"length": 2.6, "lufs": -19.0, "reverb": {"rt60": 1.2, "mix": 0.14, "predelay_ms": 18, "damp": 4200}, "layers": [
+  {"src": "lib:wikimedia/Medium_rooster_crowing/Medium_rooster_crowing.wav", "at": 0.0, "cut": [3.02, 5.0], "pitch": 1.1, "hp": 280, "lp": 6500, "fade_in": 25, "fade_out": 150}
+]}

@@ -74,6 +74,10 @@ const CHILD_PICKS := 3
 const CHILD_REACH := 1.3
 ## No bird calls while it rains harder than this (TownAir.falling, 0-1).
 const BIRDS_HUSH := 0.3
+## How many of the year's birds are left to call, by TownSeason; and what the snow leaves of the day's and the night's own bed, whose birds and
+## crickets are gone with the summer.
+const BIRDS_LEFT := [1.0, 0.6, 0.2]
+const WINTER_LEFT := 0.4
 ## How much louder a storm's rain is (dB).
 const HARD_RAIN := 4.0
 ## The mood (TownMood, 0-3) over which each of its beds comes in; the wrong wind and the storm thin out as the next takes over, to these shares. The calm
@@ -102,7 +106,7 @@ const ANSWER_REST := 6.0
 
 var _crowd: Crowd
 var _players := {}
-var _gain := {"amb_day": 0.0, "amb_night": 0.0, "amb_fire": 0.0, "amb_rain": 0.0, "crowd_unrest": 0.0, "crowd_panic": 0.0, "crowd_chaos": 0.0,
+var _gain := {"amb_day": 0.0, "amb_night": 0.0, "amb_fire": 0.0, "amb_rain": 0.0, "amb_autumn": 0.0, "amb_winter": 0.0, "crowd_unrest": 0.0, "crowd_panic": 0.0, "crowd_chaos": 0.0,
 	"mood_uneasy": 0.0, "mood_storm": 0.0, "mood_ruin": 0.0, "after_bed": 0.0}
 var _rng := RandomNumberGenerator.new()
 var _next_call := 3.0
@@ -136,15 +140,18 @@ func setup(crowd: Crowd) -> Ambience:
 	return self
 
 
-## What each bed is heading for: the time of day's bed (dipped under panic and as the mood darkens), the fire bed, the rain's (dipped too), the crowd's
+## What each bed is heading for: the time of day's bed (dipped under panic and as the mood darkens) and the year's wind over it, the fire bed, the rain's (dipped too), the crowd's
 ## three, the mood's three and the aftermath's, which silences the crowd and the moods.
-static func targets(night: bool, panic: float, fire: float, rain := 0.0, mood := 0.0, after := 0.0, grim := 0.0) -> Dictionary:
+static func targets(night: bool, panic: float, fire: float, rain := 0.0, mood := 0.0, after := 0.0, grim := 0.0, season := TownSeason.SUMMER) -> Dictionary:
 	panic = clampf(panic, 0.0, 1.0)
 	var calm := 1.0 - PANIC_DIP * panic
 	var chaos := smoothstep(CHAOS_IN.x, CHAOS_IN.y, panic)
 	var on := 1.0 - clampf(after, 0.0, 1.0)
 	var bed := calm * (1.0 - MOOD_DIP * smoothstep(UNEASY_IN.x, STORM_OUT.x, mood)) * on
-	return {"amb_day": 0.0 if night else bed, "amb_night": bed if night else 0.0,
+	var winter := season == TownSeason.WINTER
+	var left := WINTER_LEFT if winter else 1.0
+	return {"amb_day": 0.0 if night else bed * left, "amb_night": bed * left if night else 0.0,
+		"amb_autumn": bed if season == TownSeason.AUTUMN else 0.0, "amb_winter": bed if winter else 0.0,
 		"amb_fire": clampf(fire / FIRE_FULL, 0.0, 1.0) * (1.0 - 0.5 * (1.0 - on)), "amb_rain": clampf(rain, 0.0, 1.0) * calm,
 		"crowd_unrest": smoothstep(UNREST_IN.x, UNREST_IN.y, panic) * (1.0 - UNREST_DIP * chaos) * on,
 		"crowd_panic": smoothstep(PANIC_IN.x, PANIC_IN.y, panic) * on, "crowd_chaos": chaos * on,
@@ -200,12 +207,14 @@ func _process(delta: float) -> void:
 	if _crowd.fires != null:
 		for f: Dictionary in _crowd.fires.fires.values():
 			fire += float(f.get("intensity", 0.0))
-	var want := targets(night, _crowd.panic_level(), fire, TownAir.falling, TownMood.heard_mood, TownMood.heard_after, TownMood.heard_grim)
+	var want := targets(night, _crowd.panic_level(), fire, TownAir.falling, TownMood.heard_mood, TownMood.heard_after, TownMood.heard_grim, TownSeason.now if TownSounds.wanted() else TownSeason.SUMMER)
 	var city := City.current()
 	var town := city == null or city.town_ambience()
 	if not town:
 		want["amb_day"] = 0.0
 		want["amb_night"] = 0.0
+		want["amb_autumn"] = 0.0
+		want["amb_winter"] = 0.0
 	for cue: StringName in _gain:
 		_gain[cue] = move_toward(_gain[cue], want[cue], (CROWD_EASE if String(cue).begins_with("crowd_") else EASE) * delta)
 		var p: AudioStreamPlayer = _players[cue]
@@ -237,8 +246,13 @@ func _process(delta: float) -> void:
 	if _next_call <= 0.0:
 		var span := NIGHT_CALLS if night else DAY_CALLS
 		_next_call = _rng.randf_range(span.x, span.y)
-		if _crowd.panic_level() < CALL_QUIET and _crowd.sfx != null and (night or TownAir.falling < BIRDS_HUSH):
+		if _crowd.panic_level() < CALL_QUIET and _crowd.sfx != null and (night or TownAir.falling < BIRDS_HUSH) and birds_call(night):
 			_call(&"amb_night_call" if night else &"amb_bird")
+
+
+## Whether a bird due to call is there to do so: fewer in autumn, few in winter; the night's are the year round's.
+func birds_call(night: bool) -> bool:
+	return night or not TownSounds.wanted() or _rng.randf() < float(BIRDS_LEFT[TownSeason.now])
 
 
 ## Now and then one of the running people cries out, more often the more the town panics.

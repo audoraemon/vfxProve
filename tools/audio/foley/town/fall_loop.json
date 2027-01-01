@@ -1,0 +1,6 @@
+{"length": 22.0, "lufs": -23.0, "loop": true, "layers": [
+  {"src": "lib:wikimedia/Wasser_Marsch/Wasser_Marsch.ogg", "at": 0.0, "cut": [14, 36.6], "hp": 60, "fade_in": 600, "fade_out": 600},
+  {"src": "lib:oga/australwaves-nature/australwaves_cc0_ambience_pack/AustralWaves_CC0_Ambience_Pack/02_River_High_Flow.mp3", "at": 0.0, "cut": [120, 142.6], "pitch": -6, "gain_db": -3, "hp": 60, "lp": 2500, "fade_in": 600, "fade_out": 600},
+  {"src": "lib:wikimedia/Wasser_Marsch/Wasser_Marsch.ogg", "at": 0.0, "cut": [30, 52.6], "pitch": -5, "gain_db": -8, "hp": 60, "lp": 900, "fade_in": 600, "fade_out": 600},
+  {"src": "lib:wikimedia/La_fontaine_de_la_place/La_fontaine_de_la_place.wav", "at": 0.0, "cut": [2, 24.6], "gain_db": -12, "hp": 1800, "fade_in": 600, "fade_out": 600}
+]}

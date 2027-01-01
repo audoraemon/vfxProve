@@ -1,0 +1,7 @@
+{"length": 3.6, "lufs": -19.0, "reverb": {"rt60": 0.9, "mix": 0.12, "predelay_ms": 18, "damp": 4200}, "layers": [
+  {"src": "lib:oga/steampunk-fantasy-voices/Cow_Hurt_001.wav", "at": 0.05, "onset": true, "pitch": -2, "hp": 90, "lp": 3000, "fade_in": 20, "fade_out": 300},
+  {"src": "lib:oga/steampunk-fantasy-voices/Cow_See_001.wav", "at": 0.7, "cut": [0.0, 1.6], "pitch": 3, "gain_db": -7, "hp": 90, "lp": 2600, "fade_in": 60, "fade_out": 500},
+  {"src": "lib:oga/steampunk-fantasy-voices/Cow_Hurt_001.wav", "at": 1.3, "onset": true, "pitch": 1, "gain_db": -8, "hp": 90, "lp": 2600, "fade_in": 20, "fade_out": 300},
+  {"src": "lib:oga/horse-trotting/Trot.ogg", "at": 0.1, "cut": [1.2, 4.4], "pitch": -5, "gain_db": -1, "hp": 55, "lp": 1500, "fade_in": 120, "fade_out": 1000},
+  {"src": "lib:oga/horse-trotting/Trot.ogg", "at": 0.21, "cut": [4.3, 7.3], "pitch": -3, "gain_db": -4, "hp": 60, "lp": 1600, "fade_in": 150, "fade_out": 1000}
+]}

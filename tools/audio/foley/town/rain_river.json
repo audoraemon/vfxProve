@@ -1,0 +1,22 @@
+{"length": 17.1, "lufs": -23.0, "loop": true, "layers": [
+  {"src": "lib:oga/40-cc0-water-splash-slime-sfx/water-splash-slime-sfx/loop_rain.ogg", "at": 0.0, "cut": [0.1, 6.6], "hp": 500, "lp": 7000, "fade_in": 500, "fade_out": 500},
+  {"src": "lib:oga/40-cc0-water-splash-slime-sfx/water-splash-slime-sfx/loop_rain.ogg", "at": 5.7, "cut": [0.1, 6.6], "hp": 500, "lp": 7000, "fade_in": 500, "fade_out": 500},
+  {"src": "lib:oga/40-cc0-water-splash-slime-sfx/water-splash-slime-sfx/loop_rain.ogg", "at": 11.4, "cut": [0.1, 6.6], "hp": 500, "lp": 7000, "fade_in": 500, "fade_out": 500},
+  {"src": "lib:wikimedia/Shallow_small_river_with_stony_riverbed/Shallow_small_river_with_stony_riverbed.wav", "at": 0.0, "cut": [0.1, 17.8], "gain_db": -9, "hp": 350, "lp": 5000, "fade_in": 600, "fade_out": 600},
+  {"src": "lib:oga/40-cc0-water-splash-slime-sfx/water-splash-slime-sfx/bubble_01.ogg", "at": 0.0, "onset": true, "pitch": 3, "gain_db": -26, "hp": 400, "fade_in": 3.0, "fade_out": 60},
+  {"src": "lib:oga/40-cc0-water-splash-slime-sfx/water-splash-slime-sfx/bubble_02.ogg", "at": 2.63, "onset": true, "pitch": 7, "gain_db": -31, "hp": 400, "fade_in": 3.0, "fade_out": 60},
+  {"src": "lib:oga/40-cc0-water-splash-slime-sfx/water-splash-slime-sfx/bubble_03.ogg", "at": 5.26, "onset": true, "pitch": 5, "gain_db": -30, "hp": 400, "fade_in": 3.0, "fade_out": 60},
+  {"src": "lib:oga/40-cc0-water-splash-slime-sfx/water-splash-slime-sfx/bubble_01.ogg", "at": 7.89, "onset": true, "pitch": 9, "gain_db": -29, "hp": 400, "fade_in": 3.0, "fade_out": 60},
+  {"src": "lib:oga/40-cc0-water-splash-slime-sfx/water-splash-slime-sfx/bubble_02.ogg", "at": 10.52, "onset": true, "pitch": 3, "gain_db": -28, "hp": 400, "fade_in": 3.0, "fade_out": 60},
+  {"src": "lib:oga/40-cc0-water-splash-slime-sfx/water-splash-slime-sfx/bubble_03.ogg", "at": 13.15, "onset": true, "pitch": 7, "gain_db": -27, "hp": 400, "fade_in": 3.0, "fade_out": 60},
+  {"src": "lib:oga/40-cc0-water-splash-slime-sfx/water-splash-slime-sfx/bubble_01.ogg", "at": 15.78, "onset": true, "pitch": 5, "gain_db": -26, "hp": 400, "fade_in": 3.0, "fade_out": 60},
+  {"src": "lib:oga/40-cc0-water-splash-slime-sfx/water-splash-slime-sfx/bubble_02.ogg", "at": 1.91, "onset": true, "pitch": 9, "gain_db": -31, "hp": 400, "fade_in": 3.0, "fade_out": 60},
+  {"src": "lib:oga/40-cc0-water-splash-slime-sfx/water-splash-slime-sfx/bubble_03.ogg", "at": 4.54, "onset": true, "pitch": 3, "gain_db": -30, "hp": 400, "fade_in": 3.0, "fade_out": 60},
+  {"src": "lib:oga/40-cc0-water-splash-slime-sfx/water-splash-slime-sfx/bubble_01.ogg", "at": 7.17, "onset": true, "pitch": 7, "gain_db": -29, "hp": 400, "fade_in": 3.0, "fade_out": 60},
+  {"src": "lib:oga/40-cc0-water-splash-slime-sfx/water-splash-slime-sfx/bubble_02.ogg", "at": 9.8, "onset": true, "pitch": 5, "gain_db": -28, "hp": 400, "fade_in": 3.0, "fade_out": 60},
+  {"src": "lib:oga/40-cc0-water-splash-slime-sfx/water-splash-slime-sfx/bubble_03.ogg", "at": 12.43, "onset": true, "pitch": 9, "gain_db": -27, "hp": 400, "fade_in": 3.0, "fade_out": 60},
+  {"src": "lib:oga/40-cc0-water-splash-slime-sfx/water-splash-slime-sfx/bubble_01.ogg", "at": 15.06, "onset": true, "pitch": 3, "gain_db": -26, "hp": 400, "fade_in": 3.0, "fade_out": 60},
+  {"src": "lib:oga/40-cc0-water-splash-slime-sfx/water-splash-slime-sfx/bubble_02.ogg", "at": 1.19, "onset": true, "pitch": 7, "gain_db": -31, "hp": 400, "fade_in": 3.0, "fade_out": 60},
+  {"src": "lib:oga/40-cc0-water-splash-slime-sfx/water-splash-slime-sfx/bubble_03.ogg", "at": 3.82, "onset": true, "pitch": 5, "gain_db": -30, "hp": 400, "fade_in": 3.0, "fade_out": 60},
+  {"src": "lib:oga/40-cc0-water-splash-slime-sfx/water-splash-slime-sfx/bubble_01.ogg", "at": 6.45, "onset": true, "pitch": 9, "gain_db": -29, "hp": 400, "fade_in": 3.0, "fade_out": 60}
+]}

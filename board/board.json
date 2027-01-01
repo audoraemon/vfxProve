@@ -1,9 +1,11 @@
 {
- "hash": "e3353608733f082d",
- "updated": "2027-01-02T02:10:38+07:00",
+ "hash": "f196f5d5fd22701e",
+ "updated": "2027-01-02T05:40:41+07:00",
  "changes": {
-  "date": "<t:1798830638:f>",
-  "items": []
+  "date": "<t:1798843241:f>",
+  "items": [
+   "New: Crusade War: the night (visual round 4 of 6) (in progress)"
+  ]
  },
  "snapshot": {
   "project": {
@@ -1610,9 +1612,9 @@
     "title": "Passage's ten powers redrawn (power visuals 4 of 5)",
     "status": "done",
     "area": "Powers",
-    "needs_you": true,
-    "branch": "feat/staging",
-    "updated": "2027-01-01",
+    "needs_you": false,
+    "branch": "feat/Develop-Main",
+    "updated": "2027-01-02",
     "order": 980
    },
    "power-visuals-rest": {
@@ -3038,6 +3040,16 @@
     "updated": "2027-01-01",
     "order": 1
    },
+   "war-night-look": {
+    "title": "Crusade War: the night (visual round 4 of 6)",
+    "status": "doing",
+    "area": "Soldiers",
+    "version": "CW4",
+    "needs_you": false,
+    "branch": "feat/war-night-look",
+    "updated": "2027-01-02",
+    "order": 1
+   },
    "war-terrain": {
     "title": "Crusade War: the battlefield as real land",
     "status": "done",
@@ -3164,15 +3176,47 @@
   },
   "branches": [
    {
-    "name": "claude/power-visuals-veil-death-b9661b",
-    "ahead": 15,
+    "name": "ci/claude-power-visuals-veil-death-b9661b",
+    "ahead": 25,
     "behind": 0,
     "date": "2027-01-02",
-    "subject": "wip: the dark's fingers stand in flat pools; thinner strips of cloth; pale dead earth",
+    "subject": "fix: a house taken away whole takes its lamplight and its chimney smoke with it",
+    "pushed": true
+   },
+   {
+    "name": "claude/power-visuals-veil-death-b9661b",
+    "ahead": 25,
+    "behind": 0,
+    "date": "2027-01-02",
+    "subject": "fix: a house taken away whole takes its lamplight and its chimney smoke with it",
+    "pushed": false
+   },
+   {
+    "name": "feat/town-folk",
+    "ahead": 4,
+    "behind": 0,
+    "date": "2027-01-02",
+    "subject": "test: the new townspeople's own trades, and the youth sweeps from behind too",
+    "pushed": false
+   },
+   {
+    "name": "feat/war-night-look",
+    "ahead": 4,
+    "behind": 0,
+    "date": "2027-01-02",
+    "subject": "perf: the War Field's fires are one batch that a shader moves",
     "pushed": false
    },
    {
     "name": "feat/battle-sound",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2027-01-02",
+    "subject": "feat: the Crusade battle is heard from where the camera stands",
+    "pushed": false
+   },
+   {
+    "name": "battle-sound-wip",
     "ahead": 9,
     "behind": 23,
     "date": "2027-01-01",
@@ -3210,14 +3254,6 @@
     "date": "2027-01-01",
     "subject": "docs: Skylift's night colours changed after the timing",
     "pushed": true
-   },
-   {
-    "name": "feat/town-folk",
-    "ahead": 0,
-    "behind": 36,
-    "date": "2027-01-01",
-    "subject": "feat: a livelier town: a market of twelve trades, loads, seats and carts",
-    "pushed": false
    },
    {
     "name": "ci/dominion-lab-cube1",

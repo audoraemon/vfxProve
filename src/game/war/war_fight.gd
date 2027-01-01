@@ -8,13 +8,11 @@ static var on := not "--fight=old" in OS.get_cmdline_user_args()
 
 ## The swing's clip runs 0.35 s from the blow (Person.SWING_SHOW), and its sixth picture of eight has the blade down: then the sparks fly and the struck man gives way.
 const BLADE_DOWN := 0.22
-## So long he gives way, this far at the most (world pixels), and so long there is light on him.
+## So long he gives way, and this far at the most (world pixels).
 const REEL := 0.28
 const BACK_PX := 3.0
 const BACK_RIDDEN_PX := 6.0
 const OUT := 0.06
-const LIT := 0.05
-const LIGHT := Color(1.0, 0.92, 0.80, 0.42)
 
 ## A shooter begins to draw this long before he looses, and shows it this long in all.
 const DRAW := 0.55
@@ -36,6 +34,9 @@ const MEETS := {
 }
 ## The picture of each kind's own swing in which he has his shield or his shaft before him. Who is not here only gives way.
 const GUARD := {"crusader_footman": 1, "shield_veteran": 1, "pikeman": 0, "militia_spear": 0}
+## Whose dead lie where (the helpers fetch their own).
+const OURS := ["militia_spear", "militia_archer", "zealot_brawler", "shield_veteran"]
+const THEIRS := ["crusader_footman", "pikeman", "crossbowman", "flagellant"]
 const RIDERS := ["holy_knight", "halcyon_rider", "halcyon_rider_captain"]
 
 

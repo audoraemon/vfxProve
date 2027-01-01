@@ -598,6 +598,10 @@ var _swing_left := 0.0
 ## The Crusade's fight as it is shown (WarFight; off for everybody in a town). A blow on him makes him give way once the blade is down: when that is, on his own clock (`_reel_at`), and where to,
 ## in screen pixels (`_reel_way`). `_blows_until`: till then he shows a blow, his own or another's. No rule reads any of them.
 var war_fight := false
+## What health he came to the field with: at half of it or less he limps, and there is blood on his cloth.
+var war_health := 0.0
+## Told when a blade or an arrow kills him, before anybody hears of it: a rider's horse may run off (WarStrays). Invalid for everybody else.
+var unhorsed := Callable()
 var _reel_at := -INF
 var _reel_way := Vector2.ZERO
 var _blows_until := -INF
@@ -1013,6 +1017,8 @@ func tick(delta: float) -> void:
 		_idle = maxf(_idle, delta + 0.01)  # Dread of the Dark: frozen where he stands while the dread is on him (a sleeper sleeps instead)
 	var before := ground_pos
 	super(delta)
+	if war_fight and state == State.DEAD and _kind == &"frenzy":
+		modulate.a = 1.0  # (the ledger's picture of him takes over from his own where he lies: he does not fade away first)
 	_track_stride(ground_pos - before, delta)
 	_watch_stuck(delta)
 	if _down_pending and state == State.WANDER:
@@ -1046,6 +1052,8 @@ func die(kind: StringName, source := Vector2.INF) -> void:
 	super(kind, source)
 	if war_fight and kind == &"frenzy":
 		_flash = 0.0  # (no man turns white on the Crusade's field)
+		if unhorsed.is_valid():
+			unhorsed.call(self)
 
 
 ## For the people sprites only: whether it stepped this tick, and whether toward the back of the screen.
@@ -4532,7 +4540,13 @@ func _soldier_frame(frame: int, anim: int, facing: int) -> int:
 		return PeopleArt.Alive.COVER << 7 | facing if anim == 0 else frame << 7 | PeopleArt.UNDER_ARROWS << 2 | facing
 	if anim == 0:
 		frame = frame & 3 if held else PeopleArt.stand_frame(war_look, frame)
+	elif war_fight and badly_hurt():
+		anim = PeopleArt.LIMP
 	return frame << 7 | anim << 2 | facing
+
+
+func badly_hurt() -> bool:
+	return health <= war_health * 0.5
 
 
 ## An arrow came down beside him (the war's looks only).
@@ -4740,8 +4754,6 @@ func _sprite_tint() -> Color:
 		if _kind == &"lightning" and int(_flash * 40.0) % 2 == 0:
 			return Color(COL_LIGHTNING_FLASH, 1.0)
 		return Color(1.0, 1.0, 1.0, 1.0)
-	if _life_t < _blows_until and _life_t >= _reel_at and _life_t < _reel_at + WarFight.LIT:
-		return WarFight.LIGHT
 	if is_frozen():
 		return Color(COL_ICE, 0.6 * clampf(_frozen, 0.0, 1.0))
 	if _kind == &"gravity" and state == State.DEAD:
@@ -4832,6 +4844,8 @@ func _draw_sprite(lift: int, top_only: int) -> void:
 	var skin := Withering.TINT if grey == 2 else (DeathParts.ZOMBIE_TINT if grey == 1 else Color.WHITE)
 	draw_texture_rect_region(atlas, dst, src, skin, false, false)
 	PeopleArt.draw_cloth(self, _design_info, row, (code >> 7) % n, dst, skin, src.size.y)
+	if war_fight and badly_hurt() and top_only == 0:
+		PeopleArt.draw_blood(self, _design_info, row, (code >> 7) % n, dst, skin)
 	var tint := _sprite_tint()
 	if tint.a > 0.01:
 		draw_texture_rect_region(atlas, dst, sil, tint, false, false)

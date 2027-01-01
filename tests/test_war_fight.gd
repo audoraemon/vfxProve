@@ -15,6 +15,12 @@ static func run(t) -> void:
 	_told(t)
 	_volley(t)
 	_shoots(t)
+	_limps(t)
+	_lame_ranks(t)
+	_bleeds(t)
+	_stirs(t)
+	_horses(t)
+	_helpers(t)
 
 
 static func _given(t) -> void:
@@ -86,7 +92,7 @@ static func _reels(t) -> void:
 			way.append([a.ground_pos, a.health, a.state, a.mind])
 			if shown and k == 4:
 				t.check(a._sprite_pose_code() >> 2 & 31 == 7 and a._sprite_pose_code() >> 7 == WarFight.GUARD.crusader_footman, "then his shield is before him")
-				t.check(a._sprite_tint() == WarFight.LIGHT and WarFight.given(a._life_t - a._reel_at) > 0.0 and a._reel_way.length() > 2.0, "there is light on him and he gives way")
+				t.check(a._sprite_tint().a == 0.0 and WarFight.given(a._life_t - a._reel_at) > 0.0 and a._reel_way.length() > 2.0, "he gives way, in his own colours")
 				t.check(a._reel_way.dot(Iso.ground_to_screen(a.ground_pos) - Iso.ground_to_screen(b.ground_pos)) > 0.0, "away from him who struck")
 		if shown:
 			t.check(a._life_t > a._blows_until and a._sprite_tint().a == 0.0, "and it is over within the second")
@@ -215,3 +221,204 @@ static func _shoots(t) -> void:
 		shots.free()
 		Fig._done(s[0])
 	t.check(ends[0] == ends[1], "the blows, their hour and what they take are the same either way")
+
+
+## At half his health a soldier walks lame, as far as ever, and there is a spot on his cloth; nobody else has any of it.
+static func _limps(t) -> void:
+	var at_end := []
+	for shown: bool in [true, false]:
+		var s := _pair(shown)
+		var a: Person = s[1]
+		a.war_health = 2.0
+		a.war_look = 3
+		var from := a.ground_pos
+		a.health = 1.1
+		t.check(not a.badly_hurt(), "just over half his health he is sound")
+		a.health = 1.0
+		t.check(a.badly_hurt(), "at half of it he is badly hurt")
+		t.check(a._soldier_frame(5, 1, 0) >> 2 & 31 == (PeopleArt.LIMP if shown else 1), "he walks lame on the field, not in a town")
+		for k in 30:
+			a.tick(DT)
+		at_end.append([a.ground_pos - from, a.health, a.state, a.mind])
+		Fig._done(s[0])
+	t.check(at_end[0] == at_end[1], "lame or not, he is where he would have been")
+	for kind: String in ["crusader_footman", "militia_spear", "pikeman", "crossbowman", "flagellant", "militia_archer", "zealot_brawler", "shield_veteran"]:
+		var few := ""
+		for k in PeopleArt.looks_of(kind):
+			var info := PeopleArt.info("%s~%d" % [kind, k])
+			var spots: PackedByteArray = info[16][1]
+			for f in 4:
+				var row: int = PeopleArt.LIMP * 4 + f
+				if int(info[15][row]) != int(info[15][4 + f]):
+					few += " %d: %d steps lame, %d sound;" % [k, info[15][row], info[15][4 + f]]
+				var on := 0
+				for n in int(info[15][row]):
+					on += int(spots[(int(info[9][row]) * 8 + n) * 2] != 126)
+				if on * 2 < int(info[15][row]) and kind != "shield_veteran":  # (black leather: on two of them no cloth shows from behind)
+					few += " %d: a spot in %d steps only;" % [k, on]
+		t.check(few == "", "every look of %s limps, and the spot stays on him%s" % [kind, few])
+
+
+## A rank at half his health: the block draws its lame one by one, and only then.
+static func _lame_ranks(t) -> void:
+	var r := WarRanks.new()
+	t.check(not r.lame, "no one in a sound block is lame")
+	var s := CDT._world(1)
+	var d := s.d as CrusadeDirector
+	var sq: WarSquad = null
+	for other: WarSquad in d.halcyon:
+		if other.ranks != null and other.ranks.count_alive() > 4:
+			sq = other
+			break
+	t.check(sq != null, "(a squad with ranks)")
+	if sq != null:
+		var i := 0
+		while sq.ranks.state[i] == WarRanks.State.DEAD:
+			i += 1
+		var was := sq.ranks.hp[i]
+		d.hurt_rank(sq, i, was * 0.25, &"fire")
+		t.check(not sq.ranks.lame, "a scratch makes nobody lame")
+		d.hurt_rank(sq, i, was * 0.35, &"fire")
+		t.check(sq.ranks.lame and sq.ranks.hp[i] > 0.0, "half his health does")
+	CDT._done(s)
+
+
+static func _bleeds(t) -> void:
+	var w := WarStains.new()
+	w.add(Vector2(1.0, 1.0))
+	w.add(Vector2(4.0, 1.0), true)
+	t.check(w.count() == 2, "one stain a man")
+	for k in 3:
+		w.sink(func(at: Vector2) -> bool: return at.x > 3.0)
+	t.check(w.count() == 1, "the ground that falls away takes its stain with it")
+	for k in WarStains.CAP + 50:
+		w.add(Vector2(float(k % 60) - 30.0, float(k / 60) - 8.0))
+	t.check(w.count() == WarStains.CAP, "never more than %d" % WarStains.CAP)
+	w.free()
+	var s := CDT._world(1)
+	var d := s.d as CrusadeDirector
+	var scars := WarScars.new().setup(d.field, d, d.crowd)
+	t.check(scars.stains != null and d.crowd.remains.stirs, "the Crusade's field has stains, and fallen who stir")
+	var p: Person = d.halcyon[0].members()[0]
+	var n := scars.stains.count()
+	d.crowd._field.kill(p, &"frenzy")
+	t.check(scars.stains.count() == n + 1, "a blade leaves blood")
+	p = d.halcyon[0].members()[1]
+	d.crowd._field.kill(p, &"fire")
+	t.check(scars.stains.count() == n + 1, "a fire leaves none")
+	scars.free()
+	CDT._done(s)
+
+
+## About one in four of the felled props himself up once or twice; then he lies still for good. In a town nobody does.
+static func _stirs(t) -> void:
+	var r := Remains.new()
+	r.enabled = true
+	var list := []
+	for k in 200:
+		list.append(r.add_value(Vector2(float(k) * 0.37, float(k % 7)), "crusader_footman~%d" % (k % 10), k % 4, true, &"frenzy"))
+	var burnt := r.add_value(Vector2(3.0, 3.0), "crusader_footman", 0, true, &"fire")
+	r._clock += 3.0
+	var up := 0
+	for one in list:
+		up += int(r._back(one) > 0)
+	t.check(up == 0, "in a town the dead lie still")
+	r.stirs = true
+	var who := {}
+	var most := 0
+	for k in 160:
+		r._clock += 0.1
+		for one in list:
+			var b := r._back(one)
+			most = maxi(most, b)
+			if b > 0:
+				who[one] = true
+		if burnt != null:
+			most = maxi(most, 9 * int(r._back(burnt) > 0))
+	t.check(who.size() > 30 and who.size() < 70, "%d of 200 felled men stir" % who.size())
+	t.check(most == 2, "they prop themselves up, no more, and the burnt do not")
+	up = 0
+	for one in list:
+		up += int(r._back(one) > 0)
+	t.check(up == 0, "within %d seconds all of them lie still" % roundi(r._clock))
+	r.free()
+
+
+static func _still(d: CrusadeDirector) -> Array:
+	var out := []
+	for list: Array in [d.halcyon, d.ours]:
+		for sq: WarSquad in list:
+			out.append([sq.alive_count(), sq.centre()])
+	return [out, d.crowd._rng.state]
+
+
+## A rider falls: about every second horse runs, never through what is shut, and off the field or away; the battle does not know of it.
+static func _horses(t) -> void:
+	var s := CDT._world(1)
+	var d := s.d as CrusadeDirector
+	var strays := WarStrays.new().setup(d, null)
+	d.phase = CrusadeDirector.Phase.BATTLE
+	var p: Person = d.halcyon[0].members()[0]
+	var was := p.ground_pos
+	var before := _still(d)
+	var ran := 0
+	for k in 12:
+		p.ground_pos = was + Vector2(float(k) * 0.5, 0.0)
+		p.design_wanted = "halcyon_rider"
+		strays.unhorse(p)
+		ran += int(p.design_wanted != "halcyon_rider")
+	p.ground_pos = was
+	t.check(ran >= 2 and ran <= WarStrays.HORSES and strays.strays.size() == ran, "%d of 12 riders' horses live, at most %d at once" % [ran, WarStrays.HORSES])
+	t.check(not strays.bolts(p.get_parent(), was, 0, "crusader_footman~3") and PeopleArt.plain(strays.on_foot(was)) == "crusader_footman", "who came on foot has no horse")
+	p.design_wanted = "halcyon_rider_captain"
+	strays.unhorse(p)
+	t.check(p.design_wanted == "halcyon_rider_captain", "a captain keeps his own fall")
+	var shut := 0
+	var far := 0.0
+	for k in roundi(40.0 / DT):
+		strays.step(DT)
+		for one in strays.strays:
+			shut += int(one.does == WarStrays.Does.RUNS and one.gone > 0.5 and strays._blocked(d, one.at))
+			far = maxf(far, one.gone)
+	t.check(shut == 0 and far > 4.0, "they run %.0f units and never through what is shut" % far)
+	t.check(strays.strays.is_empty(), "and all of them are gone within forty seconds")
+	t.check(_still(d) == before, "nobody in the battle is any different")
+	strays.free()
+	CDT._done(s)
+
+
+## Two helpers fetch a body that lies where nobody fights, and take it home.
+static func _helpers(t) -> void:
+	var s := CDT._world(1)
+	var d := s.d as CrusadeDirector
+	var scars := WarScars.new().setup(d.field, d, d.crowd)
+	var strays := WarStrays.new().setup(d, scars)
+	d.phase = CrusadeDirector.Phase.BATTLE
+	var gate := d.field.gate_front()
+	var at := Vector2.INF
+	for k in 12:
+		var g := gate + Vector2(-6.0 - 0.5 * float(k), 1.0)
+		if not strays._blocked(d, g) and strays._quiet(strays._fighting(d), g):
+			at = g
+			break
+	t.check(at != Vector2.INF, "(there is quiet ground before the gate)")
+	scars.lay_body(at + Vector2(0.0, 3.0), "crusader_footman", 0)
+	strays._send(d, WarSquad.SIDE_OURS)
+	t.check(strays.strays.is_empty(), "ours leave their dead alone")
+	scars.lay_body(at, "militia_spear~2", 0)
+	strays._send(d, WarSquad.SIDE_OURS)
+	t.check(strays.strays.size() == 1, "a pair sets out for one of ours")
+	strays._send(d, WarSquad.SIDE_OURS)
+	t.check(strays.strays.size() == 1, "nobody else goes for the same one")
+	var n: int = scars.counts().bodies
+	var bore := false
+	for k in roundi(40.0 / DT):
+		strays._next = {1: 99.0, 2: 99.0}
+		strays.step(DT)
+		for one in strays.strays:
+			bore = bore or one.does == WarStrays.Does.BRINGS
+	t.check(bore and strays.fetched == 1 and int(scars.counts().bodies) == n - 1, "they lift him and the ground there is empty")
+	t.check(strays.strays.is_empty(), "and go home with him")
+	strays.free()
+	scars.free()
+	CDT._done(s)

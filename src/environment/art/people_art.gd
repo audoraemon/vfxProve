@@ -91,11 +91,16 @@ static var war_looks := true
 static var _looks := {}
 static var _looks_atlas: Texture2D
 static var _looks_white := Rect2()
+## Where the stains on a hurt man's cloth lie on the sheet: one every STAIN px, each followed by itself mirrored.
+static var _stains := Vector2.ZERO
+const STAIN := 4.0
 static var _looks_read := false
 ## What a man of the looks does standing, beside his breath (frames 0..3): he looks round, shifts his feet, lifts his weapon, holds his shield over his head (or ducks, who has none).
 enum Alive { LOOK = 4, SHIFT, LIFT, COVER }
 ## The walk under arrows lies in the row of a move no soldier has.
 const UNDER_ARROWS := 12  # cower
+## So does the walk of a soldier who is badly hurt (WarFight).
+const LIMP := 24  # lean
 ## When he does it: a round of STAND_ROUND quarter seconds for each of eight kinds of men, everybody somewhere else in it.
 const STAND_ROUND := 256
 static var _stand := PackedByteArray()
@@ -184,6 +189,7 @@ static func _read_looks() -> void:
 		_looks = parsed.designs
 		_looks_atlas = load(HD_DIR + "looks.png")
 		_looks_white = Rect2(Vector2(parsed.white[0], parsed.white[1]) + Vector2(3, 3), Vector2.ONE)
+		_stains = Vector2(parsed.stains[0], parsed.stains[1])
 
 
 ## How many looks men of the design have (1: they are all alike).
@@ -497,9 +503,11 @@ static func _wear_look(made: Array, look: Dictionary, moves: Array) -> void:
 		var row := moves.find("walk" if move == "run" else move)
 		if a == UNDER_ARROWS:
 			row = maxi(moves.find("under"), moves.find("walk"))
+		elif a == LIMP:
+			row = moves.find("limp")
 		for f in DIR_NAMES.size():
 			rows.append(maxi(row, 0) * 4 + f)
-			if a == UNDER_ARROWS:  # (it is his walk but for his arms)
+			if a == UNDER_ARROWS or a == LIMP:  # (it is his walk but for his arms, or for his knee)
 				counts[a * 4 + f] = counts[4 + f]
 				if feet.size() > a * 4 + f:
 					feet[a * 4 + f] = feet[4 + f]
@@ -510,6 +518,20 @@ static func _wear_look(made: Array, look: Dictionary, moves: Array) -> void:
 	for f in DIR_NAMES.size():
 		held[f] = Alive.COVER + 1
 	made[15] = held
+	made.append([int(look.stain), (look.spots as String).to_ascii_buffer()])
+
+
+## The blood on the cloth of a hurt soldier (WarFight): one small spot over the frame of `row` and `frame` that `draw` has just put at `dst` (his whole cell). From his own sheet: still one run of draws.
+static func draw_blood(on: CanvasItem, design_info: Array, row: int, frame: int, dst: Rect2, tint := Color.WHITE) -> void:
+	if design_info.size() < 17:
+		return
+	var spots: PackedByteArray = design_info[16][1]
+	var at := (int(design_info[9][row]) * 8 + frame) * 2
+	if at + 1 >= spots.size() or spots[at] == 126:
+		return
+	var k := dst.size.x / (design_info[3] as Vector2).x
+	var src := Rect2(_stains + Vector2(STAIN * float(int(design_info[16][0]) * 2 + (row & 1)), 0.0), Vector2(3.0, 3.0))
+	on.draw_texture_rect_region(design_info[6], Rect2(dst.position + Vector2(spots[at] - 48, spots[at + 1] - 48) * k, src.size * k), src, tint, false, false)
 
 
 ## The shadow under the design `design_info` is of, in the move and facing of `row` (ANIMS index * 4 + facing): `r`, the one shadow every figure had

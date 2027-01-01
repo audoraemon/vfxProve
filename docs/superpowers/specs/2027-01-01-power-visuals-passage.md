@@ -83,7 +83,7 @@ Frame time in ms; draw calls are the most in one frame of the whole scene. The o
 
 | Power | Mean old | Mean new | Median old | Median new | Draws old | Draws new |
 |---|---|---|---|---|---|---|
-| Skylift | 10.1 | 9.4 | 9.2 | 8.7 | 583 | 290 |
+| Skylift, as an opening (not kept) | 10.1 | 9.4 | 9.2 | 8.7 | 583 | 290 |
 | Mirrorfold Passage | 9.4 | 7.9 | 8.9 | 7.5 | 312 | 315 |
 | The Folded Ward | 15.4 | 8.6 | 14.8 | 7.8 | 684 | 386 |
 | Door to the Deep | 10.6 | 8.3 | 9.9 | 7.5 | 392 | 303 |
@@ -99,7 +99,8 @@ otherwise; the value is the middle one of the pairs, and the difference is the m
 
 | Power | Pairs | Mean old | Mean new | Difference | Draws old | Draws new |
 |---|---|---|---|---|---|---|
-| Skylift | 7 | 6.41 | 6.33 | -0.15 | 601 | 317 |
+| Skylift, as an opening (not kept) | 7 | 6.41 | 6.33 | -0.15 | 601 | 317 |
+| **Skylift, the beam** | 4 | 9.74 | 9.55 | -0.35 | 600 | 414 |
 | Mirrorfold Passage | 7 | 5.79 | 5.77 | -0.01 | 350 | 319 |
 | The Folded Ward | 4 | 9.85 | 6.03 | -3.80 | 736 | 432 |
 | Door to the Deep | 6 | 6.98 | 6.31 | -1.07 | 433 | 337 |
@@ -112,6 +113,9 @@ otherwise; the value is the middle one of the pairs, and the difference is the m
 | The Folded Ward, by day | 4 | 10.27 | 6.41 | -3.77 | 695 | 397 |
 | All Roads Lead Here, by day | 4 | 8.27 | 6.79 | -1.48 | 615 | 427 |
 | Windfall's stones at level 5, by day | 4 | 7.67 | 7.32 | -0.34 | 584 | 566 |
+
+The beam was timed on its own, later and on a slower hour of the same computer, so compare it only with its own old runs: faster in 3 pairs of 4, slower by 0.24 ms in
+one. A fifth pair (also faster) is left out, because another program was working through all of it. The beam was not timed by day.
 
 Hound Gate is the one power that stays slower, by 0.09 ms in 8 pairs of 10 (1.6 %). Not timed: level 5 of the other nine powers.
 

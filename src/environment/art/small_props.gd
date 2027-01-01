@@ -111,7 +111,14 @@ const BUDS := [Color("c8503f"), Color("dca640"), Color("e9e0cf"), Color("8a6aa8"
 const STAKE_LIT := Color("a06a38")
 const STAKE_DARK := Color("65401f")
 
+## The painted washing (tools/dev/make_town_life.py): one piece a cell, in greys for the clothes' colours, in finer pixels, and how wide and high each is.
+const WASH_ART := "res://assets/pixellab/town_life/washing.png"
+const WASH_FINE := 0.75
+
 static var _washing: ImageTexture
+static var _wash_art: Texture2D
+static var _wash_sizes: Array[Vector2] = []
+static var _wash_cell := 0
 
 
 ## Paints `rows` into `img` with its top left at `at`; a letter without a colour (".") stays clear.
@@ -133,8 +140,29 @@ static func washing() -> ImageTexture:
 	return _washing
 
 
+## How many kinds of things hang on a line: the painted ones, or, without them, the three of WASHING.
+static func wash_kinds() -> int:
+	if _wash_art == null and ResourceLoader.exists(WASH_ART):
+		_wash_art = load(WASH_ART)
+		var about: Dictionary = (JSON.parse_string(FileAccess.get_file_as_string(WASH_ART.get_base_dir() + "/manifest.json")) as Dictionary).washing
+		_wash_cell = int(about.cell)
+		_wash_sizes.clear()
+		for k: String in about.pieces:
+			_wash_sizes.append(Vector2(about.pieces[k][0], about.pieces[k][1]))
+	return _wash_sizes.size() if _wash_art != null else WASHING.size()
+
+
 ## Piece `kind` of the washing in `colour`, pegged to the line at `at`. In the wind its lower half swings `swing` px.
 static func draw_washing(ci: CanvasItem, kind: int, at: Vector2, colour: Color, swing: float) -> void:
+	if wash_kinds() != WASHING.size():
+		var size: Vector2 = _wash_sizes[kind]
+		var up := ceilf(size.y * 0.45)
+		var from := Vector2(kind * _wash_cell, 0.0)
+		var pin := (at - Vector2(floorf(size.x * 0.5) * WASH_FINE, 1.0)).round()
+		ci.draw_texture_rect_region(_wash_art, Rect2(pin, Vector2(size.x, up) * WASH_FINE), Rect2(from, Vector2(size.x, up)), colour)
+		var rest := Vector2(size.x, size.y - up)
+		ci.draw_texture_rect_region(_wash_art, Rect2(pin + Vector2(snappedf(swing, WASH_FINE), up * WASH_FINE), rest * WASH_FINE), Rect2(from + Vector2(0.0, up), rest), colour)
+		return
 	var rows: Array = WASHING[kind]
 	var wide := float((rows[0] as String).length())
 	var top := (at - Vector2(floorf(wide * 0.5), 1.0)).round()

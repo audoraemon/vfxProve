@@ -6,7 +6,10 @@ extends Node
 ## town's talk as those who grieve are (Grief), and drawn walking there, at work and walking back, never far from where the rules have them.
 ## Shown only: it sets no goal, mind, stay or status, moves nobody, and draws every random number from its own generator. A power that picks people
 ## counts them at their true place (Person.aim_ground()), and whoever is frightened, called or sent away leaves the work at once.
+## And so is a stall in the market: one whose work it is stands behind the counter instead of before it (Trades). `--sellers=off`: before it.
 ## `--chores=off`: people at home stand before their houses, as before.
+## A free seat is such a place too (docs/superpowers/specs/2027-01-01-lively-town.md): one who has time, at home or out for the evening, sits down on a
+## bench or at a table beside them, eats a little, and gets up when the day calls. `--seats=off`: the benches stay empty.
 
 const NAME := &"chore"
 ## No spot in a yard is farther than this from where the one at work truly is, in units.
@@ -39,6 +42,30 @@ const STEP_ALONG := Vector2(-0.85, -0.05)
 const STEP_OUT := Vector2(0.16, 0.5)
 const SWEEPERS := 5
 const CLEAN := Vector2(10.0, 45.0)
+## A place on a bench or at a table: how long one sits, and how long it is free then; where on a bench (a share of its run) and how far before its middle
+## the feet are; and where at a table (its bench runs along x on the near side), in units from its middle.
+const SEAT := 101
+const SITS := Vector2(12.0, 34.0)
+const FREE := Vector2(2.0, 16.0)
+const ON_BENCH := [0.27, 0.73]
+const BENCH_OUT := 0.12
+const AT_TABLE := [Vector2(-0.2, 0.14), Vector2(0.06, 0.14)]
+## The open side of a seat is this side of its middle.
+const FROM_FRONT := 0.05
+## One comes to a seat from further away than to a chore at home, and stays when this much is left of his time, back where he truly is before it ends;
+## from behind he goes round its end, so far past it.
+const SEAT_REACH := 1.9
+const SEAT_STAY := 10.0
+const UP_AGAIN := 1.5
+const PAST_END := 0.3
+const TABLE_HALF := 0.3
+## The place behind a stall's counter: he sells there as long as his stay lasts, but for the last seconds of it, now at his wares and now with his hands
+## still. He goes there from this near to its front.
+const COUNTER := 102
+const PACKS_UP := 4.0
+const SERVES := Vector2(2.6, 5.5)
+const RESTS := Vector2(1.6, 4.5)
+const AT_STALL := 0.75
 ## Nobody sweeps this near to a thing that stands there.
 const CLEAR := 0.3
 ## Nor this near to somebody else, in units.
@@ -47,7 +74,7 @@ const ROOM := 0.55
 const PLACES := {
 	HouseYards.FLOWERS: [0.12, 0.90, [0.52, 0.86, 0.2], &"work"], HouseYards.BEDS: [0.12, 0.90, [0.56, 0.88, 0.2], &"work"], HouseYards.HENS: [0.38, 0.88, [0.5, 0.78, 0.26], &"work"],
 	HouseYards.WASHING: [0.16, 0.86, [0.74, 0.88], &"work"], HouseYards.FIREWOOD: [0.64, 0.64, [0.58, 0.44], &"swing"],
-	DOORSTEP: [0.1, 0.9, [0.5], &"work"]}
+	DOORSTEP: [0.1, 0.9, [0.5], &"work"], SEAT: [0.0, 0.0, [0.0], &"sit"], COUNTER: [0.0, 0.0, [0.0], &"work"]}
 ## The moves in which the axe and the broom are drawn in the hands: they go to those who have them. In the old art (`-- --sprites=today`) nobody has, and
 ## the tool is painted over the move of PLACES (Bits).
 const WITH_TOOL := {HouseYards.FIREWOOD: [&"chop"], DOORSTEP: [&"sweep", &"trade"]}
@@ -55,6 +82,9 @@ const WITH_TOOL := {HouseYards.FIREWOOD: [&"chop"], DOORSTEP: [&"sweep", &"trade
 const BLOW := 1.5
 const SPLITS := 0.42
 const CHOP_SPLITS := 0.5
+
+## Who may come, by where the day has them now (RoutineManager.Place); at home, where nothing is said.
+const OPEN_TO := {SEAT: [RoutineManager.Place.HOME, RoutineManager.Place.LEISURE], COUNTER: [RoutineManager.Place.WORK]}
 
 enum { GOING, WORKING, LEAVING }
 
@@ -71,6 +101,9 @@ class Yard:
 	## Those who live near (they may be freed), and the one at work here.
 	var kin: Array = []
 	var one: Worker = null
+	## A seat: the way one who sits there looks (PeopleArt.Facing), and the open side of it.
+	var face := 0
+	var out := Vector2.ZERO
 
 	func point(u: float, v: float) -> Vector2:
 		return rect.position + (Vector2(u, v) if long_x else Vector2(v, u)) * rect.size
@@ -82,11 +115,15 @@ class Worker:
 	var id := 0
 	var yard: Yard
 	var spots := PackedVector2Array()
+	## The turns still to take on the way (round a stall, there and back).
+	var way := PackedVector2Array()
 	var at := Vector2.ZERO
 	var stood := Vector2.ZERO
 	var phase := GOING
 	var time := 0.0
 	var blow := 0.0
+	## At the counter: at the wares, not with the hands still.
+	var busy := false
 	var bits: Bits
 
 
@@ -194,6 +231,8 @@ class Bits extends Node2D:
 
 
 static var _on := -1
+static var _seats := -1
+static var _sellers := -1
 
 var _town: TownTalk
 var _crowd: Crowd
@@ -215,6 +254,18 @@ static func on() -> bool:
 	if _on < 0:
 		_on = 0 if "--chores=off" in OS.get_cmdline_user_args() else 1
 	return _on == 1 and HouseYards.on() and HouseLife.on
+
+
+static func seats_on() -> bool:
+	if _seats < 0:
+		_seats = 0 if "--seats=off" in OS.get_cmdline_user_args() else 1
+	return _seats == 1 and PeopleArt.hd
+
+
+static func sellers_on() -> bool:
+	if _sellers < 0:
+		_sellers = 0 if "--sellers=off" in OS.get_cmdline_user_args() else 1
+	return _sellers == 1 and PeopleArt.hd
 
 
 func setup(town: TownTalk, crowd: Crowd, mission: MissionTalk, in_town: Town, world: Node, seed_value: int) -> HouseChores:
@@ -247,7 +298,53 @@ func setup(town: TownTalk, crowd: Crowd, mission: MissionTalk, in_town: Town, wo
 		_yards.append(y)
 	if not _night and HouseDoors.on():
 		_add_doorsteps()
+	if seats_on():
+		_add_seats()
+	if sellers_on():
+		_add_counters()
 	return self
+
+
+## The place behind the counter of every stall of the market that is in plain sight.
+func _add_counters() -> void:
+	for s in _crowd._env.structures():
+		if not Trades.has_counter(s) or not in_sight(Trades.spot(s), _crowd._env):
+			continue
+		var y := Yard.new()
+		y.kind = COUNTER
+		y.house = s
+		y.face = PeopleArt.Facing.SW
+		y.rect = Rect2(Trades.spot(s), Vector2.ZERO)
+		y.wait = _rng.randf_range(0.0, FREE.x)
+		y.open.append(Trades.spot(s))
+		_yards.append(y)
+
+
+## The places to sit in this town, those in plain sight: two on every bench, two at every table.
+func _add_seats() -> void:
+	for d in _homes.standing():
+		if not is_instance_valid(d) or not d.kind in [Decor.Kind.BENCH, Decor.Kind.TABLE]:
+			continue
+		var along_y := absf(d.size.y) > absf(d.size.x)
+		for i in 2:
+			var y := Yard.new()
+			y.kind = SEAT
+			y.house = d
+			var at := d.at
+			if d.kind == Decor.Kind.BENCH:
+				y.out = Vector2.RIGHT if along_y else Vector2.DOWN
+				y.face = PeopleArt.Facing.SE if along_y else PeopleArt.Facing.SW
+				at += d.size * ON_BENCH[i] + y.out * BENCH_OUT
+			else:
+				y.out = Vector2.DOWN
+				y.face = PeopleArt.Facing.NE
+				at += AT_TABLE[i]
+			if not in_sight(at, _crowd._env):
+				continue
+			y.rect = Rect2(at, Vector2.ZERO)
+			y.wait = _rng.randf_range(0.0, FREE.x)
+			y.open.append(at)
+			_yards.append(y)
 
 
 ## Whether nothing hides one who stands at `at`, by the pictures of what stands before them (HomeView.hides()).
@@ -321,6 +418,24 @@ func _find_kin(y: Yard) -> void:
 			y.kin.append(p)
 
 
+## The places to sit, and those who sit now.
+func seats() -> Array[Yard]:
+	return _yards.filter(func(y: Yard) -> bool: return y.kind == SEAT)
+
+
+## The counters of this town's market, and those who sell now.
+func counters() -> Array[Yard]:
+	return _yards.filter(func(y: Yard) -> bool: return y.kind == COUNTER)
+
+
+func selling() -> int:
+	return _workers.filter(func(w: Worker) -> bool: return w.yard.kind == COUNTER and w.phase == WORKING).size()
+
+
+func seated() -> int:
+	return _workers.filter(func(w: Worker) -> bool: return w.yard.kind == SEAT and w.phase == WORKING).size()
+
+
 ## Those sweeping now.
 func sweeping() -> int:
 	return _workers.filter(func(w: Worker) -> bool: return w.yard.kind == DOORSTEP).size()
@@ -385,8 +500,9 @@ func step(delta: float) -> void:
 
 
 ## Whether `p` has nothing else to do and nobody needs them.
-func _free(p: Person) -> bool:
-	return p.is_alive() and Grief._at_rest(p) and p.mind == Person.Mind.CALM and p.last_place == RoutineManager.Place.HOME and not p.inside \
+func _free(p: Person, places := [RoutineManager.Place.HOME]) -> bool:
+	return p.is_alive() and Grief._at_rest(p) and p.mind == Person.Mind.CALM and not p.inside \
+		and p.last_place in places \
 		and not p.parked and not p.soldier and p.sick_left <= 0.0 and not p.talking and not p.kept and not p.homeward and not p.held_by_god()
 
 
@@ -394,13 +510,21 @@ func _seek(y: Yard) -> void:
 	y.wait = _rng.randf_range(0.8, 2.5)
 	if _crowd.alarms.stage >= AlarmManager.Stage.LOCAL_EMERGENCY or _spoilt(y) or (y.kind == DOORSTEP and sweeping() >= SWEEPERS):
 		return
-	for p: Variant in y.kin:
-		if not is_instance_valid(p) or not _free(p) or p.stay_left < STAY_LEFT or not fits(y.kind, p):
+	var places := _open_to(y)
+	var stay := SEAT_STAY if y.kind == SEAT else STAY_LEFT
+	for p: Variant in _crowd.citizens if y.kind >= SEAT else y.kin:
+		if not is_instance_valid(p) or (y.kind == SEAT and not _beside(y, p)) or (y.kind == COUNTER and not _sells(y, p)):
+			continue
+		if not _free(p, places) or p.stay_left < stay or not fits(y.kind, p):
 			continue
 		var id: int = p.get_instance_id()
 		if _town.lent_to(id) != &"" or _town.has_tag(p) or _town._mourned_near(p) or (is_instance_valid(_mission) and _mission.is_named(id)):
 			continue
 		if _crowd.routine != null and _crowd.routine.may_go_in(p):
+			continue
+		if y.kind == SEAT and not can_sit(p, y.face):
+			continue
+		if y.kind == SEAT and not _clear_way(p.ground_pos, _round(y, p.ground_pos), y.open[0]):
 			continue
 		var spots := _spots(y, p.ground_pos)
 		if y.kind == DOORSTEP:
@@ -409,6 +533,52 @@ func _seek(y: Yard) -> void:
 			continue
 		_begin(y, p, spots)
 		return
+
+
+## Where the day must have one for a yard like `y`: who buys at the market eats at its tables too.
+static func _open_to(y: Yard) -> Array:
+	var places: Array = OPEN_TO.get(y.kind, [RoutineManager.Place.HOME])
+	return places + [RoutineManager.Place.ERRAND] if y.kind == SEAT and is_instance_valid(y.house) and y.house.kind == Decor.Kind.TABLE else places
+
+
+## Whether `p` is near the seat.
+static func _beside(y: Yard, p: Person) -> bool:
+	return p.ground_pos.distance_squared_to(y.open[0]) <= SEAT_REACH * SEAT_REACH
+
+
+## The turns on the way from `from` to the seat `y`: none on its open side, else round the nearer end of the bench or table.
+static func _round(y: Yard, from: Vector2) -> PackedVector2Array:
+	if (from - y.open[0]).dot(y.out) >= -FROM_FRONT:
+		return PackedVector2Array()
+	var table: bool = y.house.kind == Decor.Kind.TABLE
+	var along := Vector2(y.out.y, y.out.x)
+	var half := TABLE_HALF if table else absf((y.house.size as Vector2).dot(along)) * 0.5
+	var middle: Vector2 = y.house.at if table else y.house.at + y.house.size * 0.5
+	var end := middle + along * (half + PAST_END) * (1.0 if (from - middle).dot(along) >= 0.0 else -1.0)
+	return PackedVector2Array([end - y.out * 0.1, end + y.out * absf((y.open[0] - middle).dot(y.out))])
+
+
+## Whether nothing stands in the way from `from` by `turns` to `to`.
+func _clear_way(from: Vector2, turns: PackedVector2Array, to: Vector2) -> bool:
+	var at := from
+	for next: Vector2 in turns + PackedVector2Array([to]):
+		var n := ceili(at.distance_to(next) / 0.2)
+		for i in n:
+			if _crowd._env.blocked(at.lerp(next, float(i + 1) / n), 0.05):
+				return false
+		at = next
+	return true
+
+
+## Whether `p` stands before the stall because it is their work.
+static func _sells(y: Yard, p: Person) -> bool:
+	return p.last_place == RoutineManager.Place.WORK and not p.is_child() and is_instance_valid(y.house) \
+		and p.ground_pos.distance_squared_to(Trades.front(y.house)) <= AT_STALL * AT_STALL
+
+
+## Whether `p` is drawn sitting that way: a few have no picture from behind, and a child none at all.
+static func can_sit(p: Person, face: int) -> bool:
+	return PeopleArt.has_anim(p._design(), Person.SIT_ANIM, face)
 
 
 ## The move (PeopleArt.ANIMS) in which `p` holds the tool of a yard of `kind`, or -1. (The bell keeper's own trade is his broom.)
@@ -426,7 +596,9 @@ static func fits(kind: int, p: Person) -> bool:
 
 
 func _spoilt(y: Yard) -> bool:
-	if y.kind == DOORSTEP:
+	if y.kind == SEAT:
+		return not is_instance_valid(y.house) or not y.house.visible
+	if y.kind == DOORSTEP or y.kind == COUNTER:
 		return not is_instance_valid(y.house) or y.house.destroyed or _crowd.fires.is_burning(y.house)
 	return is_instance_valid(_homes) and _homes.marks != null and _homes.marks.how(y.rect) != HouseMarks.How.WHOLE
 
@@ -435,7 +607,7 @@ func _spoilt(y: Yard) -> bool:
 func _spots(y: Yard, from: Vector2) -> PackedVector2Array:
 	var near: Array = []
 	for g in y.open:
-		if g.distance_to(from) <= REACH:
+		if y.kind == SEAT or g.distance_to(from) <= REACH:
 			near.append(g)
 	near.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.distance_squared_to(from) < b.distance_squared_to(from))
 	var out := PackedVector2Array()
@@ -468,6 +640,10 @@ func _begin(y: Yard, p: Person, spots: PackedVector2Array) -> void:
 	w.spots = spots
 	w.at = p.seen_ground()
 	w.stood = p.ground_pos
+	if y.kind == COUNTER:
+		w.way = Trades.way(y.house)
+	elif y.kind == SEAT:
+		w.way = _round(y, p.ground_pos)
 	if (y.kind in NIGHT_KINDS or y.kind == DOORSTEP) and is_instance_valid(_world):
 		w.bits = Bits.new()
 		w.bits.kind = y.kind
@@ -480,6 +656,8 @@ func _begin(y: Yard, p: Person, spots: PackedVector2Array) -> void:
 
 ## The way one at work is turned: along the yard toward its near end, or, at the washing, to the line.
 static func _face(y: Yard) -> int:
+	if y.kind >= SEAT:
+		return y.face
 	if y.kind == HouseYards.WASHING:
 		return PeopleArt.Facing.NE if y.long_x else PeopleArt.Facing.NW
 	return PeopleArt.Facing.SE if y.long_x else PeopleArt.Facing.SW
@@ -502,22 +680,37 @@ func _go_on(w: Worker, delta: float) -> void:
 		_work(w, p, delta)
 		if w.time <= 0.0:
 			p.act_off()
+			if w.yard.kind == COUNTER:
+				w.way = Trades.way(w.yard.house)
+				w.way.reverse()
+			elif w.yard.kind == SEAT:
+				w.way = _round(w.yard, p.ground_pos)
+				w.way.reverse()
 			w.phase = GOING if not w.spots.is_empty() and p.stay_left > WORK.y + 2.0 else LEAVING
 		return
-	var to: Vector2 = w.spots[0] if w.phase == GOING else p.ground_pos
+	var to: Vector2 = w.way[0] if not w.way.is_empty() else (w.spots[0] if w.phase == GOING else p.ground_pos)
 	var was := w.at
 	w.at = w.at.move_toward(to, PACE * delta)
 	var d := Iso.ground_to_screen(w.at) - Iso.ground_to_screen(was)
 	p.keep_at(w.at, HouseDoors.facing(d) if d.length_squared() > 0.0001 else _face(w.yard))
 	p.show_walk(0.1)
+	if w.yard.kind == COUNTER:
+		p.serve(w.yard.house if w.yard.house.footprint.has_point(w.at) else null)
 	if w.at.distance_to(to) > 0.02:
+		return
+	if not w.way.is_empty():
+		w.way.remove_at(0)
 		return
 	if w.phase == LEAVING:
 		_end(w)
 		return
 	w.spots.remove_at(0)
 	w.phase = WORKING
-	w.time = _rng.randf_range(WORK.x, WORK.y)
+	w.time = _rng.randf_range(WORK.x, WORK.y) if w.yard.kind != SEAT else _rng.randf_range(SITS.x, SITS.y)
+	if w.yard.kind == COUNTER:
+		w.time = maxf(p.stay_left - PACKS_UP, 1.0)
+	elif w.yard.kind == SEAT:
+		w.time = clampf(p.stay_left - w.at.distance_to(p.ground_pos) / PACE - UP_AGAIN, 2.0, w.time)
 	w.blow = 0.0
 	if w.bits != null:
 		var ahead := Vector2(0.16, 0.0) if w.yard.long_x else Vector2(0.0, 0.16)
@@ -529,6 +722,17 @@ func _go_on(w: Worker, delta: float) -> void:
 
 ## The move of the work, begun anew where it plays once, and what flies from it.
 func _work(w: Worker, p: Person, delta: float) -> void:
+	if w.yard.kind == COUNTER:
+		w.blow -= delta
+		if w.blow <= 0.0:
+			w.busy = not w.busy
+			var span := SERVES if w.busy else RESTS
+			w.blow = _rng.randf_range(span.x, span.y)
+		if w.busy:
+			p.act_on(_selling(p))
+		else:
+			p.act_off()
+		return
 	var held := with_tool(w.yard.kind, p)
 	var move: int = held if held >= 0 else PeopleArt.ANIMS.find(PLACES[w.yard.kind][3])
 	var splits := CHOP_SPLITS if held >= 0 else SPLITS
@@ -552,11 +756,17 @@ func _work(w: Worker, p: Person, delta: float) -> void:
 		w.bits.throw()
 
 
+## The move of one who sells: a merchant's own, anybody else's hands among the wares.
+static func _selling(p: Person) -> int:
+	var own := PeopleArt.ANIMS.find(&"trade")
+	return own if p.profile != null and p.profile.role == CitizenProfile.Role.MERCHANT and PeopleArt.has_anim(p._design(), own) else PeopleArt.ANIMS.find(&"work")
+
+
 ## `w` is done, or called away: drawn walking the last bit home, or, in a fright, back at themselves within a few steps of their flight.
 func _end(w: Worker) -> void:
 	_workers.erase(w)
 	w.yard.one = null
-	var rest := CLEAN if w.yard.kind == DOORSTEP else REST
+	var rest := CLEAN if w.yard.kind == DOORSTEP else (FREE if w.yard.kind == SEAT else REST)
 	w.yard.wait = _rng.randf_range(rest.x, rest.y)
 	if w.bits != null:
 		w.bits.queue_free()
@@ -567,6 +777,7 @@ func _end(w: Worker) -> void:
 	if not is_instance_valid(p):
 		return
 	p.act_off()
+	p.serve(null)
 	if p.kept and p.mind != Person.Mind.CALM and p.state == DummyEnemy.State.WANDER and not p.is_down() and not p.is_frozen() and not p.inside:
 		p.kept = false
 		p.elbow_face = -1

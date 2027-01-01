@@ -827,11 +827,11 @@ static func _row_lead(rows: Array, set_name: StringName, gap: float, jitter: flo
 
 ## As TownLayout.STALL_STEPS, for each of stalls().
 const STALL_STEPS: Array[Vector2] = [
-	Vector2(-11, -6), Vector2(-11, -6), Vector2.ZERO, Vector2(12, 6), Vector2(-12, -6), Vector2.ZERO, Vector2(12, 6), Vector2(12, 6), Vector2(12, 6),
-	Vector2(12, 6), Vector2.ZERO, Vector2(12, 6), Vector2(-5, 2), Vector2(-5, 2), Vector2.ZERO, Vector2(-16, -3), Vector2.ZERO, Vector2(12, 6),
-	Vector2.ZERO, Vector2(12, 6), Vector2(12, 6), Vector2(12, 6), Vector2.ZERO, Vector2(12, 6), Vector2.ZERO, Vector2.ZERO, Vector2.ZERO,
-	Vector2.ZERO, Vector2(-5, 2), Vector2(-5, 2), Vector2(-5, 2), Vector2(-5, 2), Vector2.ZERO, Vector2(-5, 2), Vector2(16, 3), Vector2.ZERO,
-	Vector2.ZERO, Vector2(-5, 2),
+	Vector2(7, 8), Vector2(12, 6), Vector2(-12, -6), Vector2(12, 6), Vector2(-12, -6), Vector2(-12, -6), Vector2(-12, -6), Vector2(12, 6),
+	Vector2(-5, 2), Vector2(12, 6), Vector2(12, 6), Vector2(12, 6), Vector2(-5, 2), Vector2(-5, 2), Vector2(-5, 2), Vector2(-16, -3),
+	Vector2(-5, 2), Vector2.ZERO, Vector2(-5, 2), Vector2(12, 6), Vector2(-5, 2), Vector2(12, 6), Vector2(-12, -6), Vector2(12, 6), Vector2.ZERO,
+	Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2(-5, 2), Vector2(-5, 2), Vector2(-5, 2), Vector2(-5, 2), Vector2.ZERO, Vector2(-5, 2),
+	Vector2(16, 3), Vector2.ZERO, Vector2.ZERO, Vector2(-5, 2),
 ]
 
 

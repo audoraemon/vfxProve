@@ -140,12 +140,25 @@ static func _stall_design(s: Structure) -> String:
 	var i: int = City.current().stalls().find(s.footprint)
 	if i < 0:
 		return _pick_variant("stall", s.rng.seed, SALT_STALL)
+	return "stall_%d" % stall_no_at(i)
+
+
+## The number of the design that stall `i` of the city's stalls() wears, 0 when there is none.
+static func stall_no_at(i: int) -> int:
+	var v := variants("stall")
+	if v.is_empty() or i < 0:
+		return 0
 	var step := 1
 	for c in STALL_STEPS:
 		if v.size() % c != 0:
 			step = c
 			break
-	return "stall_%d" % v[(i * step + STALL_OFFSET) % v.size()]
+	return v[(i * step + STALL_OFFSET) % v.size()]
+
+
+## The number of the design this stall wears, whoever placed it; 0 when there is none.
+static func stall_no(s: Structure) -> int:
+	return int(_stall_design(s).trim_prefix("stall_"))
 
 
 ## A field's sprite: its crop's set "field_<crop>" (none: procedural) or one of that crop's other designs

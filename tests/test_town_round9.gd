@@ -38,7 +38,7 @@ static func _decor_casts(t) -> void:
 				kinds[p.kind] = true
 	var props := 0
 	for p: Dictionary in town.look_decor.props:
-		if TownLookDecor.SPRITES.has(p.prop) and float(p.lift) <= 0.0:
+		if TownLookDecor.SPRITES.has(p.prop) and float(p.lift) <= 0.0 and TownLookDecor.hung(p) == "":
 			props += 1
 	print("ROUND9 decor pieces=%d kinds=%s look props=%d decor_count=%d" % [want, kinds.keys(), props, sh.decor_count])
 	t.check(want > 20 and kinds.has(Decor.Kind.BARREL) and kinds.has(Decor.Kind.CRATES),

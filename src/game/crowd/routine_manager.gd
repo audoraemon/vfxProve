@@ -43,6 +43,8 @@ enum Place { HOME, WORK, LEISURE, ERRAND }
 ## `p` rests indoors in `s` and is about to be hidden, or has just come out of it, before its front (HouseDoors draws both; nothing else listens).
 signal goes_in(p: Person, s: Structure)
 signal came_out(p: Person, s: Structure)
+## `p` sets off from a stay at `from` (Place, or -1) to one at `to`.
+signal sent_on(p: Person, from: int, to: int)
 
 var _crowd: Crowd
 var _rng := RandomNumberGenerator.new()
@@ -135,6 +137,7 @@ func visit(i: int, dt: float) -> void:
 			return
 		p.mind = Person.Mind.CALM
 		p.awareness = Person.Awareness.UNAWARE
+	sent_on.emit(p, p.last_place, place)
 	p.last_place = place
 	if rests and place == Place.HOME:
 		_stays[p.get_instance_id()] = int(_stays.get(p.get_instance_id(), 0)) + 1

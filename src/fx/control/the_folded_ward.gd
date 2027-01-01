@@ -19,10 +19,10 @@ extends FxTimeline
 ## left to luck: the same walk always folds the same way (FoldWard). The god touches nobody and harms nobody: no danger
 ## and no fright come of the cast; quiet, but for the book entry's "alarm". Use NO WAY OUT under a strike to keep the
 ## crowd in it, NO WAY IN to keep the guard off a place, or people from a shelter or a gate inside it.
-## To the player the square stands as a wall of folded light on all four edges, a person and a half tall (WALL_H):
-## translucent, pleated top to bottom like folded paper or silk that shimmers slowly, bright along its top and its foot
-## and faint between so the people behind it still show, a faint crease of light on the ground where it stands. Cold
-## violet with chevrons across the wall pointing in (NO WAY OUT), or pale gold with chevrons pointing out (NO WAY IN). It
+## To the player the square stands as a wall of folded air on all four edges, a person and a half tall (WALL_H), as heavy as
+## thick old glass: pleated top to bottom, one face of each fold lit and one in shade, clear enough that the people behind it
+## still show, with a cut top, a shadow on the paving and the stones creased along its foot. Cold violet, its top curling in
+## and darts of the same glass pointing in through it (NO WAY OUT), or honey, curling and pointing out (NO WAY IN). It
 ## rises out of the ground as the square folds and sinks back into it as the span ends. Each fold of someone across it
 ## shows on the wall itself: a ring drawn in where they went into it and a matching one opening on the far wall where
 ## they come out, with a soft tick. The wall stands in the town's own depth order: its two back edges behind the
@@ -58,27 +58,23 @@ const TICK_EVERY := 0.25
 ## Ripples drawn at most (the rule takes everyone; the eye needs only these), and how long one runs.
 const RIPPLES := 32
 const RIPPLE_LIFE := 0.6
-## How far each corner of the crease on the ground is folded in along its edges, and the chevrons per edge of the wall
-## and their size (ground units).
-const CORNER := 0.45
+## The darts through each edge of the wall.
 const CHEVRONS := 5
-const CHEVRON := 0.3
 ## The wall: its height (px; people are drawn some 18 px tall), the length of each piece it stands in (ground units:
 ## each piece sorts on its own, so the people inside draw before the front edges and after the back ones), and how far
 ## the ridge of each piece's fold stands out of the edge line (ground units).
 const WALL_H := 30.0
 const WALL_SEG := 0.5
 const PLEAT := 0.09
-## Its sheen: the alpha at its bright foot and top, and of the faint sheet between.
-const WALL_EDGE_A := 0.7
-const WALL_MID_A := 0.1
-## Cold violet for NO WAY OUT, pale gold for NO WAY IN: the crease, its bright core, and the dim of the paper.
-const VIOLET := Color("a77cff")
-const VIOLET_HOT := Color("e8dcff")
-const GOLD := Color("f5d27a")
-const GOLD_HOT := Color("fff7dc")
-const VIOLET_LIFE := [Color("f4eeff"), Color("cdb6ff"), Color("8f62f0"), Color(0.35, 0.2, 0.6, 0.5)]
-const GOLD_LIFE := [Color("fffdf0"), Color("ffe9a8"), Color("e8b84a"), Color(0.6, 0.42, 0.12, 0.5)]
+## How far its top curls over to the side it keeps people on (ground units).
+const CURL := 0.30
+## Its glass, dark to light: cold violet for NO WAY OUT, honey for NO WAY IN; and the light the walls round it take.
+const GLASS_OUT := [Color("2a1c44"), Color("4f3a7c"), Color("7d66ac"), Color("aa98cf"), Color("ddd2ee")]
+const GLASS_IN := [Color("3d280f"), Color("76521f"), Color("ad853f"), Color("d6b56f"), Color("efdfb0")]
+const LIGHT_OUT := Color(0.34, 0.27, 0.50)
+const LIGHT_IN := Color(0.50, 0.40, 0.22)
+const SH_WALL := preload("res://shaders/fold_wall.gdshader")
+const SH_FOOT := preload("res://shaders/fold_foot.gdshader")
 
 var mode := OUT
 ## Whether the fold holds now, and how many it has carried across, and stopped at the edge.
@@ -90,11 +86,15 @@ var turned := 0
 var ward: FoldWard
 
 var _tick_in := 0.0
-## [point on the wall's foot, age, coming out, wall piece index] for each ripple running.
+## [point on the wall's foot, age, coming out, edge] for each ring running.
 var _ripples: Array = []
 var _glow: QuadFx
 ## The wall's pieces, edge by edge round the square (WallPiece).
 var _wall: Array[WallPiece] = []
+var _mats: Array[ShaderMaterial] = []
+var _foot: QuadFx
+var _sheet: QuadFx
+var _none: Array = range(12).map(func(_i: int) -> Vector4: return Vector4.ZERO)
 ## Its numbers at the cast's level (PowerBook.stat()).
 var lv_half := HALF
 var lv_span := SPAN
@@ -126,35 +126,62 @@ func _build() -> void:
 	ctx.play(&"q_foldward", origin, 0.0)
 	if not DominionParts.staged(self):
 		return
-	var crease := Crease.new()
-	crease.fx = self
-	crease.z_index = 4
-	track(crease, ctx.ground)
+	_foot = _ground_quad(false)
 	_build_wall()
-	_glow = FxParts.ground_light(self, origin, lv_half * 1.5, colour(), 0.0)
+	_glow = PassageParts.light(self, origin, lv_half * 1.5, LIGHT_OUT if mode == OUT else LIGHT_IN)
+
+
+## The paving under the ward: its crease and the wall's shadow, or (Pocket Square) the square folding together.
+func _ground_quad(folding: bool) -> QuadFx:
+	var q := FxParts.quad(self, SH_FOOT, Vector2.ONE * (lv_half + 1.0) * 2.0, ctx.ground)
+	q.position = origin
+	q.z_index = 4
+	q.set_param("middle", Iso.ground_to_screen(origin))
+	q.set_param("half_side", lv_half)
+	q.set_param("pocket", folding)
+	q.set_param("tones", PackedColorArray(tones()))
+	return q
 
 
 ## The wall, in pieces WALL_SEG long round the square, each in the world layer at the middle of its foot so the town
-## sorts round it piece by piece. The chevrons go to the pieces they stand on.
+## sorts round it piece by piece. A fold is the same all along an edge, so an edge is one material; what is a piece's own
+## (its place along the wall, the dart through it) goes in the colour it is drawn with.
 func _build_wall() -> void:
 	var parent: Node2D = ctx.world if ctx.world != null else ctx.overhead
 	var corners := _corners()
 	var per := maxi(roundi(lv_half * 2.0 / WALL_SEG), 1)
+	var curls := -1.0 if mode == OUT else 1.0
+	var sun := Vector2(-0.80, -0.60)
 	for e in 4:
 		var p := corners[e]
 		var q := corners[(e + 1) % 4]
 		var normal := ((p + q) * 0.5 - origin).normalized()
+		var step := (q - p) / float(per)
+		var a := Iso.ground_to_screen(-step * 0.5)
+		var m := Iso.ground_to_screen(normal * PLEAT)
+		var mat := ShaderMaterial.new()
+		mat.shader = SH_WALL
+		# The two back edges are seen from inside the square, the two front ones from outside.
+		var seen := normal if normal.x + normal.y > 0.0 else -normal
+		var lit := []
+		for face: Vector2 in [step.normalized() * -0.75, step.normalized() * 0.75]:
+			lit.append(clampf(0.52 + 0.46 * Iso.ground_to_screen(seen * 0.6 + face * (1.0 if seen == normal else -1.0)).normalized().dot(sun), 0.06, 0.94))
+		var curl := Iso.ground_to_screen(normal * curls * CURL)
+		for k: Array in [["foot_a", a], ["foot_m", m], ["foot_b", -a], ["lit_a", lit[0]], ["lit_b", lit[1]], ["curl", curl], ["full", WALL_H],
+				["along", step.normalized()], ["points_to", normal * curls], ["tones", PackedColorArray(tones())], ["night", 1.0 if PassageParts.by_night() else 0.0]]:
+			mat.set_shader_parameter(k[0], k[1])
+		_mats.append(mat)
 		for k in per:
 			var piece := WallPiece.new()
-			piece.fx = self
-			piece.index = _wall.size()
-			piece.setup(p.lerp(q, float(k) / per), p.lerp(q, float(k + 1) / per), normal,
-				lv_half * 2.0 * (float(e) + float(k) / per), k == 0)
+			piece.position = Iso.ground_to_screen(p + step * (float(k) + 0.5)).round()
+			piece.material = mat
+			piece.say.r = float(_wall.size()) * absf(a.x) * 2.0 / 4096.0
 			track(piece, parent)
 			_wall.append(piece)
 		for j in CHEVRONS:
-			var u := 0.12 + 0.76 * (float(j) + 0.5) / float(CHEVRONS)
-			_wall[e * per + mini(int(u * per), per - 1)].chevrons.append(p.lerp(q, u))
+			var at := (0.12 + 0.76 * (float(j) + 0.5) / float(CHEVRONS)) * per
+			var piece := _wall[e * per + mini(int(at), per - 1)]
+			piece.say.g = 0.5 + clampf((at - floorf(at) - 0.5) * WALL_SEG, -0.45, 0.45) * 0.5
 
 
 ## The wall piece whose foot holds the point of the edge nearest ground point `g`, and that point: [point, index].
@@ -180,9 +207,17 @@ func _fold() -> void:
 	holding = true
 	if not DominionParts.staged(self):
 		return
-	DominionParts.pulse(self, origin, lv_half * 1.7, colour(), 0.8, 1.0)
-	for c in _corners():
-		DominionParts.motes(self, c, life(), 6)
+	_flare(origin, 0.8, 1.0)
+	for i in 4:
+		PassageParts.dust_ring(self, _corners()[i], 0.35, i + 1, 9, Vector2(12, 45), Vector2(3, 5))
+	PassageParts.dice(ctx, 4)
+
+
+## The light the walls round it take as it folds.
+func _flare(at_ground: Vector2, strength: float, seconds: float) -> void:
+	var l := PassageParts.light(self, at_ground, lv_half * 1.7, LIGHT_OUT if mode == OUT else LIGHT_IN, strength)
+	l.tween_param("intensity", strength, 0.0, seconds, 0.0, Tween.TRANS_QUAD, Tween.EASE_OUT)
+	l.life = seconds + 0.05
 
 
 ## The span is over: the square is the town's again.
@@ -246,11 +281,7 @@ func _fold_shut() -> void:
 	ctx.play(&"q_mirror", origin, -3.0)
 	if not DominionParts.staged(self):
 		return
-	var sheet := Sheet.new()
-	sheet.fx = self
-	sheet.position = origin
-	sheet.z_index = 4
-	track(sheet, ctx.ground)
+	_sheet = _ground_quad(true)
 
 
 ## `body` held still at `spot` for `seconds`: a person rooted (its stun, and no step taken), and anything set back on the
@@ -299,7 +330,7 @@ func _set_down(centre: Vector2) -> void:
 	duration = t + UNFOLD + FADE
 	ctx.play(&"q_foldward", centre, -3.0)
 	if DominionParts.staged(self):
-		DominionParts.pulse(self, centre, lv_half * 1.7, colour(), 0.6, 0.8)
+		_flare(centre, 0.6, 0.8)
 
 
 func _fx_process(delta: float) -> void:
@@ -334,11 +365,33 @@ func _fx_process(delta: float) -> void:
 			_ripples.remove_at(i)
 	if is_instance_valid(_glow):
 		_glow.set_param("intensity", 0.32 * shown() * (0.85 + 0.15 * sin(t * 2.2)))
-	# The wall shimmers, so its pieces redraw each frame, those on screen only (Person.view, empty in a bare test).
-	var view := Person.view.grow(WALL_H * 2.0)
-	for piece in _wall:
-		if Person.view.size == Vector2.ZERO or view.has_point(piece.position):
-			piece.queue_redraw()
+	_drive()
+
+
+## The wall's height, how much of it shows, the rings in it and the paving under it, handed to their shaders.
+func _drive() -> void:
+	var up := WALL_H * risen()
+	var see := shown()
+	for e in _mats.size():
+		var live := []
+		for r: Array in _ripples:
+			if int(r[3]) == e and live.size() < 12:
+				var at := Iso.ground_to_screen(r[0])
+				live.append(Vector4(at.x, at.y, clampf(float(r[1]) / RIPPLE_LIFE, 0.0, 1.0), 1.0 if r[2] else 0.0))
+		_mats[e].set_shader_parameter("tall", up)
+		_mats[e].set_shader_parameter("shown", see)
+		_mats[e].set_shader_parameter("u_time", t)
+		if not live.is_empty():
+			_mats[e].set_shader_parameter("rings", live + _none.slice(live.size()))
+		_mats[e].set_shader_parameter("ring_count", live.size())
+	if is_instance_valid(_foot):
+		_foot.set_param("tall", up)
+		_foot.set_param("shown", see)
+	if is_instance_valid(_sheet):
+		_sheet.position = sheet_at()
+		_sheet.set_param("middle", Iso.ground_to_screen(sheet_at()))
+		_sheet.set_param("fold", folded())
+		_sheet.set_param("shown", sheet_alpha())
 
 
 ## A fold of someone from `from` to `to`: a ring drawn in on the wall where they went into it, a matching one opening on
@@ -350,21 +403,14 @@ func _ripple(from: Vector2, to: Vector2) -> void:
 		_ripples = _ripples.slice(2)
 	var went := _on_wall(from)
 	var came := _on_wall(to)
-	_ripples.append([went[0], 0.0, false, went[1]])
-	_ripples.append([came[0], 0.0, true, came[1]])
+	var per := maxi(roundi(lv_half * 2.0 / WALL_SEG), 1)
+	_ripples.append([went[0], 0.0, false, int(went[1]) / per])
+	_ripples.append([came[0], 0.0, true, int(came[1]) / per])
 
 
-## The square's colour: violet for NO WAY OUT, gold for NO WAY IN; its bright core; and its motes.
-func colour() -> Color:
-	return VIOLET if mode == OUT else GOLD
-
-
-func hot() -> Color:
-	return VIOLET_HOT if mode == OUT else GOLD_HOT
-
-
-func life() -> Array:
-	return VIOLET_LIFE if mode == OUT else GOLD_LIFE
+## The glass of the square, dark to light: violet for NO WAY OUT, honey for NO WAY IN.
+func tones() -> Array:
+	return GLASS_OUT if mode == OUT else GLASS_IN
 
 
 ## How much of the square shows: in as it folds, out over FADE once the span is over (Pocket Square: over FOLD_SHUT,
@@ -425,207 +471,17 @@ func _grid() -> WalkGrid:
 	return null
 
 
-## The crease on the ground where the wall stands, in ground units: a faint footing line of light round the square, a
-## faint sheet within it and each corner folded in as a pale flap. Drawn once; it fades by its alpha alone.
-class Crease extends Node2D:
-	var fx: FoldedWardFx
-
-	func _process(_delta: float) -> void:
-		modulate.a = fx.shown()
-
-	func _draw() -> void:
-		var col := fx.colour()
-		var hot := fx.hot()
-		var corners := fx._corners()
-		var ring := PackedVector2Array(corners)
-		ring.append(corners[0])
-		draw_colored_polygon(PackedVector2Array(corners), Color(col, 0.05))
-		for i in 4:
-			var p := corners[i]
-			var u := p + (corners[(i + 3) % 4] - p).normalized() * CORNER
-			var v := p + (corners[(i + 1) % 4] - p).normalized() * CORNER
-			draw_colored_polygon(PackedVector2Array([p, u, v]), Color(hot, 0.12))
-			draw_line(u, v, Color(hot, 0.35), 0.04)
-		draw_polyline(ring, Color(col, 0.18), 0.24)
-		draw_polyline(ring, Color(col, 0.5), 0.08)
-		draw_polyline(ring, Color(hot, 0.55), 0.035)
-
-
-## One piece of the wall, WALL_SEG of the edge long, standing on the ground in the world layer at the middle of its
-## foot (so it sorts with the town by that point). Folded once along its length: its middle stands out of the edge line
-## by PLEAT as a ridge between two faces, one lit and one in shade, so the edge reads as pleated paper. Bright at its
-## foot and top, faint between; the sheen breathes in a slow wave round the square and a glint runs along it. It holds
-## the chevrons standing across it at half height (in for NO WAY OUT, out for NO WAY IN) and draws the ripples of the
-## folds that went into it or came out of it.
+## One piece of the wall, WALL_SEG of the edge long, standing on the ground in the world layer at the middle of its foot (so it sorts with the town by that
+## point). Drawn once: its edge's material does the rest (fold_wall.gdshader).
 class WallPiece extends Node2D:
-	## Px of wall height per ground unit of a ripple's radius, so a ripple is a round ring on the wall.
-	const RIPPLE_UP := 24.0
-	const RING := 20
-	var fx: FoldedWardFx
-	var index := 0
-	var chevrons: Array[Vector2] = []
-	var _normal := Vector2.ZERO
-	var _along := Vector2.ZERO
-	## Its middle's place round the square (ground units from the first corner), for the wave and the glint.
-	var _s := 0.0
-	## Whether its first foot is a corner of the square (a fold where two edges meet).
-	var _corner := false
-	## Its two feet and its ridge, in px from its position.
-	var _fa := Vector2.ZERO
-	var _fm := Vector2.ZERO
-	var _fb := Vector2.ZERO
-	var _quad := PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
-	var _cols := PackedColorArray([Color.WHITE, Color.WHITE, Color.WHITE, Color.WHITE])
-	var _ring := PackedVector2Array()
-
-	func setup(a: Vector2, b: Vector2, normal: Vector2, s0: float, corner: bool) -> void:
-		_normal = normal
-		_along = (b - a).normalized()
-		_s = s0 + a.distance_to(b) * 0.5
-		_corner = corner
-		position = Iso.ground_to_screen((a + b) * 0.5).round()
-		_fa = _local(a)
-		_fb = _local(b)
-		_fm = _local((a + b) * 0.5 + normal * PLEAT)
-		_ring.resize(RING + 1)
-
-	func _local(g: Vector2) -> Vector2:
-		return Iso.ground_to_screen(g) - position
+	## r: its place along the wall (px / 4096); g: the dart through it, 0 none, else 0.5 + half its place along the piece in ground units.
+	var say := Color(0, 0, 0, 1)
+	static var _white: ImageTexture
 
 	func _draw() -> void:
-		var a := fx.shown()
-		var h := WALL_H * fx.risen()
-		if a <= 0.0 or h < 1.0:
-			return
-		var col := fx.colour()
-		var hot := fx.hot()
-		var now := fx.t
-		var round_len := fx.lv_half * 8.0
-		var gd := absf(_s - fmod(now * 0.35, 1.0) * round_len)
-		var glint := clampf(1.0 - minf(gd, round_len - gd) / 1.2, 0.0, 1.0)
-		var wave := 0.5 + 0.5 * sin(now * 1.2 - _s * 1.1)
-		# Its deeper colour for the glow round its edges and its shaded faces, and a dark rim under its top that holds
-		# it off bright paving.
-		var deep: Color = fx.life()[2]
-		_face(_fa, _fm, 1.0, h, a, col, hot, glint, wave)
-		_face(_fm, _fb, 0.55, h, a, deep, hot, glint, wave)
-		var up := Vector2(0.0, -h)
-		# The folds: a valley at its first foot, the ridge brighter, a bright fold where two edges meet.
-		draw_line(_fa, _fa + up, Color(col, 0.3 * a), 1.0)
-		draw_line(_fm, _fm + up, Color(hot, minf((0.3 + 0.3 * wave + 0.4 * glint) * a, 1.0)), 1.0)
-		if _corner:
-			draw_line(_fa, _fa + up, Color(col, 0.35 * a), 4.0)
-			draw_line(_fa, _fa + up + Vector2(0.0, -2.0), Color(hot, 0.9 * a), 2.0)
-		# Its foot and its top: the bright edges, a glow of its colour round a core of light.
-		var halo := Color(deep, 0.5 * a)
-		draw_line(_fa, _fm, halo, 3.0)
-		draw_line(_fm, _fb, halo, 3.0)
-		var foot := Color(hot, minf(0.7 * a, 1.0))
-		draw_line(_fa, _fm, foot, 1.0)
-		draw_line(_fm, _fb, foot, 1.0)
-		draw_line(_fa + up, _fm + up, halo, 4.0)
-		draw_line(_fm + up, _fb + up, halo, 4.0)
-		var rim := Color(deep.darkened(0.6), 0.45 * a)
-		draw_line(_fa + up + Vector2(0.0, 2.0), _fm + up + Vector2(0.0, 2.0), rim, 1.0)
-		draw_line(_fm + up + Vector2(0.0, 2.0), _fb + up + Vector2(0.0, 2.0), rim, 1.0)
-		var top := Color(hot, minf((0.8 + 0.15 * wave + 0.4 * glint) * a, 1.0))
-		draw_line(_fa + up, _fm + up, top, 2.0)
-		draw_line(_fm + up, _fb + up, top, 2.0)
-		# The chevrons standing across it at half height, pointing in or out, breathing.
-		var point := -_normal if fx.mode == OUT else _normal
-		var lift := Vector2(0.0, -h * 0.5)
-		for g in chevrons:
-			var beat := 0.5 + 0.5 * sin(now * 3.0 - _s * 0.9)
-			var s := CHEVRON * 1.8 * (0.9 + 0.1 * beat)
-			var base := g - point * s * 0.35 + point * 0.08 * beat
-			var tip := _local(base + point * s * 0.7) + lift
-			var l0 := _local(base - _along * s * 0.6) + lift
-			var l1 := _local(base + _along * s * 0.6) + lift
-			draw_line(l0, tip, Color(deep, 0.6 * a), 4.0)
-			draw_line(l1, tip, Color(deep, 0.6 * a), 4.0)
-			var cc := Color(hot, minf((0.6 + 0.4 * beat) * a, 1.0))
-			draw_line(l0, tip, cc, 2.0)
-			draw_line(l1, tip, cc, 2.0)
-		# The folds of people through it: drawn in where they went in, opening where they come out.
-		for r: Array in fx._ripples:
-			if int(r[3]) != index:
-				continue
-			var age: float = clampf(float(r[1]) / RIPPLE_LIFE, 0.0, 1.0)
-			var out: bool = r[2]
-			var ra := 0.12 + 0.42 * (age if out else 1.0 - age)
-			var al := (1.0 - age) * a
-			var c := _local(r[0]) + Vector2(0.0, -h * 0.45)
-			_ring_at(c, ra)
-			draw_polyline(_ring, Color(deep, 0.9 * al), 3.0)
-			draw_polyline(_ring, Color(hot, 0.95 * al), 1.0)
-			_ring_at(c, ra * 0.55)
-			draw_polyline(_ring, Color(hot, 0.8 * al), 1.0)
-			if out:
-				draw_circle(c, 3.0 * (1.0 - age), Color(hot, 0.85 * al))
-
-	## One face of the fold, foot `p` to foot `q`: bright at its foot and top, faint between, `lit` by how it faces.
-	func _face(p: Vector2, q: Vector2, lit: float, h: float, a: float, col: Color, hot: Color, glint: float,
-			wave: float) -> void:
-		var k := lit * (0.75 + 0.25 * wave) + 0.5 * glint
-		var tint := col if lit >= 1.0 else col.darkened(0.15)
-		var foot := Color(tint, minf(WALL_EDGE_A * a * k, 1.0))
-		var mid := Color(tint, WALL_MID_A * a * (0.7 + 0.6 * wave * lit + glint))
-		var top := Color(tint.lerp(hot, 0.35), minf(WALL_EDGE_A * a * k, 1.0))
-		_band(p, q, 0.0, h * 0.28, foot, mid)
-		_band(p, q, h * 0.28, h * 0.62, mid, mid)
-		_band(p, q, h * 0.62, h, mid, top)
-
-	func _band(p: Vector2, q: Vector2, y0: float, y1: float, c0: Color, c1: Color) -> void:
-		_quad[0] = p + Vector2(0.0, -y0)
-		_quad[1] = q + Vector2(0.0, -y0)
-		_quad[2] = q + Vector2(0.0, -y1)
-		_quad[3] = p + Vector2(0.0, -y1)
-		_cols[0] = c0
-		_cols[1] = c0
-		_cols[2] = c1
-		_cols[3] = c1
-		draw_polygon(_quad, _cols)
-
-	## A ring of radius `r` (ground units) round `c` in the wall's own plane.
-	func _ring_at(c: Vector2, r: float) -> void:
-		for i in RING + 1:
-			var th := TAU * float(i) / float(RING)
-			_ring[i] = c + Iso.ground_to_screen(_along * r * cos(th)) + Vector2(0.0, -r * RIPPLE_UP * sin(th))
-
-
-## Pocket Square's paper, in ground units on the ground layer: the square as a sheet that folds shut along its middle
-## (each half swinging in to the crease, the far half in shade) into a bright crease of light the square's length, which
-## breathes while it waits for the click; set down, it stands at the new place and unfolds the other way, then fades.
-class Sheet extends Node2D:
-	var fx: FoldedWardFx
-
-	func _process(_delta: float) -> void:
-		position = fx.sheet_at()
-		queue_redraw()
-
-	func _draw() -> void:
-		var a := fx.sheet_alpha()
-		if a <= 0.0:
-			return
-		var h := fx.lv_half
-		var k := fx.folded()
-		var w := h * maxf(1.0 - k, 0.04)
-		var col := fx.colour()
-		var hot := fx.hot()
-		var deep: Color = fx.life()[2]
-		var lit := PackedVector2Array([Vector2(-w, -h), Vector2(0.0, -h), Vector2(0.0, h), Vector2(-w, h)])
-		var shade := PackedVector2Array([Vector2(0.0, -h), Vector2(w, -h), Vector2(w, h), Vector2(0.0, h)])
-		draw_colored_polygon(lit, Color(col, (0.1 + 0.12 * k) * a))
-		draw_colored_polygon(shade, Color(deep, (0.14 + 0.16 * k) * a))
-		# Its pleats, across each half.
-		for i in range(1, 4):
-			var y := -h + h * 2.0 * float(i) / 4.0
-			draw_line(Vector2(-w, y), Vector2(w, y), Color(hot, 0.12 * a * (1.0 - k)), 0.03)
-		var ring := PackedVector2Array([Vector2(-w, -h), Vector2(w, -h), Vector2(w, h), Vector2(-w, h), Vector2(-w, -h)])
-		draw_polyline(ring, Color(col, 0.5 * a), 0.06)
-		# The crease, brighter the further it is folded, breathing while it waits.
-		var beat := 0.8 + 0.2 * sin(fx.t * 5.0)
-		draw_line(Vector2(0.0, -h), Vector2(0.0, h), Color(deep, 0.6 * a * k), 0.22)
-		draw_line(Vector2(0.0, -h), Vector2(0.0, h), Color(hot, minf((0.35 + 0.6 * k * beat) * a, 1.0)), 0.07)
-		draw_circle(Vector2(0.0, -h), 0.1 * k, Color(hot, 0.8 * a))
-		draw_circle(Vector2(0.0, h), 0.1 * k, Color(hot, 0.8 * a))
+		if _white == null:
+			var img := Image.create(1, 1, false, Image.FORMAT_RGBA8)
+			img.fill(Color.WHITE)
+			_white = ImageTexture.create_from_image(img)
+		var wide := 30.0 if say.g > 0.0 else 18.0
+		draw_texture_rect(_white, Rect2(-wide, -WALL_H - 18.0, wide * 2.0, WALL_H + 34.0), false, say)

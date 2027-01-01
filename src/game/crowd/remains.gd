@@ -120,6 +120,42 @@ func _oldest() -> Remain:
 	return best
 
 
+## For the eye alone, and only where a war asks for it (WarScars): about one in four of those a blade or an arrow felled is not dead at once. He props himself up once or twice, and sinks back.
+## _back(): how many pictures before the last of his fall he shows now.
+var stirs := false
+var _stir_in := 0.0
+var _stir_seen := 0
+const STIR_TICK := 0.2
+const STIR_ROUND := 1.9
+
+
+func _back(r: Remain) -> int:
+	if not stirs or r.kind != &"frenzy":
+		return 0
+	var h := absi(hash(Vector2i((r.pos * 16.0).round())))
+	if h % 4 != 0:
+		return 0
+	var t := age(r) - 2.2 - 0.15 * float(h / 4 % 10)
+	var long := 4.0 + 0.9 * float(h / 40 % 6)
+	if t < 0.0 or t >= long:
+		return 0
+	var u := fmod(t, STIR_ROUND)
+	return 0 if u >= 1.25 else (2 if u >= 0.25 and u < 1.0 and t < long - STIR_ROUND else 1)
+
+
+func _stir(delta: float) -> void:
+	_stir_in -= delta
+	if _stir_in > 0.0:
+		return
+	_stir_in = STIR_TICK
+	var seen := 0
+	for r in _list:
+		seen = (seen * 3 + _back(r)) % 1000003
+	if seen != _stir_seen:
+		_stir_seen = seen
+		_dirty()
+
+
 ## Ages the remains; one lapses after LIFE.
 func step(delta: float) -> void:
 	if not enabled:
@@ -131,6 +167,8 @@ func step(delta: float) -> void:
 			_list.remove_at(i)
 			_dirty()
 		i -= 1
+	if stirs:
+		_stir(delta)
 	if is_inside_tree() and _shown_count() != _shown:
 		queue_redraw()
 
@@ -285,8 +323,9 @@ func _draw() -> void:
 		var row := 4 * 4 + r.facing  # the "death" animation's row
 		var n: int = info[4][row]
 		var cell: Vector2 = info[3]
-		var src := Rect2(info[0] + Vector2((n - 1) * cell.x, info[9][row] * cell.y), cell)
+		var frame := maxi(n - 1 - _back(r), 0)
+		var src := Rect2(info[0] + Vector2(frame * cell.x, info[9][row] * cell.y), cell)
 		var dst := PeopleArt.dst(info, Iso.ground_to_screen(r.pos))
 		draw_texture_rect_region(info[6], dst, src, Color.WHITE, false, false)
-		PeopleArt.draw_cloth(self, info, row, n - 1, dst)
+		PeopleArt.draw_cloth(self, info, row, frame, dst)
 		_shown += 1

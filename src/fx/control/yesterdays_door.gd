@@ -104,7 +104,7 @@ func _turn() -> void:
 		if p.rewind(records[i], DAZE):
 			stepped.append(p)
 			if staged:
-				DominionParts.motes(self, p.ground_pos, SEPIA_LIFE, 5)
+				PassageParts.motes(self, p.ground_pos, SEPIA_LIFE, 5)
 	if staged:
 		ctx.flash.call(Color(0.9, 0.7, 0.4, 0.14), 0.3)
 

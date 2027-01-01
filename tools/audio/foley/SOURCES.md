@@ -155,3 +155,22 @@ the gods' voices) and the drama's `ambience/` (`drama_*`, `town_rattle_*`, `mood
 - The gods' voices (`voice_ruin_*`, `voice_death_*`) and the choir under `mood_ruin` lay `tools/audio/music/render/voice_*.wav` and `mood_choir.wav`,
   Sonatina's choir rendered by music_render.py from the scores beside them. Wordless.
 - In the library, not used: `crow-caw`, `crows-singing`, `explosion-8`, `dragon-flap-0`, `moving-boulder`, `Fire Crackle`, `Explosion-LS100155`.
+
+## Dominion and Decree (2027-01-01)
+
+`tools/audio/holy_powers.py` writes these recipes and checks them (`--check`; the design: docs/superpowers/specs/2027-01-01-holy-power-sounds.md).
+They rebuild the twenty skill-tree powers of Dominion and Decree, and add the held chords of a window of light (`dom_hold_calm`, `dom_hold_ward`), its
+end (`dom_close`), the shove of Eminent Domain (`ed_tear`), a church's and a bell's answer from the far walls and the two gods' voices
+(`ability/echo/`). Every recording is CC0 or in the public domain.
+
+- New here, OpenGameArt (all CC0): `31-pings-and-metal-filing-sounds` and `chain-winch-sounds` (bart), `various-paper-sound-effects` (Luckius),
+  `moving-boulder` (themightyglider).
+- New here, Wikimedia Commons (all public domain, converted to WAV): `Binging glass.ogg` (hugh), `Cathedralofthedowns.ogg` (acclivity),
+  `Grinding and tapping ro.ogg` and `Windy breath.ogg` (stilgar), `Heavy breathing 2.ogg` (ezwa), `Rainstick (1).ogg` (tamanders), `Turning a page.ogg`
+  (planish), `Water vaporizing on hot stones.ogg` (natalie), and by stephan `Gong or bell vibrant.ogg`, `Assorted gravel rock and stones.ogg`,
+  `Book paper pages assorted.ogg`, `Hitting a wire cage.ogg`, `Hitting wooden pole.ogg`, `Metal cabinet door jarring.ogg`, `Metal drop thump.ogg`,
+  `Rusty metal door clasp.ogg`, `Rusty metal door clasp 02.ogg`, `Springlocked cellar door.ogg`, `Writing with inkpen.ogg`.
+- The organ and the choirs (`church_*`, `voice_dominion_*`, `voice_decree_*` in `tools/audio/music/render/`) are VSCO 2 CE's organ and Sonatina's
+  choirs, rendered by music_render.py from the scores beside them. Wordless.
+- The Crusade battle and the Cube's rite had borrowed four of the old cues. They keep them as they were, now as `mission/war_ratchet_*`,
+  `mission/war_unbar_*`, `mission/cube_rise_*` and `mission/cube_hum`.

@@ -1,10 +1,18 @@
-{"length": 1.6, "peak_db": -2.0, "reverb": {"rt60": 1.2, "mix": 0.18, "predelay_ms": 10, "damp": 5000}, "eq": [["lowshelf", 200, -3.0], ["peak", 6000, -2.0, 0.8]], "layers": [
-  {"src": "lib:oga/ice-breakingshattering/IceShatters_0/IceShatters/LedasLuzta33.ogg", "at": 0.0, "onset": true, "pitch": -6.0, "hp": 250, "lp": 6500, "fade_out": 200, "gain_db": -2},
-  {"src": "lib:oga/100-cc0-sfx/100-CC0-SFX_0/glass_01.ogg", "at": 0.01, "onset": true, "pitch": -7.0, "hp": 300, "lp": 6000, "fade_out": 200, "gain_db": -8},
-  {"src": "lib:orchestra/sso-4.0/Sonatina Symphonic Orchestra/Samples/Percussion/chimes-c5.wav", "at": 0.0, "onset": true, "dur": 1.2, "pitch": -3.0, "lp": 4500, "fade_out": 800, "gain_db": -15},
-  {"src": "lib:orchestra/VSCO-2-CE-1.1.0/Percussion/bassdrum_rub1_v1.wav", "at": 0.0, "dur": 0.5, "lp": 240, "fade_out": 250, "gain_db": -12},
-  {"src": "lib:kenney/impact-sounds/Audio/impactGlass_light_001.ogg", "at": 0.23, "onset": true, "pitch": -4.0, "hp": 600, "lp": 7000, "fade_out": 120, "gain_db": -12},
-  {"src": "lib:kenney/impact-sounds/Audio/impactGlass_light_002.ogg", "at": 0.34, "onset": true, "pitch": -3.4, "hp": 600, "lp": 7000, "fade_out": 120, "gain_db": -14},
-  {"src": "lib:kenney/impact-sounds/Audio/impactGlass_light_003.ogg", "at": 0.47, "onset": true, "pitch": -4.0, "hp": 600, "lp": 7000, "fade_out": 120, "gain_db": -16},
-  {"src": "lib:kenney/impact-sounds/Audio/impactGlass_light_004.ogg", "at": 0.59, "onset": true, "pitch": -3.4, "hp": 600, "lp": 7000, "fade_out": 120, "gain_db": -18},
-  {"src": "lib:kenney/impact-sounds/Audio/impactGlass_light_000.ogg", "at": 0.72, "onset": true, "pitch": -4.0, "hp": 600, "lp": 7000, "fade_out": 120, "gain_db": -20}]}
+{"length": 2.8, "lufs": -17.27, "reverb": {"rt60": 2.0, "mix": 0.18, "predelay_ms": 18, "damp": 4200}, "layers": [
+  {"src": "lib:oga/ice-breakingshattering/IceShatters_0/IceShatters/LedasLuzta33.ogg", "at": 0.0, "cut": [0.0, 1.0], "pitch": -7, "hp": 90, "lp": 8000, "fade_in": 1, "fade_out": 400},
+  {"src": "lib:oga/75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_glass_breaking_01.ogg", "at": 0.03, "onset": true, "pitch": -8, "gain_db": -5, "hp": 120, "lp": 7000, "fade_in": 3.0, "fade_out": 300},
+  {"src": "lib:oga/35-wooden-crackshitsdestructions/wood_impact/crack02.mp3.flac", "at": 0.0, "onset": true, "pitch": -6, "gain_db": -6, "hp": 80, "lp": 6000, "fade_in": 1, "fade_out": 200},
+  {"src": "lib:wikimedia/Binging_glass/Binging_glass.wav", "at": 0.0, "cut": [21.715, 23.265], "pitch": -9.56, "gain_db": -11, "hp": 180, "fade_in": 1, "fade_out": 500},
+  {"src": "lib:oga/75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_rock_falling_01.ogg", "at": 0.45, "onset": true, "pitch": -5, "gain_db": -4.0, "hp": 55, "lp": 5500, "fade_in": 3.0, "fade_out": 180},
+  {"src": "lib:oga/75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_rock_falling_03.ogg", "at": 0.56, "onset": true, "pitch": -4, "gain_db": -5.3, "hp": 55, "lp": 5500, "fade_in": 3.0, "fade_out": 180},
+  {"src": "lib:oga/75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_rock_falling_05.ogg", "at": 0.67, "onset": true, "pitch": -3, "gain_db": -6.6, "hp": 55, "lp": 5500, "fade_in": 3.0, "fade_out": 180},
+  {"src": "lib:oga/75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_rock_falling_07.ogg", "at": 0.72, "onset": true, "pitch": -2, "gain_db": -7.9, "hp": 55, "lp": 5500, "fade_in": 3.0, "fade_out": 180},
+  {"src": "lib:oga/75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_rock_falling_09.ogg", "at": 0.83, "onset": true, "pitch": -5, "gain_db": -9.2, "hp": 55, "lp": 5500, "fade_in": 3.0, "fade_out": 180},
+  {"src": "lib:oga/75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_rock_falling_02.ogg", "at": 0.94, "onset": true, "pitch": -4, "gain_db": -10.5, "hp": 55, "lp": 5500, "fade_in": 3.0, "fade_out": 180},
+  {"src": "lib:oga/75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_rock_falling_04.ogg", "at": 0.99, "onset": true, "pitch": -3, "gain_db": -11.8, "hp": 55, "lp": 5500, "fade_in": 3.0, "fade_out": 180},
+  {"src": "lib:oga/75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_glass_falling_01.ogg", "at": 0.5, "onset": true, "pitch": -9, "gain_db": -10, "hp": 150, "lp": 6000, "fade_in": 3.0, "fade_out": 250},
+  {"src": "lib:oga/75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_glass_falling_02.ogg", "at": 0.67, "onset": true, "pitch": -9, "gain_db": -12, "hp": 150, "lp": 6000, "fade_in": 3.0, "fade_out": 250},
+  {"src": "lib:oga/75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_glass_falling_03.ogg", "at": 0.84, "onset": true, "pitch": -9, "gain_db": -14, "hp": 150, "lp": 6000, "fade_in": 3.0, "fade_out": 250},
+  {"src": "lib:oga/75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_glass_falling_04.ogg", "at": 1.01, "onset": true, "pitch": -9, "gain_db": -16, "hp": 150, "lp": 6000, "fade_in": 3.0, "fade_out": 250},
+  {"src": "lib:oga/moving-boulder/boulder_drop_0.ogg", "at": 0.5, "onset": true, "pitch": -2, "gain_db": -5, "hp": 55, "lp": 2500, "fade_in": 3.0, "fade_out": 250}
+]}

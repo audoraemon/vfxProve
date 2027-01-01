@@ -1,0 +1,7 @@
+{"length": 14.0, "lufs": -22.0, "loop": true, "reverb": {"rt60": 4.0, "mix": 0.28, "predelay_ms": 18, "damp": 4200}, "layers": [
+  {"src": "repo:tools/audio/music/render/church_ward.wav", "at": 0.0, "cut": [0.2, 15.9], "hp": 45, "lp": 2600, "fade_in": 1700, "fade_out": 1700},
+  {"src": "lib:wikimedia/Gong_or_bell_vibrant/Gong_or_bell_vibrant.wav", "at": 0.6, "cut": [39.8, 43.605], "pitch": -4.73, "gain_db": -13, "hp": 45, "lp": 1200, "fade_in": 1, "fade_out": 3200},
+  {"src": "lib:wikimedia/Gong_or_bell_vibrant/Gong_or_bell_vibrant.wav", "at": 7.6, "cut": [0.28, 4.085], "pitch": -4.73, "gain_db": -14, "hp": 45, "lp": 1200, "fade_in": 1, "fade_out": 3200},
+  {"src": "lib:wikimedia/Binging_glass/Binging_glass.wav", "at": 4.0, "cut": [25.425, 26.975], "pitch": -15.56, "gain_db": -17, "hp": 180, "fade_in": 1, "fade_out": 1400},
+  {"src": "lib:wikimedia/Binging_glass/Binging_glass.wav", "at": 11.0, "cut": [28.885, 30.435], "pitch": -10.56, "gain_db": -18, "hp": 180, "fade_in": 1, "fade_out": 1400}
+]}

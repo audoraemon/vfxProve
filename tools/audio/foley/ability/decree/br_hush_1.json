@@ -1,8 +1,18 @@
-{"length": 3.0, "rms_db": -18.0, "reverb": {"rt60": 1.8, "mix": 0.24, "predelay_ms": 14, "damp": 3500}, "eq": [["lowshelf", 140, -2.0], ["peak", 3500, -2.0, 0.8]], "layers": [
-  {"src": "lib:orchestra/VSCO-2-CE-1.1.0/Percussion/cymbal-crash1_pp_rr1.wav", "at": 0.0, "dur": 1.0, "reverse": true, "hp": 500, "lp": 3000, "fade_in": 400, "fade_out": 40, "gain_db": -8},
-  {"src": "lib:oga/air-whoosh/whoosh2_0.wav", "at": 0.0, "onset": true, "dur": 1.0, "reverse": true, "hp": 250, "lp": 3500, "fade_in": 300, "fade_out": 60, "gain_db": -5},
-  {"src": "lib:oga/100-cc0-sfx-2/sfx_100_v2/sfx100v2_air_01.ogg", "at": 0.25, "dur": 0.8, "reverse": true, "hp": 600, "lp": 5000, "fade_in": 200, "fade_out": 60, "gain_db": -10},
-  {"src": "lib:orchestra/VSCO-2-CE-1.1.0/Percussion/bassdrum_rub1_v1.wav", "at": 0.95, "dur": 0.8, "lp": 260, "fade_in": 20, "fade_out": 400, "gain_db": -6},
-  {"src": "lib:orchestra/VSCO-2-CE-1.1.0/Keys/Organ/Quiet/NT5_PedalQuiet_064_rr1.wav", "at": 1.0, "dur": 1.9, "hp": 40, "lp": 520, "fade_in": 150, "fade_out": 1100, "gain_db": -4},
-  {"src": "lib:orchestra/VSCO-2-CE-1.1.0/Keys/Organ/Quiet/NT5_Man3Quiet_146_rr1.wav", "at": 1.05, "pitch": -12, "dur": 1.8, "hp": 180, "lp": 1100, "fade_in": 300, "fade_out": 1100, "gain_db": -13},
-  {"src": "lib:oga/wind/wind/wind/Wind3.ogg", "at": 1.0, "dur": 1.6, "hp": 1800, "lp": 6000, "fade_in": 30, "fade_out": 1300, "gain_db": -18}]}
+{"length": 3.0, "lufs": -18.0, "reverb": {"rt60": 1.4, "mix": 0.1, "predelay_ms": 18, "damp": 4200}, "env": [[0, -2], [0.47, -2], [0.5, 0], [0.65, 0], [1.2, -4], [3.0, -6]], "layers": [
+  {"src": "lib:oga/air-whoosh/whoosh2_0.wav", "at": 0.0, "cut": [0.35, 0.95], "pitch": -1, "hp": 120, "lp": 8000, "fade_in": 5, "fade_out": 10, "reverse": true},
+  {"src": "lib:wikimedia/Windy_breath/Windy_breath.wav", "at": 0.0, "cut": [0.3, 0.8], "pitch": 2, "gain_db": -4, "hp": 150, "lp": 7000, "fade_in": 10, "fade_out": 20, "reverse": true},
+  {"src": "lib:wikimedia/Grinding_and_tapping_ro/Grinding_and_tapping_ro.wav", "at": 0.0, "cut": [19.066, 19.226], "pitch": 3.0, "gain_db": -9.0, "hp": 90, "fade_in": 1, "fade_out": 70},
+  {"src": "lib:oga/31-pings-and-metal-filing-sounds/pings_and_scrapes/pings and scrapes/pings and scrapes - Marker #3.wav", "at": 0.0, "cut": [0.0, 0.5], "pitch": -13.0, "gain_db": -20.0, "hp": 900, "lp": 8000, "fade_in": 1, "fade_out": 300},
+  {"src": "lib:wikimedia/Assorted_gravel_rock_and_stones/Assorted_gravel_rock_and_stones.wav", "at": 0.03, "cut": [14.3, 14.6], "pitch": 1.0, "gain_db": -22.0, "hp": 500, "fade_in": 3, "fade_out": 150},
+  {"src": "lib:wikimedia/Grinding_and_tapping_ro/Grinding_and_tapping_ro.wav", "at": 0.158, "cut": [21.406, 21.566], "pitch": 1.0, "gain_db": -12.0, "hp": 90, "fade_in": 1, "fade_out": 70},
+  {"src": "lib:oga/31-pings-and-metal-filing-sounds/pings_and_scrapes/pings and scrapes/pings and scrapes - Marker #5.wav", "at": 0.158, "cut": [0.0, 0.5], "pitch": -15.0, "gain_db": -23.0, "hp": 900, "lp": 8000, "fade_in": 1, "fade_out": 300},
+  {"src": "lib:wikimedia/Assorted_gravel_rock_and_stones/Assorted_gravel_rock_and_stones.wav", "at": 0.188, "cut": [17.3, 17.75], "pitch": 1.0, "gain_db": -25.0, "hp": 500, "fade_in": 3, "fade_out": 150},
+  {"src": "lib:wikimedia/Grinding_and_tapping_ro/Grinding_and_tapping_ro.wav", "at": 0.289, "cut": [25.926, 26.086], "pitch": 4.5, "gain_db": -10.5, "hp": 90, "fade_in": 1, "fade_out": 70},
+  {"src": "lib:oga/31-pings-and-metal-filing-sounds/pings_and_scrapes/pings and scrapes/pings and scrapes - Marker #6.wav", "at": 0.289, "cut": [0.0, 0.5], "pitch": -13.0, "gain_db": -21.5, "hp": 900, "lp": 8000, "fade_in": 1, "fade_out": 300},
+  {"src": "lib:wikimedia/Assorted_gravel_rock_and_stones/Assorted_gravel_rock_and_stones.wav", "at": 0.319, "cut": [26.66, 26.92], "pitch": 1.0, "gain_db": -23.5, "hp": 500, "fade_in": 3, "fade_out": 150},
+  {"src": "lib:wikimedia/Rainstick_1_/Rainstick_1_.wav", "at": 0.14, "cut": [3.0, 4.12], "pitch": -2, "gain_db": -29.0, "hp": 1200, "lp": 9000, "fade_in": 80, "fade_out": 600},
+  {"src": "lib:orchestra/VSCO-2-CE-1.1.0/Percussion/BDrumNewhit_v6_rr1_Sum.wav", "at": 0.5, "onset": true, "pitch": -4, "gain_db": -1, "hp": 45, "lp": 260, "fade_in": 1, "fade_out": 900},
+  {"src": "lib:oga/stone-door/stone_door.ogg", "at": 0.5, "cut": [0.9, 1.5], "pitch": -7, "gain_db": -7, "hp": 50, "lp": 900, "fade_in": 2, "fade_out": 400},
+  {"src": "lib:oga/heartbeat-sounds/heartbeat_slow_0.wav", "at": 0.75, "cut": [0.0, 1.8], "pitch": -2, "gain_db": -4, "hp": 45, "lp": 300, "fade_in": 40, "fade_out": 500},
+  {"src": "lib:wikimedia/Gong_or_bell_vibrant/Gong_or_bell_vibrant.wav", "at": 0.5, "cut": [0.28, 1.448], "pitch": -11.73, "gain_db": -9, "hp": 45, "lp": 420, "fade_in": 1, "fade_out": 1500}
+]}

@@ -1211,7 +1211,10 @@ func _draw_rows(ci: CanvasItem, order: PackedInt32Array, off: Vector2) -> void:
 	if covered and _covers.size() < looks.size():  # (men of another body have joined them since)
 		_covers.resize(looks.size())
 	var turns := 4 if held and many > 0 and _anim == ANIM_IDLE else n
-	if not tinted and not walk_step and not covered and not loose.has(1) and faces.count(0) == faces.size():  # (every man in step and to the front, in the world's own light: most blocks, most of the time)
+	var lame := many > 0 and _ranks.lame and WarFight.on
+	var hp := _ranks.hp
+	var half := _ranks.hp_full * 0.5
+	if not tinted and not walk_step and not covered and not lame and not loose.has(1) and faces.count(0) == faces.size():  # (every man in step and to the front, in the world's own light: most blocks, most of the time)
 		if many == 0:
 			for i in order:
 				ci.draw_texture_rect_region(atlas, Rect2(rel[i] + at, body), cells[int(floorf((t + phase[i]) * fps)) % n], Color.WHITE, false, false)
@@ -1254,8 +1257,11 @@ func _draw_rows(ci: CanvasItem, order: PackedInt32Array, off: Vector2) -> void:
 				beat = int(floorf((w_t + phase[i]) * w_fps))
 			else:
 				beat = int(floorf((t + phase[i]) * fps))
+		var hurt := lame and hp[i] <= half
 		if many > 0:
-			if covered and _covers[i] > _clock:
+			if hurt and a == ANIM_WALK:
+				a = PeopleArt.LIMP
+			elif covered and _covers[i] > _clock:
 				if a == ANIM_IDLE:
 					beat = PeopleArt.Alive.COVER
 				else:
@@ -1267,6 +1273,8 @@ func _draw_rows(ci: CanvasItem, order: PackedInt32Array, off: Vector2) -> void:
 		if many > 0:
 			src.position += look_at[looks[i] % many]
 		ci.draw_texture_rect_region(atlas, Rect2(rel[i] + at, body), src, _lit_faded(i) if tinted else Color.WHITE, false, false)
+		if hurt:
+			PeopleArt.draw_blood(ci, PeopleArt.info(PeopleArt.look_name(_design, looks[i])), a * 4 + face, beat % list.size(), Rect2(rel[i] + at, body), _lit_faded(i) if tinted else Color.WHITE)
 
 
 ## The frames of the clip in row `row` of the atlas, as much of each cell as `size`; kept in `clips` for the draw that asks.
@@ -1317,7 +1325,9 @@ func src_of(i: int) -> Rect2:
 	var block: Vector2 = _info[0]
 	if not _look_at.is_empty():
 		block += _look_at[_ranks.look[i] % _look_at.size()]
-		if covers(i):
+		if a == ANIM_WALK and WarFight.on and _ranks.hp[i] <= _ranks.hp_full * 0.5:
+			a = PeopleArt.LIMP
+		elif covers(i):
 			frame = PeopleArt.Alive.COVER if a == ANIM_IDLE else frame
 			a = PeopleArt.UNDER_ARROWS if a != ANIM_IDLE else a
 		elif a == ANIM_IDLE:

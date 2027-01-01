@@ -123,11 +123,12 @@ const DOOR_H := 100.0 * SCALE
 const OPEN_W := 2.6
 const FALL_PX := 560.0
 const RISE_PX := 620.0
-const LIGHT := Color(1.0, 0.97, 0.86)
-const WARM := Color(1.0, 0.86, 0.5)
+const SH_FLOOR := preload("res://shaders/door_light.gdshader")
+const SH_SHAFT := preload("res://shaders/sky_shaft.gdshader")
+## Its light on the walls: warm daylight, never enough to turn them white.
+const SHINE := Color(0.40, 0.35, 0.22)
 ## The light one gone through it pales into.
 const GONE_LIGHT := Color(1.0, 0.92, 0.66)
-const GOLD_WAVE := [Color(0.35, 0.27, 0.1, 0.5), Color("b08a3a"), Color("e8c060"), Color("ffe8a0"), Color("fffbea")]
 const GOLD_LIFE := [Color("fffbea"), Color("ffe8a0"), Color("e8c060"), Color("b08a3a"), Color(0.4, 0.3, 0.1, 0.5)]
 const PAVING := [Color("8a8478"), Color("6e685e"), Color("57524a"), Color("403c36")]
 const DUST := [Color(0.86, 0.8, 0.7, 0.55), Color(0.76, 0.7, 0.62, 0.4), Color(0.64, 0.6, 0.54, 0.25), Color(0.5, 0.47, 0.42, 0.0)]
@@ -172,8 +173,7 @@ var _door_node: Door
 var _back_node: Door
 var _flyers: Flyers
 var _glow: QuadFx
-var _front: QuadFx
-var _back: QuadFx
+var _floor: QuadFx
 
 
 ## When it is fully open, when it shuts, and when it is gone.
@@ -291,28 +291,33 @@ func _build() -> void:
 		_door_node.twin_of = _back_node
 		track(_back_node, ctx.world if ctx.world != null else ctx.overhead)
 	track(_door_node, ctx.world if ctx.world != null else ctx.overhead)
-	var shadow := Shadow.new()
-	shadow.fx = self
-	shadow.position = door
-	shadow.z_index = 3
-	track(shadow, ctx.ground)
-	# The shaft of light it falls down: wide and soft, a white core, the sky's rays round it.
-	var column := Set2Parts.glow_column(self, sp, 190.0, 640.0, WARM, 0.0, T_FALL + 0.35)
-	column.tween_param("intensity", 0.3, 2.0, T_FALL, 0.0, Tween.TRANS_QUAD, Tween.EASE_IN)
-	column.tween_param("intensity", 2.0, 0.0, 0.35, T_FALL)
-	var core := Set2Parts.glow_column(self, sp, 40.0, 640.0, LIGHT, 0.0, T_FALL + 0.2)
-	core.tween_param("intensity", 0.0, 2.6, T_FALL, 0.0, Tween.TRANS_QUAD, Tween.EASE_IN)
-	core.tween_param("intensity", 2.6, 0.0, 0.2, T_FALL)
-	var rays := FxParts.screen_rays(self, sp + Vector2(0, -260), 220.0, WARM, 40.0, 1.6)
-	rays.tween_param("intensity", 0.0, 0.45, T_FALL, 0.0, Tween.TRANS_QUAD, Tween.EASE_IN)
-	rays.tween_param("intensity", 0.45, 0.0, 0.3, T_FALL)
-	rays.life = T_FALL + 0.32
-	_glow = FxParts.ground_light(self, door, SHOCK_R, WARM, 0.0)
+	_floor = PassageParts.well(self, door, CRUSH_R * 0.72, SH_FLOOR)
+	_floor.size = Vector2.ONE * maxf(lv_pull_r, CRUSH_R + 1.4) * 2.0
+	_floor.set_param("facing", facing.normalized())
+	_floor.set_param("reach", lv_pull_r)
+	_floor.set_param("gate", OPEN_W * 0.5)
+	_floor.set_param("twin", twin)
+	_floor.set_param("below", Vector3(0.78, 0.62, 0.32))
+	_floor.tween_param("shade", 0.0, 1.0, T_FALL, 0.0, Tween.TRANS_QUAD, Tween.EASE_IN)
+	# The shaft of light it comes down.
+	_shaft(sp, 180.0).tween_param("power", 0.2, 1.0, T_FALL, 0.0, Tween.TRANS_QUAD, Tween.EASE_IN)
+	_glow = PassageParts.light(self, door, SHOCK_R, SHINE)
 	_glow.tween_param("intensity", 0.0, 0.6, T_FALL, 0.0, Tween.TRANS_QUAD, Tween.EASE_IN)
 	var motes := FxParts.emitter(self, ctx.overhead, sp, PixelParticles.Shape.SQUARE, GOLD_LIFE, 30.0, T_FALL,
 		{"radius": 60.0, "speed": Vector2(2, 10), "alt": Vector2(0, 200), "alt_speed": Vector2(-60, -20), "life": Vector2(0.5, 1.0),
 			"size": Vector2(1, 1)})
 	motes.gravity = 30.0
+
+
+## Daylight standing on `sp`, `wide` px across, for `seconds`; whoever makes it drives its power.
+func _shaft(sp: Vector2, wide: float, seconds := T_FALL + 0.5) -> QuadFx:
+	var q := FxParts.standing(self, SH_SHAFT, wide, 560.0, ctx.overhead_back)
+	q.anchor = Vector2(0.5, 520.0 / 560.0)
+	q.position = sp
+	q.set_param("size_px", Vector2(wide, 520.0))
+	q.tween_param("power", 1.0, 0.0, 0.5, seconds - 0.5, Tween.TRANS_QUAD, Tween.EASE_IN)
+	q.life = seconds
+	return q
 
 
 ## It lands: the crush, the throw, the blow to every building about it.
@@ -344,42 +349,24 @@ func _land() -> void:
 	if not DominionParts.staged(self):
 		return
 	var sp := Iso.ground_to_screen(door)
-	ctx.flash.call(Color(1.0, 0.96, 0.82, 0.55), 0.3)
+	ctx.flash.call(Color(1.0, 0.96, 0.82, 0.32), 0.3)
 	ctx.impact.hitstop(0.08)
 	ctx.impact.aberration(3.0, 0.4)
 	ctx.shake.add_trauma(1.0)
 	ctx.shake.kick(Vector2(0, 6))
-	# The paving breaks under it: a crater of cracked stone, gold at its torn edge.
-	var crater := FxParts.decal(self, door, CRUSH_R + 0.6, Color(0.9, 0.7, 0.3), Color(1.0, 0.95, 0.75),
-		Color(0.16, 0.14, 0.12, 0.85), 0.4)
-	crater.z_index = 2
-	crater.tween_param("heat", 1.0, 0.15, 2.5, 0.0, Tween.TRANS_QUAD, Tween.EASE_OUT)
-	crater.tween_param("fade", 1.0, 0.0, 1.0, gone_at() - T_FALL - 1.0)
+	# The paving breaks under it: crushed at its foot, the slabs about it heaved, its light in their joints.
+	PassageParts.dice(ctx, 0, 1)
+	_floor.set_param("shade", 0.0)
+	_floor.set_param("loose", 1.0)
+	_floor.tween_param("fade", 1.0, 0.0, 1.0, gone_at() - T_FALL - 1.0)
 	_glow.tween_param("intensity", 1.6, 0.25, 0.8, 0.0, Tween.TRANS_QUAD, Tween.EASE_OUT)
-	var wave := FxParts.shockwave(self, door, SHOCK_R + 1.0, GOLD_WAVE)
-	wave.set_param("thickness", 0.07)
-	wave.tween_param("progress", 0.05, 1.0, 0.6, 0.0, Tween.TRANS_EXPO, Tween.EASE_OUT)
-	wave.tween_param("fade", 1.0, 0.0, 0.35, 0.3)
-	wave.life = 0.7
-	var dust_wave := FxParts.shockwave(self, door, SHOCK_R + 3.0, [Color(0.3, 0.27, 0.22, 0.4), Color("6e685e"), Color("8a8478"), Color("b8b0a0"), Color("e0d8c8")])
-	dust_wave.set_param("thickness", 0.12)
-	dust_wave.tween_param("progress", 0.05, 1.0, 1.1, 0.05, Tween.TRANS_CUBIC, Tween.EASE_OUT)
-	dust_wave.tween_param("fade", 0.8, 0.0, 0.6, 0.6)
-	dust_wave.life = 1.25
-	var bend := FxParts.refract_ring(self, door, SHOCK_R + 3.0, Color(1.0, 0.92, 0.75))
-	bend.tween_param("progress", 0.05, 1.0, 0.7, 0.0, Tween.TRANS_CUBIC, Tween.EASE_OUT)
-	bend.life = 0.72
-	var burst := FxParts.bloom(self, sp + Vector2(0, -40), 140.0, LIGHT, 1.4, 0.7)
-	burst.tween_param("intensity", 1.4, 0.0, 0.5, 0.0, Tween.TRANS_QUAD, Tween.EASE_OUT)
-	burst.life = 0.52
+	PassageParts.dust_ring(self, door, CRUSH_R + 0.4, 41, 52, Vector2(120, 330), Vector2(6, 12))
+	PassageParts.dust_ring(self, door, CRUSH_R * 0.7, 43, 30, Vector2(40, 130), Vector2(6, 11))
 	FxParts.debris(self, sp, 30, 46.0, Vector2(80, 300), PAVING, Vector2(1.5, 4.5), true)
 	FxParts.debris(self, sp, 12, 30.0, Vector2(40, 160), FxParts.ROCK, Vector2(2.0, 5.0), true)
 	FxParts.sparks(self, ctx.overhead, sp + Vector2(0, -10), 40, GOLD_LIFE, Vector2(80, 320), Vector2(40, 220))
-	# The ring of dust rolling out over the street, and a pall hanging over the place.
-	var roll := FxParts.particles(self, ctx.overhead_back, sp, PixelParticles.Shape.PUFF, DUST)
-	roll.drag = 1.4
-	roll.burst(60, {"radius": 40.0, "speed": Vector2(140, 280), "dir": PixelParticles.Dir.OUTWARD, "alt": Vector2(0, 4),
-		"alt_speed": Vector2(2, 16), "life": Vector2(0.7, 1.4), "size": Vector2(3, 6), "size_end_mul": 2.0})
+	# A pall of dust hangs over the place.
+	PassageParts.dice(ctx, 1)
 	FxParts.smoke(self, sp, 70.0, 24.0, 0.5, Vector2(10, 30), Vector2(3, 6), Vector2(1.0, 2.0), Color(0, 0, 0, 0), DUST)
 
 
@@ -395,57 +382,25 @@ func _open() -> void:
 		return
 	var sp := Iso.ground_to_screen(door) + Vector2(0, -DOOR_H * 0.45)
 	ctx.shake.add_trauma(0.3)
-	var flare := FxParts.bloom(self, sp, 80.0, WARM, 0.7, 1.6)
-	flare.tween_param("intensity", 0.7, 0.18, 0.8, 0.0, Tween.TRANS_QUAD, Tween.EASE_OUT)
-	flare.tween_param("intensity", 0.18, 0.0, T_SHUT, lv_span, Tween.TRANS_QUAD, Tween.EASE_IN)
-	flare.life = lv_span + T_SHUT + 0.05
-	_front = _pour(facing)
+	_pour(facing)
 	if twin:
-		_back = _pour(-facing)
-	var fan := Fan.new()
-	fan.fx = self
-	fan.position = door
-	fan.z_index = 7
-	track(fan, ctx.ground)
-	var wind := Wind.new()
-	wind.fx = self
-	wind.position = door
-	wind.z_index = 4
-	track(wind, ctx.ground)
+		_pour(-facing)
 	_flyers = Flyers.new()
 	_flyers.fx = self
 	_flyers.z_index = 6
 	track(_flyers, ctx.overhead)
-	_funnel(facing)
-	if twin:
-		_funnel(-facing)
 	var drift := FxParts.emitter(self, ctx.overhead, sp, PixelParticles.Shape.SQUARE, GOLD_LIFE, 24.0, lv_span, {
 		"radius": 30.0, "speed": Vector2(4, 16), "alt": Vector2(0, 40), "alt_speed": Vector2(10, 40), "life": Vector2(0.6, 1.2),
 		"size": Vector2(1, 1)})
 	drift.gravity = -20.0
 
 
-## The light poured out on the street before a door facing `way`, for the span.
-func _pour(way: Vector2) -> QuadFx:
-	var q := FxParts.ground_light(self, door + way * lv_pull_r * 0.35, lv_pull_r * 0.55, WARM, 0.0)
+## The light poured out before a door facing `way`, for the span, on whatever wall stands in it (on the street itself: door_light.gdshader).
+func _pour(way: Vector2) -> void:
+	var q := PassageParts.light(self, door + way * lv_pull_r * 0.35, lv_pull_r * 0.55, SHINE)
 	q.tween_param("intensity", 0.0, 0.55, 0.6, 0.0, Tween.TRANS_QUAD, Tween.EASE_OUT)
 	q.tween_param("intensity", 0.55, 0.0, T_SHUT, lv_span, Tween.TRANS_QUAD, Tween.EASE_IN)
 	q.life = lv_span + T_SHUT + 0.05
-	return q
-
-
-## The bend of the air drawn into the doorway of a door facing `way`, for the span.
-func _funnel(way: Vector2) -> void:
-	var funnel := FxParts.singularity(self, door + way * 0.6, 3.0, GOLD_WAVE)
-	funnel.set_param("strength", 0.0)
-	funnel.set_param("pinch", 0.0)
-	funnel.set_param("core_px", 0.0)
-	funnel.set_param("arm_alpha", 0.0)
-	funnel.set_param("rim_boost", 0.0)
-	funnel.set_param("tint", 0.0)
-	funnel.tween_param("pinch", 0.0, 0.35, 1.0)
-	funnel.tween_param("pinch", 0.35, 0.0, T_SHUT, lv_span)
-	funnel.life = lv_span + T_SHUT + 0.05
 
 
 func _animals() -> Array[Animal]:
@@ -461,6 +416,10 @@ func _animals() -> Array[Animal]:
 
 
 func _fx_process(delta: float) -> void:
+	if is_instance_valid(_floor):
+		var out := clampf((shut_at() + T_SHUT - t) / T_SHUT, 0.0, 1.0)
+		_floor.set_param("lit", leaves(t) * out if t < shut_at() + T_SHUT else 0.0)
+		_floor.set_param("draws", clampf((t - open_at()) / 0.8, 0.0, 1.0) * clampf((shut_at() - t) / 0.5, 0.0, 1.0))
 	if pulling and not shut:
 		while _ticks < roundi(lv_span / TICK) and t >= open_at() + TICK * float(_ticks):
 			_ticks += 1
@@ -648,14 +607,7 @@ func _slam() -> void:
 	ctx.shake.add_trauma(0.55)
 	ctx.flash.call(Color(1.0, 0.95, 0.8, 0.3), 0.18)
 	var sp := Iso.ground_to_screen(door)
-	var pop := FxParts.bloom(self, sp + Vector2(0, -DOOR_H * 0.45), 70.0, LIGHT, 1.2, 1.4)
-	pop.tween_param("intensity", 1.2, 0.0, 0.3, 0.0, Tween.TRANS_QUAD, Tween.EASE_OUT)
-	pop.life = 0.32
-	var ring := FxParts.shockwave(self, door, 3.5, GOLD_WAVE)
-	ring.set_param("thickness", 0.08)
-	ring.tween_param("progress", 0.05, 1.0, 0.4, 0.0, Tween.TRANS_EXPO, Tween.EASE_OUT)
-	ring.tween_param("fade", 1.0, 0.0, 0.25, 0.15)
-	ring.life = 0.45
+	PassageParts.dust_ring(self, door, CRUSH_R * 0.8, 47, 34, Vector2(60, 170), Vector2(4, 9))
 	FxParts.smoke(self, sp, 40.0, 30.0, 0.3, Vector2(6, 20), Vector2(4, 7), Vector2(0.8, 1.6), Color(0, 0, 0, 0), DUST)
 
 
@@ -665,8 +617,7 @@ func _rise() -> void:
 	if not DominionParts.staged(self):
 		return
 	var sp := Iso.ground_to_screen(door)
-	var column := Set2Parts.glow_column(self, sp, 170.0, 640.0, WARM, 1.6, T_RISE)
-	column.life = T_RISE + 0.02
+	_shaft(sp, 170.0, T_RISE)
 	if is_instance_valid(_glow):
 		_glow.tween_param("intensity", 0.25, 0.0, T_RISE, 0.0, Tween.TRANS_QUAD, Tween.EASE_IN)
 
@@ -757,106 +708,6 @@ class Door extends Node2D:
 		draw_texture_rect_region(_tex, Rect2(-foot, Vector2(CELL, CELL)), Rect2(frame * CELL, row * CELL, CELL, CELL),
 			Color(glow, glow, glow * 0.96))
 		draw_set_transform(Vector2.ZERO)
-
-
-## A hash in 0..1 for drawing (no rng drawn).
-static func hash01(i: int, salt: int) -> float:
-	var h := (i * 73856093) ^ (salt * 19349663)
-	h = (h ^ (h >> 13)) * 1274126177
-	return float(absi(h) % 10007) / 10007.0
-
-
-## The door's shadow on the ground as it falls: a soft dark spot growing and darkening as it comes down; once it has
-## landed, the scorch of its foot under it. Ground units, ground layer.
-class Shadow extends Node2D:
-	var fx: HeavensDoorFx
-
-	func _process(_delta: float) -> void:
-		queue_redraw()
-
-	func _draw() -> void:
-		var now := fx.t
-		if now >= fx.gone_at():
-			return
-		var k := 1.0
-		if now < T_FALL:
-			k = clampf(now / T_FALL, 0.0, 1.0)
-		elif now > fx.shut_at() + T_SHUT:
-			k = 1.0 - clampf((now - fx.shut_at() - T_SHUT) / T_RISE, 0.0, 1.0)
-		var r := lerpf(OPEN_W * 2.5, OPEN_W * 0.9, k)
-		for i in 4:
-			draw_circle(Vector2.ZERO, r * (1.0 - 0.2 * float(i)), Color(0.0, 0.0, 0.02, 0.1 * k))
-
-
-## The light poured out over the half circle in front: god rays fanning out from the doorway to PULL_R, turning slowly
-## and breathing (Twin Doors: a fan before each door, the whole circle). Ground units, ground layer, added onto the street.
-class Fan extends Node2D:
-	const RAYS := 13
-	var fx: HeavensDoorFx
-
-	func _ready() -> void:
-		var add := CanvasItemMaterial.new()
-		add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
-		material = add
-
-	func _process(_delta: float) -> void:
-		queue_redraw()
-
-	func _draw() -> void:
-		var now := fx.t
-		var a := fx.leaves(now)
-		if a <= 0.0 or now >= fx.shut_at() + T_SHUT:
-			return
-		# One fan before each door (Twin Doors: the second fan the other way, its rays apart from the first's).
-		for side in (2 if fx.twin else 1):
-			var base := fx.facing.angle() + PI * float(side)
-			for i in RAYS:
-				var n := i + RAYS * side
-				var u := (float(i) + 0.5) / float(RAYS)
-				var ang := base + (u - 0.5) * PI * 0.94 + sin(now * 0.3 + float(n) * 1.7) * 0.04
-				var width := 0.05 + 0.04 * HeavensDoorFx.hash01(n, 11)
-				var reach := fx.lv_pull_r * (0.75 + 0.25 * HeavensDoorFx.hash01(n, 13)) * clampf(a * 1.4, 0.0, 1.0)
-				var breath := 0.5 + 0.5 * sin(now * (0.8 + HeavensDoorFx.hash01(n, 17)) + float(n))
-				var c := Color(WARM.r, WARM.g, WARM.b, (0.06 + 0.06 * breath) * a)
-				var tip := Vector2.from_angle(ang)
-				if reach < 0.5:
-					continue
-				# From a narrow foot at the doorway out to a wide end, round one side and back down the other.
-				var foot := tip.orthogonal() * 0.3
-				draw_colored_polygon(PackedVector2Array([foot, tip.rotated(-width) * reach, tip.rotated(width) * reach, -foot]), c)
-		draw_circle(Vector2.ZERO, 2.0 * a, Color(LIGHT, 0.12 * a))
-
-
-## The wind drawn into the door: streaks running in over the half circle (Twin Doors: the whole circle), faster near
-## the door, and dust motes riding them. Ground units, ground layer, under everyone.
-class Wind extends Node2D:
-	const STREAKS := 110
-	var fx: HeavensDoorFx
-
-	func _process(_delta: float) -> void:
-		queue_redraw()
-
-	func _draw() -> void:
-		var now := fx.t
-		if not fx.pulling or now >= fx.shut_at():
-			return
-		var a := clampf((now - fx.open_at()) / 0.8, 0.0, 1.0) * clampf((fx.shut_at() - now) / 0.5, 0.0, 1.0)
-		var base := fx.facing.angle()
-		var spread := PI * 2.0 if fx.twin else PI
-		for i in (STREAKS * 2 if fx.twin else STREAKS):
-			var ang := base + (HeavensDoorFx.hash01(i, 21) - 0.5) * spread
-			# Each streak runs in from the rim to the door, round and round; the pull's speed sets its pace.
-			var phase := fposmod(HeavensDoorFx.hash01(i, 23) + now * 0.16 * (1.0 + HeavensDoorFx.hash01(i, 25)), 1.0)
-			var d := fx.lv_pull_r * (1.0 - phase * phase)
-			if d < DOOR_R:
-				continue
-			var dir := Vector2.from_angle(ang)
-			var run := 0.4 + fx.pull_at(d) * 0.35
-			var from := dir * d
-			var c := Color(0.95, 0.9, 0.8, 0.22 * a * (1.0 - d / fx.lv_pull_r * 0.6))
-			draw_line(from, from - dir * run, c, 0.06)
-			if i % 3 == 0:
-				draw_circle(from, 0.06, Color(0.75, 0.68, 0.58, 0.5 * a))
 
 
 ## What is drawn in through the air: the small structures torn loose (fx._loose, drawn as their timbers and cloth) and

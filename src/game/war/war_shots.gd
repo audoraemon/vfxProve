@@ -43,7 +43,13 @@ var _clock := 0.0
 ## How many times the layer has drawn (a test pins one call a frame).
 var draws := 0
 ## Told where every streak lands (from, to, kind): WarMoments' sparks. Look only.
-var landed := Callable()
+var landed := Callable():
+	set(to):
+		landed = to
+		if volley != null:
+			volley.landed = to
+## The arrows and bolts that fly in an arc and come down with their blow (WarFight): there from the first one on.
+var volley: WarVolley = null
 
 
 func _init() -> void:
@@ -72,6 +78,17 @@ func add(from: Vector2, to: Vector2, kind: int = Kind.ARROW, life := 0.0, up_fro
 	if landed.is_valid() and kind != Kind.STONE and kind != Kind.FIRE:
 		landed.call(from, to, kind)
 	queue_redraw()
+
+
+## A shot that flies, and lands in `seconds` (WarVolley): `landed` is told when it does.
+func loose(from: Vector2, to: Vector2, kind: int, seconds: float, up_from := 0.0, up_to := 0.0) -> void:
+	if volley == null:
+		volley = WarVolley.new()
+		volley.z_as_relative = true
+		volley.z_index = 0
+		volley.landed = landed
+		add_child(volley)
+	volley.loose(from, to, kind, seconds, up_from, up_to)
 
 
 ## A catapult's stone from the cup `up` screen pixels off the engine's foot at the ground point `from`, to the ground point `to` (raised `up_to` pixels: a place on the wall walk).

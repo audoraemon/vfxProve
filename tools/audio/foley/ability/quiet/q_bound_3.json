@@ -1,6 +1,10 @@
-{"length": 2.2, "peak_db": -2.32, "reverb": {"rt60": 1.4, "mix": 0.16, "predelay_ms": 8, "damp": 5500}, "eq": [["lowshelf", 200, -5.0], ["peak", 3200, 1.5, 0.9]], "layers": [
-  {"src": "lib:oga/80-cc0-rpg-sfx/80-CC0-RPG-SFX_0/chain_01.ogg", "at": 0.0, "onset": true, "hp": 500, "lp": 9000, "fade_out": 80, "gain_db": -4, "pitch": 0.55},
-  {"src": "lib:oga/80-cc0-rpg-sfx/80-CC0-RPG-SFX_0/chain_01.ogg", "at": 0.2, "onset": true, "pitch": 2.4, "hp": 600, "lp": 9000, "fade_out": 80, "gain_db": -5},
-  {"src": "lib:orchestra/VSCO-2-CE-1.1.0/Percussion/BrakeDrum1_Hammer_v1_Sum.wav", "at": 0.42, "pitch": 5.65, "hp": 400, "lp": 7000, "dur": 1.6, "fade_out": 900, "gain_db": -3},
-  {"src": "lib:orchestra/VSCO-2-CE-1.1.0/Percussion/Triangle3-Hit_v1_rr2_Sum.wav", "at": 0.44, "lp": 9000, "dur": 1.7, "fade_out": 1000, "gain_db": -10, "pitch": 0.55},
-  {"src": "lib:oga/rpg-sound-pack/rpg_sound_pack/RPG Sound Pack/inventory/metal-ringing.wav", "at": 0.43, "pitch": -1.6, "hp": 900, "lp": 8000, "fade_out": 300, "gain_db": -9}]}
+{"length": 2.4, "lufs": -16.1, "reverb": {"rt60": 1.8, "mix": 0.16, "predelay_ms": 18, "damp": 4200}, "env": [[0, -2], [0.42000000000000004, -2], [0.45, 0], [0.6, 0], [1.15, -4], [2.95, -6]], "layers": [
+  {"src": "lib:oga/chain-winch-sounds/winch/winch - Marker #2.wav", "at": 0.0, "cut": [0.35, 0.8], "pitch": -3, "gain_db": -3, "hp": 120, "lp": 9000, "fade_in": 5, "fade_out": 80},
+  {"src": "lib:oga/80-cc0-rpg-sfx/80-CC0-RPG-SFX_0/chain_03.ogg", "at": 0.05, "onset": true, "pitch": -3, "gain_db": -5, "hp": 120, "fade_in": 3.0, "fade_out": 200},
+  {"src": "lib:wikimedia/Springlocked_cellar_door/Springlocked_cellar_door.wav", "at": 0.44, "cut": [4.23, 4.5], "pitch": -2, "hp": 70, "fade_in": 1, "fade_out": 120},
+  {"src": "lib:wikimedia/Springlocked_cellar_door/Springlocked_cellar_door.wav", "at": 0.56, "cut": [6.65, 6.95], "pitch": -1, "gain_db": -10, "hp": 70, "fade_in": 1, "fade_out": 150},
+  {"src": "lib:orchestra/VSCO-2-CE-1.1.0/Percussion/BrakeDrum1_Hammer_v1_Sum.wav", "at": 0.45, "cut": [0.0, 0.9], "pitch": -9, "gain_db": -3, "hp": 50, "lp": 5000, "fade_in": 1, "fade_out": 500},
+  {"src": "lib:orchestra/VSCO-2-CE-1.1.0/Percussion/BDrumNewhit_v7_rr1_Sum.wav", "at": 0.45, "onset": true, "gain_db": -6, "hp": 50, "lp": 300, "fade_in": 1, "fade_out": 400},
+  {"src": "lib:wikimedia/Gong_or_bell_vibrant/Gong_or_bell_vibrant.wav", "at": 0.45, "cut": [30.13, 31.576], "pitch": -4.73, "gain_db": -7, "hp": 45, "lp": 3500, "fade_in": 1, "fade_out": 1200},
+  {"src": "lib:oga/80-cc0-rpg-sfx/80-CC0-RPG-SFX_0/chain_01.ogg", "at": 0.7, "onset": true, "pitch": -5, "gain_db": -12, "hp": 150, "lp": 6000, "fade_in": 3.0, "fade_out": 350}
+]}

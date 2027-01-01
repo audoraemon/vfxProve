@@ -1,5 +1,10 @@
-{"length": 3.0, "rms_db": -19.0, "reverb": {"rt60": 2.8, "mix": 0.22, "predelay_ms": 24, "damp": 5000}, "layers": [
-  {"src": "repo:tools/audio/music/render/dom_choir_amen.wav", "at": 0.0, "from": 1.6, "dur": 2.4, "hp": 120, "lp": 10000, "gain_db": -2, "fade_in": 200, "fade_out": 900},
-  {"src": "lib:kenney/impact-sounds/Audio/impactWood_heavy_003.ogg", "at": 0.0, "onset": true, "pitch": -5, "hp": 40, "lp": 2500, "gain_db": -6},
-  {"src": "lib:wikimedia/SingingBowl1.ogg", "at": 0.05, "from": 0.05, "dur": 2.6, "pitch": -3, "hp": 100, "lp": 7000, "gain_db": -8, "fade_out": 1000}
+{"length": 3.0, "lufs": -18.1, "reverb": {"rt60": 3.4, "mix": 0.24, "predelay_ms": 18, "damp": 4200}, "layers": [
+  {"src": "lib:wikimedia/Hitting_wooden_pole/Hitting_wooden_pole.wav", "at": 0.0, "cut": [0.095, 0.3], "pitch": -9, "gain_db": -4, "hp": 50, "lp": 3500, "fade_in": 1, "fade_out": 160},
+  {"src": "lib:wikimedia/Hitting_wooden_pole/Hitting_wooden_pole.wav", "at": 0.012, "cut": [1.285, 1.6], "pitch": -10, "gain_db": -5, "hp": 50, "lp": 3500, "fade_in": 1, "fade_out": 160},
+  {"src": "lib:wikimedia/Hitting_wooden_pole/Hitting_wooden_pole.wav", "at": 0.024, "cut": [3.145, 3.36], "pitch": -11, "gain_db": -6, "hp": 50, "lp": 3500, "fade_in": 1, "fade_out": 160},
+  {"src": "lib:wikimedia/Hitting_wooden_pole/Hitting_wooden_pole.wav", "at": 0.036, "cut": [3.555, 3.77], "pitch": -12, "gain_db": -7, "hp": 50, "lp": 3500, "fade_in": 1, "fade_out": 160},
+  {"src": "lib:orchestra/VSCO-2-CE-1.1.0/Percussion/BDrumNewhit_v6_rr1_Sum.wav", "at": 0.0, "onset": true, "pitch": -3, "gain_db": -3, "hp": 45, "lp": 400, "fade_in": 3.0, "fade_out": 700},
+  {"src": "lib:oga/stone-door/stone_door.ogg", "at": 0.0, "cut": [0.14, 1.3], "pitch": -4, "gain_db": -8, "hp": 50, "lp": 2500, "fade_in": 5, "fade_out": 700},
+  {"src": "repo:tools/audio/music/render/church_blaze_1.wav", "at": 0.0, "cut": [0.0, 2.9], "gain_db": -3, "hp": 60, "lp": 5000, "fade_in": 4, "fade_out": 1500},
+  {"src": "lib:wikimedia/Binging_glass/Binging_glass.wav", "at": 0.0, "cut": [21.715, 23.265], "pitch": -10.56, "gain_db": -6, "hp": 180, "fade_in": 1, "fade_out": 1300}
 ]}

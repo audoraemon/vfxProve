@@ -1,4 +1,6 @@
-{"length": 1.1, "peak_db": -2.0, "reverb": {"rt60": 1.0, "mix": 0.14, "predelay_ms": 10, "damp": 5500}, "eq": [["lowshelf", 250, -5.0], ["peak", 3200, 1.0, 0.9]], "layers": [
-  {"src": "lib:oga/80-cc0-rpg-sfx/80-CC0-RPG-SFX_0/chain_01.ogg", "at": 0.0, "onset": true, "dur": 0.35, "pitch": -2.0, "hp": 500, "lp": 8000, "fade_out": 100, "gain_db": -3},
-  {"src": "lib:oga/rpg-sound-pack/rpg_sound_pack/RPG Sound Pack/inventory/metal-small1.wav", "at": 0.18, "onset": true, "pitch": -1.0, "hp": 600, "lp": 8000, "fade_out": 100, "gain_db": -8},
-  {"src": "lib:orchestra/VSCO-2-CE-1.1.0/Percussion/Triangle3-Hit_v1_rr2_Sum.wav", "at": 0.22, "onset": true, "dur": 0.8, "pitch": 2.0, "hp": 1500, "lp": 9000, "fade_out": 550, "gain_db": -12}]}
+{"length": 1.2, "lufs": -19.08, "reverb": {"rt60": 1.6, "mix": 0.16, "predelay_ms": 18, "damp": 4200}, "layers": [
+  {"src": "lib:oga/chain-winch-sounds/winch/winch - Marker #6.wav", "at": 0.0, "cut": [0.5, 1.25], "pitch": -1, "hp": 150, "fade_in": 3, "fade_out": 150},
+  {"src": "lib:oga/80-cc0-rpg-sfx/80-CC0-RPG-SFX_0/chain_03.ogg", "at": 0.05, "onset": true, "pitch": -2, "gain_db": -5, "hp": 150, "fade_in": 3.0, "fade_out": 200},
+  {"src": "lib:oga/31-pings-and-metal-filing-sounds/pings_and_scrapes/pings and scrapes/pings and scrapes - Marker #5.wav", "at": 0.35, "cut": [0.0, 0.8], "pitch": -12, "gain_db": -9, "hp": 400, "lp": 6000, "fade_in": 1, "fade_out": 500},
+  {"src": "lib:wikimedia/Springlocked_cellar_door/Springlocked_cellar_door.wav", "at": 0.55, "cut": [4.23, 4.45], "pitch": -3, "gain_db": -7, "hp": 80, "fade_in": 1, "fade_out": 100}
+]}

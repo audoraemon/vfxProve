@@ -78,6 +78,8 @@ var _tpl: Array[Vector2] = []
 var _now := 0.0
 var _stepping := 0
 var _wounded := 0
+## Whether any of them is at half his health or less (the drawing looks for the lame then, and only then).
+var lame := false
 ## How many ranks are OUT now.
 var _out := 0
 ## The free frame (Voice of God moves the ranks as one rigid body away from their squad): while `_free`, a living rank stands at its `cur` in this frame, not in the squad's.
@@ -305,6 +307,17 @@ func kill(i: int, to := State.DEAD) -> void:
 	_alive -= 1
 	_gap = true
 	_bounds_stale = true  # (nobody else moved: the points stand)
+	if lame and hp[i] <= hp_full * 0.5:
+		_look_for_lame()
+
+
+## Whether any of the living is still at half his health or less, now that one of those is gone.
+func _look_for_lame() -> void:
+	lame = false
+	for k in hp.size():
+		if is_living(k) and hp[k] <= hp_full * 0.5:
+			lame = true
+			return
 
 
 func _touch() -> void:
@@ -320,6 +333,7 @@ func hurt(i: int, amount: float) -> bool:
 	hp[i] -= amount
 	_wounded += 1
 	if hp[i] > 0.0:
+		lame = lame or hp[i] <= hp_full * 0.5
 		return false
 	hp[i] = 0.0
 	kill(i, State.DEAD)
@@ -332,6 +346,7 @@ func heal_all() -> void:
 	if _wounded == 0:
 		return
 	_wounded = 0
+	lame = false
 	for i in hp.size():
 		if is_living(i):
 			hp[i] = hp_full
@@ -446,6 +461,7 @@ func put_back(slot_: int, at: Vector2, hp_: float, phase_: float, ahead := Vecto
 	hp[i] = hp_
 	if hp_ < hp_full:
 		_wounded += 1
+		lame = lame or hp_ <= hp_full * 0.5
 	phase[i] = phase_
 	_out -= 1
 	_alive += 1
@@ -479,6 +495,7 @@ func seat(i: int, l: Vector2, at: Vector2, hp_: float, phase_: float, ahead := V
 	hp[i] = hp_
 	if hp_ < hp_full:
 		_wounded += 1
+		lame = lame or hp_ <= hp_full * 0.5
 	phase[i] = phase_
 	_alive += 1
 	cur[i] = l + Vector2(off.dot(Vector2(-d.y, d.x)), -off.dot(d))
@@ -1547,6 +1564,7 @@ func adopt_rows(other: WarRanks, list: PackedInt32Array, places: PackedInt32Arra
 		step_len[k] = STEP_TIME
 		if other.hp[i] < hp_full:
 			_wounded += 1
+			lame = lame or other.hp[i] <= hp_full * 0.5
 		if other.state[i] == State.OUT:
 			state[k] = State.OUT
 			_out += 1

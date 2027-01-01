@@ -1,6 +1,15 @@
-{"length": 3.4, "rms_db": -18.0, "reverb": {"rt60": 2.8, "mix": 0.22, "predelay_ms": 24, "damp": 5000}, "layers": [
-  {"src": "lib:wikimedia/Striking_a_bell_15cm_large.wav", "at": 0.0, "from": 0.13, "dur": 3.2, "pitch": -18.0, "hp": 50, "lp": 4000, "fade_in": 3, "fade_out": 1300},
-  {"src": "lib:wikimedia/Striking_a_bell_15cm_large.wav", "at": 0.02, "from": 0.13, "dur": 3.0, "pitch": -17.0, "hp": 50, "lp": 3000, "gain_db": -6, "fade_in": 3, "fade_out": 1300},
-  {"src": "lib:oga/creepy-incoherent-chanting/chant4.wav", "at": 0.206, "from": 0.68, "dur": 3.0, "pitch": -2.75, "hp": 60, "lp": 4000, "gain_db": -4.2, "fade_in": 300, "fade_out": 900},
-  {"src": "lib:oga/dialog-vocal-samples/demon_4.ogg", "at": 0.534, "onset": true, "pitch": -3.97, "hp": 200, "lp": 5000, "gain_db": -9.5}
+{"length": 3.4, "lufs": -17.4, "reverb": {"rt60": 3.6, "mix": 0.26, "predelay_ms": 18, "damp": 4200}, "layers": [
+  {"src": "repo:tools/audio/music/render/church_dark_2.wav", "at": 0.0, "cut": [0.0, 3.3], "gain_db": -1, "hp": 40, "lp": 5000, "fade_in": 60, "fade_out": 1300},
+  {"src": "lib:wikimedia/Gong_or_bell_vibrant/Gong_or_bell_vibrant.wav", "at": 0.0, "cut": [30.13, 31.347], "pitch": -16.73, "gain_db": -3, "hp": 45, "lp": 2000, "fade_in": 1, "fade_out": 1800},
+  {"src": "lib:wikimedia/Binging_glass/Binging_glass.wav", "at": 0.15, "cut": [23.495, 25.045], "pitch": -5.56, "gain_db": -7, "hp": 180, "fade_in": 1, "fade_out": 500},
+  {"src": "lib:wikimedia/Binging_glass/Binging_glass.wav", "at": 0.57, "cut": [25.425, 26.975], "pitch": -9.56, "gain_db": -8, "hp": 180, "fade_in": 1, "fade_out": 500},
+  {"src": "lib:wikimedia/Binging_glass/Binging_glass.wav", "at": 0.99, "cut": [27.145, 28.695], "pitch": -13.56, "gain_db": -9, "hp": 180, "fade_in": 1, "fade_out": 500},
+  {"src": "lib:wikimedia/Binging_glass/Binging_glass.wav", "at": 1.41, "cut": [28.885, 30.435], "pitch": -7.56, "gain_db": -10, "hp": 180, "fade_in": 1, "fade_out": 500},
+  {"src": "lib:wikimedia/Binging_glass/Binging_glass.wav", "at": 1.83, "cut": [34.085, 35.635], "pitch": -15.56, "gain_db": -11, "hp": 180, "fade_in": 1, "fade_out": 500},
+  {"src": "lib:oga/75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_glass_breaking_02.ogg", "at": 0.3, "onset": true, "pitch": -6, "gain_db": -19, "hp": 500, "lp": 7000, "fade_in": 3.0, "fade_out": 150},
+  {"src": "lib:oga/75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_glass_breaking_04.ogg", "at": 0.72, "onset": true, "pitch": -6, "gain_db": -19, "hp": 500, "lp": 7000, "fade_in": 3.0, "fade_out": 150},
+  {"src": "lib:oga/75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_glass_breaking_06.ogg", "at": 1.14, "onset": true, "pitch": -6, "gain_db": -19, "hp": 500, "lp": 7000, "fade_in": 3.0, "fade_out": 150},
+  {"src": "lib:oga/75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_glass_breaking_02.ogg", "at": 1.56, "onset": true, "pitch": -6, "gain_db": -19, "hp": 500, "lp": 7000, "fade_in": 3.0, "fade_out": 150},
+  {"src": "lib:oga/wind1/wind1.wav", "at": 0.6, "cut": [17, 19.7], "pitch": -2, "gain_db": -9, "hp": 100, "lp": 3000, "fade_in": 600, "fade_out": 1100},
+  {"src": "lib:oga/sand-spell/sand-spell.flac", "at": 1.2, "onset": true, "gain_db": -17, "hp": 900, "fade_in": 300, "fade_out": 800}
 ]}

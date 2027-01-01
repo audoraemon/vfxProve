@@ -1,5 +1,9 @@
-{"length": 6.1444, "loop": true, "peak_db": -3.0, "reverb": {"rt60": 1.6, "mix": 0.2, "predelay_ms": 14, "damp": 3500}, "eq": [["lowshelf", 120, 1.0], ["peak", 2500, -2.0, 0.8]], "layers": [
-  {"src": "lib:orchestra/VSCO-2-CE-1.1.0/Keys/Organ/Quiet/NT5_PedalQuiet_064_rr1.wav", "at": 0.0, "from": 1.0, "dur": 7.144, "pitch": -12, "hp": 30, "lp": 520, "fade_in": 700, "fade_out": 700, "gain_db": -2},
-  {"src": "lib:orchestra/VSCO-2-CE-1.1.0/Keys/Organ/Quiet/NT5_PedalQuiet_067_rr1.wav", "at": 3.0, "from": 1.0, "dur": 7.144, "pitch": -8, "hp": 30, "lp": 520, "fade_in": 700, "fade_out": 700, "gain_db": -4},
-  {"src": "lib:orchestra/VSCO-2-CE-1.1.0/Keys/Organ/Quiet/NT5_Man3Quiet_146_rr1.wav", "at": 1.5, "from": 1.0, "dur": 7.144, "pitch": -12, "hp": 150, "lp": 1300, "fade_in": 700, "fade_out": 700, "gain_db": -12},
-  {"src": "lib:wikimedia/SingingBowl2.ogg", "at": 4.5, "from": 3.0, "dur": 7.144, "pitch": -12, "hp": 120, "lp": 1800, "fade_in": 700, "fade_out": 700, "gain_db": -17}]}
+{"length": 12.0, "lufs": -14.18, "loop": true, "reverb": {"rt60": 3.0, "mix": 0.2, "predelay_ms": 18, "damp": 4200}, "layers": [
+  {"src": "lib:wikimedia/Gong_or_bell_vibrant/Gong_or_bell_vibrant.wav", "at": 0.0, "cut": [15.0, 28.9], "pitch": 7, "hp": 60, "lp": 1500, "fade_in": 1700, "fade_out": 1700},
+  {"src": "lib:wikimedia/Gong_or_bell_vibrant/Gong_or_bell_vibrant.wav", "at": 6.0, "cut": [16.0, 24.0], "pitch": 7.1, "gain_db": -4, "hp": 60, "lp": 1200, "fade_in": 2500, "fade_out": 2500},
+  {"src": "repo:tools/audio/music/render/voice_decree_1.wav", "at": 0.5, "cut": [0.3, 6.2], "gain_db": -9, "hp": 90, "lp": 1000, "fade_in": 2000, "fade_out": 2500},
+  {"src": "repo:tools/audio/music/render/voice_decree_1.wav", "at": 6.4, "cut": [0.3, 6.2], "gain_db": -9, "hp": 90, "lp": 1000, "fade_in": 2000, "fade_out": 2500},
+  {"src": "repo:tools/audio/music/render/church_ward.wav", "at": 0.0, "cut": [0.5, 14.0], "gain_db": -8, "hp": 50, "lp": 500, "fade_in": 1700, "fade_out": 1700},
+  {"src": "lib:wikimedia/Binging_glass/Binging_glass.wav", "at": 3.0, "cut": [23.495, 25.045], "pitch": -10.56, "gain_db": -20, "hp": 180, "fade_in": 1, "fade_out": 1300},
+  {"src": "lib:wikimedia/Binging_glass/Binging_glass.wav", "at": 9.1, "cut": [28.885, 30.435], "pitch": -15.56, "gain_db": -19, "hp": 180, "fade_in": 1, "fade_out": 1300}
+]}

@@ -1,5 +1,8 @@
-{"length": 3.6, "rms_db": -17.0, "reverb": {"rt60": 2.8, "mix": 0.22, "predelay_ms": 24, "damp": 5000}, "layers": [
-  {"src": "repo:tools/audio/music/render/dom_choir_sinner.wav", "at": 0.0, "from": 0.0, "dur": 3.6, "hp": 60, "lp": 9000, "fade_out": 900, "pitch": 1.0},
-  {"src": "lib:wikimedia/Striking_a_bell_15cm_large.wav", "at": 0.0, "from": 0.13, "dur": 3.0, "pitch": -13.0, "hp": 60, "lp": 5000, "gain_db": -4, "fade_in": 3, "fade_out": 1500},
-  {"src": "lib:oga/dialog-vocal-samples/whisper_4.ogg", "at": 0.436, "onset": true, "pitch": -6.4, "hp": 600, "lp": 8000, "gain_db": -8.4}
+{"length": 3.6, "lufs": -16.5, "reverb": {"rt60": 3.4, "mix": 0.24, "predelay_ms": 18, "damp": 4200}, "layers": [
+  {"src": "repo:tools/audio/music/render/church_dark_3.wav", "at": 0.0, "cut": [0.0, 3.5], "hp": 40, "lp": 6000, "fade_in": 30, "fade_out": 1400},
+  {"src": "lib:wikimedia/Gong_or_bell_vibrant/Gong_or_bell_vibrant.wav", "at": 0.86, "cut": [30.13, 31.352], "pitch": -13.73, "gain_db": -5, "hp": 45, "lp": 2400, "fade_in": 1, "fade_out": 1600},
+  {"src": "lib:oga/fire-staff-sound-effects/legit_audio_fire_staff_-_free_0/LEGIT Audio_FIRE STAFF - FREE/Wavs/LEGIT_FIR_Fire_Staff 4-Audio.wav", "at": 0.1, "cut": [2.5, 3.8], "pitch": -5, "gain_db": -9, "hp": 60, "lp": 3000, "fade_in": 250, "fade_out": 700},
+  {"src": "lib:oga/dialog-vocal-samples/whisper_3.ogg", "at": 0.45, "onset": true, "pitch": -7, "gain_db": -15, "hp": 120, "lp": 4000, "fade_in": 3.0, "fade_out": 300},
+  {"src": "lib:wikimedia/Binging_glass/Binging_glass.wav", "at": 0.3, "cut": [25.425, 26.975], "pitch": -7.56, "gain_db": -13, "hp": 180, "fade_in": 1, "fade_out": 900.0},
+  {"src": "lib:wikimedia/Binging_glass/Binging_glass.wav", "at": 0.55, "cut": [27.145, 28.695], "pitch": -8.56, "gain_db": -12, "hp": 180, "fade_in": 1, "fade_out": 900.0}
 ]}

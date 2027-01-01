@@ -33,8 +33,9 @@ void vertex() {
 	float hi = tall;
 	float xoff = 0.0;
 	if (kind < 0.5) {
-		wide = w * 1.5;
-		hi = tall * 0.34 + 5.0 * up;
+		// No two heaps alike, and wide enough to run into each other.
+		wide = w * (1.75 + 0.45 * sin(sp * 5.3));
+		hi = tall * (0.34 + 0.10 * sin(sp * 7.9)) + (6.0 + 3.0 * sin(sp * 3.1)) * up;
 	} else if (kind < 1.5) {
 		hi = tall * (0.62 + 0.30 * (0.5 + 0.5 * sin(clock * 0.9 + sp)));
 		xoff = -w * 0.30;

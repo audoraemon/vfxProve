@@ -1,21 +1,36 @@
 class_name WarFire
-extends Node2D
-## The War Field's fire (polish lane B): the flames on the two burning farmsteads and their rising smoke columns, the camp fires' and the torch posts' flames, and the embers that drift off the big fires (NIGHT: many, DAY: a few). One node, drawn as pixel rects ~15 times a second, so the whole field's
-## fire is one canvas item; the lists are built once, nothing is pooled per frame because nothing is spawned: every puff and ember is a fixed slot on a phase.
+extends MultiMeshInstance2D
+## The War Field's fire (polish lane B): the flames on the two burning farmsteads and their rising smoke columns, the camp fires' and the torch posts' flames, and the embers that drift off the big fires (NIGHT:
+## every fire, DAY: fewer). Every flame, puff and ember is a slot of one MultiMesh, written once; war_fire.gdshader moves them all from one clock. Put together from little boxes in every picture, as it was until
+## 2027-01-02, this cost 1.1 ms fifteen times a second.
 ##
 ## Pure drawing: it reads nothing of the battle.
 
-const REDRAW := 1.0 / 15.0
+## How many pictures of a flame are shown in a second.
+const RATE := 15.0
 const PUFFS := 13
 const EMBERS := 7
+const EMBERS_DAY := 3
 const RISE := 150.0
 ## Smoke leans east, over the field (the wind is from the camp).
 const LEAN := Vector2(46.0, 0.0)
+## The flame sheet: a row for each size and seed, PICTURES in it.
+const SIZES: Array[float] = [1.0, 1.1, 1.3, 2.1]
+const PICTURES := 16
+const SEEDS := 4
+const RIM := Color(0.84, 0.20, 0.07)
+const BODY := Color(1.0, 0.52, 0.10)
+const CORE := Color(1.0, 0.86, 0.34)
+
+enum Kind { PUFF, FLAME, EMBER }
+
+static var _sheet: ImageTexture
 
 var night := false
+## How many times a slot was written (the tests read that standing still costs nothing).
+var written := 0
 var _t := 0.0
-var _acc := 0.0
-## {at: screen point, size: float, seed: int, embers: bool, gate (only the wall's fires): whether it burns on the gatehouse, post (only the bridge's): which of its posts, out: it burns no more}
+## {at: screen point, size: float, seed: int, embers: bool, gate (only the wall's fires): whether it burns on the gatehouse, post (only the bridge's): which of its posts, out: it burns no more, slots: its own}
 var _flames: Array[Dictionary] = []
 ## {at: screen point of the column's root, seed: int}
 var _smokes: Array[Dictionary] = []
@@ -46,24 +61,73 @@ func setup(field: WarField, is_night: bool) -> WarFire:
 	# the burnt field's last smoulder
 	var f: Rect2 = WarFarm.FIELDS[5].rect
 	_smokes.append({"at": Iso.ground_to_screen(f.get_center()), "seed": 77})
+	_lay()
 	return self
+
+
+## Every slot, in the order they are drawn: the smoke, the flames before it, the embers over all.
+func _lay() -> void:
+	var slots: Array[Array] = []  # [at, kind, seed, number, which flame]
+	for s in _smokes:
+		for i in PUFFS:
+			slots.append([s.at, Kind.PUFF, int(s.seed) % 89, i, -1])
+	for k in _flames.size():
+		_flames[k]["slots"] = []
+		slots.append([_flames[k].at, Kind.FLAME, int(_flames[k].seed) % 97, size_row(_flames[k].size), k])
+	for k in _flames.size():
+		if _flames[k].embers:
+			for i in (EMBERS if night else EMBERS_DAY):
+				slots.append([_flames[k].at, Kind.EMBER, int(_flames[k].seed) % 83, i, k])
+	if DisplayServer.get_name() != "headless":
+		var quad := QuadMesh.new()
+		quad.size = Vector2.ONE
+		multimesh = MultiMesh.new()
+		multimesh.use_custom_data = true
+		multimesh.mesh = quad
+		multimesh.instance_count = slots.size()
+		texture = sheet()
+		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		var mat := ShaderMaterial.new()
+		mat.shader = preload("res://src/game/war/war_fire.gdshader")
+		mat.set_shader_parameter("night", 1.0 if night else 0.0)
+		mat.set_shader_parameter("rows", rows())
+		material = mat
+		RenderingServer.canvas_item_set_custom_rect(get_canvas_item(), true, Rect2(-4096.0, -2048.0, 8192.0, 4096.0))
+	for n in slots.size():
+		var s := slots[n]
+		if int(s[4]) >= 0:
+			(_flames[s[4]].slots as Array).append(n)
+		if multimesh != null:
+			multimesh.set_instance_transform_2d(n, Transform2D(0.0, (s[0] as Vector2).round()))
+			multimesh.set_instance_custom_data(n, Color(float(s[1]), float(s[2]), float(s[3]), 1.0))
+		written += 1
 
 
 ## The gate has `blows_left` left: a bracket that fell burns no more.
 func set_gate(blows_left: int) -> void:
 	var left := WarCurtain.flames(blows_left)
-	for i in range(_flames.size() - 1, -1, -1):
-		if _flames[i].get("gate", false) and not left.has(_flames[i].at):
-			_flames.remove_at(i)
-			queue_redraw()
+	for f in _flames:
+		if f.get("gate", false) and not left.has(f.at):
+			_put_out(f, true)
 
 
 ## The bridge's fires that burn (WarStoneBridge.lit).
 func set_posts(lit: Array[bool]) -> void:
 	for f in _flames:
 		if f.has("post"):
-			f.out = not lit[f.post]
-	queue_redraw()
+			_put_out(f, not lit[f.post])
+
+
+func _put_out(f: Dictionary, out: bool) -> void:
+	if f.get("out", false) == out:
+		return
+	f.out = out
+	for n: int in f.slots:
+		written += 1
+		if multimesh != null:
+			var c := multimesh.get_instance_custom_data(n)
+			c.a = 0.0 if out else 1.0
+			multimesh.set_instance_custom_data(n, c)
 
 
 static func _seed(g: Vector2) -> int:
@@ -72,63 +136,79 @@ static func _seed(g: Vector2) -> int:
 
 func _process(delta: float) -> void:
 	_t += delta
-	_acc += delta
-	if _acc >= REDRAW:
-		_acc = 0.0
-		queue_redraw()
+	if material != null:
+		(material as ShaderMaterial).set_shader_parameter("clock", _t)
 
 
-## How many flames, smoke columns and embers one frame draws (the budget the tests read).
+## How many flames and smoke columns burn, and the puffs of those (the budget the tests read).
 func counts() -> Dictionary:
 	return {"flames": _flames.filter(func(f: Dictionary) -> bool: return not f.get("out", false)).size(), "smokes": _smokes.size(), "puffs": _smokes.size() * PUFFS}
 
 
-func _draw() -> void:
-	for s: Dictionary in _smokes:
-		_smoke(s)
-	for f: Dictionary in _flames:
-		if not f.get("out", false):
-			_flame(f)
-	for f: Dictionary in _flames:
-		if f.embers:
-			_embers(f)
+## Which of SIZES is nearest to `size`.
+static func size_row(size: float) -> int:
+	var best := 0
+	for i in SIZES.size():
+		if absf(SIZES[i] - size) < absf(SIZES[best] - size):
+			best = i
+	return best
 
 
-func _flame(f: Dictionary) -> void:
-	flame(self, f.at, f.size, f.seed, _t)
+## The cell of one picture of a flame `size` large: its foot is in the middle of its lower edge.
+static func cell(size: float) -> Vector2i:
+	return Vector2i(ceili(9.0 * size) * 2, ceili(14.0 * size))
 
 
-## A flame of size `sz` whose foot is at `p`, drawn on `ci` at the time `t_`.
-static func flame(ci: CanvasItem, p: Vector2, sz: float, seed_: int, t_: float) -> void:
-	var sd := seed_ % 97
+## For the shader, a size each: where its rows begin (y) and its cell.
+static func rows() -> PackedVector3Array:
+	var out := PackedVector3Array()
+	var y := 0
+	for size in SIZES:
+		var c := cell(size)
+		out.append(Vector3(y, c.x, c.y))
+		y += c.y * SEEDS
+	return out
+
+
+static func sheet() -> ImageTexture:
+	if _sheet != null:
+		return _sheet
+	var last := cell(SIZES.back())
+	var img := Image.create_empty(last.x * PICTURES, int(rows()[SIZES.size() - 1].x) + last.y * SEEDS, false, Image.FORMAT_RGBA8)
+	for i in SIZES.size():
+		var c := cell(SIZES[i])
+		for s in SEEDS:
+			for p in PICTURES:
+				flame(img, Vector2i(p * c.x + c.x / 2, int(rows()[i].x) + (s + 1) * c.y), SIZES[i], s * 23 + 7, float(p) / RATE)
+	_sheet = ImageTexture.create_from_image(img)
+	return _sheet
+
+
+## A flame of size `sz` whose foot is at `p`, painted into `img` as it is at the time `t_`.
+static func flame(img: Image, p: Vector2i, sz: float, sd: int, t_: float) -> void:
 	var tongues := 3 if sz >= 1.5 else 2
 	var step := 2 if sz >= 1.5 else 1
 	for k in tongues:
 		var phase := t_ * (9.0 + float(k)) + float(sd) + float(k) * 2.1
 		var h := maxi(roundi((8.0 + 3.0 * sin(phase) + 2.0 * sin(phase * 1.9)) * sz), 4)
 		var w := maxi(roundi(5.0 * sz), 3)
-		var cx := roundi(p.x + (float(k) - float(tongues - 1) * 0.5) * 3.2 * sz + sin(phase * 0.7) * sz)
-		var base := roundi(p.y)
+		var cx := roundi(float(p.x) + (float(k) - float(tongues - 1) * 0.5) * 3.2 * sz + sin(phase * 0.7) * sz)
 		# a tapered tongue, row by row from its foot up (a leaning tip), three layers: red rim, orange, yellow core
 		var r := 0
 		while r < h:
 			var t := float(r) / float(h)
 			var rw := maxi(roundi(float(w) * (1.0 - pow(t, 1.5))), 1)
 			var lean := roundi(sin(phase + t * 2.5) * t * 2.0 * sz)
-			var y := base - r - step
-			ci.draw_rect(Rect2(cx - rw / 2 + lean, y, rw, step), Color(0.84, 0.20, 0.07))
+			var y := p.y - r - step
+			img.fill_rect(Rect2i(cx - rw / 2 + lean, y, rw, step), RIM)
 			if t < 0.8 and rw > 2:
-				ci.draw_rect(Rect2(cx - (rw - 2) / 2 + lean, y, rw - 2, step), Color(1.0, 0.52, 0.10))
+				img.fill_rect(Rect2i(cx - (rw - 2) / 2 + lean, y, rw - 2, step), BODY)
 			if t < 0.5 and rw > 3:
-				ci.draw_rect(Rect2(cx - (rw - 4) / 2 + lean, y, rw - 4, step), Color(1.0, 0.86, 0.34))
+				img.fill_rect(Rect2i(cx - (rw - 4) / 2 + lean, y, rw - 4, step), CORE)
 			r += step
 
 
-func _smoke(s: Dictionary) -> void:
-	smoke(self, s.at, s.seed, _t, night)
-
-
-## A column of smoke that rises from `root`, drawn on `ci` at the time `t_`, `thick` of its full darkness.
+## A column of smoke that rises from `root`, drawn on `ci` at the time `t_`, `thick` of its full darkness (an engine's wreck: war_fire.gdshader draws the field's own by the same rule).
 static func smoke(ci: CanvasItem, root: Vector2, seed_: int, t_: float, by_night: bool, thick := 1.0) -> void:
 	var sd := seed_ % 89
 	for i in PUFFS:
@@ -144,16 +224,3 @@ static func smoke(ci: CanvasItem, root: Vector2, seed_: int, t_: float, by_night
 		ci.draw_rect(Rect2(q + Vector2(0, size / 4), Vector2(size, size / 2)), col)
 		ci.draw_rect(Rect2(q + Vector2(size / 4, 0), Vector2(size / 2, size)), col)
 		ci.draw_rect(Rect2(q + Vector2(size / 4, size / 4), Vector2(size / 2, size / 3)), light)
-
-
-func _embers(f: Dictionary) -> void:
-	var p: Vector2 = f.at
-	var sd: int = f.seed % 83
-	var n := EMBERS if night else 3
-	for i in n:
-		var ph := fposmod(_t * (0.3 + float(i % 3) * 0.07) + float(i) * 0.37 + float(sd) * 0.017, 1.0)
-		var pos := p + Vector2(sin(ph * 8.0 + float(i) * 2.3) * 9.0 + ph * 26.0, -4.0 - ph * 78.0)
-		var a := (1.0 - ph) * (1.0 if night else 0.6)
-		var col := Color(1.0, 0.62 + 0.3 * (1.0 - ph), 0.2, a)
-		var sz := 2 if ph < 0.45 else 1
-		draw_rect(Rect2(roundi(pos.x), roundi(pos.y), sz, sz), col)

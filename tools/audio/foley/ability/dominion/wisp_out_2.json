@@ -1,5 +1,6 @@
-{"length": 2.2, "rms_db": -20.0, "reverb": {"rt60": 2.8, "mix": 0.22, "predelay_ms": 24, "damp": 5000}, "layers": [
-  {"src": "lib:wikimedia/SingingBowl2.ogg", "at": 0.0, "from": 1.4, "dur": 2.0, "pitch": 4, "hp": 400, "lp": 11000, "fade_in": 60, "fade_out": 1300},
-  {"src": "lib:oga/ghost-breath/ghostbreath.flac", "at": 0.0, "from": 1.9, "dur": 1.2, "pitch": -2, "hp": 600, "lp": 7000, "gain_db": -5, "fade_in": 60, "fade_out": 700},
-  {"src": "lib:kenney/impact-sounds/Audio/impactGlass_light_000.ogg", "at": 0.0, "onset": true, "reverse": true, "pitch": 4, "hp": 2000, "lp": 12000, "gain_db": -14}
+{"length": 2.2, "lufs": -19.4, "reverb": {"rt60": 2.8, "mix": 0.22, "predelay_ms": 18, "damp": 4200}, "layers": [
+  {"src": "lib:wikimedia/Windy_breath/Windy_breath.wav", "at": 0.0, "cut": [0.85, 1.7], "pitch": 2, "gain_db": -2, "hp": 250, "lp": 5000, "fade_in": 10, "fade_out": 500},
+  {"src": "lib:wikimedia/Water_vaporizing_on_hot_stones/Water_vaporizing_on_hot_stones.wav", "at": 0.12, "cut": [1.3, 3.1], "gain_db": -13, "hp": 1200, "fade_in": 60, "fade_out": 1200},
+  {"src": "lib:wikimedia/Binging_glass/Binging_glass.wav", "at": 0.04, "cut": [27.145, 28.695], "pitch": -18.56, "hp": 180, "fade_in": 1, "fade_out": 1300},
+  {"src": "lib:wikimedia/Binging_glass/Binging_glass.wav", "at": 0.3, "cut": [34.085, 35.635], "pitch": -22.56, "gain_db": -6, "hp": 180, "fade_in": 1, "fade_out": 1300}
 ]}

@@ -1,10 +1,22 @@
-{"length": 3.6, "peak_db": -1.0, "reverb": {"rt60": 1.8, "mix": 0.2, "predelay_ms": 14, "damp": 4200}, "eq": [["lowshelf", 120, 1.5], ["peak", 3800, -1.5, 0.8]], "layers": [
-  {"src": "lib:orchestra/VSCO-2-CE-1.1.0/Percussion/bassdrum_rub2_v1.wav", "at": 0.0, "from": 0.5, "dur": 1.0, "lp": 220, "fade_in": 300, "fade_out": 200, "gain_db": -8, "pitch": 0.55},
-  {"src": "lib:orchestra/VSCO-2-CE-1.1.0/Percussion/gongscrape_pp.wav", "at": 0.0, "from": 0.4, "dur": 0.9, "pitch": -4.6, "hp": 90, "lp": 3200, "fade_in": 500, "fade_out": 120, "gain_db": -12},
-  {"src": "lib:orchestra/VSCO-2-CE-1.1.0/Percussion/Anvil_Hit1_v1_Sum.wav", "at": 0.8, "onset": true, "dur": 1.6, "pitch": -7.35, "lp": 3400, "fade_out": 900, "gain_db": -5},
-  {"src": "lib:orchestra/VSCO-2-CE-1.1.0/Percussion/BrakeDrum1_Hammer_v1_Sum.wav", "at": 0.8, "onset": true, "dur": 0.5, "pitch": -6.45, "lp": 3000, "fade_out": 250, "gain_db": -6},
-  {"src": "lib:kenney/impact-sounds/Audio/impactMetal_heavy_001.ogg", "at": 0.8, "onset": true, "pitch": -7.6, "lp": 2000, "gain_db": -7},
-  {"src": "lib:orchestra/VSCO-2-CE-1.1.0/Percussion/gongHit_fff.wav", "at": 0.8, "onset": true, "dur": 2.7, "pitch": -9.35, "lp": 1800, "fade_out": 1500, "gain_db": -9},
-  {"src": "lib:orchestra/VSCO-2-CE-1.1.0/Percussion/BDrumNewhit_v6_rr1_Sum.wav", "at": 0.8, "onset": true, "dur": 1.4, "lp": 260, "fade_out": 600, "gain_db": -4, "pitch": 0.55},
-  {"src": "lib:orchestra/VSCO-2-CE-1.1.0/Percussion/gongscrape_mf.wav", "at": 0.95, "from": 1.0, "dur": 2.6, "pitch": -5.6, "hp": 80, "lp": 2800, "fade_in": 250, "fade_out": 1200, "gain_db": -13},
-  {"src": "lib:orchestra/VSCO-2-CE-1.1.0/Percussion/Ratchet1-Slow_v1_rr1_Sum.wav", "at": 1.0, "onset": true, "dur": 2.4, "pitch": -11.35, "hp": 60, "lp": 1400, "fade_in": 300, "fade_out": 1200, "gain_db": -18}]}
+{"length": 5.0, "lufs": -18.93, "reverb": {"rt60": 2.8, "mix": 0.2, "predelay_ms": 18, "damp": 4200}, "env": [[0, -2], [0.77, -2], [0.8, 0], [0.9500000000000001, 0], [1.5, -4], [3.3, -6]], "layers": [
+  {"src": "lib:oga/stone-door/stone_door.ogg", "at": 0.0, "cut": [0.14, 1.1], "pitch": -6, "gain_db": -4, "hp": 50, "lp": 3500, "fade_in": 40, "fade_out": 150},
+  {"src": "lib:wikimedia/Grinding_and_tapping_ro/Grinding_and_tapping_ro.wav", "at": 0.0, "cut": [13.2, 14.1], "pitch": -9, "gain_db": -4, "hp": 50, "lp": 3500, "fade_in": 40, "fade_out": 100},
+  {"src": "lib:wikimedia/Metal_cabinet_door_jarring/Metal_cabinet_door_jarring.wav", "at": 0.0, "cut": [10.6, 11.6], "pitch": -10, "gain_db": -7, "hp": 55, "lp": 2500, "fade_in": 150, "fade_out": 120},
+  {"src": "lib:oga/chain-winch-sounds/winch/winch - Marker #2.wav", "at": 0.1, "cut": [0.33, 0.9], "pitch": -7, "gain_db": -10, "hp": 80, "lp": 5000, "fade_in": 20, "fade_out": 80},
+  {"src": "lib:wikimedia/Gong_or_bell_vibrant/Gong_or_bell_vibrant.wav", "at": 0.8, "cut": [30.13, 31.69], "pitch": -16.73, "hp": 45, "fade_in": 1, "fade_out": 2600},
+  {"src": "lib:wikimedia/Gong_or_bell_vibrant/Gong_or_bell_vibrant.wav", "at": 0.8, "cut": [56.0, 58.968], "pitch": -4.73, "gain_db": -5, "hp": 45, "fade_in": 1, "fade_out": 2400},
+  {"src": "lib:wikimedia/Hitting_a_wire_cage/Hitting_a_wire_cage.wav", "at": 0.8, "cut": [0.805, 2.4], "pitch": -7, "gain_db": -2, "hp": 45, "fade_in": 1, "fade_out": 900},
+  {"src": "lib:oga/dynamite-sound-effect/Dynamite with sensor.wav", "at": 0.8, "cut": [1.626, 2.9], "gain_db": -1, "hp": 38, "lp": 300, "fade_in": 1, "fade_out": 800},
+  {"src": "lib:oga/cave-in/cave_in_-_starninjas_0.ogg", "at": 0.84, "cut": [1.4, 3.2], "pitch": -4, "gain_db": -8, "hp": 60, "lp": 6000, "fade_in": 3.0, "fade_out": 800},
+  {"src": "lib:oga/fire-staff-sound-effects/legit_audio_fire_staff_-_free_0/LEGIT Audio_FIRE STAFF - FREE/Wavs/LEGIT_FIR_Fire_Staff 1-Audio.wav", "at": 1.25, "cut": [0.0, 0.8], "pitch": -2, "gain_db": -12.0, "hp": 120, "lp": 7000, "fade_in": 10, "fade_out": 400},
+  {"src": "lib:oga/fire-staff-sound-effects/legit_audio_fire_staff_-_free_0/LEGIT Audio_FIRE STAFF - FREE/Wavs/LEGIT_FIR_Fire_Staff 3-Audio.wav", "at": 1.52, "cut": [0.0, 0.8], "pitch": -1, "gain_db": -11.5, "hp": 120, "lp": 7000, "fade_in": 10, "fade_out": 400},
+  {"src": "lib:oga/fire-staff-sound-effects/legit_audio_fire_staff_-_free_0/LEGIT Audio_FIRE STAFF - FREE/Wavs/LEGIT_FIR_Fire_Staff 19-Audio.wav", "at": 1.79, "cut": [0.0, 0.8], "gain_db": -11.0, "hp": 120, "lp": 7000, "fade_in": 10, "fade_out": 400},
+  {"src": "lib:oga/fire-staff-sound-effects/legit_audio_fire_staff_-_free_0/LEGIT Audio_FIRE STAFF - FREE/Wavs/LEGIT_FIR_Fire_Staff 1-Audio.wav", "at": 2.06, "cut": [0.0, 0.8], "pitch": 1, "gain_db": -10.5, "hp": 120, "lp": 7000, "fade_in": 10, "fade_out": 400},
+  {"src": "lib:oga/fire-staff-sound-effects/legit_audio_fire_staff_-_free_0/LEGIT Audio_FIRE STAFF - FREE/Wavs/LEGIT_FIR_Fire_Staff 3-Audio.wav", "at": 2.33, "cut": [0.0, 0.8], "pitch": 2, "gain_db": -10.0, "hp": 120, "lp": 7000, "fade_in": 10, "fade_out": 400},
+  {"src": "repo:tools/audio/music/render/voice_decree_3.wav", "at": 0.9, "cut": [0.2, 4.2], "gain_db": -9, "hp": 60, "lp": 2000, "fade_in": 400, "fade_out": 1700},
+  {"src": "lib:oga/75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_rock_falling_09.ogg", "at": 0.9, "onset": true, "pitch": -2.0, "gain_db": -12.0, "hp": 60, "lp": 7000.0, "fade_in": 3.0, "fade_out": 180},
+  {"src": "lib:oga/75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_rock_falling_02.ogg", "at": 1.144, "onset": true, "pitch": -4.0, "gain_db": -14.25, "hp": 60, "lp": 6250.0, "fade_in": 3.0, "fade_out": 180},
+  {"src": "lib:oga/75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_rock_falling_04.ogg", "at": 1.544, "onset": true, "pitch": -3.0, "gain_db": -16.5, "hp": 60, "lp": 5500.0, "fade_in": 3.0, "fade_out": 180},
+  {"src": "lib:oga/75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_rock_falling_06.ogg", "at": 2.036, "onset": true, "pitch": -2.0, "gain_db": -18.75, "hp": 60, "lp": 4750.0, "fade_in": 3.0, "fade_out": 180},
+  {"src": "lib:oga/75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_rock_falling_08.ogg", "at": 2.6, "onset": true, "pitch": -4.0, "gain_db": -21.0, "hp": 60, "lp": 4000.0, "fade_in": 3.0, "fade_out": 180}
+]}

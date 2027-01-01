@@ -29,6 +29,8 @@ const DUCKS := {
 	&"hd_land": -8.0, &"hd_shut": -5.0, &"v_swallow_take": -6.0,
 	&"smite_crack": -6.0, &"mirror_shatter": -5.0, &"dr_burn": -4.0, &"wf_erupt": -5.0, &"wf_impact": -5.0, &"hm_erupt": -5.0, &"hg_roar": -4.0,
 	&"dr_ignite": -5.0, &"gatebelow_open": -4.0, &"gatebelow_close": -5.0, &"serpent_rise": -4.0, &"tn_form": -4.0, &"drama_toll": -6.0,
+	&"dom_wall": -2.0, &"dom_speak": -5.0, &"dom_crack": -3.0, &"dom_break": -6.0, &"br_return": -3.0, &"er_crash": -5.0, &"ed_tear": -5.0, &"cg_shut": -6.0,
+	&"q_sealed_hit": -6.0,
 }
 const DUCK_BUSES := [&"Music", &"Ambience"]
 const DUCK_REACH := {&"SFX": 1.0, &"SFX_Mid": 0.75, &"SFX_Far": 0.5}
@@ -49,7 +51,7 @@ const AFTERMATH := {&"jg_crumble": [&"debris_big", 0.25], &"hs_fissure": [&"debr
 	&"wf_land": [&"debris_fall", 0.2]}
 const AFTER_REST := 0.5
 ## The echo of a great blow (docs/superpowers/specs/2026-12-31-power-sounds.md): the blow's cue -> [what comes back from the walls and the hills, in
-## stereo, seconds later, dB on top of the blow's own call]. Its kind is the blow's: thunder, a blast, stone, water, fire or wind. One echo cue
+## stereo, seconds later, dB on top of the blow's own call]. Its kind is the blow's: thunder, a blast, stone, water, fire, wind, a church or its bell. One echo cue
 ## sounds at most every ECHO_REST seconds, so a barrage rolls instead of piling up. `-- --echo=off` leaves out the echoes, the voices and the town's
 ## answer.
 const ECHO := {
@@ -59,6 +61,10 @@ const ECHO := {
 	&"dr_ignite": [&"echo_fire", 0.3, 2.0], &"solar_blaze": [&"echo_fire", 0.35, 4.0], &"ts_crash": [&"echo_water", 0.4, 0.0],
 	&"tn_form": [&"echo_wind", 1.0, -5.0], &"tn_dissipate": [&"echo_wind", 0.5, -8.0],
 	&"gatebelow_open": [&"echo_stone", 1.1, -1.0], &"gatebelow_close": [&"echo_stone", 1.1, -1.0], &"serpent_rise": [&"echo_stone", 0.9, -2.0],
+	&"q_anathema": [&"echo_bell", 0.5, -6.0], &"dom_wall": [&"echo_church", 0.4, -6.0], &"dom_speak": [&"echo_church", 0.45, 0.0], &"dom_break": [&"echo_church", 0.45, -2.0],
+	&"q_noleave": [&"echo_bell", 1.1, -4.0], &"br_return": [&"echo_wind", 0.4, -6.0], &"er_crash": [&"echo_stone", 0.4, 0.0], &"di_bell": [&"echo_bell", 1.35, 0.0],
+	&"ed_tear": [&"echo_stone", 0.4, 1.0], &"fe_posts": [&"echo_stone", 1.2, -5.0], &"cg_rise": [&"echo_bell", 1.3, -2.0], &"cg_shut": [&"echo_bell", 0.5, -1.0],
+	&"q_sealed_hit": [&"echo_bell", 0.5, 0.0],
 }
 const ECHO_REST := 1.2
 ## The god's voice under a great blow: cue -> [the god's choir, seconds later, dB on top of the blow's call], far under the blow (12 dB or more as
@@ -67,6 +73,9 @@ const VOICE := {
 	&"smite_crack": [&"voice_ruin", 0.25, -4.0], &"scatter_boom": [&"voice_ruin", 0.25, -1.0], &"quake_open": [&"voice_ruin", 0.3, 0.0], &"dr_roar": [&"voice_ruin", 0.3, 1.0],
 	&"cf_erupt": [&"voice_ruin", 0.3, -2.0], &"sky_clap": [&"voice_ruin", 0.3, 2.0], &"ts_crash": [&"voice_ruin", 0.25, -1.0], &"tn_form": [&"voice_ruin", 1.0, -6.0],
 	&"solar_blaze": [&"voice_ruin", 0.2, 5.0], &"gatebelow_open": [&"voice_death", 0.8, -1.0], &"serpent_rise": [&"voice_death", 0.8, -1.0],
+	&"dom_wall": [&"voice_dominion", 0.3, -5.0], &"dom_speak": [&"voice_dominion", 0.3, 0.0], &"dom_break": [&"voice_dominion", 0.3, 0.0],
+	&"er_crash": [&"voice_decree", 0.3, 0.0], &"di_bell": [&"voice_decree", 1.1, 0.0], &"ed_tear": [&"voice_decree", 0.3, 0.0], &"cg_shut": [&"voice_decree", 0.3, -1.0],
+	&"q_sealed_hit": [&"voice_decree", 0.3, 0.0],
 }
 const VOICE_REST := 4.0
 ## A blow with an echo that ducks at least so much shakes the town: `shook` tells whoever answers for it (Ambience).
@@ -180,7 +189,7 @@ const CATALOG := {
 	&"q_pestilence": {"path": "res://assets/audio/ability/quiet/q_pestilence_%d.wav", "variants": 3, "db": 1.2},
 	&"q_ember": {"path": "res://assets/audio/ability/quiet/q_ember_%d.wav", "variants": 3, "db": -0.8, "voices": 2, "jitter": 0.05},
 	&"q_ember_hit": {"path": "res://assets/audio/ability/quiet/q_ember_hit_%d.wav", "variants": 3, "db": 2.8, "voices": 2, "jitter": 0.05},
-	&"q_noleave": {"path": "res://assets/audio/ability/quiet/q_noleave_%d.wav", "variants": 3, "db": 0.5, "voices": 2, "jitter": 0.05},
+	&"q_noleave": {"path": "res://assets/audio/ability/quiet/q_noleave_%d.wav", "variants": 3, "db": 0.5, "voices": 2, "jitter": 0.01},
 	&"q_belllies": {"path": "res://assets/audio/ability/quiet/q_belllies.wav", "db": 1.2},
 	&"q_magnify": {"path": "res://assets/audio/ability/quiet/q_magnify.wav", "db": -1.3},
 	&"q_abolition": {"path": "res://assets/audio/ability/quiet/q_abolition.wav", "db": 1.0},
@@ -188,7 +197,7 @@ const CATALOG := {
 	&"q_bound": {"path": "res://assets/audio/ability/quiet/q_bound_%d.wav", "variants": 3, "db": 0.5, "voices": 2, "jitter": 0.05},
 	# The Sealed Verdict: a quill writing a district into the brass ledger, the clasp shut on it; and its one bell stroke.
 	&"q_sealed": {"path": "res://assets/audio/ability/quiet/q_sealed_%d.wav", "variants": 3, "db": 0.5, "voices": 2, "jitter": 0.05},
-	&"q_sealed_hit": {"path": "res://assets/audio/ability/quiet/q_sealed_hit_%d.wav", "variants": 3, "db": 2.0, "voices": 2, "jitter": 0.05},
+	&"q_sealed_hit": {"path": "res://assets/audio/ability/quiet/q_sealed_hit_%d.wav", "variants": 3, "db": 2.0, "voices": 2, "jitter": 0.01},
 	&"q_unseen": {"path": "res://assets/audio/ability/quiet/q_unseen.wav", "db": 1.0},
 	# The Veil's seven (Veil authority powers spec 6; tools/audio/foley/ability/veil/): the silent god's cues are quiet, low and close --
 	# a breath, cloth, a held low note, a lamp guttering -- never a bang, a scream or an alarm. A cast cue v_<key> each, Evernight's held
@@ -298,24 +307,23 @@ const CATALOG := {
 	&"er_crash": {"path": "res://assets/audio/ability/decree/er_crash_%d.wav", "variants": 3, "db": 2.3, "voices": 2, "jitter": 0.05},
 	# Disorder's crooked bell: two chimes a little out of tune with each other, and a lower toll that does not fit, struck as
 	# the crooked bell is seen to toll (0.85 s).
-	&"di_bell": {"path": "res://assets/audio/ability/decree/di_bell_%d.wav", "variants": 3, "db": 1.8, "voices": 2, "jitter": 0.05},
+	&"di_bell": {"path": "res://assets/audio/ability/decree/di_bell_%d.wav", "variants": 3, "db": 1.8, "voices": 2, "jitter": 0.01},
 	# Eminent Domain: a low groan as the strip is claimed, then the demolition roar as everything on it comes down.
 	&"ed_roar": {"path": "res://assets/audio/ability/decree/ed_roar_%d.wav", "variants": 3, "db": 2.5, "voices": 2, "jitter": 0.05},
 	# Fenced Rule: iron posts driven into the ground one after another round the ring, the last struck home with a long ring.
 	&"fe_posts": {"path": "res://assets/audio/ability/decree/fe_posts_%d.wav", "variants": 3, "db": 3.5, "voices": 2, "jitter": 0.05},
 	# The Closing Cage: the brass bars rise out of the ground with a clang and begin to grind; the grind of them closing in
 	# (a loop, faded out at the end); and the cage shutting on its middle.
-	&"cg_rise": {"path": "res://assets/audio/ability/decree/cg_rise_%d.wav", "variants": 3, "db": 3.0, "voices": 2, "jitter": 0.05},
+	&"cg_rise": {"path": "res://assets/audio/ability/decree/cg_rise_%d.wav", "variants": 3, "db": 3.0, "voices": 2, "jitter": 0.01},
 	&"cg_grind": {"path": "res://assets/audio/ability/decree/cg_grind.wav", "db": 0.0, "loop": true},
-	&"cg_shut": {"path": "res://assets/audio/ability/decree/cg_shut_%d.wav", "variants": 3, "db": 3.0, "voices": 2, "jitter": 0.05},
+	&"cg_shut": {"path": "res://assets/audio/ability/decree/cg_shut_%d.wav", "variants": 3, "db": 3.0, "voices": 2, "jitter": 0.01},
 	# Buildings and the town: recordings (tools/audio/foley/building/). A building or tree coming down (Town plays them) is capped at four voices each, so a
 	# stone rain felling a dozen things at once is a roar, not a pile-up.
 	&"collapse_stone": {"path": "res://assets/audio/building/collapse_stone_%d.wav", "variants": 5, "db": -0.1, "voices": 4, "jitter": 0.08},
 	&"collapse_timber": {"path": "res://assets/audio/building/collapse_timber_%d.wav", "variants": 5, "db": -0.7, "voices": 4, "jitter": 0.08},
 	&"collapse_tree": {"path": "res://assets/audio/building/collapse_tree_%d.wav", "variants": 5, "db": -0.3, "voices": 4, "jitter": 0.1},
 	&"town_bell": {"path": "res://assets/audio/building/town_bell.wav", "db": -1.5},
-	# Dominion's own moments (skill-tree audit): the mind -- whispers, breath, bowls, drones, choir -- in place of borrowed
-	# Heaven Splitter, Nova and Judgement cues.
+	# Dominion's own moments: a church waking -- glass, organ, high voices (docs/superpowers/specs/2027-01-01-holy-power-sounds.md).
 	&"dom_trance": {"path": "res://assets/audio/ability/dominion/dom_trance_%d.wav", "variants": 3, "db": -2.0, "voices": 2},
 	&"dom_sinner": {"path": "res://assets/audio/ability/dominion/dom_sinner_%d.wav", "variants": 3, "db": 0.9, "voices": 2},
 	&"dom_bind": {"path": "res://assets/audio/ability/dominion/dom_bind_%d.wav", "variants": 3, "db": -1.5, "voices": 2},
@@ -325,6 +333,10 @@ const CATALOG := {
 	&"dom_speak": {"path": "res://assets/audio/ability/dominion/dom_speak_%d.wav", "variants": 3, "db": 0.7, "voices": 2},
 	&"dom_strain": {"path": "res://assets/audio/ability/dominion/dom_strain_%d.wav", "variants": 3, "db": -3.6, "voices": 2},
 	&"dom_break": {"path": "res://assets/audio/ability/dominion/dom_break_%d.wav", "variants": 3, "db": -0.7, "voices": 2},
+	# What is heard for as long as a window of light stands (Clear Mind, Sacred Sanctuary), and when a cloud draws over it.
+	&"dom_hold_calm": {"path": "res://assets/audio/ability/dominion/dom_hold_calm.wav", "db": -5.0, "voices": 2, "loop": true},
+	&"dom_hold_ward": {"path": "res://assets/audio/ability/dominion/dom_hold_ward.wav", "db": -5.0, "voices": 2, "loop": true},
+	&"dom_close": {"path": "res://assets/audio/ability/dominion/dom_close_%d.wav", "variants": 3, "db": -4.0, "voices": 2},
 	# Ruin's own (skill-tree sound audit): Smite, Scatter Strike, Light of Solaris, Wrath of the Sky, Earthshatter.
 	&"smite_call": {"path": "res://assets/audio/ability/ruin/smite_call_%d.wav", "variants": 3, "db": -2.0, "voices": 2, "jitter": 0.05},
 	&"smite_strike": {"path": "res://assets/audio/ability/ruin/smite_strike_%d.wav", "variants": 3, "db": 0.9, "voices": 4, "jitter": 0.08},
@@ -479,6 +491,11 @@ const CATALOG := {
 	&"msn_rebuild": {"path": "res://assets/audio/mission/msn_rebuild_%d.wav", "variants": 2, "db": -0.6, "voices": 1, "jitter": 0.05},
 	&"msn_rope": {"path": "res://assets/audio/mission/msn_rope_%d.wav", "variants": 3, "db": 0.6, "voices": 1, "jitter": 0.05},
 	&"msn_lock": {"path": "res://assets/audio/mission/msn_lock_%d.wav", "variants": 3, "db": -5.5, "voices": 1, "jitter": 0.05},
+	# What the Crusade battle and the Cube's rite once borrowed from the Closing Cage and the Will-o'-Wisp, kept as it was when those got new sounds.
+	&"war_ratchet": {"path": "res://assets/audio/mission/war_ratchet_%d.wav", "variants": 3, "db": -2.5, "voices": 2, "jitter": 0.05},
+	&"war_unbar": {"path": "res://assets/audio/mission/war_unbar_%d.wav", "variants": 3, "db": 3.0, "voices": 2, "jitter": 0.05},
+	&"cube_rise": {"path": "res://assets/audio/mission/cube_rise_%d.wav", "variants": 3, "db": 3.0, "voices": 2, "jitter": 0.05},
+	&"cube_hum": {"path": "res://assets/audio/mission/cube_hum.wav", "db": -4.9, "voices": 2, "loop": true},
 	# == skill-tree sound pass: Death ==
 	# The risen (every Death power that raises the dead): a bite's tear and snap, cut down to a crunch of bone, falling to ash; a wraith's cold touch.
 	&"undead_bite": {"path": "res://assets/audio/ability/death/undead_bite_%d.wav", "variants": 3, "db": -4.5, "voices": 2, "jitter": 0.08},
@@ -535,15 +552,16 @@ const CATALOG := {
 	&"bd_snap": {"path": "res://assets/audio/ability/decree/bd_snap_%d.wav", "variants": 3, "db": -1.2, "voices": 1, "jitter": 0.05},
 	# Erasing Distance: the ground stretching as it folds, and the whip crack of the spring back.
 	&"er_fold": {"path": "res://assets/audio/ability/decree/er_fold_%d.wav", "variants": 3, "db": 3.2, "voices": 1, "jitter": 0.05},
-	&"er_spring": {"path": "res://assets/audio/ability/decree/er_spring_%d.wav", "variants": 3, "db": -2.8, "voices": 1, "jitter": 0.05},
+	&"er_spring": {"path": "res://assets/audio/ability/decree/er_spring_%d.wav", "variants": 3, "db": -2.8, "voices": 1, "jitter": 0.01},
 	# Disorder: two bowls beating out of tune while the law holds (a loop), and the bell set true as it lifts.
 	&"di_drone": {"path": "res://assets/audio/ability/decree/di_drone.wav", "db": -12.5, "voices": 2, "loop": true},
 	&"di_lift": {"path": "res://assets/audio/ability/decree/di_lift_%d.wav", "variants": 3, "db": -4.0, "voices": 1, "jitter": 0.05},
 	# Eminent Domain: the rubble settling in its heaps. The Closing Cage: a brass bar striking stone.
+	&"ed_tear": {"path": "res://assets/audio/ability/decree/ed_tear_%d.wav", "variants": 3, "db": 2.0, "voices": 2, "jitter": 0.05},
 	&"ed_settle": {"path": "res://assets/audio/ability/decree/ed_settle_%d.wav", "variants": 3, "db": -5.1, "voices": 2, "jitter": 0.05},
 	&"cg_clang": {"path": "res://assets/audio/ability/decree/cg_clang_%d.wav", "variants": 3, "db": -2.5, "voices": 2, "jitter": 0.05},
 	# The Sealed Verdict: a heavy clock's tick over the last ten seconds, and the bell lowered over the last five.
-	&"sv_tick": {"path": "res://assets/audio/ability/decree/sv_tick_%d.wav", "variants": 3, "db": -1.8, "voices": 1, "jitter": 0.05},
+	&"sv_tick": {"path": "res://assets/audio/ability/decree/sv_tick_%d.wav", "variants": 3, "db": -1.8, "voices": 1, "jitter": 0.01},
 	&"sv_dusk": {"path": "res://assets/audio/ability/decree/sv_dusk_%d.wav", "variants": 3, "db": -0.9, "voices": 1, "jitter": 0.05},
 	# == skill-tree sound pass: Dominion and Veil ==
 	# Mind Whisper: the mind turning at the one whispered to, and the breath out when the whisper lets go.
@@ -617,8 +635,12 @@ const CATALOG := {
 	&"echo_water": {"path": "res://assets/audio/ability/echo/echo_water_%d.wav", "variants": 3, "db": -3.0, "voices": 2, "jitter": 0.05},
 	&"echo_fire": {"path": "res://assets/audio/ability/echo/echo_fire_%d.wav", "variants": 3, "db": -3.0, "voices": 2, "jitter": 0.05},
 	&"echo_wind": {"path": "res://assets/audio/ability/echo/echo_wind_%d.wav", "variants": 3, "db": -3.0, "voices": 2, "jitter": 0.05},
+	&"echo_church": {"path": "res://assets/audio/ability/echo/echo_church_%d.wav", "variants": 3, "db": -3.0, "voices": 2},
+	&"echo_bell": {"path": "res://assets/audio/ability/echo/echo_bell_%d.wav", "variants": 3, "db": -3.0, "voices": 3},
 	&"voice_ruin": {"path": "res://assets/audio/ability/echo/voice_ruin_%d.wav", "variants": 3, "db": -8.0, "voices": 2},
 	&"voice_death": {"path": "res://assets/audio/ability/echo/voice_death_%d.wav", "variants": 3, "db": -8.0, "voices": 2},
+	&"voice_dominion": {"path": "res://assets/audio/ability/echo/voice_dominion_%d.wav", "variants": 3, "db": -8.0, "voices": 2},
+	&"voice_decree": {"path": "res://assets/audio/ability/echo/voice_decree_%d.wav", "variants": 3, "db": -8.0, "voices": 2},
 	# The drama (docs/superpowers/specs/2026-12-31-drama.md, heard): the breath held before a sight that comes late and the toll of the last blow
 	# (GreatMoment), what the town answers a great blow with, the beds of its mood and of the aftermath, and the aftermath's crows and one far bell (Ambience).
 	&"drama_breath": {"path": "res://assets/audio/ambience/drama_breath_%d.wav", "variants": 3, "db": -4.0, "voices": 1},

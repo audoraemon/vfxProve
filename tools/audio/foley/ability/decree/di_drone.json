@@ -1,6 +1,10 @@
-{"length": 6.0, "loop": true, "peak_db": -3.0, "reverb": {"rt60": 2.0, "mix": 0.22, "predelay_ms": 18, "damp": 4000}, "eq": [["lowshelf", 160, 0.0], ["peak", 3200, -2.0, 0.8]], "layers": [
-  {"src": "lib:wikimedia/SingingBowl1.ogg", "at": 0.0, "from": 1.0, "dur": 7.0, "pitch": -5, "hp": 120, "lp": 3000, "fade_in": 700, "fade_out": 700, "gain_db": -4},
-  {"src": "lib:wikimedia/SingingBowl1.ogg", "at": 0.0, "from": 1.0, "dur": 7.0, "pitch": -4.82, "hp": 120, "lp": 2600, "fade_in": 700, "fade_out": 700, "gain_db": -6},
-  {"src": "lib:wikimedia/SingingBowl2.ogg", "at": 3.0, "from": 2.5, "dur": 7.0, "pitch": -5.1, "hp": 120, "lp": 2800, "fade_in": 700, "fade_out": 700, "gain_db": -5},
-  {"src": "lib:wikimedia/SingingBowl2.ogg", "at": 3.0, "from": 2.5, "dur": 7.0, "pitch": -4.95, "hp": 120, "lp": 2400, "fade_in": 700, "fade_out": 700, "gain_db": -7},
-  {"src": "lib:orchestra/VSCO-2-CE-1.1.0/Keys/Organ/Quiet/NT5_PedalQuiet_064_rr1.wav", "at": 1.5, "from": 1.5, "dur": 7.0, "pitch": -12, "hp": 35, "lp": 450, "fade_in": 700, "fade_out": 700, "gain_db": -12}]}
+{"length": 12.0, "lufs": -14.45, "loop": true, "reverb": {"rt60": 3.0, "mix": 0.22, "predelay_ms": 18, "damp": 4200}, "layers": [
+  {"src": "lib:wikimedia/Gong_or_bell_vibrant/Gong_or_bell_vibrant.wav", "at": 0.0, "cut": [39.85, 42.15], "pitch": -4.73, "gain_db": -3, "hp": 70, "lp": 2400, "fade_in": 1500, "fade_out": 500, "reverse": true},
+  {"src": "lib:wikimedia/Gong_or_bell_vibrant/Gong_or_bell_vibrant.wav", "at": 3.1, "cut": [0.33, 2.63], "pitch": -5.73, "gain_db": -5, "hp": 70, "lp": 2400, "fade_in": 1500, "fade_out": 500, "reverse": true},
+  {"src": "lib:wikimedia/Gong_or_bell_vibrant/Gong_or_bell_vibrant.wav", "at": 6.0, "cut": [30.18, 32.48], "pitch": 1.27, "gain_db": -3, "hp": 70, "lp": 2400, "fade_in": 1500, "fade_out": 500, "reverse": true},
+  {"src": "lib:wikimedia/Gong_or_bell_vibrant/Gong_or_bell_vibrant.wav", "at": 8.9, "cut": [56.05, 58.35], "pitch": -5.23, "gain_db": -5, "hp": 70, "lp": 2400, "fade_in": 1500, "fade_out": 500, "reverse": true},
+  {"src": "lib:wikimedia/Gong_or_bell_vibrant/Gong_or_bell_vibrant.wav", "at": 0.0, "cut": [15.0, 28.0], "pitch": 7.4, "gain_db": -2, "hp": 60, "lp": 1000, "fade_in": 1700, "fade_out": 1700},
+  {"src": "lib:wikimedia/Rainstick_1_/Rainstick_1_.wav", "at": 0.0, "cut": [2.0, 13.7], "pitch": 2, "gain_db": -17, "hp": 900, "lp": 8000, "fade_in": 1700, "fade_out": 1700, "reverse": true},
+  {"src": "lib:oga/tree-creaking/tree_creak.flac", "at": 4.2, "cut": [0.95, 1.8], "pitch": -10, "gain_db": -15, "hp": 60, "lp": 1800, "fade_in": 300, "fade_out": 400, "reverse": true},
+  {"src": "lib:wikimedia/Grinding_and_tapping_ro/Grinding_and_tapping_ro.wav", "at": 9.4, "cut": [13.3, 14.7], "pitch": -8, "gain_db": -14, "hp": 55, "lp": 2000, "fade_in": 300, "fade_out": 400, "reverse": true}
+]}

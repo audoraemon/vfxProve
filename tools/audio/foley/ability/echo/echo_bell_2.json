@@ -1,0 +1,5 @@
+{"length": 7.0, "lufs": -20.0, "stereo": true, "reverb": {"rt60": 5.0, "mix": 0.45, "predelay_ms": 18, "damp": 4200}, "layers": [
+  {"src": "lib:wikimedia/Gong_or_bell_vibrant/Gong_or_bell_vibrant.wav", "at": 0.0, "cut": [0.28, 4.085], "pitch": -4.73, "hp": 70, "lp": 1700, "fade_in": 1, "fade_out": 3000, "pan": [[0, 0.7], [3.5, -0.6]]},
+  {"src": "lib:wikimedia/Gong_or_bell_vibrant/Gong_or_bell_vibrant.wav", "at": 0.5, "cut": [30.13, 33.554], "pitch": -4.73, "gain_db": -6, "hp": 70, "lp": 1100, "fade_in": 1, "fade_out": 3000, "pan": [[0, -0.7], [3.5, 0.6]]},
+  {"src": "lib:wikimedia/Gong_or_bell_vibrant/Gong_or_bell_vibrant.wav", "at": 1.15, "cut": [39.8, 42.844], "pitch": -4.73, "gain_db": -12, "hp": 70, "lp": 700, "fade_in": 1, "fade_out": 2800, "pan": [[0, 0.7], [3.5, -0.6]]}
+]}

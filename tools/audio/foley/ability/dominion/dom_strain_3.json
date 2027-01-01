@@ -1,5 +1,13 @@
-{"length": 2.2, "rms_db": -16.0, "reverb": {"rt60": 2.8, "mix": 0.22, "predelay_ms": 24, "damp": 5000}, "layers": [
-  {"src": "repo:tools/audio/music/render/dom_choir_strain.wav", "at": 0.0, "from": 0.0, "dur": 2.2, "hp": 60, "lp": 11000, "fade_in": 50, "fade_out": 150, "pitch": 1.0},
-  {"src": "lib:oga/droning-sound-effects/drone64.wav", "at": 0.0, "from": 47.0, "dur": 2.0, "hp": 200, "lp": 6000, "gain_db": -8, "fade_in": 1200, "fade_out": 150, "pitch": 1.0},
-  {"src": "lib:kenney/impact-sounds/Audio/impactGlass_light_001.ogg", "at": 1.612, "onset": true, "pitch": -3.98, "hp": 1500, "lp": 12000, "gain_db": -11.1}
+{"length": 2.2, "lufs": -18.0, "env": [[0, -12], [1.2, -3], [1.75, 0]], "reverb": {"rt60": 1.6, "mix": 0.14, "predelay_ms": 18, "damp": 4200}, "layers": [
+  {"src": "repo:tools/audio/music/render/church_torn_3.wav", "at": 0.0, "cut": [0.0, 2.1], "hp": 40, "lp": 8000, "fade_in": 150, "fade_out": 250},
+  {"src": "lib:wikimedia/Rusty_metal_door_clasp/Rusty_metal_door_clasp.wav", "at": 0.35, "cut": [10.03, 10.28], "pitch": -7, "gain_db": -10, "hp": 150, "lp": 6000, "fade_in": 30, "fade_out": 150},
+  {"src": "lib:oga/tree-creaking/tree_creak.flac", "at": 0.5, "cut": [0.5, 1.2], "pitch": -4, "gain_db": -8, "hp": 100, "lp": 5000, "fade_in": 100, "fade_out": 200},
+  {"src": "lib:oga/75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_glass_breaking_03.ogg", "at": 0.35, "onset": true, "pitch": -2, "gain_db": -17.0, "hp": 500, "lp": 10000, "fade_in": 3.0, "fade_out": 110},
+  {"src": "lib:oga/75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_glass_breaking_04.ogg", "at": 0.735, "onset": true, "pitch": -3, "gain_db": -15.8, "hp": 500, "lp": 10000, "fade_in": 3.0, "fade_out": 110},
+  {"src": "lib:oga/75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_glass_breaking_05.ogg", "at": 0.976, "onset": true, "pitch": -4, "gain_db": -14.6, "hp": 500, "lp": 10000, "fade_in": 3.0, "fade_out": 110},
+  {"src": "lib:oga/75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_glass_breaking_06.ogg", "at": 1.181, "onset": true, "pitch": -2, "gain_db": -13.4, "hp": 500, "lp": 10000, "fade_in": 3.0, "fade_out": 110},
+  {"src": "lib:oga/75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_glass_breaking_01.ogg", "at": 1.366, "onset": true, "pitch": -3, "gain_db": -12.2, "hp": 500, "lp": 10000, "fade_in": 3.0, "fade_out": 110},
+  {"src": "lib:oga/75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_glass_breaking_02.ogg", "at": 1.538, "onset": true, "pitch": -4, "gain_db": -11.0, "hp": 500, "lp": 10000, "fade_in": 3.0, "fade_out": 110},
+  {"src": "lib:oga/75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_glass_breaking_03.ogg", "at": 1.7, "onset": true, "pitch": -2, "gain_db": -9.8, "hp": 500, "lp": 10000, "fade_in": 3.0, "fade_out": 110},
+  {"src": "lib:oga/earthquake-and-open-sesame/shake.flac", "at": 0.0, "cut": [3.0, 5.1], "pitch": 3.0, "gain_db": -5, "hp": 62, "lp": 220, "fade_in": 900, "fade_out": 250}
 ]}

@@ -1,7 +1,21 @@
-{"length": 1.8, "rms_db": -19.89, "reverb": {"rt60": 1.0, "mix": 0.1, "predelay_ms": 6, "damp": 4000}, "eq": [["lowshelf", 220, -6.0], ["peak", 2800, 2.0, 0.8]], "layers": [
-  {"src": "lib:oga/80-cc0-rpg-sfx/80-CC0-RPG-SFX_0/chain_03.ogg", "at": 0.0, "hp": 300, "lp": 6000, "fade_out": 120, "gain_db": -3, "pitch": 0.55},
-  {"src": "lib:orchestra/VSCO-2-CE-1.1.0/Percussion/bassdrum_rub1_v1.wav", "at": 0.0, "dur": 0.7, "lp": 380, "fade_in": 300, "fade_out": 100, "gain_db": -8, "pitch": 0.4},
-  {"src": "lib:orchestra/VSCO-2-CE-1.1.0/Percussion/Anvil_Hit1_v1_Sum.wav", "at": 0.6, "pitch": -6.35, "lp": 1800, "dur": 1.0, "fade_out": 500, "gain_db": -2},
-  {"src": "lib:oga/100-cc0-sfx/100-CC0-SFX_0/slam_07.ogg", "at": 0.6, "pitch": -4.45, "lp": 2200, "gain_db": -1},
-  {"src": "lib:oga/80-cc0-rpg-sfx/80-CC0-RPG-SFX_0/lock_01.ogg", "at": 0.66, "pitch": -1.6, "gain_db": -5},
-  {"src": "lib:orchestra/VSCO-2-CE-1.1.0/Percussion/BrakeDrum1_Hammer_v1_Sum.wav", "at": 0.62, "pitch": -11.35, "lp": 1500, "dur": 0.9, "fade_out": 500, "gain_db": -6}]}
+{"length": 3.2, "lufs": -17.2, "reverb": {"rt60": 2.6, "mix": 0.2, "predelay_ms": 18, "damp": 4200}, "env": [[0, -2], [0.57, -2], [0.6, 0], [0.75, 0], [1.2999999999999998, -4], [3.1, -6]], "layers": [
+  {"src": "lib:wikimedia/Grinding_and_tapping_ro/Grinding_and_tapping_ro.wav", "at": 0.018, "cut": [12.235, 12.395], "pitch": 4.5, "gain_db": -8.0, "hp": 90, "fade_in": 1, "fade_out": 70},
+  {"src": "lib:oga/31-pings-and-metal-filing-sounds/pings_and_scrapes/pings and scrapes/pings and scrapes - Marker #6.wav", "at": 0.018, "cut": [0.0, 0.5], "pitch": -15.0, "gain_db": -19.0, "hp": 900, "lp": 8000, "fade_in": 1, "fade_out": 300},
+  {"src": "lib:wikimedia/Assorted_gravel_rock_and_stones/Assorted_gravel_rock_and_stones.wav", "at": 0.048, "cut": [26.66, 26.92], "pitch": 1.0, "gain_db": -21.0, "hp": 500, "fade_in": 3, "fade_out": 150},
+  {"src": "lib:wikimedia/Grinding_and_tapping_ro/Grinding_and_tapping_ro.wav", "at": 0.144, "cut": [19.376, 19.536], "pitch": 2.0, "gain_db": -6.5, "hp": 90, "fade_in": 1, "fade_out": 70},
+  {"src": "lib:oga/31-pings-and-metal-filing-sounds/pings_and_scrapes/pings and scrapes/pings and scrapes - Marker #8.wav", "at": 0.144, "cut": [0.0, 0.5], "pitch": -13.0, "gain_db": -17.5, "hp": 900, "lp": 8000, "fade_in": 1, "fade_out": 300},
+  {"src": "lib:wikimedia/Assorted_gravel_rock_and_stones/Assorted_gravel_rock_and_stones.wav", "at": 0.174, "cut": [8.67, 8.95], "pitch": 1.0, "gain_db": -19.5, "hp": 500, "fade_in": 3, "fade_out": 150},
+  {"src": "lib:wikimedia/Grinding_and_tapping_ro/Grinding_and_tapping_ro.wav", "at": 0.27, "cut": [23.976, 24.136], "pitch": 3.0, "gain_db": -5.0, "hp": 90, "fade_in": 1, "fade_out": 70},
+  {"src": "lib:oga/31-pings-and-metal-filing-sounds/pings_and_scrapes/pings and scrapes/pings and scrapes - Marker #9.wav", "at": 0.27, "cut": [0.0, 0.5], "pitch": -15.0, "gain_db": -16.0, "hp": 900, "lp": 8000, "fade_in": 1, "fade_out": 300},
+  {"src": "lib:wikimedia/Assorted_gravel_rock_and_stones/Assorted_gravel_rock_and_stones.wav", "at": 0.3, "cut": [21.11, 21.5], "pitch": 1.0, "gain_db": -18.0, "hp": 500, "fade_in": 3, "fade_out": 150},
+  {"src": "lib:wikimedia/Grinding_and_tapping_ro/Grinding_and_tapping_ro.wav", "at": 0.423, "cut": [30.886, 31.046], "pitch": 1.0, "gain_db": -8.0, "hp": 90, "fade_in": 1, "fade_out": 70},
+  {"src": "lib:oga/31-pings-and-metal-filing-sounds/pings_and_scrapes/pings and scrapes/pings and scrapes - Marker #3.wav", "at": 0.423, "cut": [0.0, 0.5], "pitch": -13.0, "gain_db": -19.0, "hp": 900, "lp": 8000, "fade_in": 1, "fade_out": 300},
+  {"src": "lib:wikimedia/Assorted_gravel_rock_and_stones/Assorted_gravel_rock_and_stones.wav", "at": 0.453, "cut": [25.6, 26.1], "pitch": 1.0, "gain_db": -21.0, "hp": 500, "fade_in": 3, "fade_out": 150},
+  {"src": "lib:wikimedia/Rainstick_1_/Rainstick_1_.wav", "at": 0.135, "cut": [13.0, 14.24], "pitch": -2, "gain_db": -25.0, "hp": 1200, "lp": 9000, "fade_in": 80, "fade_out": 600},
+  {"src": "lib:wikimedia/Gong_or_bell_vibrant/Gong_or_bell_vibrant.wav", "at": 0.6, "cut": [30.13, 32.032], "pitch": -4.73, "hp": 45, "fade_in": 1, "fade_out": 1500},
+  {"src": "lib:orchestra/VSCO-2-CE-1.1.0/Percussion/BDrumNewhit_v7_rr1_Sum.wav", "at": 0.6, "onset": true, "pitch": -2, "gain_db": -2, "hp": 45, "lp": 300, "fade_in": 1, "fade_out": 700},
+  {"src": "lib:oga/moving-boulder/boulder_drop_0.ogg", "at": 0.6, "onset": true, "pitch": -3, "gain_db": -4, "hp": 50, "lp": 3000, "fade_in": 1, "fade_out": 250},
+  {"src": "lib:wikimedia/Binging_glass/Binging_glass.wav", "at": 0.6, "cut": [25.425, 26.975], "pitch": -10.56, "gain_db": -6, "hp": 180, "fade_in": 1, "fade_out": 1300},
+  {"src": "lib:wikimedia/Binging_glass/Binging_glass.wav", "at": 0.62, "cut": [27.145, 28.695], "pitch": -18.56, "gain_db": -7, "hp": 180, "fade_in": 1, "fade_out": 1300},
+  {"src": "lib:oga/stone-door/stone_door.ogg", "at": 0.3, "cut": [0.3, 1.4], "pitch": -6, "gain_db": -10, "hp": 50, "lp": 1800, "fade_in": 150, "fade_out": 500}
+]}

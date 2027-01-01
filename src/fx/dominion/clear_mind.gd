@@ -34,6 +34,8 @@ var lv_trance_time := TRANCE_TIME
 var walkers := {}
 var walks := 0
 var _sleepwalk := false
+## The chord that is held for as long as the trance.
+var _hold: Node
 var _walkers_freed := false
 
 
@@ -44,6 +46,7 @@ func _build() -> void:
 	duration = T_CAST + lv_trance_time + 0.5
 	busy = T_CAST
 	at(T_CAST, _hypnotize)
+	at(T_CAST + lv_trance_time - 0.8, _cloud_over)
 	ctx.play(&"q_clearmind", origin)
 	if not DominionParts.staged(self):
 		return
@@ -113,9 +116,33 @@ func end_now() -> void:
 	super.end_now()
 
 
+## The sound of a cloud drawing over the window, as it closes.
+func _cloud_over() -> void:
+	_hush(1.2)
+	ctx.play(&"dom_close", origin)
+
+
+## The held chord fades over `seconds`, if the voice is still this window's.
+func _hush(seconds: float) -> void:
+	if _hold != null and is_instance_valid(_hold) and _hold.get_meta(&"cue", &"") == &"dom_hold_calm":
+		ctx.fade_out(_hold, seconds)
+	_hold = null
+
+
+func _finish() -> void:
+	_hush(0.3)
+	super()
+
+
+func _exit_tree() -> void:
+	_hush(0.3)
+	super()
+
+
 func _hypnotize() -> void:
 	_join()
 	ctx.play(&"dom_trance", origin)
+	_hold = ctx.play(&"dom_hold_calm", origin)
 	if not DominionParts.staged(self):
 		return
 	_window.ground.tween_param("gain", 1.35, 0.8, 2.4, 0.0, Tween.TRANS_QUAD, Tween.EASE_OUT)

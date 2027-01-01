@@ -1,0 +1,10 @@
+{"length": 14.0, "lufs": -22.0, "loop": true, "reverb": {"rt60": 4.0, "mix": 0.3, "predelay_ms": 18, "damp": 4200}, "layers": [
+  {"src": "repo:tools/audio/music/render/church_calm.wav", "at": 0.0, "cut": [0.2, 15.9], "hp": 90, "lp": 3200, "fade_in": 1700, "fade_out": 1700},
+  {"src": "lib:wikimedia/Binging_glass/Binging_glass.wav", "at": 0.9, "cut": [21.715, 23.265], "pitch": -10.56, "gain_db": -11, "hp": 180, "fade_in": 1, "fade_out": 1400, "wobble": [1.3, 9]},
+  {"src": "lib:wikimedia/Binging_glass/Binging_glass.wav", "at": 3.2, "cut": [23.495, 25.045], "pitch": -15.56, "gain_db": -9, "hp": 180, "fade_in": 1, "fade_out": 1400, "wobble": [1.1, 9]},
+  {"src": "lib:wikimedia/Binging_glass/Binging_glass.wav", "at": 6.1, "cut": [25.425, 26.975], "pitch": -6.56, "gain_db": -13, "hp": 180, "fade_in": 1, "fade_out": 1400, "wobble": [1.4, 9]},
+  {"src": "lib:wikimedia/Binging_glass/Binging_glass.wav", "at": 8.4, "cut": [27.145, 28.695], "pitch": -10.56, "gain_db": -11, "hp": 180, "fade_in": 1, "fade_out": 1400, "wobble": [1.2, 9]},
+  {"src": "lib:wikimedia/Binging_glass/Binging_glass.wav", "at": 11.3, "cut": [28.885, 30.435], "pitch": -15.56, "gain_db": -10, "hp": 180, "fade_in": 1, "fade_out": 1400, "wobble": [1.0, 9]},
+  {"src": "lib:wikimedia/Windy_breath/Windy_breath.wav", "at": 0.0, "cut": [5.3, 11.3], "pitch": -4, "gain_db": -15, "hp": 120, "lp": 1800, "fade_in": 1800, "fade_out": 1800},
+  {"src": "lib:wikimedia/Windy_breath/Windy_breath.wav", "at": 7.0, "cut": [12.4, 19.3], "pitch": -4, "gain_db": -15, "hp": 120, "lp": 1800, "fade_in": 1800, "fade_out": 1800}
+]}

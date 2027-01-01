@@ -1,5 +1,21 @@
-{"length": 4.0, "loop": true, "peak_db": -3.0, "reverb": {"rt60": 1.4, "mix": 0.18, "predelay_ms": 14, "damp": 4000}, "eq": [["lowshelf", 120, 1.0], ["peak", 4000, -2.0, 0.8]], "layers": [
-  {"src": "lib:orchestra/VSCO-2-CE-1.1.0/Percussion/gongscrape_mf.wav", "at": 0.0, "from": 1.0, "dur": 4.4, "pitch": -7, "hp": 80, "lp": 2600, "fade_in": 300, "fade_out": 300, "gain_db": -4},
-  {"src": "lib:orchestra/VSCO-2-CE-1.1.0/Percussion/susCymb1-scrape2_v1.wav", "at": 0.3, "from": 0.5, "dur": 4.2, "pitch": -9, "hp": 120, "lp": 3000, "fade_in": 400, "fade_out": 400, "gain_db": -8},
-  {"src": "lib:orchestra/VSCO-2-CE-1.1.0/Percussion/Ratchet1-Slow_v1_rr1_Sum.wav", "at": 0.0, "from": 1.0, "dur": 4.4, "pitch": -14, "hp": 60, "lp": 1200, "fade_in": 300, "fade_out": 300, "gain_db": -12},
-  {"src": "lib:orchestra/VSCO-2-CE-1.1.0/Percussion/bassdrum_rub2_v1.wav", "at": 0.0, "from": 1.0, "dur": 4.4, "lp": 160, "fade_in": 400, "fade_out": 400, "gain_db": -10}]}
+{"length": 12.0, "lufs": -17.62, "loop": true, "reverb": {"rt60": 1.6, "mix": 0.12, "predelay_ms": 18, "damp": 4200}, "layers": [
+  {"src": "lib:wikimedia/Grinding_and_tapping_ro/Grinding_and_tapping_ro.wav", "at": 0.0, "cut": [4.35, 5.5], "pitch": -10, "gain_db": -3, "hp": 50, "lp": 3000, "fade_in": 500, "fade_out": 600},
+  {"src": "lib:wikimedia/Grinding_and_tapping_ro/Grinding_and_tapping_ro.wav", "at": 1.5, "cut": [2.5, 3.55], "pitch": -11, "gain_db": -5, "hp": 50, "lp": 3000, "fade_in": 500, "fade_out": 600},
+  {"src": "lib:wikimedia/Grinding_and_tapping_ro/Grinding_and_tapping_ro.wav", "at": 3.0, "cut": [4.05, 5.3], "pitch": -12, "gain_db": -3, "hp": 50, "lp": 3000, "fade_in": 500, "fade_out": 600},
+  {"src": "lib:wikimedia/Grinding_and_tapping_ro/Grinding_and_tapping_ro.wav", "at": 4.5, "cut": [4.35, 5.5], "pitch": -10, "gain_db": -5, "hp": 50, "lp": 3000, "fade_in": 500, "fade_out": 600},
+  {"src": "lib:wikimedia/Grinding_and_tapping_ro/Grinding_and_tapping_ro.wav", "at": 6.0, "cut": [2.5, 3.55], "pitch": -11, "gain_db": -3, "hp": 50, "lp": 3000, "fade_in": 500, "fade_out": 600},
+  {"src": "lib:wikimedia/Grinding_and_tapping_ro/Grinding_and_tapping_ro.wav", "at": 7.5, "cut": [4.05, 5.3], "pitch": -12, "gain_db": -5, "hp": 50, "lp": 3000, "fade_in": 500, "fade_out": 600},
+  {"src": "lib:wikimedia/Grinding_and_tapping_ro/Grinding_and_tapping_ro.wav", "at": 9.0, "cut": [4.35, 5.5], "pitch": -10, "gain_db": -3, "hp": 50, "lp": 3000, "fade_in": 500, "fade_out": 600},
+  {"src": "lib:wikimedia/Grinding_and_tapping_ro/Grinding_and_tapping_ro.wav", "at": 10.5, "cut": [2.5, 3.55], "pitch": -11, "gain_db": -5, "hp": 50, "lp": 3000, "fade_in": 500, "fade_out": 600},
+  {"src": "lib:wikimedia/Metal_cabinet_door_jarring/Metal_cabinet_door_jarring.wav", "at": 0.0, "cut": [1.0, 3.7], "pitch": -12, "gain_db": -8, "hp": 50, "lp": 1800, "fade_in": 900, "fade_out": 1200},
+  {"src": "lib:wikimedia/Metal_cabinet_door_jarring/Metal_cabinet_door_jarring.wav", "at": 4.2, "cut": [6.9, 9.0], "pitch": -12, "gain_db": -8, "hp": 50, "lp": 1800, "fade_in": 900, "fade_out": 1200},
+  {"src": "lib:wikimedia/Metal_cabinet_door_jarring/Metal_cabinet_door_jarring.wav", "at": 8.0, "cut": [10.6, 12.1], "pitch": -12, "gain_db": -8, "hp": 50, "lp": 1800, "fade_in": 700, "fade_out": 1000},
+  {"src": "lib:oga/earthquake-and-open-sesame/shake.flac", "at": 0.0, "cut": [0.2, 5.2], "pitch": 3.0, "gain_db": -5, "hp": 62, "lp": 240, "fade_in": 1500, "fade_out": 1500},
+  {"src": "lib:oga/earthquake-and-open-sesame/shake.flac", "at": 4.0, "cut": [0.2, 5.2], "pitch": 3.0, "gain_db": -5, "hp": 62, "lp": 240, "fade_in": 1500, "fade_out": 1500},
+  {"src": "lib:oga/earthquake-and-open-sesame/shake.flac", "at": 8.0, "cut": [0.2, 5.2], "pitch": 3.0, "gain_db": -5, "hp": 62, "lp": 240, "fade_in": 1500, "fade_out": 1500},
+  {"src": "lib:oga/chain-winch-sounds/winch/winch - Marker #9.wav", "at": 1.0, "cut": [0.3, 2.6], "pitch": -9, "gain_db": -13, "hp": 80, "lp": 3000, "fade_in": 300, "fade_out": 500},
+  {"src": "lib:oga/chain-winch-sounds/winch/winch - Marker #9.wav", "at": 7.0, "cut": [0.3, 2.6], "pitch": -10, "gain_db": -13, "hp": 80, "lp": 3000, "fade_in": 300, "fade_out": 500},
+  {"src": "lib:wikimedia/Assorted_gravel_rock_and_stones/Assorted_gravel_rock_and_stones.wav", "at": 2.4, "cut": [16.8, 17.75], "pitch": -4, "gain_db": -12, "hp": 120, "lp": 5000, "fade_in": 100, "fade_out": 300},
+  {"src": "lib:wikimedia/Assorted_gravel_rock_and_stones/Assorted_gravel_rock_and_stones.wav", "at": 6.3, "cut": [25.6, 27.2], "pitch": -4, "gain_db": -12, "hp": 120, "lp": 5000, "fade_in": 100, "fade_out": 300},
+  {"src": "lib:wikimedia/Assorted_gravel_rock_and_stones/Assorted_gravel_rock_and_stones.wav", "at": 10.2, "cut": [16.8, 17.75], "pitch": -5, "gain_db": -12, "hp": 120, "lp": 5000, "fade_in": 100, "fade_out": 300}
+]}

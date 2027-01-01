@@ -333,7 +333,19 @@ static func _paint(open: float, k := 1.0) -> Image:
 			var top := -lerpf(-0.6, 4.1, open) * arch
 			var low := 2.9 * arch
 			var c := Color(0, 0, 0, 0)
-			if arch > 0.0 and p.y > top and p.y < low:
+			if open <= 0.0 and arch > 0.0 and p.y > -3.4 * arch and p.y < low + 0.3:
+				# Shut: the lid itself, round over the ball, its lashes lying on the lower one.
+				var skin := 0.66 - 0.024 * (p.x + 7.0) - 0.035 * (p.y + 3.4)
+				c = Color(skin, skin * 0.93, skin * 1.10)
+				if p.y < -3.4 * arch + 1.0:
+					c = Color(0.05, 0.045, 0.075)
+				elif p.y < -3.4 * arch + 1.6:
+					c = c.darkened(0.45)  # the fold over the lid
+				elif p.y > low - 0.5:
+					c = Color(0.04, 0.035, 0.06)
+			elif open <= 0.0 and arch > 0.12 and p.y >= low + 0.3 and p.y < low + 2.1:
+				c = Color(0.04, 0.035, 0.06) if posmod(x, 3 if k > 1.5 else 2) == 0 else Color(0.34, 0.31, 0.40)
+			elif arch > 0.0 and p.y > top and p.y < low:
 				# The ball of the eye.
 				var v := 0.86 - 0.030 * (p.x + 7.0) - 0.05 * absf(p.y)
 				if p.y < top + 1.4:

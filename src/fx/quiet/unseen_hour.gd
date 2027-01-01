@@ -19,7 +19,6 @@ const KEY := "unseen"
 const TICK := 0.25
 const EYE_RING := 4.0
 const LEAVER_BLIND := 6.0
-const VEIL := Color("b98cff")
 const DUSK_LIFE := [Color("8d90a6"), Color("4d5068"), Color("262838"), Color(0.06, 0.06, 0.10, 0.5)]
 
 ## Whether the veil is down now.
@@ -88,7 +87,9 @@ func _fall() -> void:
 	# The veil settles: the air over the place stands still and heavy.
 	var haze := FxParts.heat_haze(self, Iso.ground_to_screen(origin), Iso.radius_to_screen(radius).x * 0.9, 0.9)
 	haze.life = veil_time + 0.5
-	DominionParts.icon(self, origin, DominionParts.SHUT_EYE, VEIL, 2.5, 50.0)
+	var eye := VeilCastLooks.ClosingEye.new()
+	eye.position = (Iso.ground_to_screen(origin) + Vector2(0, -50)).round()
+	track(eye, ctx.overhead)
 
 
 func _rise() -> void:

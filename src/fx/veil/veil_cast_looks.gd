@@ -719,3 +719,37 @@ class BlightMark extends Node2D:
 				var y := -4.0 - age * 16.0 - float(j % 2) * 5.0
 				var sz := 2.0 if (i + j) % 2 == 0 else 1.0
 				draw_rect(Rect2((at + Vector2(x, y)).round(), Vector2.ONE * sz), Color(VeilCastLooks.ROT, 0.7 * (1.0 - age)))
+
+
+## The sign of Unseen Hour: a great eye opens out of the dark over the place, looks once, and shuts; then nobody sees. Painted as PaleEye's are.
+class ClosingEye extends Node2D:
+	const LARGE := 2.0
+	## Its upper lid at each step, and when it has shut (seconds), how long it lasts, how long it takes to come and to go.
+	const LIDS := [1.0, 0.72, 0.42, 0.16, 0.0]
+	const SHUT_FROM := 0.55
+	const SHUT_IN := 0.45
+	const LIFE := 2.5
+	const FADE := 0.3
+	static var _pictures: Array[ImageTexture] = []
+	var clock := 0.0
+
+	func _init() -> void:
+		z_index = 8
+		if _pictures.is_empty():
+			for open: float in LIDS:
+				_pictures.append(ImageTexture.create_from_image(PaleEye._paint(open, LARGE)))
+
+	func _process(delta: float) -> void:
+		clock += delta
+		if clock >= LIFE:
+			queue_free()
+			return
+		queue_redraw()
+
+	func lid() -> int:
+		return clampi(floori((clock - SHUT_FROM) / SHUT_IN * float(LIDS.size() - 1)) + 1, 0, LIDS.size() - 1) if clock >= SHUT_FROM else 0
+
+	func _draw() -> void:
+		var tex := _pictures[lid()]
+		var a := minf(clock / FADE, (LIFE - clock) / FADE)
+		draw_texture(tex, (-tex.get_size() * 0.5).round(), Color(1, 1, 1, ceilf(clampf(a, 0.0, 1.0) * 4.0) / 4.0))

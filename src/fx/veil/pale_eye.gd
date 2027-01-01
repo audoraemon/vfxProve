@@ -323,11 +323,12 @@ static func _look(lid: int) -> ImageTexture:
 	return _looks[lid]
 
 
-static func _paint(open: float) -> Image:
-	var img := Image.create(21, 15, false, Image.FORMAT_RGBA8)
-	for y in 15:
-		for x in 21:
-			var p := Vector2(float(x) - 10.0, float(y) - 7.0)
+## One such picture, its upper lid `open` (0..1), `k` times as large as the eye over a man's head.
+static func _paint(open: float, k := 1.0) -> Image:
+	var img := Image.create(roundi(20.0 * k) + 1, roundi(14.0 * k) + 1, false, Image.FORMAT_RGBA8)
+	for y in img.get_height():
+		for x in img.get_width():
+			var p := Vector2(float(x) / k - 10.0, float(y) / k - 7.0)
 			var arch := maxf(1.0 - pow(p.x / 7.4, 2.0), 0.0)
 			var top := -lerpf(-0.6, 4.1, open) * arch
 			var low := 2.9 * arch
@@ -343,7 +344,7 @@ static func _paint(open: float) -> Image:
 					c = Color("231c33") if d > 2.4 else Color("6c5f92") if p.y < 0.5 else Color("a092c8")
 					if absf(p.x) < 0.8 and absf(p.y - 0.2) < 2.1:
 						c = Color("08060d")
-					if x == 9 and y == 6 and open > 0.9:
+					if absf(p.x + 1.0) < 0.5 and absf(p.y + 1.0) < 0.5 and open > 0.9:
 						c = Color("ffffff")
 			elif arch > 0.0 and p.y > top - 1.2 and p.y < low + 1.2:
 				c = Color(0.05, 0.045, 0.075) if p.y < 0.0 or open <= 0.0 else Color(0.20, 0.18, 0.27)

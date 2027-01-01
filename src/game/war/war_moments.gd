@@ -105,8 +105,14 @@ func _real() -> bool:
 
 
 func _arrow_landed(from: Vector2, to: Vector2, kind: int) -> void:
-	fx.arrow_hit(to, kind == WarShots.Kind.BOLT)
 	var d := _director()
+	if not WarFight.on:
+		fx.arrow_hit(to, kind == WarShots.Kind.BOLT)
+	elif not WarLand.wet(to):
+		sparks.struck(to, WarWallWalk.deck_h(to.y) if WarWallWalk.on_walk(to) else 0.0)
+		_clash_n += 1
+		if d != null and is_instance_valid(d.dust) and _clash_n % CLASH_EVERY == 0 and not WarWallWalk.on_walk(to):
+			d.dust.add(to)
 	if d != null and d.arrow_in_engine(from, to):
 		return
 	if PeopleArt.war_looks and _fell.size() < COVERS_A_LOOK:

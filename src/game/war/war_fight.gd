@@ -16,6 +16,12 @@ const OUT := 0.06
 const LIT := 0.05
 const LIGHT := Color(1.0, 0.92, 0.80, 0.42)
 
+## A shooter begins to draw this long before he looses, and shows it this long in all.
+const DRAW := 0.55
+const SHOT_SHOW := 0.75
+## His blow may come this much sooner or later than his arrow and is still that arrow's.
+const SAME_SHOT := 0.12
+
 enum Arm { NONE, BLADE, POINT, HEAVY }
 enum Hit { CLOTH, STEEL, WOOD }
 

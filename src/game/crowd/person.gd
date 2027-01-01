@@ -601,6 +601,10 @@ var war_fight := false
 var _reel_at := -INF
 var _reel_way := Vector2.ZERO
 var _blows_until := -INF
+## When the swing he shows began (a shooter draws before his shot falls); when the arrow he has in the air comes down; how long after his blow his arrow lands, had he no time to loose it before.
+var _shows_from := -INF
+var _lands_at := -INF
+var shot_late := 0.0
 ## Seconds left frozen in fright before running (v0.11.2, STARTLE); see startled().
 var _startle_left := 0.0
 ## The flinch (fair life, 2026-11-20): seconds left of it, how long it has run and where it looks.
@@ -1262,8 +1266,8 @@ func face_toward(dir: Vector2) -> void:
 func shoot_at_point(to: Vector2) -> void:
 	_facing = 1 if to.x - to.y > ground_pos.x - ground_pos.y else -1
 	_strikes_now()
-	if shot_layer != null and fight_reach > 1.0:
-		shot_layer.add(ground_pos, to, shot_kind, 0.0, deck_h, 0.0)
+	if shoots():
+		_shot_falls(to, 0.0)
 
 
 ## Crusade War, the climax: a rider's blow at `foe` as he goes by; he rides on. The caller asks swing_rest() first. Nobody strikes out of ice, from the
@@ -1279,8 +1283,38 @@ func strike_by(foe: Person, blow: float) -> void:
 func _strikes_now() -> void:
 	_swing_left = SWING_SHOW
 	_struck_out_at = _life_t
-	if war_fight:
+	if war_fight and not shoots():
+		_shows_from = _life_t
 		_blows_until = maxf(_blows_until, _life_t + SWING_SHOW)
+
+
+## His shot strikes `to` now. Its arrow left the string in time to come down with it; if it could not, it flies now.
+func _shot_falls(to: Vector2, up_to: float) -> void:
+	if not war_fight:
+		shot_layer.add(ground_pos, to, shot_kind, 0.0, deck_h, up_to)
+		return
+	shot_late = 0.0
+	if absf(_life_t - _lands_at) <= WarFight.SAME_SHOT:
+		return
+	shot_late = WarVolley.QUICK
+	_shows_from = _life_t - WarFight.DRAW
+	_blows_until = maxf(_blows_until, _shows_from + WarFight.SHOT_SHOW)
+	shot_layer.loose(ground_pos, to, shot_kind, WarVolley.QUICK, deck_h, up_to)
+
+
+## For the eye alone: his next shot strikes `to` in `left` seconds. He draws in time, and looses so that the arrow comes down with the blow.
+func take_aim(to: Vector2, left: float, up_to := 0.0) -> void:
+	if left <= 0.0 or _life_t <= _lands_at + WarFight.SAME_SHOT:
+		return
+	var flight := WarVolley.flight(ground_pos, to, shot_kind)
+	if left > flight + WarFight.DRAW:
+		return
+	if _life_t - _shows_from > WarFight.SHOT_SHOW:
+		_shows_from = _life_t
+		_blows_until = maxf(_blows_until, _life_t + WarFight.SHOT_SHOW)
+	if left <= flight:
+		_lands_at = _life_t + left
+		shot_layer.loose(ground_pos, to, shot_kind, left, deck_h, up_to)
 
 
 ## `by` has struck him (WarFight): he gives way when the blade is down, or now if it was an arrow.
@@ -1288,11 +1322,16 @@ func reel(by: Person) -> void:
 	if _life_t < _reel_at:
 		return  # (one blow at a time)
 	var near := is_instance_valid(by)
-	_reel_at = _life_t + (0.0 if not near or by.shoots() else WarFight.BLADE_DOWN)
+	_reel_at = _life_t + (0.0 if not near else (by.shot_late if by.shoots() else WarFight.BLADE_DOWN))
 	_reel_way = Vector2.ZERO
 	if near:
 		_reel_way = (Iso.ground_to_screen(ground_pos) - Iso.ground_to_screen(by.ground_pos)).normalized() * (WarFight.BACK_RIDDEN_PX if WarFight.rides(by.design_worn()) else WarFight.BACK_PX)
 	_blows_until = maxf(_blows_until, _reel_at + WarFight.REEL)
+
+
+## Where he will be in `seconds` if he keeps to his way (an archer's eye).
+func walks_to(seconds: float) -> Vector2:
+	return ground_pos + (_target - ground_pos).limit_length(walk_speed * seconds) if _stride else ground_pos
 
 
 ## Whether his blow is a shot.
@@ -1304,11 +1343,12 @@ func shoots() -> bool:
 func _blow_pose(facing: int) -> int:
 	if state != State.WANDER and state != State.KNOCKBACK:
 		return -1
-	var since := _life_t - _struck_out_at
-	if since < SWING_SHOW:
+	var since := _life_t - _shows_from
+	var show := WarFight.SHOT_SHOW if shoots() else SWING_SHOW
+	if since < show and not (_stride and shoots()):
 		_design()
 		var n: int = _design_info[4][7 * 4 + facing]
-		return mini(int(since / SWING_SHOW * float(n)), n - 1) << 7 | 7 << 2
+		return mini(int(since / show * float(n)), n - 1) << 7 | 7 << 2
 	if _life_t < _reel_at + WarFight.REEL:
 		var guard := WarFight.guard_of(_design()) if _life_t >= _reel_at else -1
 		if guard >= 0:
@@ -3280,11 +3320,13 @@ func _fight_step(delta: float) -> void:
 		_target = ground_pos
 		_facing = 1 if fight_target.ground_pos.x - fight_target.ground_pos.y > ground_pos.x - ground_pos.y else -1
 		# Under Decree's NO ARMS (LawZone) no guard strikes, in it or into it (Crowd.disarmed()): he stands over him.
+		if war_fight and _swing_in > 0.0 and shoots():
+			take_aim(fight_target.walks_to(_swing_in), _swing_in, fight_target.deck_h)
 		if _swing_in <= 0.0 and not (crowd != null and LawMark.is_guard(self) and crowd.disarmed(self, fight_target)):
 			_swing_in = fight_swing
 			_strikes_now()
-			if shot_layer != null and fight_reach > 1.0:
-				shot_layer.add(ground_pos, fight_target.ground_pos, shot_kind, 0.0, deck_h, fight_target.deck_h)
+			if shoots():
+				_shot_falls(fight_target.ground_pos, fight_target.deck_h)
 			fight_target.hurt(_fight_blow * blow_scale, self)
 
 
@@ -4397,7 +4439,7 @@ func _sprite_pose_code() -> int:
 		t = STUMBLE_SECONDS  # the stumble's last frame, held
 	elif _life_t < _blows_until and _lift <= 8.0 and _blow_pose(facing) >= 0:
 		return _blow_pose(facing) | facing
-	elif _swing_left > 0.0 and state == State.WANDER:
+	elif _swing_left > 0.0 and state == State.WANDER and not war_fight:
 		anim = 7
 		t = SWING_SHOW - _swing_left
 		span = SWING_SHOW

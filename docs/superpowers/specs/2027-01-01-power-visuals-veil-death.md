@@ -60,7 +60,7 @@ The eleven lines of batch 1 hold. For Veil above all:
 - On walls: `dark_lap` (`DarkLap`, the dark climbing a house's foot), `rot_creep` (`RotCreep`, Blight's mould). The mould is a stain (it multiplies what is under it): painted over the wall it also covered lit lanterns and windows.
 - Cloth: `night_gauze` (Unseen Hour's blanket), `night_cloak` (the cloak on each person; it is cut to `VeilCastLooks.head_of()`, feet to crown, because `PeopleArt.head_y()` is the top of the picture's cell and made every cloak half as tall again as its man). The strips that fly to them out of the shadow on the ground (a `Wave`) are `VeilCastLooks.ribbon()`, two to a man, drawn in whole pixels and turning over in the air. A dome of gauze over the whole group was tried first: it looked like a black rock.
 - Smoke: `VeilCastLooks.strand()` draws a rope of smoke along a path from the shared puff sheet (`PuffArt`): Silent Doom's strand (rough) and the Swallowing Dark's fingers (smooth and darker, each on a flat pool of pixel rows; with a round foot they looked like onions). `dark_bank.gdshader` is a standing ring of black billows: the Swallowing Dark's rim and Evernight's front (it replaces `evernight_wall.gdshader`). `dread_wall.gdshader` is Dread's wall.
-- Eyes: `PaleEye` is painted once into three small pictures (open, half shut, shut) and only blinks.
+- Eyes: `PaleEye` is painted once into three small pictures (open, half shut, shut) and only blinks. The sign of Unseen Hour is the same eye twice as large (`VeilCastLooks.ClosingEye`): it opens, looks once and shuts.
 - No look takes a number from `ctx.rng`; each has a seed made from where it was cast.
 - No picture asks `field.in_radius()`, `in_rect()`, `in_lane()` or `in_cone()` who stands somewhere: in a Crusade battle these wake the ranks, and the recorded battle runs another way (found by the Passage session). `field.fighters_in_radius()` and `field.alive()` wake nobody. `tests/test_veil_looks.gd` guards the files that only draw.
 
@@ -69,6 +69,25 @@ The eleven lines of batch 1 hold. For Veil above all:
 ## Seen on the way, not changed here
 
 After the Swallowing Dark has taken a house, two of the town's own layers do not know it is gone, in the old version as well: by night the light on its walls stays in the picture in the house's shape (`TownRelief.shows()` asks only for `destroyed`), and its chimney goes on smoking (`ChimneySmoke._smokes()`). Both need `not taken`. Eminent Domain takes houses the same way.
+
+## Speed
+
+Old (staging 8c898ee0b) against new in turn, four runs each, 1280x720, a whole town, the quicker half of the runs (mean ms a frame; draw calls at most):
+
+| Power | day old | day new | night old | night new | draws old | draws new |
+|---|---|---|---|---|---|---|
+| The Swallowing Dark | 7.01 | 6.94 | - | - | 470 | 546 |
+| Unseen Hour | 6.89 | 5.65 | 6.80 | 5.56 | 350 | 319 |
+| Slumber | 6.04 | 5.60 | 5.98 | 5.42 | 377 | 317 |
+| Shadow Play | 5.70 | 5.64 | 5.80 | 5.56 | 316 | 327 |
+| Dreamless | 6.22 | 5.60 | 6.19 | 5.51 | 357 | 310 |
+| Cloak of Night | 5.91 | 5.68 | 5.81 | 5.61 | 327 | 307 |
+| Silent Doom | 5.72 | 5.65 | 5.68 | 5.62 | 312 | 312 |
+| Blight | 5.67 | 5.62 | 6.00 | 5.96 | 348 | 348 |
+| Dread of the Dark | 6.63 | 6.54 | 6.68 | 6.46 | 412 | 396 |
+| Evernight | 8.22 | 8.28 | 8.12 | 8.09 | 610 | 606 |
+
+The Swallowing Dark was 12% slower at first (6.98 against 7.88 by day, 6.94 against 7.71 by night): its 22 fingers were worked out anew every frame. Now each is drawn 24 times a second, in its own turn, and the dark on the walls tells its material only what has changed. Its night was not timed again.
 
 ## Checks
 

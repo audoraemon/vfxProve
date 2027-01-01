@@ -3100,6 +3100,8 @@ func _on_structure_destroyed(s: Structure, _kind: StringName) -> void:
 ## The sound of a body falling (v0.11.2, DeathVoices): positional, at the body. In a hushed town (or a hushed place: Pale
 ## Reign) nobody cries out, so the fall is all that is heard (a quiet kind's cue).
 func _voice_death(p: Person, kind: StringName) -> void:
+	if p.war_fight and kind == &"frenzy":
+		return  # a soldier of the Crusade who falls to a weapon: the battle tells it (WarEar)
 	var cues := deaths.heard(p.ground_pos, &"doom" if is_hushed() or is_hushed_at(p.ground_pos) else kind, p.soldier, _clock, p.is_child())
 	if sfx == null:
 		return
@@ -3112,6 +3114,9 @@ func _on_struck(e: DummyEnemy, by: DummyEnemy) -> void:
 	if sfx == null:
 		return
 	var who := by as Person
+	var struck := e as Person
+	if struck != null and struck.war_fight and who != null and is_instance_valid(who) and who.war_fight:
+		return  # two of the Crusade's hosts: the battle tells its own blows (WarEar)
 	var cue := soldier_voices.blow(who != null and is_instance_valid(who) and who.soldier, _clock)
 	if cue != &"":
 		sfx.play(cue, e.ground_pos)

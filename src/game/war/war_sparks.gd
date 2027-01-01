@@ -62,10 +62,10 @@ func _init() -> void:
 	RenderingServer.canvas_item_set_custom_rect(get_canvas_item(), true, Rect2(-4096.0, -2048.0, 8192.0, 4096.0))
 
 
-## `by` has struck `foe` (ground points; the designs they wear): the streak now, and what flies where they meet once the blade is down.
-func blow(by: Vector2, foe: Vector2, arm: WarFight.Arm, hit: WarFight.Hit, up := 0.0) -> void:
+## `by` has struck `foe` (ground points; the designs they wear): the streak now, and what flies where they meet once the blade is down. Says what the blow met, as it shows it (the ear hears the same).
+func blow(by: Vector2, foe: Vector2, arm: WarFight.Arm, hit: WarFight.Hit, up := 0.0) -> WarFight.Hit:
 	if arm == WarFight.Arm.NONE:
-		return
+		return hit
 	var a := Iso.ground_to_screen(by) - Vector2(0.0, up)
 	var b := Iso.ground_to_screen(foe) - Vector2(0.0, up)
 	var left := b.x < a.x
@@ -85,6 +85,7 @@ func blow(by: Vector2, foe: Vector2, arm: WarFight.Arm, hit: WarFight.Hit, up :=
 		WarFight.Hit.WOOD:
 			for k in n - 1:
 				_put(Kind.CHIP, at, left, (SHAFT if k % 2 == 0 else BOARD).lightened(0.15 * _share(3)), 0.42 + 0.16 * _share(2), WarFight.BLADE_DOWN)
+	return hit
 
 
 ## An arrow has struck a man at `to`, or a board: a few splinters.

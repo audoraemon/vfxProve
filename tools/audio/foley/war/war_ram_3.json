@@ -1,0 +1,8 @@
+{"length": 2.2, "lufs": -19.0, "reverb": {"rt60": 1.9, "mix": 0.18, "predelay_ms": 18, "damp": 4200}, "layers": [
+  {"src": "lib:oga/35-wooden-crackshitsdestructions/wood_impact/impactwood18.mp3.flac", "at": 0.0, "cut": [0.165, 1.58], "pitch": -4, "hp": 68, "lp": 3600, "fade_in": 2.0, "fade_out": 700},
+  {"src": "lib:oga/35-wooden-crackshitsdestructions/wood_impact/impactwood12.mp3.flac", "at": 0.0, "cut": [0.125, 1.04], "pitch": -5, "gain_db": -3, "hp": 90, "lp": 2600, "fade_in": 2.0, "fade_out": 400},
+  {"src": "lib:oga/moving-boulder/boulder_drop_0.ogg", "at": 0.0, "onset": true, "pitch": -1, "gain_db": -8, "hp": 55, "lp": 420, "fade_in": 3.0, "fade_out": 300},
+  {"src": "lib:oga/iron-door/iron_door_0.ogg", "at": 0.03, "cut": [0.0, 0.9], "pitch": -5, "gain_db": -9, "hp": 160, "lp": 3200, "fade_in": 3.0, "fade_out": 500},
+  {"src": "lib:oga/80-cc0-rpg-sfx/80-CC0-RPG-SFX_0/chain_03.ogg", "at": 0.09, "onset": true, "pitch": -2, "gain_db": -15, "hp": 400, "lp": 4200, "fade_in": 3.0, "fade_out": 400},
+  {"src": "lib:oga/35-wooden-crackshitsdestructions/wood_impact/crack09.mp3.flac", "at": 0.05, "cut": [0.0, 0.8], "pitch": -3, "gain_db": -13, "lp": 3000, "fade_in": 3.0, "fade_out": 400}
+]}

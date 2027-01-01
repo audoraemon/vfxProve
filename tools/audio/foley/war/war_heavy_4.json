@@ -1,0 +1,6 @@
+{"length": 1.2, "lufs": -19.0, "reverb": {"rt60": 1.0, "mix": 0.1, "predelay_ms": 18, "damp": 4200}, "layers": [
+  {"src": "lib:oga/medieval-sound-effects-weapon-impacts/x/Mace Norse Sword Blade.wav", "at": 0.0, "cut": [0.59, 1.09], "pitch": -6, "hp": 110, "lp": 7500, "fade_in": 1.0, "fade_out": 160.0},
+  {"src": "lib:oga/medieval-sound-effects-weapon-impacts/x/Axe Spear Blade on Blade.wav", "at": 0.012, "cut": [0.83, 1.28], "pitch": -8, "gain_db": -4, "lp": 5000, "fade_in": 1.0, "fade_out": 160.0},
+  {"src": "lib:oga/75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_metal_falling_04.ogg", "at": 0.02, "onset": true, "pitch": -4, "gain_db": -9, "hp": 140, "lp": 4500, "fade_in": 3.0, "fade_out": 260},
+  {"src": "lib:oga/150-combat-sound-effects/150gameeffectsounds/01_combat_melee/impact_punch_heavy_002_48kHz_16bit_0.46s_565485a1_s02.wav", "at": 0.0, "onset": true, "pitch": -3, "gain_db": -7, "hp": 85, "lp": 800, "fade_in": 3.0, "fade_out": 120}
+]}

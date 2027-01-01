@@ -1,0 +1,6 @@
+{"length": 1.6, "lufs": -19.0, "reverb": {"rt60": 1.0, "mix": 0.1, "predelay_ms": 18, "damp": 4200}, "layers": [
+  {"src": "lib:oga/medieval-sound-effects-weapon-textures/x/English Longbow Shoot.wav", "at": 0.0, "cut": [0.1, 0.4], "pitch": -9, "hp": 90, "lp": 4500, "fade_in": 1.0, "fade_out": 150.0},
+  {"src": "lib:oga/medieval-sound-effects-weapon-textures/y/Axe Swing.wav", "at": 0.02, "cut": [1.57, 2.07], "pitch": 3, "gain_db": -4, "hp": 110, "lp": 2200, "fade_in": 30, "fade_out": 300},
+  {"src": "lib:oga/tree-creaking/tree_creak.flac", "at": 0.0, "cut": [0.4, 1.2], "pitch": -4, "gain_db": -9, "hp": 90, "lp": 2500, "fade_in": 30, "fade_out": 300},
+  {"src": "lib:oga/80-cc0-rpg-sfx/80-CC0-RPG-SFX_0/chain_01.ogg", "at": 0.03, "onset": true, "pitch": -4, "gain_db": -15, "lp": 4000, "fade_in": 3.0, "fade_out": 300}
+]}

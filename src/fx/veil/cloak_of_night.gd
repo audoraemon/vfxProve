@@ -203,7 +203,7 @@ class CloakShimmer extends Node2D:
 	const FEET := Vector2(20.0, 48.0)
 	var who_id := 0
 	var fx_id := 0
-	var _head := 20.0
+	var _head := PeopleArt.FIGURE_H
 	var _clock := 0.0
 	var _mat := ShaderMaterial.new()
 
@@ -224,9 +224,7 @@ class CloakShimmer extends Node2D:
 		if who == null:
 			return
 		position = who.foot_px()
-		var design: String = who._design()
-		if PeopleArt.has(design):
-			_head = PeopleArt.head_y(design)
+		_head = VeilCastLooks.head_of(who)
 		_show()
 
 	func _process(delta: float) -> void:

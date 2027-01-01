@@ -23,6 +23,8 @@ varying vec2 v_world;
 uniform float points = 9.0;
 // How much denser it is than the thinnest gauze.
 uniform float dense = 0.0;
+// How long its loose threads hang (1: as on the great sheet).
+uniform float hang = 1.0;
 
 void vertex() {
 	v_world = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy;
@@ -97,7 +99,7 @@ void fragment() {
 			float y = e.y * semi.y * (1.0 + fray) - height(e);
 			float drop = p.y - y;
 			float col = floor(p.x);
-			float len = 2.0 + 9.0 * hash21(vec2(col, seed + 1.0)) * (0.4 + 0.6 * sag(atan(e.y, e.x)));
+			float len = (2.0 + 9.0 * hash21(vec2(col, seed + 1.0)) * (0.4 + 0.6 * sag(atan(e.y, e.x)))) * hang;
 			if (drop >= -1.0 && drop < len && hash21(vec2(col, seed + 2.0)) > 0.62) { a = drop < len * 0.5 ? 0.55 : 0.34; c = vec3(0.045, 0.048, 0.078); }
 		}
 	}

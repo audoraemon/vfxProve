@@ -1,6 +1,8 @@
 // The rot of Blight on the walls of the building it took (RotCreep): black mould that has come up out of the ground, in blots that run together at
-// the foot and stand alone higher up, with wet runs under them. It grows in once and then stays. Flat tones, whole art pixels.
+// the foot and stand alone higher up, with wet runs under them. A stain: it takes light from what is under it, so timber, windows and a lit lantern
+// stay to be seen through it. It grows in once and then stays. Flat tones, whole art pixels.
 shader_type canvas_item;
+render_mode blend_mul, unshaded;
 #include "res://shaders/common.gdshaderinc"
 
 // The building's front corner in the world's pixels, and its footprint's size (ground units).
@@ -36,14 +38,13 @@ void fragment() {
 		float l = 3.0 + 7.0 * hash21(vec2(col, seed + 5.0));
 		if (mould(w + vec2(0.0, l)) > need + 0.05 + 0.42 * l / high) run = 1.0;
 	}
-	vec3 c = vec3(0.085, 0.100, 0.070);
-	float a = 0.0;
-	if (v > 0.0) { a = 0.40; c = vec3(0.120, 0.135, 0.085); }
-	if (v > 0.035) { a = 0.66; c = vec3(0.085, 0.098, 0.066); }
-	if (v > 0.100) { a = 0.86; c = vec3(0.048, 0.056, 0.043); }
+	vec3 left = vec3(1.0);
+	if (run > 0.0) left = vec3(0.56, 0.62, 0.46);
+	if (v > 0.0) left = vec3(0.60, 0.68, 0.46);
+	if (v > 0.035) left = vec3(0.38, 0.45, 0.30);
+	if (v > 0.100) left = vec3(0.19, 0.24, 0.16);
 	// Its bloom: pale points on the upper left of a blot.
-	if (v > 0.02 && mould(w + vec2(-2.0, 2.0)) < mould(w) - 0.02 && hash21(w + seed) > 0.94) { a = 0.9; c = vec3(0.300, 0.320, 0.205); }
-	if (run > 0.0) a = 0.42;
-	if (a <= 0.0) discard;
-	COLOR = vec4(c, a);
+	if (v > 0.02 && mould(w + vec2(-2.0, 2.0)) < mould(w) - 0.02 && hash21(w + seed) > 0.94) left = vec3(0.92, 1.0, 0.66);
+	if (left.x >= 1.0) discard;
+	COLOR = vec4(left, 1.0);
 }

@@ -29,8 +29,8 @@ const MOON_LIGHT := 0.12
 const FALSE_EMBERS := [Color("e0f0ff"), Color("8cc0ff"), Color("4a78d0"), Color(0.15, 0.25, 0.55, 0.6)]
 const FLARE := [Color(0.03, 0.02, 0.05, 1.0), Color(0.07, 0.05, 0.12, 0.9), Color(0.1, 0.12, 0.3, 0.6), Color(0.1, 0.12, 0.3, 0.0)]
 const EMBERS := [Color("ffe2a0"), Color("ffb25a"), Color("e0702a"), Color(0.55, 0.2, 0.08, 0.6)]
-const WISP := [Color(0.06, 0.03, 0.10, 0.9), Color(0.12, 0.05, 0.20, 0.85), Color(0.22, 0.09, 0.38, 0.7),
-	Color(0.42, 0.30, 0.62, 0.45), Color(0.62, 0.52, 0.82, 0.2)]
+const WISP := [Color(0.05, 0.05, 0.07, 0.9), Color(0.09, 0.09, 0.13, 0.85), Color(0.17, 0.17, 0.24, 0.7),
+	Color(0.36, 0.36, 0.48, 0.45), Color(0.60, 0.60, 0.74, 0.2)]
 
 ## The night's absolute z (VRF1): the shade just over the world (0-1: people, houses and the pieces standing among them), the moon,
 ## the air and the wall over it (in that tree order), all under the aim (Targeting, absolute 5), so the ring, the previews, the kill

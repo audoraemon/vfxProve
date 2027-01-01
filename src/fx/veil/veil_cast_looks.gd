@@ -33,14 +33,9 @@ static func particles(fx: FxTimeline, parent: Node, screen_pos: Vector2, shape: 
 	return p
 
 
-## How tall `p` stands on screen, in pixels (the shimmer's own reading).
+## How tall `p` stands on screen, feet to crown, in pixels.
 static func head_of(p: Person) -> float:
-	if p == null or not is_instance_valid(p):
-		return 20.0
-	var design: String = p._design()
-	if PeopleArt.has(design):
-		return PeopleArt.head_y(design)
-	return 20.0
+	return PeopleArt.FIGURE_H + (float(PeopleArt.extra_height(p._design())) if p != null and is_instance_valid(p) else 0.0)
 
 
 ## The Dark lying on the ground round a cast (living_shadow.gdshader; ground units, drawn on ctx.ground, so the iso basis makes it an ellipse of
@@ -181,19 +176,22 @@ class DustFall extends Node2D:
 					draw_rect(Rect2(at, Vector2.ONE), Color(0.66, 0.67, 0.76, 0.9 * a))
 
 
-const SMOKE_LIT := Color(0.270, 0.265, 0.340)
-const SMOKE_BODY := Color(0.060, 0.056, 0.082)
+const SMOKE_LIT := Color(0.215, 0.212, 0.258)
+const SMOKE_BODY := Color(0.048, 0.046, 0.062)
 ## Pixels between two puffs of a strand.
 const STRAND_STEP := 3.0
 
 
 ## One strand of black smoke along `mid` (screen pixels), `wide` and `thick` (1: whole, toward 0: frayed and thin) at each point, drawn on `ci`:
 ## a string of the sheet's puffs (PuffArt), every body first, then every lit side over them, so that they join into one rope of smoke with the
-## light on its upper left. The puffs travel along it at `run` px/s of `clock`; `own` tells one strand from the next. One call to the renderer.
+## light on its upper left. The puffs travel along it at `run` px/s of `clock`; `own` tells one strand from the next, `tone` how light it is. One
+## call to the renderer.
 static func strand(ci: CanvasItem, mid: PackedVector2Array, wide: PackedFloat32Array, thick: PackedFloat32Array, clock: float, run: float,
-		own: float, fade := 1.0) -> void:
+		own: float, fade := 1.0, tone := 1.0) -> void:
 	if not PuffArt.on() or mid.size() < 2:
 		return
+	var body := Color(SMOKE_BODY.r * tone, SMOKE_BODY.g * tone, SMOKE_BODY.b * tone)
+	var lit := Color(SMOKE_LIT.r * tone, SMOKE_LIT.g * tone, SMOKE_LIT.b * tone)
 	var gone := clock * run / STRAND_STEP
 	var spots: Array[Vector4] = []  # place, radius, how far frayed
 	var picks := PackedFloat32Array()
@@ -223,9 +221,9 @@ static func strand(ci: CanvasItem, mid: PackedVector2Array, wide: PackedFloat32A
 			var a := fade * (1.0 if s.w < 0.45 else 0.85 if s.w < 0.7 else 0.6)
 			if s.z < 1.5:
 				if pass_i == 0:
-					ci.draw_rect(Rect2(s.x, s.y, 1.0, 1.0) if s.z < 1.0 else Rect2(s.x, s.y, 2.0, 2.0), Color(SMOKE_BODY, 0.85 * a))
+					ci.draw_rect(Rect2(s.x, s.y, 1.0, 1.0) if s.z < 1.0 else Rect2(s.x, s.y, 2.0, 2.0), Color(body, 0.85 * a))
 				continue
-			PuffArt.draw_puff(ci, Vector2(s.x, s.y), s.z, picks[i], s.w, Color(SMOKE_BODY if pass_i == 0 else SMOKE_LIT, a),
+			PuffArt.draw_puff(ci, Vector2(s.x, s.y), s.z, picks[i], s.w, Color(body if pass_i == 0 else lit, a),
 				PuffArt.Puff.WHOLE if pass_i == 0 else PuffArt.Puff.LIT)
 
 
@@ -293,27 +291,32 @@ class DoomStrand extends Node2D:
 			VeilCastLooks.strand(self, mid, wide, thick, clock, 46.0, float(i))
 
 
-## A strip of night cloth along `pts` (screen pixels), `wide` at each point, drawn on `ci` as one triangle array: its upper edge catches the light,
-## its body is nearly black.
-static func ribbon(ci: RID, pts: PackedVector2Array, wide: PackedFloat32Array, a := 1.0) -> void:
-	var n := pts.size()
-	if n < 2:
-		return
-	var v := PackedVector2Array()
-	var c := PackedColorArray()
-	var idx := PackedInt32Array()
-	for i in n:
-		var along := (pts[mini(i + 1, n - 1)] - pts[maxi(i - 1, 0)]).normalized()
-		var side := Vector2(along.y, -along.x)
-		if side.y > 0.0 or (side.y == 0.0 and side.x > 0.0):
-			side = -side  # always the side that faces up
-		var w := wide[i]
-		v.append_array([pts[i] + side * w, pts[i] + side * w * 0.3, pts[i] - side * w])
-		c.append_array([Color(0.27, 0.28, 0.36, 0.95 * a), Color(0.06, 0.063, 0.10, 0.95 * a), Color(0.022, 0.024, 0.042, 0.95 * a)])
-		if i > 0:
-			var k := i * 3
-			idx.append_array([k - 3, k, k + 1, k - 3, k + 1, k - 2, k - 2, k + 1, k + 2, k - 2, k + 2, k - 1])
-	RenderingServer.canvas_item_add_triangle_array(ci, idx, v, c)
+## A strip of night cloth along `pts` (screen pixels), `wide` at each point and turning over in the air by `turn` (-1..1: the side that faces us,
+## 0 edge on), drawn on `ci` in whole pixels, a short row across it at every step: the lit edge above, the cloth, its own shade below.
+static func ribbon(ci: CanvasItem, pts: PackedVector2Array, wide: PackedFloat32Array, turn: PackedFloat32Array, a := 1.0) -> void:
+	var last := Vector2(INF, INF)
+	for i in pts.size() - 1:
+		var along := pts[i + 1] - pts[i]
+		var level := absf(along.x) >= absf(along.y)
+		var steps := maxi(ceili(maxf(absf(along.x), absf(along.y))), 1)
+		for j in steps:
+			var k := float(j) / float(steps)
+			var at := (pts[i] + along * k).round()
+			if (at.x == last.x) if level else (at.y == last.y):
+				continue
+			last = at
+			var side := lerpf(turn[i], turn[i + 1], k)
+			var w := maxf(roundf(lerpf(wide[i], wide[i + 1], k) * absf(side)), 0.0)
+			var lit := Color(0.27, 0.28, 0.36, a) if side > 0.0 else Color(0.12, 0.126, 0.18, a)
+			var body := Color(0.085, 0.09, 0.135, a) if side > 0.0 else Color(0.035, 0.037, 0.06, a)
+			var shade := Color(0.022, 0.024, 0.042, a)
+			var across := Vector2(0, 1) if level else Vector2(1, 0)
+			if w < 1.0:
+				ci.draw_rect(Rect2(at, Vector2.ONE), shade)
+				continue
+			ci.draw_rect(Rect2(at - across * w, Vector2.ONE), lit)
+			ci.draw_rect(Rect2(at - across * (w - 1.0), Vector2.ONE + across * (w * 2.0 - 2.0)), body)
+			ci.draw_rect(Rect2(at + across * w, Vector2.ONE), shade)
 
 
 ## Cloak of Night's cast: a cloth of night is thrown open over the click (night_gauze.gdshader), comes apart, and a strip of it flies to each
@@ -344,6 +347,7 @@ class CloakCast extends Node2D:
 		_mat.set_shader_parameter(&"click", SPAN * 0.5)
 		_mat.set_shader_parameter(&"points", 3.0)
 		_mat.set_shader_parameter(&"dense", 0.42)
+		_mat.set_shader_parameter(&"hang", 0.3)
 		_cloth.material = _mat
 		_cloth.position = cloth_at.round()
 		_cloth.draw.connect(func() -> void: _cloth.draw_texture_rect(EvernightSky.white(), Rect2(-SPAN * 0.5, SPAN), false))
@@ -365,10 +369,10 @@ class CloakCast extends Node2D:
 		var gone := clampf((clock - FLY_FROM) / (land - FLY_FROM), 0.0, 1.0)
 		var s := maxf(e * (1.0 - 0.75 * gone * gone), 0.05)
 		_cloth.visible = gone < 1.0
-		_mat.set_shader_parameter(&"semi", Vector2(WIDE * s, WIDE * 0.56 * s))
+		_mat.set_shader_parameter(&"semi", Vector2(WIDE * s, WIDE * 0.62 * s))
 		_mat.set_shader_parameter(&"lift", 2.0)
-		_mat.set_shader_parameter(&"droop", 15.0 * s)
-		_mat.set_shader_parameter(&"ripple", 3.0 * s)
+		_mat.set_shader_parameter(&"droop", 6.0 * s)
+		_mat.set_shader_parameter(&"ripple", 1.6 * s)
 		_mat.set_shader_parameter(&"run", clock * 16.0)
 		_mat.set_shader_parameter(&"clock", clock * 4.0)
 		_mat.set_shader_parameter(&"fade", clampf((1.0 - gone) * 3.0, 0.0, 1.0))
@@ -395,14 +399,16 @@ class CloakCast extends Node2D:
 		var ctrl := (from + to) * 0.5 + Vector2(0, -26)
 		var pts := PackedVector2Array()
 		var wide := PackedFloat32Array()
+		var turn := PackedFloat32Array()
 		var n := 16
 		for i in n + 1:
 			var k := float(i) / float(n)
 			var u := lerpf(maxf(tail_k, head_k - 0.55), head_k, k)
-			pts.append(_bez(from, ctrl, to, u) + Vector2(0, sin(k * 7.0 - clock * 22.0 + own) * 2.2 * (1.0 - k)))
-			# A strip: pointed behind, full in front, its edge fluttering.
-			wide.append((0.6 + 3.0 * sin(PI * clampf(k * 0.92 + 0.04, 0.0, 1.0))) * (1.0 + 0.2 * sin(k * 15.0 + own)))
-		VeilCastLooks.ribbon(get_canvas_item(), pts, wide)
+			pts.append(_bez(from, ctrl, to, u) + Vector2(0, sin(k * 8.0 - clock * 22.0 + own) * 2.6 * (1.0 - k)))
+			# It runs out thin behind, and turns over as it flies.
+			wide.append(3.2 * smoothstep(0.0, 0.45, k) * (1.0 - 0.45 * smoothstep(0.85, 1.0, k)))
+			turn.append(cos(k * 7.5 - clock * 13.0 + own * 1.7))
+		VeilCastLooks.ribbon(self, pts, wide, turn)
 
 
 ## Dreamless: the shade that gathers under each sitter while he rests. It runs in from the wall behind him, widens and deepens as the rest

@@ -641,7 +641,7 @@ class SwallowTendril extends Node2D:
 				+ side * sin(u * 4.6 - clock * 1.7 + float(k)) * 4.5 * u)
 			# Broad at the foot, where it wells out of the dark, and drawn out to the tip.
 			wide.append(maxf(lerpf(8.5, 1.2, pow(u, 0.6)) * minf(1.0, span / 26.0), 0.8))
-		VeilCastLooks.strand(self, mid, wide, PackedFloat32Array(THICK), clock, 17.0, float(k), fade)
+		VeilCastLooks.strand(self, mid, wide, PackedFloat32Array(THICK), clock, 17.0, float(k), fade, 0.5)
 		# Shreds that have come off the tip.
 		for j in 4:
 			var go := fposmod(clock * 0.55 + float(j) * 0.25 + float(k) * 0.37, 1.0)

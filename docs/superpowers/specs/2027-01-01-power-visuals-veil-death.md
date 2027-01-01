@@ -56,9 +56,9 @@ The eleven lines of batch 1 hold. For Veil above all:
 ## How Veil is made
 
 - `living_shadow.gdshaderinc` holds the Dark: its five tones (`dark_shade`, `dark_left`), its torn edge (`dark_torn`), the joints it runs ahead in (`dark_joint`), and the black smoke's whirl and tones (`dark_whirl`, `dark_tone`). Every shader of this batch takes them from there.
-- On the ground: `living_shadow.gdshader` through `VeilCastLooks.Wave` (a pool, a front that runs out, two lids that close), `dusk_ground.gdshader` (the dark ground left behind, all patches in one call; also the shade under Dreamless's sitters), `swallow_hole` and `swallow_earth`, `moon_crater`.
-- On walls: `dark_lap` (`DarkLap`, the dark climbing a house's foot), `rot_creep` (`RotCreep`, Blight's mould).
-- Cloth: `night_gauze` (Unseen Hour's blanket, the cloth Cloak of Night throws open), `night_cloak` (the cloak on each person).
+- On the ground: `living_shadow.gdshader` through `VeilCastLooks.Wave` (a pool, a front that runs out, two lids that close), `dusk_ground.gdshader` (the dark ground left behind, all patches in one call; also the shade under Dreamless's sitters), `dread_pool.gdshader` (the ground a Dread holds, read from a small picture of its dark cells; it used to be drawn in rows of cells over everybody, and now lies under the people), `swallow_hole` and `swallow_earth`, `moon_crater`.
+- On walls: `dark_lap` (`DarkLap`, the dark climbing a house's foot), `rot_creep` (`RotCreep`, Blight's mould). The mould is a stain (it multiplies what is under it): painted over the wall it also covered lit lanterns and windows.
+- Cloth: `night_gauze` (Unseen Hour's blanket, the cloth Cloak of Night throws open), `night_cloak` (the cloak on each person; it is cut to `VeilCastLooks.head_of()`, feet to crown, because `PeopleArt.head_y()` is the top of the picture's cell and made every cloak half as tall again as its man). The strips that fly to them are `VeilCastLooks.ribbon()`, drawn in whole pixels and turning over in the air.
 - Smoke: `VeilCastLooks.strand()` draws a rope of smoke along a path from the shared puff sheet (`PuffArt`): Silent Doom's strand and the Swallowing Dark's fingers. `dark_bank.gdshader` is a standing ring of black billows: the Swallowing Dark's rim and Evernight's front (it replaces `evernight_wall.gdshader`). `dread_wall.gdshader` is Dread's wall.
 - Eyes: `PaleEye` is painted once into three small pictures (open, half shut, shut) and only blinks.
 - No look takes a number from `ctx.rng`; each has a seed made from where it was cast.

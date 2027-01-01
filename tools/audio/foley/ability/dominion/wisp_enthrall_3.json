@@ -1,6 +1,9 @@
-{"length": 5.0, "rms_db": -18.0, "reverb": {"rt60": 2.8, "mix": 0.22, "predelay_ms": 24, "damp": 5000}, "layers": [
-  {"src": "lib:wikimedia/SingingBowl1.ogg", "at": 0.0, "from": 0.05, "dur": 4.9, "pitch": 1, "hp": 150, "lp": 10000, "fade_out": 1800},
-  {"src": "repo:tools/audio/music/render/dom_choir_enthrall.wav", "at": 0.1, "from": 0.0, "dur": 4.9, "pitch": 1, "hp": 80, "lp": 10000, "gain_db": -2, "fade_in": 200, "fade_out": 900},
-  {"src": "lib:oga/droning-sound-effects/drone68.wav", "at": 0.0, "from": 60.0, "dur": 4.8, "hp": 50, "lp": 1500, "gain_db": -12, "fade_in": 1200, "fade_out": 1200},
-  {"src": "lib:kenney/impact-sounds/Audio/impactGlass_light_004.ogg", "at": 0.0, "onset": true, "pitch": 3, "hp": 1500, "lp": 12000, "gain_db": -16}
+{"length": 5.0, "lufs": -18.07, "reverb": {"rt60": 3.4, "mix": 0.26, "predelay_ms": 18, "damp": 4200}, "layers": [
+  {"src": "lib:oga/fire-staff-sound-effects/legit_audio_fire_staff_-_free_0/LEGIT Audio_FIRE STAFF - FREE/Wavs/LEGIT_FIR_Fire_Staff 22-Audio.wav", "at": 0.0, "cut": [3.3, 7.9], "pitch": 1, "gain_db": -4, "hp": 160, "lp": 4500, "fade_in": 200, "fade_out": 2600},
+  {"src": "repo:tools/audio/music/render/dom_choir_enthrall.wav", "at": 0.0, "cut": [0.0, 4.6], "gain_db": -1, "hp": 90, "lp": 7000, "fade_in": 60, "fade_out": 2000},
+  {"src": "lib:wikimedia/Binging_glass/Binging_glass.wav", "at": 0.024, "cut": [25.425, 26.975], "pitch": -15.56, "gain_db": -8.0, "hp": 180, "fade_in": 1, "fade_out": 700},
+  {"src": "lib:wikimedia/Binging_glass/Binging_glass.wav", "at": 0.61, "cut": [27.145, 28.695], "pitch": -8.56, "gain_db": -6.5, "hp": 180, "fade_in": 1, "fade_out": 700},
+  {"src": "lib:wikimedia/Binging_glass/Binging_glass.wav", "at": 1.112, "cut": [28.885, 30.435], "pitch": -3.56, "gain_db": -5.0, "hp": 180, "fade_in": 1, "fade_out": 700},
+  {"src": "lib:oga/heartbeat-sounds/heartbeat_slow_0.wav", "at": 0.1, "cut": [0.0, 1.8], "pitch": -1, "gain_db": -10, "hp": 40, "lp": 300, "fade_in": 3.0, "fade_out": 300},
+  {"src": "lib:oga/heartbeat-sounds/heartbeat_slow_0.wav", "at": 2.1, "cut": [0.0, 1.8], "pitch": -1, "gain_db": -13, "hp": 40, "lp": 300, "fade_in": 3.0, "fade_out": 300}
 ]}

@@ -8,7 +8,9 @@ const STEP := 1.0 / 30.0
 
 static func run(t) -> void:
 	var look: int = TownLook.active
-	var was := [HouseLife.on, HouseLife.rest_indoors, HouseLife.moving, HouseDoors._on, HouseMarks._on, HouseChores._on, HomeView._on]
+	var was := [HouseLife.on, HouseLife.rest_indoors, HouseLife.moving, HouseDoors._on, HouseMarks._on, HouseChores._on, HomeView._on, HouseChores._seats]
+	HouseChores._seats = 0
+	HouseChores._sellers = 0  # (the benches have their own suite: test_lively_town.gd)
 	HouseLife.on = true
 	HouseLife.rest_indoors = true
 	for city: StringName in [&"aldermere", &"capital"]:
@@ -34,6 +36,8 @@ static func run(t) -> void:
 	HouseMarks._on = was[4]
 	HouseChores._on = was[5]
 	HomeView._on = was[6]
+	HouseChores._seats = was[7]
+	HouseChores._sellers = -1
 	TownLook.active = look
 
 

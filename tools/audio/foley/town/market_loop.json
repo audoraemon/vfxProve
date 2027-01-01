@@ -1,0 +1,5 @@
+{"length": 26.0, "lufs": -23.0, "loop": true, "layers": [
+  {"src": "lib:wikimedia/Market_activities_record.ogg", "at": 0.0, "cut": [115, 141.6], "hp": 190, "lp": 2600, "fade_in": 600, "fade_out": 600},
+  {"src": "lib:wikimedia/Flea_market_in_the_rain.wav", "at": 0.0, "cut": [95, 121.6], "pitch": -1, "gain_db": -5, "hp": 200, "lp": 2200, "fade_in": 600, "fade_out": 600},
+  {"src": "lib:wikimedia/Market_activities_record.ogg", "at": 0.0, "cut": [40, 66.6], "pitch": -2, "gain_db": -9, "hp": 190, "lp": 1500, "fade_in": 600, "fade_out": 600}
+]}

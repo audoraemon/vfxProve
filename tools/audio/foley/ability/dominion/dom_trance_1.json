@@ -1,4 +1,8 @@
-{"length": 3.0, "rms_db": -20.0, "reverb": {"rt60": 2.8, "mix": 0.22, "predelay_ms": 24, "damp": 5000}, "layers": [
-  {"src": "lib:wikimedia/SingingBowl1.ogg", "at": 0.0, "from": 0.05, "dur": 2.9, "pitch": -7, "hp": 80, "lp": 6000, "fade_out": 1200},
-  {"src": "lib:oga/droning-sound-effects/drone66.wav", "at": 0.0, "from": 40.0, "dur": 2.8, "hp": 60, "lp": 1800, "gain_db": -6, "fade_in": 600, "fade_out": 1200}
+{"length": 3.0, "lufs": -20.3, "reverb": {"rt60": 3.8, "mix": 0.28, "predelay_ms": 18, "damp": 4200}, "layers": [
+  {"src": "lib:wikimedia/Binging_glass/Binging_glass.wav", "at": 0.0, "cut": [21.715, 23.265], "pitch": -22.56, "hp": 180, "fade_in": 1, "fade_out": 1400},
+  {"src": "lib:wikimedia/Binging_glass/Binging_glass.wav", "at": 0.0, "cut": [23.495, 25.045], "pitch": -15.56, "gain_db": -4, "hp": 180, "fade_in": 1, "fade_out": 1300, "wobble": [2.6, 8]},
+  {"src": "lib:wikimedia/Binging_glass/Binging_glass.wav", "at": 0.45, "cut": [25.425, 26.975], "pitch": -10.56, "gain_db": -9, "hp": 180, "fade_in": 1, "fade_out": 1300, "wobble": [2.2, 8]},
+  {"src": "lib:wikimedia/Binging_glass/Binging_glass.wav", "at": 0.95, "cut": [27.145, 28.695], "pitch": -15.56, "gain_db": -13, "hp": 180, "fade_in": 1, "fade_out": 1300, "wobble": [1.8, 8]},
+  {"src": "lib:wikimedia/Gong_or_bell_vibrant/Gong_or_bell_vibrant.wav", "at": 0.0, "cut": [39.8, 41.931], "pitch": -4.73, "gain_db": -9, "hp": 45, "lp": 900, "fade_in": 1, "fade_out": 1800},
+  {"src": "repo:tools/audio/music/render/church_calm.wav", "at": 0.0, "cut": [2, 5], "gain_db": -6, "hp": 120, "lp": 3000, "fade_in": 250, "fade_out": 1700}
 ]}

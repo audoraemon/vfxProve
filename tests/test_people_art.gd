@@ -269,20 +269,20 @@ static func _cached_frames(t) -> void:
 ## The atlas has thirteen animations: idle walk run stumble death, the v0.12 scream lurch swing getup, and phase 2's
 ## pray point lookup cower.
 static func _rows(t) -> void:
-	t.check(PeopleArt.ANIMS.size() == 25, "people have 25 animations (the 17 old ones, then push, haul and load, then the five of work in their hands)")
-	t.check(PeopleArt.FPS_AT.size() == 25 and PeopleArt.ONCE_AT.size() == 25, "each has an fps and a hold flag")
+	t.check(PeopleArt.ANIMS.size() == 27, "people have 27 animations (the 17 old ones, then push, haul and load, the five of work in their hands, sitting, and walking behind a hand cart)")
+	t.check(PeopleArt.FPS_AT.size() == 27 and PeopleArt.ONCE_AT.size() == 27, "each has an fps and a hold flag")
 	var agree := true
 	for a in PeopleArt.ANIMS.size():
 		agree = agree and PeopleArt.FPS_AT[a] == PeopleArt.FPS[PeopleArt.ANIMS[a]] 			and PeopleArt.ONCE_AT[a] == PeopleArt.ONCE.has(PeopleArt.ANIMS[a])
 	t.check(agree, "FPS_AT and ONCE_AT agree with FPS and ONCE")
 
 
-## Every design's frame table holds 25 * 4 frame counts.
+## Every design's frame table holds 27 * 4 frame counts.
 static func _info_table(t) -> void:
 	var ok := true
 	for d in PeopleArt.manifest().designs.keys():
-		ok = ok and PeopleArt.info(d)[4].size() == 100
-	t.check(ok, "every design's frame table has 100 frame counts")
+		ok = ok and PeopleArt.info(d)[4].size() == 108
+	t.check(ok, "every design's frame table has 108 frame counts")
 
 
 ## "getup" is the death fall played backwards, frame for frame.

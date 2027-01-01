@@ -123,6 +123,7 @@ func _decide() -> void:
 	_shaft.drive("reveal", 0.0, 1.0, 0.3, 0.45)
 	_shaft.drive("gain", 2.0, 1.0 if WindowLight.by_night() else 1.6, 1.6, 0.6, Tween.TRANS_QUAD, Tween.EASE_OUT)
 	_shaft.close(0.8, lv_span - 0.4)
+	at(t + lv_span - 0.4, func() -> void: ctx.play(&"dom_close", _shaft_at, -3.0))
 	for p in people:
 		_rays.add(p, col)
 		DominionParts.motes(self, p.ground_pos, DominionParts.GOLD_LIFE if mode == "saint" else [Color("ffd0d0"), NOOSE, Color("8a1010"), Color(0.3, 0.05, 0.05, 0.5)], 5)

@@ -1,0 +1,4 @@
+{"length": 0.4, "lufs": -19.0, "layers": [
+  {"src": "lib:kenney/impact-sounds/Audio/footstep_concrete_001.ogg", "at": 0.0, "onset": true, "hp": 130, "lp": 3600, "fade_in": 1, "fade_out": 90},
+  {"src": "lib:oga/75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_wood_hit_02.ogg", "at": 0.0, "onset": true, "pitch": 2, "gain_db": -9, "hp": 260, "lp": 3000, "fade_in": 1, "fade_out": 60}
+]}

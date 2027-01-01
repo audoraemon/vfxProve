@@ -1,7 +1,15 @@
-{"length": 2.4, "rms_db": -19.0, "reverb": {"rt60": 1.6, "mix": 0.16, "predelay_ms": 14, "damp": 6000}, "eq": [["lowshelf", 120, 3.0], ["peak", 2800, 2.0, 0.8]], "layers": [
-  {"src": "lib:oga/ghost-breath/ghostbreath.flac", "at": 0.0, "from": 0.0, "dur": 1.4, "reverse": true, "pitch": -3.35, "hp": 250, "lp": 6000, "gain_db": -3.8, "fade_in": 200, "fade_out": 200},
-  {"src": "lib:oga/ghost-monster-voice-moaning-growling/qubodup-GhostMoans/qubodup-GhostMoans/wav/qubodup-GhostMoan03.wav", "at": 0.516, "from": 0.81, "dur": 1.8, "pitch": 3.28, "hp": 260, "lp": 5200, "gain_db": -3.6, "fade_in": 500, "fade_out": 600},
-  {"src": "lib:oga/theremin-laser-sfx/theremin_lasers/Zane's Theremin Lasers/Long/Spirit 3.wav", "at": 0.643, "onset": true, "dur": 1.6, "pitch": -1.17, "lp": 5000, "gain_db": -7.0, "fade_in": 300, "fade_out": 500},
-  {"src": "lib:oga/heartbeat-sounds/heartbeat_slow_0.wav", "at": 0.937, "onset": true, "dur": 1.2, "hp": 30, "lp": 600, "gain_db": -2.9, "fade_out": 300, "pitch": -1.39},
-  {"src": "lib:oga/80-cc0-creture-sfx-2/80-CC0-creature-sfx-2/weird_08.ogg", "at": 1.263, "onset": true, "pitch": 2.67, "hp": 500, "gain_db": -9.0}
+{"length": 2.4, "lufs": -17.0, "reverb": {"rt60": 2.0, "mix": 0.18, "predelay_ms": 18, "damp": 4200}, "layers": [
+  {"src": "lib:oga/75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_rock_breaking_03.ogg", "at": 0.02, "onset": true, "pitch": -5, "gain_db": -3, "hp": 60, "lp": 6000, "fade_in": 3.0, "fade_out": 300},
+  {"src": "lib:oga/75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_rock_breaking_01.ogg", "at": 0.34, "onset": true, "pitch": -3, "gain_db": -7, "hp": 70, "lp": 6000, "fade_in": 3.0, "fade_out": 250},
+  {"src": "lib:oga/75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_rock_breaking_02.ogg", "at": 0.62, "onset": true, "pitch": -2, "gain_db": -10, "hp": 80, "lp": 6000, "fade_in": 3.0, "fade_out": 250},
+  {"src": "lib:oga/tree-creaking/tree_creak.flac", "at": 0.05, "cut": [0.5, 1.2], "pitch": -7, "gain_db": -5, "hp": 70, "lp": 3500, "fade_in": 40, "fade_out": 300},
+  {"src": "lib:oga/75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_rock_falling_09.ogg", "at": 0.1, "onset": true, "gain_db": -12.0, "hp": 60, "lp": 7000.0, "fade_in": 3.0, "fade_out": 180},
+  {"src": "lib:oga/75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_rock_falling_02.ogg", "at": 0.293, "onset": true, "pitch": -2.0, "gain_db": -15.0, "hp": 60, "lp": 6000.0, "fade_in": 3.0, "fade_out": 180},
+  {"src": "lib:oga/75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_rock_falling_04.ogg", "at": 0.61, "onset": true, "pitch": -1.0, "gain_db": -18.0, "hp": 60, "lp": 5000.0, "fade_in": 3.0, "fade_out": 180},
+  {"src": "lib:oga/75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_rock_falling_06.ogg", "at": 1.0, "onset": true, "gain_db": -21.0, "hp": 60, "lp": 4000.0, "fade_in": 3.0, "fade_out": 180},
+  {"src": "lib:oga/ghost-breath/ghostbreath.flac", "at": 0.55, "cut": [0.8, 2.5], "pitch": -4, "gain_db": -4, "hp": 120, "lp": 5000, "fade_in": 200, "fade_out": 900},
+  {"src": "lib:oga/heartbeat-sounds/heartbeat_slow_0.wav", "at": 0.5, "cut": [0.0, 1.7], "pitch": -2, "gain_db": -5, "hp": 40, "lp": 400, "fade_in": 3.0, "fade_out": 400},
+  {"src": "lib:oga/sand-spell/sand-spell.flac", "at": 0.6, "onset": true, "gain_db": -14, "hp": 800, "fade_in": 150, "fade_out": 700},
+  {"src": "lib:wikimedia/Binging_glass/Binging_glass.wav", "at": 0.55, "cut": [25.425, 26.975], "pitch": -7.56, "gain_db": -15, "hp": 180, "fade_in": 1, "fade_out": 1100},
+  {"src": "lib:wikimedia/Binging_glass/Binging_glass.wav", "at": 0.6, "cut": [28.885, 30.435], "pitch": -8.56, "gain_db": -15, "hp": 180, "fade_in": 1, "fade_out": 1100}
 ]}

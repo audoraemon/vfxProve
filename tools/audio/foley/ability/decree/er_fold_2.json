@@ -1,6 +1,10 @@
-{"length": 1.6, "rms_db": -17.0, "reverb": {"rt60": 1.4, "mix": 0.15, "predelay_ms": 12, "damp": 4500}, "eq": [["lowshelf", 120, 1.5], ["peak", 3500, -2.0, 0.8]], "layers": [
-  {"src": "lib:oga/tree-creaking/tree_creak.flac", "at": 0.0, "onset": true, "dur": 1.5, "pitch": -10.0, "hp": 60, "lp": 900, "fade_in": 500, "fade_out": 150, "gain_db": -3},
-  {"src": "lib:oga/rpg-sound-pack/rpg_sound_pack/RPG Sound Pack/inventory/cloth-heavy.wav", "at": 0.05, "onset": true, "pitch": -9.0, "hp": 100, "lp": 3000, "fade_in": 200, "fade_out": 200, "gain_db": -7},
-  {"src": "lib:oga/rpg-sound-pack/rpg_sound_pack/RPG Sound Pack/inventory/cloth.wav", "at": 0.55, "onset": true, "pitch": -10.0, "hp": 100, "lp": 2500, "fade_in": 150, "fade_out": 200, "gain_db": -10},
-  {"src": "lib:oga/low-rumbling/low-rumbling-176033.mp3", "at": 0.0, "from": 8.0, "dur": 1.55, "lp": 200, "fade_in": 900, "fade_out": 120, "gain_db": -4},
-  {"src": "lib:oga/stone-rock-or-wood-moved-sound/stone_rock_or_wood_moved.mp3", "at": 0.9, "onset": true, "pitch": -8.0, "hp": 60, "lp": 1500, "fade_out": 150, "gain_db": -10}]}
+{"length": 2.0, "lufs": -24.27, "eq": [["highshelf", 2200, 3], ["hp", 30]], "reverb": {"rt60": 1.4, "mix": 0.12, "predelay_ms": 18, "damp": 4200}, "layers": [
+  {"src": "lib:wikimedia/Grinding_and_tapping_ro/Grinding_and_tapping_ro.wav", "at": 0.0, "cut": [13.2, 14.7], "pitch": -7, "gain_db": -2, "hp": 50, "lp": 3500, "fade_in": 300, "fade_out": 200},
+  {"src": "lib:oga/moving-boulder/move_boulder_0.ogg", "at": 0.0, "onset": true, "pitch": -7, "gain_db": -5, "hp": 50, "lp": 2500, "fade_in": 100, "fade_out": 150},
+  {"src": "lib:oga/moving-boulder/move_boulder_0.ogg", "at": 0.62, "onset": true, "pitch": -5, "gain_db": -4, "hp": 50, "lp": 3000, "fade_in": 60, "fade_out": 150},
+  {"src": "lib:oga/rpg-sound-pack/rpg_sound_pack/RPG Sound Pack/inventory/cloth-heavy.wav", "at": 0.1, "onset": true, "pitch": -10, "gain_db": -3, "hp": 60, "lp": 5000, "fade_in": 3.0, "fade_out": 300},
+  {"src": "lib:oga/rpg-sound-pack/rpg_sound_pack/RPG Sound Pack/inventory/cloth-heavy.wav", "at": 0.7, "onset": true, "pitch": -8, "gain_db": -2, "hp": 70, "lp": 6000, "fade_in": 3.0, "fade_out": 300},
+  {"src": "lib:oga/tree-creaking/tree_creak.flac", "at": 0.3, "cut": [0.9, 1.75], "pitch": -9, "gain_db": -8, "hp": 60, "lp": 2500, "fade_in": 200, "fade_out": 250},
+  {"src": "lib:oga/earthquake-and-open-sesame/shake.flac", "at": 0.0, "cut": [2, 3.9], "pitch": 3.0, "gain_db": -1, "hp": 62, "lp": 300, "fade_in": 700, "fade_out": 250, "env": [[0, -12], [1.5, 0], [2.0, -4]]},
+  {"src": "lib:wikimedia/Rainstick_1_/Rainstick_1_.wav", "at": 0.2, "cut": [11, 12.6], "gain_db": -15, "hp": 900, "fade_in": 300, "fade_out": 250}
+]}

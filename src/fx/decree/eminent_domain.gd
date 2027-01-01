@@ -294,6 +294,7 @@ func _decor_in(d: Decor) -> bool:
 ## The tear: the sheltering are brought out of the houses it claims, everything in the strip comes down and is taken
 ## away (its look shoved or flung aside), the street opens, and everyone in it goes up.
 func _tear() -> void:
+	ctx.play(&"ed_tear", middle())
 	var take: Array[Structure] = []
 	for s in ctx.env.structures():
 		if is_instance_valid(s) and overlaps(s):

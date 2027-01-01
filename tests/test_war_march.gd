@@ -268,6 +268,11 @@ static func _diagonal_road(t) -> void:
 	Rig._done(s)
 
 
+## Where man `i`'s frames start in the atlas: his own look's block.
+static func _block_of(layer: WarRankLayer, i: int) -> Vector2:
+	return PeopleArt.info(PeopleArt.look_name(layer._design, layer._ranks.look[i]))[0]
+
+
 static func _drawn_as_asked(t) -> void:
 	var a := _body()
 	var sq: WarSquad = a[1]
@@ -280,7 +285,7 @@ static func _drawn_as_asked(t) -> void:
 	var bad := 0
 	for i in ranks.size():
 		var row := layer.anim_of(i) * 4 + layer.face_of(i)
-		bad += 0 if is_equal_approx(layer.src_of(i).position.y, float(layer._info[9][row]) * (layer._info[3] as Vector2).y) and _drawn(layer, i) == layer.face_of(i) else 1
+		bad += 0 if is_equal_approx(layer.src_of(i).position.y - _block_of(layer, i).y, float(layer._info[9][row]) * (layer._info[3] as Vector2).y) and _drawn(layer, i) == layer.face_of(i) else 1
 	t.check(bad == 0 and layer.face_of(8) != layer.face_index(), "every man is drawn in the atlas row of the way he is asked to face (%d otherwise)" % bad)
 	_end(a)
 

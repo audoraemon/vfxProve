@@ -1,9 +1,9 @@
 class_name TownSounds
 extends Node2D
 ## The living town (docs/superpowers/specs/2027-01-01-living-town-sound.md): what stands, runs and works in the town is heard from where it is.
-## Three kinds of sound. The water and the mills (LOOPS) each have a voice of their own at the nearest point of the nearest one: the river, the west
+## Three kinds of sound. The water, the mills, the carts on the stones and the voices of the market (LOOPS) each have a voice of their own at the nearest point of the nearest one: the river, the west
 ## branch's fall, the fountains, a mill's wheel or its sails, the quay, and in the rain the drops on the river and on the nearest roof. Work (WORK) is
-## heard at the very frame the picture strikes: the smith's hammer, the axe, the hoe, the broom, and the oars of a boat. The farm animals (CALLS)
+## heard at the very frame the picture strikes: the smith's hammer, the axe, the hoe, the broom, the oars of a boat and the hooves of a donkey. The farm animals (CALLS)
 ## call now and then, the nearest first: hens in their yards, a cock at dawn, the sheep and the cows; a duck is heard when its head goes under; and a
 ## herd or a flock that takes fright is heard doing so.
 ## Nearer is louder: by the distance on the screen, and by how near the camera is (zoom_db()). Far off it is muffled (Sfx's three buses), sooner so in
@@ -29,7 +29,15 @@ const LOOPS := {
 	&"quay_loop": {"voices": 1, "reach": 1.2, "night": 1.0},
 	&"rain_river": {"voices": 1, "reach": 1.3, "night": 0.0},
 	&"rain_roof": {"voices": 2, "reach": 0.9, "night": 0.0},
+	&"cart_loop": {"voices": 2, "reach": 0.95, "night": 0.0},
+	&"market_loop": {"voices": 1, "reach": 1.2, "night": -4.0},
 }
+## The market is heard from the middle of its people, when this many stand calm before its stalls or behind them; within so far of a stall.
+const MARKET_FROM := 6
+const MARKET_NEAR := 1.6
+## A donkey's hooves are heard within this; four beats to its walk (CartTraffic.STRIDE), and one so softer than the next (dB).
+const HOOF_REACH := 0.8
+const HOOF_REST := 0.09
 const RAINS := [&"rain_river", &"rain_roof"]
 ## The move and the design (its first letters; "" for any) -> the frame in which the tool strikes, and what is heard.
 const WORK := [
@@ -120,6 +128,8 @@ var _anims := {}
 var _last := {}
 var _next := {}
 var _beats := {}
+## How many hoofbeats each donkey has gone (by its cart).
+var _steps := {}
 var _yards: Array[Vector2] = []
 var _bolting := {}
 var _flushed := false
@@ -219,6 +229,7 @@ func hear(delta: float, centre: Vector2, reach: float, zoom: float) -> void:
 	_loops(delta, centre, reach, zoom)
 	_work(zoom)
 	_oars(centre, reach, zoom)
+	_hooves(centre, reach, zoom)
 	if calm(_crowd.panic_level(), TownMood.heard_mood, TownMood.heard_after):
 		_calls(delta, centre, reach, zoom)
 
@@ -261,11 +272,39 @@ func sources(cue: StringName, g: Vector2) -> Array:
 				for s in _crowd._env.near(g, 7.0):
 					if not s.destroyed and s.kind == Structure.Kind.HOUSE:
 						out.append([str(s.get_instance_id()), Iso.ground_to_screen(s.center())])
+		&"cart_loop":
+			if is_instance_valid(_crowd.carts):
+				for c in _crowd.carts.carts:
+					if CartTraffic.rolls(c):
+						out.append([str(c.get_instance_id()), Iso.ground_to_screen(c.at)])
+		&"market_loop":
+			var there := market()
+			if there != Vector2.INF:
+				out.append(["market", Iso.ground_to_screen(there)])
 		_:
 			for s: Variant in _stands.get(cue, []):
 				if is_instance_valid(s) and not s.destroyed:
 					out.append([str(s.get_instance_id()), Iso.ground_to_screen(s.center())])
 	return out
+
+
+## Where the market is heard from: the middle of those who buy and sell there in peace; Vector2.INF when there are too few.
+func market() -> Vector2:
+	var stalls := City.current().stalls()
+	if stalls.is_empty():
+		return Vector2.INF
+	var all: Rect2 = stalls[0]
+	for r: Rect2 in stalls:
+		all = all.merge(r)
+	all = all.grow(MARKET_NEAR)
+	var sum := Vector2.ZERO
+	var n := 0
+	for one: Variant in _crowd.citizens:
+		if is_instance_valid(one) and one.is_alive() and not one.inside and one.visible and one.mind == Person.Mind.CALM and all.has_point(one.ground_pos) \
+				and one.last_place in [RoutineManager.Place.ERRAND, RoutineManager.Place.WORK]:
+			sum += one.ground_pos
+			n += 1
+	return sum / n if n >= MARKET_FROM else Vector2.INF
 
 
 ## Gives the voices of `cue` to its nearest sources; one that has none any more, or none in reach, fades.
@@ -444,6 +483,21 @@ func _oars(centre: Vector2, reach: float, zoom: float) -> void:
 		if beat != int(_beats.get(id, beat)) and Iso.ground_to_screen(b.at).distance_to(centre) / reach < BOAT_REACH:
 			_strike(&"oar_stroke", b.at, zoom_db(zoom) + (POLE_DB if b.poled() else 0.0), WORK_REST)
 	_beats = now
+
+
+## The hooves of the donkeys that walk before their carts.
+func _hooves(centre: Vector2, reach: float, zoom: float) -> void:
+	var now := {}
+	if is_instance_valid(_crowd.carts):
+		for c in _crowd.carts.carts:
+			if c.kind != CartTraffic.Kind.DONKEY or not c.walks:
+				continue
+			var beat := int(c.walked / CartTraffic.STRIDE * 4.0)
+			var id := c.get_instance_id()
+			now[id] = beat
+			if beat != int(_steps.get(id, beat)) and Iso.ground_to_screen(c.beast).distance_to(centre) / reach < HOOF_REACH:
+				_strike(&"donkey_hoof", c.beast, zoom_db(zoom) - (3.0 if beat % 2 == 0 else 0.0) - _rng.randf() * 2.0, HOOF_REST)
+	_steps = now
 
 
 ## Plays `cue` at ground point `at`, unless it was heard less than `rest` seconds ago.

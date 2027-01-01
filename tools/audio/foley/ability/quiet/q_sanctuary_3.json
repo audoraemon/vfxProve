@@ -1,4 +1,9 @@
-{"length": 4.0, "rms_db": -17.0, "reverb": {"rt60": 2.8, "mix": 0.22, "predelay_ms": 24, "damp": 5000}, "layers": [
-  {"src": "repo:tools/audio/music/render/dom_choir_amen.wav", "at": 0.0, "from": 0.0, "dur": 4.0, "hp": 80, "lp": 11000, "fade_out": 900, "pitch": 1.0},
-  {"src": "lib:oga/droning-sound-effects/drone65.wav", "at": 0.0, "from": 37.0, "dur": 3.6, "hp": 50, "lp": 1500, "gain_db": -12, "fade_in": 600, "fade_out": 1200, "pitch": 1.0}
+{"length": 4.0, "lufs": -16.7, "reverb": {"rt60": 3.8, "mix": 0.26, "predelay_ms": 18, "damp": 4200}, "layers": [
+  {"src": "repo:tools/audio/music/render/church_draw_3.wav", "at": 0.0, "cut": [0.0, 3.9], "gain_db": -1, "hp": 45, "lp": 8000, "fade_in": 80, "fade_out": 1600},
+  {"src": "lib:wikimedia/Binging_glass/Binging_glass.wav", "at": 0.024, "cut": [25.425, 26.975], "pitch": -5.56, "gain_db": -8.0, "hp": 180, "fade_in": 1, "fade_out": 700},
+  {"src": "lib:wikimedia/Binging_glass/Binging_glass.wav", "at": 0.292, "cut": [27.145, 28.695], "pitch": -13.56, "gain_db": -7.25, "hp": 180, "fade_in": 1, "fade_out": 700},
+  {"src": "lib:wikimedia/Binging_glass/Binging_glass.wav", "at": 0.539, "cut": [28.885, 30.435], "pitch": -10.56, "gain_db": -6.5, "hp": 180, "fade_in": 1, "fade_out": 700},
+  {"src": "lib:wikimedia/Binging_glass/Binging_glass.wav", "at": 0.768, "cut": [34.085, 35.635], "pitch": -5.56, "gain_db": -5.75, "hp": 180, "fade_in": 1, "fade_out": 700},
+  {"src": "lib:wikimedia/Binging_glass/Binging_glass.wav", "at": 0.95, "cut": [21.715, 23.265], "pitch": -1.56, "gain_db": -5.0, "hp": 180, "fade_in": 1, "fade_out": 700},
+  {"src": "repo:tools/audio/music/render/church_ward.wav", "at": 0.5, "cut": [7.4, 10.8], "gain_db": -6, "hp": 45, "lp": 3500, "fade_in": 500, "fade_out": 1600}
 ]}

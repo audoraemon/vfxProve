@@ -65,7 +65,7 @@ var _barricade := false
 var _strikes := 0
 var _road := PackedVector2Array()
 var _fence: Node2D
-## The new pictures (WarWorkRow; null with --engines=old): the stakes, the barricade, and where a stake has struck a figure, so that length is drawn broken.
+## The new pictures (WarWorkRow; null when WarEngineArt is off): the stakes, the barricade, and where a stake has struck a figure, so that length is drawn broken.
 var _stakes_row: WarWorkRow
 var _bar_row: WarWorkRow
 var _row_broken := {}

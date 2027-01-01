@@ -50,6 +50,8 @@ var local := PackedVector2Array()
 var pos := PackedVector2Array()
 var hp := PackedFloat32Array()
 var phase := PackedFloat32Array()
+## Per rank: his number among the looks of his kind (0..255, PeopleArt.look_name). For the eye alone: he keeps it as a fighter, at rest and lying dead (Person.war_look), and no rule reads it.
+var look := PackedByteArray()
 var state := PackedByteArray()
 var until := PackedFloat32Array()
 ## Per rank: how long the step it is on takes.
@@ -179,6 +181,7 @@ func setup(unit_: String, side_: int, design_: String, first_slot_: int, n: int,
 	pos.resize(n)
 	hp.resize(n)
 	phase.resize(n)
+	look.resize(n)
 	state.resize(n)
 	until.resize(n)
 	step_len.resize(n)
@@ -199,6 +202,7 @@ func setup(unit_: String, side_: int, design_: String, first_slot_: int, n: int,
 		hp[i] = hp0
 		state[i] = State.IN_RANK
 		until[i] = 0.0
+	dress(0)
 	_alive = n
 	hp_full = hp0
 	_stale = true
@@ -331,6 +335,52 @@ func heal_all() -> void:
 	for i in hp.size():
 		if is_living(i):
 			hp[i] = hp_full
+
+
+## The look of the `k`-th man of a body whose own number is `salt`: as good as drawn by lot, but from no die of the battle's, and never the look of the man before him (`before`; -1: he is the
+## first), whether their kind has ten looks, five or four.
+static func look_for(salt: int, k: int, before := -1) -> int:
+	var h := absi(((salt + 7) * 73856093) ^ ((k + 11) * 19349663))
+	h = (h ^ (h >> 13)) * 1274126177
+	h = absi(h ^ (h >> 16)) % 240
+	while before >= 0 and (h % 5 == before % 5 or h % 4 == before % 4):
+		h = (h + 1) % 240
+	return h
+
+
+## How near a man must stand for his double to be seen beside him.
+const BESIDE := 1.1
+
+
+## look_for(), for the man who stands at `at` among those of `stood` (cell -> [place, look] of each who has his look already; he joins them): the headgear is another than his neighbours'.
+static func look_beside(salt: int, k: int, at: Vector2, heads: int, stood: Dictionary) -> int:
+	var h := look_for(salt, k)
+	var cell := Vector2i((at / BESIDE).floor())
+	var worn := PackedFloat32Array()  # (how much each headgear is about him: the nearer its man, the more)
+	worn.resize(heads)
+	for x in range(-1, 2):
+		for y in range(-1, 2):
+			for one: Array in stood.get(cell + Vector2i(x, y), []):
+				var d := at.distance_squared_to(one[0])
+				if d < BESIDE * BESIDE:
+					worn[int(one[1]) % heads] += 1.0 / maxf(d * d, 0.01)
+	var best := h
+	var least := INF
+	for j in heads:
+		var c := (h + 7 * j) % 240
+		if worn[c % heads] < least:
+			least = worn[c % heads]
+			best = c
+	if not stood.has(cell):
+		stood[cell] = []
+	(stood[cell] as Array).append([at, best])
+	return best
+
+
+## Every man gets his look (`salt`: the squad's number, so that no two companies stand alike).
+func dress(salt: int) -> void:
+	for i in look.size():
+		look[i] = look_for(salt, i, look[i - 1] if i > 0 else -1)
 
 
 ## Rank `i` leaves the ranks to fight (a wake): what it was (where it stood now, its walk phase, health, the way it faced, its place) as a Dictionary, and it is GONE. `turns` in it is the pace of a man on his way to his
@@ -1478,7 +1528,7 @@ func adopt_rows(other: WarRanks, list: PackedInt32Array, places: PackedInt32Arra
 	var out := PackedInt32Array()
 	var n0 := slot.size()
 	var n := n0 + list.size()
-	for arr in [slot, local, cur, from_local, pos, hp, phase, state, until, step_len, loose, own, way_of, on_way, _was, _hand, _shut, _turns, _start, _needs]:  # (with I1's walk round the holes: every per-rank store grows, zeros as setup() leaves them)
+	for arr in [slot, local, cur, from_local, pos, hp, phase, look, state, until, step_len, loose, own, way_of, on_way, _was, _hand, _shut, _turns, _start, _needs]:  # (with I1's walk round the holes: every per-rank store grows, zeros as setup() leaves them)
 		arr.resize(n)
 	_know_paces()
 	for j in list.size():
@@ -1492,6 +1542,7 @@ func adopt_rows(other: WarRanks, list: PackedInt32Array, places: PackedInt32Arra
 		pos[k] = at[j]
 		hp[k] = other.hp[i]
 		phase[k] = other.phase[i]
+		look[k] = other.look[i]
 		until[k] = 0.0
 		step_len[k] = STEP_TIME
 		if other.hp[i] < hp_full:

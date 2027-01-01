@@ -38,7 +38,7 @@ FOOT = (16, 29)  # where every design's feet stand in the cell
 COLS = 8
 # PeopleArt.ANIMS, in order.
 ANIMS = ["idle", "walk", "run", "stumble", "death", "scream", "lurch", "swing", "getup", "pray", "point", "lookup", "cower", "talk", "work",
-         "dig", "douse", "push", "haul", "load", "trade", "chop", "sweep", "crook", "lean"]
+         "dig", "douse", "push", "haul", "load", "trade", "chop", "sweep", "crook", "lean", "sit", "cart"]
 DIRS = ["south-east", "south-west", "north-east", "north-west"]
 MIRROR = {"south-east": "south-west", "south-west": "south-east", "north-east": "north-west", "north-west": "north-east"}
 # Atlas rows kept: push, haul and load are never drawn here (PeopleArt takes the work row for them), and they are the last three.
@@ -48,10 +48,12 @@ CREW = ANIMS[17:20]  # (but a design with a siege crew's moves has their rows to
 # is: the manifest's "moved" says so (PeopleArt.rows_of), and that move shows his idle.
 TRADE, TRADE_ROW = "trade", "dig"
 # Moves of a few designs, packed under the atlas in the design's own columns (pack_annex()): splitting wood and sweeping, which are drawn from the front only
-# (whoever works at home faces us: HouseChores), and a shepherd walking with his crook and standing with it.
-ANNEX = ["chop", "sweep", "crook", "lean"]
+# (whoever works at home faces us: HouseChores), a shepherd walking with his crook and standing with it, sitting down to rest and to eat (HouseChores), and
+# walking behind a hand cart (CartTraffic).
+ANNEX = ["chop", "sweep", "crook", "lean", "sit", "cart"]
 # A reaper with his scythe: moves on cells of their own, as the scythe reaches further than a cell (pack_reap()).
 REAP = {"cell": 48, "foot": (24, 37), "moves": [["reap", "south-east"], ["carry", "south-east"], ["carry", "north-east"]]}
+LOAD = 16
 ACROSS = 6  # designs side by side in the atlas
 SEATED = ("look", "scratch", "wash", "sleep")  # an animal's clips that were begun from the last frame of its `sit`: laid exactly over it
 LOOSE = ("douse", "dig")  # moves with drops of water or earth in the air: their loose pixels stay
@@ -615,6 +617,12 @@ def flip(im, design):
     return out
 
 
+def bob(frames):
+    """How far his head is under its highest place in each frame of a walk: what he carries rises and falls with it."""
+    tops = [bbox(f)[1] for f in frames]
+    return [y - min(tops) for y in tops]
+
+
 def rotation(design, d):
     home = place_of(design)[0] / design
     p = home / ("rot_%s.png" % d)
@@ -666,6 +674,8 @@ def pack():
         old = today.get(design)
         manifest["designs"][design] = {"block": list(block), "sil": list(sil), "foot": list(FOOT), "frames": counts, "own": own,
                                        "taller": max(0, (bb[3] - bb[1]) - 17) if old else 0, **stands(design, all_frames, FOOT)}
+        if design in CLIPS["cloth"] or design in ("clergy", "bellkeeper", "engineer"):
+            manifest["designs"][design]["bob"] = [bob(all_frames[("walk", d)]) for d in ("south-east", "north-east")]
         if trade:
             counts[TRADE_ROW] = counts["idle"]
             manifest["designs"][design]["moved"] = {TRADE: PACKED.index(TRADE_ROW), TRADE_ROW: 0}
@@ -676,6 +686,10 @@ def pack():
     white = ((k % ACROSS) * 2 * block_w, (k // ACROSS) * block_h)
     atlas.paste(Image.new("RGBA", (8, 8), (255, 255, 255, 255)), white)
     manifest["white"] = list(white)
+    # What people carry, beside the white square (make_town_life.py): each load on the floor of its own cell of LOAD px.
+    loads = Image.open(ROOT / "assets/pixellab/town_life/loads.png").convert("RGBA")
+    atlas.paste(loads, (white[0] + 16, white[1]))
+    manifest["loads"] = {"at": [white[0] + 16, white[1]], "cell": LOAD, "count": loads.width // LOAD}
     # The columns left: beside and under the white square, and what follows it in its row.
     room = [[x, white[1], block_h] for x in range(white[0] + block_w, atlas.width, block_w)] + [[white[0], white[1] + CELL, block_h - CELL]]
     pack_clothes(atlas, manifest, room)

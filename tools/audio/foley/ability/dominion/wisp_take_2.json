@@ -1,5 +1,5 @@
-{"length": 1.0, "rms_db": -20.0, "reverb": {"rt60": 1.6, "mix": 0.16, "predelay_ms": 14, "damp": 6000}, "layers": [
-  {"src": "lib:kenney/impact-sounds/Audio/impactGlass_light_002.ogg", "at": 0.0, "onset": true, "pitch": 4, "hp": 1500, "lp": 12000, "gain_db": -4},
-  {"src": "lib:oga/dialog-vocal-samples/whisper_2.ogg", "at": 0.0, "onset": true, "reverse": true, "pitch": 1, "hp": 700, "lp": 9000, "gain_db": -8, "fade_out": 30},
-  {"src": "lib:wikimedia/SingingBowl2.ogg", "at": 0.03, "from": 0.05, "dur": 0.8, "pitch": 7, "hp": 800, "lp": 12000, "gain_db": -8, "fade_out": 500}
+{"length": 1.0, "lufs": -19.8, "reverb": {"rt60": 2.0, "mix": 0.2, "predelay_ms": 18, "damp": 4200}, "layers": [
+  {"src": "lib:wikimedia/Binging_glass/Binging_glass.wav", "at": 0.0, "cut": [23.495, 25.045], "pitch": -6.56, "hp": 180, "fade_in": 1, "fade_out": 700},
+  {"src": "lib:oga/fire-staff-sound-effects/legit_audio_fire_staff_-_free_0/LEGIT Audio_FIRE STAFF - FREE/Wavs/LEGIT_FIR_Fire_Staff 3-Audio.wav", "at": 0.0, "cut": [0.0, 0.7], "pitch": 5, "gain_db": -6, "hp": 300, "lp": 6000, "fade_in": 3.0, "fade_out": 350},
+  {"src": "lib:oga/ghost-breath/ghostbreath.flac", "at": 0.0, "cut": [0.25, 0.8], "pitch": 1, "gain_db": -9, "hp": 300, "lp": 5000, "fade_in": 30, "fade_out": 300}
 ]}

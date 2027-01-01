@@ -57,7 +57,7 @@ const CUES := {
 	COMMANDER_HORN: [&"town_horn", 3.0],
 	TOWER_LEAVES: [&"giant_step", -6.0],
 	TOWER_DOCKS: [&"collapse_timber", 2.0],
-	UNBAR: [&"cg_shut", -3.0],
+	UNBAR: [&"war_unbar", -3.0],
 	CATAPULT_THROW: [&"jg_windup", -4.0],
 	STONE_LANDS: [&"collapse_stone", 1.0],
 	RIDERS_HORN: [&"town_horn", 2.0],
@@ -68,7 +68,7 @@ const CUES := {
 	BRIDGE_PLANK: [&"msn_knock", -9.0],
 	BRIDGE_STANDS: [&"msn_standard", -2.0],
 	BRIDGE_BREAKS: [&"collapse_timber", 2.0],
-	RATCHET: [&"cg_clang", -12.0],
+	RATCHET: [&"war_ratchet", -12.0],
 	ARM_SLAM: [&"collapse_timber", -6.0],
 	RAMP_THUD: [&"collapse_timber", -1.0],
 }

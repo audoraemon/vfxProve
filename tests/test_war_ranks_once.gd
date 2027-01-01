@@ -839,6 +839,14 @@ static func _drawn(t) -> void:
 					layer._clock = clock
 					if bad == "":
 						bad = _misdrawn(layer, seen)
+				for joined: int in [0, 12]:  # (every third man covers himself from arrows; then twelve have joined the block since)
+					layer._covers = PackedFloat32Array()
+					layer._covers.resize(r.size() - joined)
+					for i in range(0, layer._covers.size(), 3):
+						layer._covers[i] = INF
+					if bad == "":
+						bad = _misdrawn(layer, seen)
+				layer._covers = PackedFloat32Array()
 			layer.free()
 	var missing: Array[String] = []
 	for kind: String in ["stands"] + kinds:

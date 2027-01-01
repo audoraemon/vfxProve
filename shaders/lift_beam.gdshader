@@ -167,7 +167,7 @@ void fragment() {
 			} else {
 				float out_ = clamp((off - hot) / max(r - hot, 1.0), 0.0, 1.0);
 				float streak = vnoise(vec2(l.x * 0.22 + 9.0, y * 0.006 + u_time * 1.4));
-				col = glow((1.0 - out_) * (1.0 - out_) * (0.55 + 0.55 * streak) * power * smoothstep(-2.0, 14.0, y), 0.40);
+				col = glow((1.0 - out_) * (1.0 - out_) * (0.55 + 0.55 * streak) * power * smoothstep(-2.0, 14.0, y), night > 0.5 && power > 1.0 ? 0.0 : 0.40);
 			}
 		} else {
 			if (h < 0.0) discard;
@@ -181,7 +181,7 @@ void fragment() {
 			float front = fract((h - climb) / 118.0);
 			v += 0.16 * front * front * front + 0.20 * exp(-h / 20.0) + 0.14 * exp(-h / 90.0);
 			v = min(v, 0.80) * min(power, 1.0) * (part == 1 ? mix(0.95, 0.55, deep * deep) : 0.95) * smoothstep(0.0, 0.07, 1.0 - abs(x));
-			// (The near half takes next to nothing away: the heart and the people shine through it. Nor does the far half by night in the moment of the take: the pool behind the heart stays white.)
+			// (The near half takes next to nothing away: the heart and the people shine through it. Nor do the far half and the heart's glow by night in the moment of the take: the pool behind them stays white.)
 			col = glow(v, part == 1 || (night > 0.5 && power > 1.0) ? 0.0 : 0.38) * high;
 			// The thin rays in it, a pixel or two across, each of its own strength.
 			float ray = vnoise(vec2(a * 24.0 + 200.0 - u_time * 3.3, 8.0 + u_time * 0.25));

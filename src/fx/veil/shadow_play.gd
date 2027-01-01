@@ -95,8 +95,6 @@ func _build() -> void:
 	var wave := VeilCastLooks.Wave.new()
 	wave.kind = VeilCastLooks.Wave.Kind.RIPPLE
 	wave.r = _r
-	wave.rim = Color(VeilParts.VEIL, 0.7)
-	wave.fill = Color(VeilParts.BLACK, 0.45)
 	wave.grow = T_RISE * 0.8
 	wave.hold = 0.2
 	wave.fade = 0.5

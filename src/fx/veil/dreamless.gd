@@ -87,9 +87,6 @@ func _cast_look(r: float) -> void:
 		"alt_speed": Vector2(-44, -24), "life": Vector2(0.8, 1.1), "size": Vector2(3, 5), "size_end_mul": 1.5})
 	var wave := VeilCastLooks.Wave.new()
 	wave.r = r
-	wave.rim = Color(VeilParts.BLACK, 0.5)
-	wave.fill = Color(VeilParts.BLACK, 0.2)
-	wave.edge = Color(VeilParts.SILVER, 0.4)
 	wave.grow = T_SIT
 	wave.hold = 0.5
 	wave.fade = 1.0

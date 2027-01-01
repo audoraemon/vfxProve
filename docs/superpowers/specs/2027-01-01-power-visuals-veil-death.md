@@ -1,0 +1,58 @@
+# Power visuals, batches 4 and 5: Veil and Death
+
+Batch 1 (`2026-12-30-power-visuals.md`) redrew Ruin and the shared materials, batch 2 Dominion and Decree, batch 3 Passage (its own session). These two do the last gods: Veil's ten powers, then Death's eight. Drawing only: what a power does, when, to whom, how many numbers it takes from the god's rng and in which order, its sounds and its camera shakes stay as they are.
+
+## What is wrong today (photographs of 2026-12-30, by day and by night)
+
+- Veil's sign is violet paint: flat discs, hoops, thin lines over the houses. Nothing in the town is made of that.
+- The Swallowing Dark is a whirlpool of violet rings with a white lip. The houses stand in the air over it until the fold takes them.
+- Slumber draws a small white eye over a violet hoop. Unseen Hour lays a glaze and a net of straight lines over the roofs. Shadow Play draws three hoops, and its shades are flat black paper.
+- Dreamless and Silent Doom are a few flat black blots. By night they cannot be seen.
+- Blight turns a house dark green in one step. By night the change is lost.
+- Pestilence leaves nothing in the picture after one second. Gravecall's dead are flat black by day and stand on a pale blot of light.
+
+## The look
+
+Proposed, to be decided by the user; three ways for how a Veil power shows itself:
+
+- **A, the living shadow (recommended).** The town's own shadows come loose and run together. Nearly colourless, deepest in the middle, the paving still seen in it, the edge torn into fingers, the dark running ahead in the joints of the stones.
+- **B, black mist.** Low cold billows of darkness, lit faintly from the upper left.
+- **C, a piece of the night.** Inside a torn edge it is moonlit night over ground, houses and people.
+
+## The bar
+
+The eleven lines of batch 1 hold. For Veil above all:
+
+1. The Dark is nearly colourless. Violet is left only where something glints.
+2. A dark place never hides who stands in it. People inside stay readable by night.
+3. The edge of a rule (who sleeps, who is unseen, who is swallowed) can be read on the ground.
+4. The Dark moves slowly and never flickers.
+5. It comes from somewhere (a wall, a corner, the joints, somebody's feet) and goes back there.
+
+## Veil, one line a power
+
+| Power | As it was | As it will be (under A) |
+|---|---|---|
+| The Swallowing Dark | violet whirlpool with a white lip, houses hang over it | a pool of black with no ground under it; the stones at its edge sink and go out one by one; a slow inward current; smoke-like fingers feel over the edge; the dark climbs the houses' walls; at the end a black billowing rim closes over it; bare, slumped earth stays |
+| Unseen Hour | violet glaze with a net of lines, a shut eye in a ring | evening in one circle under a thin dark gauze with folds and a torn hem; a cloud's shadow on the ground |
+| Slumber | violet hoop, a drawn eye | the circle itself closes like an eye: shade comes in from the far side and the near side and meets in the middle; then low mist, dust settling on the sleepers |
+| Shadow Play | three hoops, flat black paper people | real long shadows lengthen, darken and stand up out of the ground; ragged at the feet, a dim edge of light from the upper left |
+| Dreamless | flat blots on a hoop | shade creeps out of the nearest wall; one thin thread like moonlit silk is drawn from each head; a slow breath that fails |
+| Cloak of Night | a purple frame round each man | a real dark cloth with folds comes down over them and is torn into strips; a hem that moves |
+| Blight | a house turned dark green in one step | mould stains climb the walls from the ground, spores and plaster dust fall; to be seen by night too |
+| Silent Doom | a few flat squares | a thin strand of black smoke curls into each victim; a shade stays under the body |
+| Dread of the Dark | rows of dark with drawn eyes | the same wall with a real body: billows, wet pale eyes that catch the light |
+| Evernight | good | small touches; the craters of the Moon's Face lit from the upper left |
+
+## Death, one line a power
+
+| Power | As it was | As it will be |
+|---|---|---|
+| Pestilence | a puff a victim, then nothing | a low yellow-grey miasma that crawls from one to the next, flies over the sick, a stain where they stood |
+| Gravecall | flat black dead, a pale blot of light | the ground opens in narrow graves with earth thrown up, the dead climb out in grey rags with light and shade, cold light comes out of the graves |
+| Raise, Walking Corpse, Death Mark, Corpse Guise, Pale Reign, Grave Tide | good or nearly | small touches only where they gain something |
+| The Pale Serpent, The Gate Below | approved by the user | not touched |
+
+## Checks
+
+Dice digest old against new; the Veil and Death suites and those of batch 1; frame times and draw calls old against new; day, night, `--mood=2`, `--mood=3`, levels 1 and 5. Before landing a full GitHub check in which every recorded mission is the same.

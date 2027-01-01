@@ -43,86 +43,77 @@ static func head_of(p: Person) -> float:
 	return 20.0
 
 
-## A wave across the ground from the cast point out to `r` (ground units; drawn on ctx.ground, so the iso basis makes it an
-## ellipse of the true reach). MIST: a soft front of puffs rolling out over a faint fill (Slumber, Dreamless). RIPPLE: three dark
-## bands with a thin rim crossing the ground one after another (Shadow Play).
+## The Dark lying on the ground round a cast (living_shadow.gdshader; ground units, drawn on ctx.ground, so the iso basis makes it an ellipse of
+## the true reach `r`). MIST: a pool that runs out from the middle and sinks away again (Dreamless). RIPPLE: a front of shade that runs out over
+## the ground and lets it go behind (Shadow Play). LIDS: shade that comes in from the far side and the near side and meets, as an eye closes
+## (Slumber). One quad.
 class Wave extends Node2D:
-	enum Kind { MIST, RIPPLE }
+	enum Kind { MIST, RIPPLE, LIDS }
+	const SHADER := preload("res://shaders/living_shadow.gdshader")
 	var kind := Kind.MIST
 	var r := 1.5
-	var rim := Color(VeilParts.VEIL, 0.4)
-	var fill := Color(VeilParts.DUSK, 0.16)
-	## A thin line at the front (alpha 0: none).
-	var edge := Color(0, 0, 0, 0)
+	## How dark its middle is (0..0.89).
+	var deep := 0.89
 	var grow := 0.6
 	var hold := 0.4
 	var fade := 0.6
 	var clock := 0.0
+	var _mat := ShaderMaterial.new()
+
+	func _init() -> void:
+		_mat.shader = SHADER
+		material = _mat
 
 	func life() -> float:
 		return grow + hold + fade
+
+	## Ground units of room round it for its torn edge.
+	func room() -> float:
+		return 0.45 + 0.25 * r if r < 3.2 else 1.25
 
 	func _process(delta: float) -> void:
 		clock += delta
 		if clock >= life():
 			queue_free()
 			return
-		queue_redraw()
-
-	func _alpha() -> float:
-		if clock <= grow + hold:
-			return clampf(clock / 0.08, 0.0, 1.0)
-		return clampf(1.0 - (clock - grow - hold) / fade, 0.0, 1.0)
+		_show()
 
 	static func _out(k: float) -> float:
 		k = clampf(k, 0.0, 1.0)
 		return 1.0 - (1.0 - k) * (1.0 - k)
 
+	func _show() -> void:
+		var k := clampf(clock / grow, 0.0, 1.0)
+		_mat.set_shader_parameter(&"u_time", clock)
+		_mat.set_shader_parameter(&"fade", clampf(1.0 - (clock - grow - hold) / fade, 0.0, 1.0))
+		match kind:
+			Kind.LIDS:
+				_mat.set_shader_parameter(&"lids", k * k * (3.0 - 2.0 * k))
+			Kind.RIPPLE:
+				_mat.set_shader_parameter(&"grow", _out(k))
+				# The further it has run, the narrower it is.
+				_mat.set_shader_parameter(&"band", r * lerpf(0.5, 0.16, k))
+			_:
+				_mat.set_shader_parameter(&"grow", _out(k))
+
 	func _draw() -> void:
-		var a := _alpha()
-		if a <= 0.0:
-			return
-		if kind == Kind.RIPPLE:
-			for j in 3:
-				var kj := (clock - float(j) * 0.2) / grow
-				if kj <= 0.0:
-					continue
-				var f := r * _out(kj)
-				var aj := a * (1.0 - 0.22 * float(j)) * (1.0 - 0.45 * clampf(kj - 1.0, 0.0, 1.0))
-				draw_arc(Vector2.ZERO, maxf(f - 0.14, 0.01), 0.0, TAU, 72, Color(fill, fill.a * aj), 0.3)
-				draw_arc(Vector2.ZERO, f, 0.0, TAU, 72, Color(rim, rim.a * aj), 0.07)
-			return
-		var front := r * _out(clock / grow)
-		if front <= 0.0:
-			return
-		draw_circle(Vector2.ZERO, front, Color(fill, fill.a * a))
-		var n := clampi(int(r * 18.0), 22, 72)
-		var big := clampf(r / 1.5, 1.0, 1.8)
-		for i in n:
-			var fi := float(i)
-			var ang := TAU * fi / float(n) + 0.25 * sin(fi * 1.7)
-			var wob := 0.05 * r * sin(clock * 4.0 + fi * 2.1)
-			var rad := (0.17 + 0.06 * sin(fi * 3.1 + clock * 2.0)) * big
-			var dir := Vector2.from_angle(ang)
-			draw_circle(dir * maxf(front * 0.72 + wob, 0.0), rad * 0.8, Color(rim, rim.a * a * 0.45))
-			draw_circle(dir * maxf(front + wob, 0.0), rad, Color(rim, rim.a * a))
-		if edge.a > 0.0:
-			draw_arc(Vector2.ZERO, front, 0.0, TAU, 72, Color(edge, edge.a * a), 0.05)
+		var half := r + room()
+		_mat.set_shader_parameter(&"r", r)
+		_mat.set_shader_parameter(&"room", room())
+		_mat.set_shader_parameter(&"deep", deep)
+		_mat.set_shader_parameter(&"seed", fposmod(position.x * 3.7 + position.y * 1.9, 61.0))
+		_show()
+		draw_texture_rect(EvernightSky.white(), Rect2(-half, -half, half * 2.0, half * 2.0), false)
 
 
-## Slumber's closed eye: over the middle of the reach an eye opens, blinks shut at the landing, and fades (screen space).
-class EyeGlyph extends Node2D:
-	## '#' a pale lid, 'p' the violet pupil; each lit pixel gets a dark outline, so the lids read against dusk as well as lit stone.
-	const OPEN := ["....#####....", "..##.....##..", ".#...ppp...#.", "#...ppppp...#", ".#...ppp...#.", "..##.....##..",
-		"....#####...."]
-	const HALF := [".............", ".............", ".###########.", "#...ppppp...#", ".#...ppp...#.", "..##.....##..",
-		"....#####...."]
-	const SHUT := [".............", ".............", ".............", "#...........#", ".##.......##.", "...#######...",
-		"...#..#..#..."]
-	## When it shuts (the landing).
-	var shut_at := 0.6
+## Slumber's hush: thin flat shreds of evening mist that sink over the place and come to rest as the lids close (screen space).
+class Hush extends Node2D:
+	const SHREDS := 9
+	const TONES := [Color(0.10, 0.10, 0.15, 0.42), Color(0.30, 0.31, 0.40, 0.34), Color(0.52, 0.53, 0.63, 0.26)]
+	## How wide the place is (ground units), and when the hush has come down.
+	var r := 1.5
+	var down_at := 0.6
 	var life := 1.6
-	var px := 2.0
 	var clock := 0.0
 
 	func _process(delta: float) -> void:
@@ -133,30 +124,31 @@ class EyeGlyph extends Node2D:
 		queue_redraw()
 
 	func _draw() -> void:
-		var a := clampf(clock / 0.15, 0.0, 1.0) * clampf((life - clock) / 0.45, 0.0, 1.0)
-		var rows: Array = OPEN
-		if clock >= shut_at:
-			rows = SHUT
-		elif clock >= shut_at - 0.1:
-			rows = HALF
-		var w := String(rows[0]).length()
-		var lift := -minf(maxf(clock - shut_at, 0.0), 1.0) * 5.0
-		for pass_i in 2:
-			for y in rows.size():
-				var row := String(rows[y])
-				for x in w:
-					if row[x] == ".":
-						continue
-					var at := Vector2((float(x) - float(w) * 0.5) * px, (float(y) - 3.5) * px + lift).round()
-					if pass_i == 0:
-						draw_rect(Rect2(at - Vector2.ONE, Vector2.ONE * (px + 2.0)), Color(VeilParts.BLACK, 0.85 * a))
-					else:
-						draw_rect(Rect2(at, Vector2.ONE * px), Color(VeilCastLooks.PALE if row[x] == "#" else VeilParts.VEIL, a))
+		var semi := Iso.radius_to_screen(r) * 0.86
+		for i in SHREDS:
+			var h := fposmod(float(i) * 0.618034 + 0.21, 1.0)
+			var h2 := fposmod(float(i) * 0.754878 + 0.57, 1.0)
+			var late := 0.25 * h2
+			var k := clampf((clock - late * down_at) / down_at, 0.0, 1.0)
+			var a := clampf(k * 5.0, 0.0, 1.0) * clampf((life - clock) / (0.35 + 0.5 * h), 0.0, 1.0)
+			if a <= 0.05:
+				continue
+			a = ceilf(a * 4.0) / 4.0
+			var ang := TAU * h
+			var on := Vector2(cos(ang) * semi.x, sin(ang) * semi.y) * sqrt(h2)
+			var up := (1.0 - k * (2.0 - k)) * (30.0 + 16.0 * h)
+			var at := (on + Vector2(sin(clock * 1.3 + float(i)) * 3.0, -up)).round()
+			var wide := 7.0 + 7.0 * h2
+			# Long and low: three rows, the lightest on top and to the left.
+			draw_rect(Rect2(at + Vector2(-wide * 0.6, 1).round(), Vector2(roundf(wide * 1.5), 1)), Color(TONES[0], TONES[0].a * a))
+			draw_rect(Rect2(at + Vector2(-wide, 0).round(), Vector2(roundf(wide * 2.0), 1)), Color(TONES[1], TONES[1].a * a))
+			draw_rect(Rect2(at + Vector2(-wide * 0.7, -1).round(), Vector2(roundf(wide), 1)), Color(TONES[2], TONES[2].a * a))
 
 
-## Slumber's heavy silver dust sinking onto each sleeper: a few specks falling from above the head to the shoulders (screen
+## Slumber's dust sinking onto each sleeper: fine grains that drift down out of the shade, swaying, and lie on his shoulders a moment (screen
 ## space; one node for every sleeper of the cast).
 class DustFall extends Node2D:
+	const GRAINS := 11
 	var spots: Array[Vector2] = []
 	var life := 1.2
 	var clock := 0.0
@@ -171,19 +163,22 @@ class DustFall extends Node2D:
 	func _draw() -> void:
 		for i in spots.size():
 			var base: Vector2 = spots[i]
-			for j in 12:
+			for j in GRAINS:
 				var s := fposmod(float(i * 7 + j * 13) * 0.618034, 1.0)
-				var k := (clock - s * 0.35) / 0.6
-				if k < 0.0 or k > 1.3:
+				var k := (clock - s * 0.35) / 0.7
+				if k < 0.0 or k > 1.25:
 					continue
 				var kk := clampf(k, 0.0, 1.0)
-				var y := lerpf(-40.0, -8.0, kk * kk)
-				var x := (s * 2.0 - 1.0) * 8.0 + sin(clock * 5.0 + float(j)) * 0.8
-				var a := 1.0 if k <= 1.0 else (1.3 - k) / 0.3
-				var sz := 2.0 if j % 2 == 0 else 1.0
+				var y := lerpf(-38.0, -9.0 - 4.0 * s, kk * (2.0 - kk))
+				var x := (s * 2.0 - 1.0) * 8.0 + sin(clock * 3.4 + float(j) * 1.9) * 2.0 * (1.0 - kk)
+				var a := minf(k * 6.0, 1.0) if k <= 1.0 else (1.25 - k) / 0.25
 				var at := (base + Vector2(x, y)).round()
-				draw_rect(Rect2(at + Vector2(0, sz), Vector2(sz, 1)), Color(VeilParts.BLACK, 0.4 * a))
-				draw_rect(Rect2(at, Vector2(sz, sz)), Color(VeilCastLooks.SILVER, 0.95 * a))
+				# Every third grain is a flake: lit on top, its own shade under it.
+				if j % 3 == 0:
+					draw_rect(Rect2(at + Vector2(0, 1), Vector2(2, 1)), Color(0.20, 0.20, 0.27, 0.8 * a))
+					draw_rect(Rect2(at, Vector2(2, 1)), Color(0.78, 0.79, 0.86, 0.95 * a))
+				else:
+					draw_rect(Rect2(at, Vector2.ONE), Color(0.66, 0.67, 0.76, 0.9 * a))
 
 
 ## Cloak of Night's cast: a dark cloth unfurls over the click, a strand flies from it to each person it hides, and wraps him

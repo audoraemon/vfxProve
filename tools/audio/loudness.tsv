@@ -719,6 +719,13 @@ windmill_loop	res://assets/audio/town/windmill_loop.wav	-23.00	-5.04
 quay_loop	res://assets/audio/town/quay_loop.wav	-23.00	-6.19
 rain_river	res://assets/audio/town/rain_river.wav	-23.00	-6.09
 rain_roof	res://assets/audio/town/rain_roof.wav	-23.00	-9.58
+cart_loop	res://assets/audio/town/cart_loop.wav	-23.00	-3.10
+market_loop	res://assets/audio/town/market_loop.wav	-23.00	-3.57
+donkey_hoof	res://assets/audio/town/donkey_hoof_1.wav	-24.86	-0.99
+donkey_hoof	res://assets/audio/town/donkey_hoof_2.wav	-21.07	-0.99
+donkey_hoof	res://assets/audio/town/donkey_hoof_3.wav	-22.40	-0.99
+donkey_hoof	res://assets/audio/town/donkey_hoof_4.wav	-25.03	-0.99
+donkey_hoof	res://assets/audio/town/donkey_hoof_5.wav	-22.40	-0.99
 anvil_hit	res://assets/audio/town/anvil_hit_1.wav	-19.00	-1.16
 anvil_hit	res://assets/audio/town/anvil_hit_2.wav	-19.00	-3.56
 anvil_hit	res://assets/audio/town/anvil_hit_3.wav	-19.00	-6.68

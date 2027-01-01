@@ -3519,10 +3519,12 @@ func _rank_shots(delta: float) -> void:
 			_rank_aim.erase(id)  # (a figure in flight, down, held or fighting a foe takes no aim)
 			continue
 		a["in"] = float(a.get("in", 0.0)) - delta
-		if float(a["in"]) > 0.0:
-			continue
 		var tsq: WarSquad = a.sq
 		var i := int(a.i)
+		if float(a["in"]) > 0.0:
+			if p.war_fight and float(a["in"]) < WarVolley.FLIGHT.y + WarFight.DRAW:
+				_aims(p, tsq, i, bool(a.get("rest", false)), float(a["in"]))
+			continue
 		if bool(a.get("rest", false)):
 			_rest_shot(id, p, tsq, i)  # (A6 fix 1: a man at rest of the front is the row the shot lands on)
 			continue
@@ -3539,6 +3541,17 @@ func _rank_shots(delta: float) -> void:
 			var k: int = _k_of.get(p, -1)
 			if k >= 0:
 				_kills[k] = int(_kills.get(k, 0)) + 1  # (a rank brought down by a shot counts for the shooter as a foe does)
+
+
+## For the eye alone: `p` has his bow on row `i` of `tsq`, whom his blow strikes in `left` seconds.
+func _aims(p: Person, tsq: WarSquad, i: int, resting: bool, left: float) -> void:
+	if tsq == null:
+		return
+	if resting:
+		if tsq.rest != null and i >= 0 and i < tsq.rest.size() and tsq.rest.is_living(i):
+			p.take_aim(tsq.rest.pos[i], left)
+	elif tsq.ranks != null and i < tsq.ranks.size() and tsq.ranks.is_living(i) and tsq.ranks.shown(i):
+		p.take_aim(tsq.ranks.pos[i], left)  # (as they were last counted: rank_world() would count them anew)
 
 
 ## Crusade War 4 (A6 fix 1, spec 5.2: a shot that lands in a block hits whoever is there): shooter `p` (his aim `id`) shoots the man at rest of `tsq`'s rest row `i`. The man takes it lying, as a rank

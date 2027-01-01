@@ -57,6 +57,10 @@ const ROCK := [Color("3a2a2a"), Color("2a1e20"), Color("1a1214"), Color(0.08, 0.
 const DUST := [Color(0.62, 0.55, 0.48, 0.55), Color(0.5, 0.44, 0.38, 0.4), Color(0.4, 0.35, 0.3, 0.25), Color(0.3, 0.26, 0.22, 0.0)]
 
 ## The door, and the hounds: how many have come out.
+const SH_THROAT := preload("res://shaders/hell_throat.gdshader")
+## Its fire on the walls and the street: never enough to turn them white.
+const LIGHT := Color(0.44, 0.20, 0.07)
+
 var mouth := Vector2.ZERO
 var visitors: Visitors
 ## The hounds heard while they hunt, and their bites.
@@ -75,6 +79,7 @@ var _mark_node: QuarryMark
 
 var _gate: Gate
 var _glow: QuadFx
+var _broken: QuadFx
 var _trails := {}
 
 
@@ -123,9 +128,14 @@ func _build() -> void:
 	_gate.fx = self
 	_gate.position = Iso.ground_to_screen(mouth)
 	track(_gate, ctx.world if ctx.world != null else ctx.overhead)
-	_glow = FxParts.ground_light(self, mouth, 1.8, RIM, 0.0)
+	# The paving breaks over a burning throat and the gate comes up out of it; the slabs round its foot stay heaved, embers in their joints.
+	_broken = PassageParts.well(self, mouth, 1.55, SH_THROAT)
+	_broken.set_param("below", Vector3(0.92, 0.36, 0.08))
+	_broken.tween_param("loose", 0.0, 1.0, T_RISE * 0.5)
+	_broken.tween_param("open", 0.0, 0.62, T_RISE * 0.7, T_RISE * 0.1, Tween.TRANS_QUAD, Tween.EASE_OUT)
+	_glow = FxParts.ground_light(self, mouth, 1.8, LIGHT, 0.0)
 	_glow.tween_param("intensity", 0.0, 0.6, T_RISE, 0.0, Tween.TRANS_QUAD, Tween.EASE_IN)
-	# The paving tears red under it and the stone comes up through it: a shaking ground, rock thrown, dust.
+	# A shaking ground, rock thrown, dust.
 	var sp := Iso.ground_to_screen(mouth)
 	ctx.shake.add_trauma(0.35)
 	FxParts.debris(self, sp, 10, 7.0, Vector2(40, 140), ROCK, Vector2(1.5, 3.0), true)
@@ -207,11 +217,7 @@ func _risen() -> void:
 		return
 	ctx.shake.kick(Vector2(0, 2.5))
 	var sp := Iso.ground_to_screen(mouth)
-	var ring := FxParts.shockwave(self, mouth, 1.6, FxParts.FIRE)
-	ring.set_param("thickness", 0.08)
-	ring.tween_param("progress", 0.05, 1.0, 0.45, 0.0, Tween.TRANS_EXPO, Tween.EASE_OUT)
-	ring.tween_param("fade", 0.35, 0.0, 0.25, 0.15)
-	ring.life = 0.5
+	PassageParts.dust_ring(self, mouth, 0.9, 17, 26, Vector2(45, 120), Vector2(3, 7))
 	FxParts.smoke(self, sp, 30.0, 30.0, 0.25, Vector2(4, 10), Vector2(2, 4), Vector2(0.4, 0.8), Color(0, 0, 0, 0), DUST)
 
 
@@ -224,9 +230,7 @@ func _open() -> void:
 	_glow.tween_param("intensity", 0.6, 1.0, 0.3, 0.0, Tween.TRANS_QUAD, Tween.EASE_OUT)
 	ctx.shake.add_trauma(0.2)
 	var sp := Iso.ground_to_screen(mouth) + Vector2(0, -CELL * SCALE * 0.35)
-	var blast := FxParts.bloom(self, sp, 60.0, RIM, 1.0, 0.8)
-	blast.tween_param("intensity", 1.0, 0.0, 0.6, 0.0, Tween.TRANS_QUAD, Tween.EASE_OUT)
-	blast.life = 0.65
+	_gate.flare = 1.0
 	FxParts.sparks(self, ctx.overhead, sp, 22, FxParts.EMBER_LIFE, Vector2(60, 200), Vector2(40, 160))
 
 
@@ -258,6 +262,8 @@ func _sink() -> void:
 	if not DominionParts.staged(self):
 		return
 	_glow.tween_param("intensity", 0.3, 0.0, SINK, 0.0, Tween.TRANS_QUAD, Tween.EASE_IN)
+	_broken.tween_param("open", 0.62, 0.0, 0.5, SINK * 0.8, Tween.TRANS_CUBIC, Tween.EASE_IN)
+	_broken.tween_param("loose", 1.0, 0.0, 2.5, SINK + 0.4)
 	ctx.shake.add_trauma(0.25)
 	var sp := Iso.ground_to_screen(mouth)
 	FxParts.smoke(self, sp, 26.0, 14.0, SINK, Vector2(4, 12), Vector2(2, 4), Vector2(0.5, 0.9), Color(0, 0, 0, 0), DUST)

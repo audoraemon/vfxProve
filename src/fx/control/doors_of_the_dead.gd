@@ -62,7 +62,10 @@ const TRAILS := 30
 const FRIGHT_R := 1.8
 ## The other side's light: a cold green-white spirit glow; the ember of the hounds and demons; the cold of the zone.
 const SPIRIT := Color("8dffd8")
-const SPIRIT_DEEP := Color(0.08, 0.02, 0.16)
+## The other side through a doorway, from its dark to the light far in; and that light on the walls.
+const BEYOND := [Color("0b1216"), Color("16302f"), Color("2b5a50"), Color("5a9a84"), Color("a8dcc4")]
+const SPIRIT_LIGHT := Color(0.20, 0.36, 0.30)
+const SH_FROST := preload("res://shaders/hoarfrost.gdshader")
 const EMBER := Color(1.0, 0.45, 0.1)
 const COLD := Color(0.62, 0.78, 0.95)
 const MIST := [Color(0.85, 0.95, 1.0, 0.5), Color(0.7, 0.85, 0.95, 0.35), Color(0.55, 0.7, 0.85, 0.2), Color(0.4, 0.5, 0.65, 0.0)]
@@ -110,8 +113,9 @@ var _recalled := false
 ## Rise Again: the dead waiting to rise -- [the moment, where they fell] -- and who has been counted (instance ids).
 var _rising: Array = []
 var _fallen := {}
-var _fog: QuadFx
 var _frost: QuadFx
+## The open doors the fog was last told of.
+var _told: Array[Vector4] = []
 var _chill: QuadFx
 ## The cold wind (a looping cue): played as the cold comes in and again at the call back, faded as the cold lifts.
 var _winds: Array[Node] = []
@@ -154,14 +158,16 @@ func _build() -> void:
 	at(closed_at(), _close_all)
 	if not DominionParts.staged(self):
 		return
-	# The cold comes in from the click: frost over the ground, a pale fog, the light gone grey-blue, flakes falling.
-	_frost = FxParts.frost_ground(self, origin, lv_radius)
-	_frost.set_param("progress", 0.0)
+	# The cold comes in from the click: hoarfrost in the joints of the ground, low fog on the street, the light gone grey-blue, flakes falling.
+	PassageParts.dice(ctx, 0, 1)
+	_frost = FxParts.quad(self, SH_FROST, Vector2.ONE * lv_radius * 2.4, ctx.ground)
+	_frost.position = origin
+	_frost.z_index = 3
+	_frost.set_param("middle", Iso.ground_to_screen(origin))
+	_frost.set_param("radius", lv_radius)
+	_frost.set_param("night", 1.0 if PassageParts.by_night() else 0.0)
 	_frost.tween_param("progress", 0.0, 1.0, T_CHILL, 0.0, Tween.TRANS_QUAD, Tween.EASE_OUT)
-	_fog = FxParts.fog(self, origin, lv_radius * 1.05, Color(COLD, 0.42))
-	_fog.set_param("fade", 0.0)
-	_fog.tween_param("fade", 0.0, 1.0, T_CHILL, 0.0, Tween.TRANS_QUAD, Tween.EASE_OUT)
-	_chill = FxParts.ground_light(self, origin, lv_radius, Color(0.35, 0.5, 0.75), 0.0)
+	_chill = PassageParts.light(self, origin, lv_radius, Color(0.16, 0.22, 0.30))
 	_chill.tween_param("intensity", 0.0, 0.35, T_CHILL, 0.0, Tween.TRANS_QUAD, Tween.EASE_OUT)
 	var sp := Iso.ground_to_screen(origin)
 	var px := Iso.radius_to_screen(lv_radius)
@@ -233,19 +239,10 @@ func _open(d: Door) -> void:
 	d.glow.size = Vector2(11, 17) if d.building.role == &"house" else Vector2(15, 23)
 	d.glow.position = Iso.ground_to_screen(d.at)
 	track(d.glow, ctx.world if ctx.world != null else ctx.overhead)
-	var light := FxParts.ground_light(self, d.at + d.out * 0.6, 1.4, SPIRIT, 0.0)
+	var light := PassageParts.light(self, d.at + d.out * 0.6, 1.4, SPIRIT_LIGHT)
 	light.tween_param("intensity", 0.0, 0.7, 0.4, 0.0, Tween.TRANS_QUAD, Tween.EASE_OUT)
 	light.tween_param("intensity", 0.7, 0.0, 1.0, closed_at() - t)
 	light.life = closed_at() - t + 1.1
-	var sp := Iso.ground_to_screen(d.at) + Vector2(0, -8)
-	# The doorway burns with the other side's light while it stands open: a glow over it, breathing (DoorGlow).
-	var halo := FxParts.bloom(self, sp, 34.0, SPIRIT, 0.0, 1.1)
-	halo.tween_param("intensity", 0.0, 0.55, 0.5, 0.0, Tween.TRANS_QUAD, Tween.EASE_OUT)
-	halo.tween_param("intensity", 0.55, 0.0, 0.6, closed_at() - t)
-	halo.life = closed_at() - t + 0.65
-	var burst := FxParts.bloom(self, sp, 40.0, SPIRIT, 1.1, 0.9)
-	burst.tween_param("intensity", 0.9, 0.0, 0.5, 0.0, Tween.TRANS_QUAD, Tween.EASE_OUT)
-	burst.life = 0.55
 	FxParts.smoke(self, Iso.ground_to_screen(d.at + d.out * 0.3), 6.0, 10.0, left, Vector2(4, 12), Vector2(2, 4),
 		Vector2(0.8, 1.4), Color(SPIRIT, 0.15), MIST)
 	ctx.shake.kick(Vector2(0, 1.2))
@@ -262,6 +259,7 @@ func _fx_process(delta: float) -> void:
 	_frighten(delta)
 	if not DominionParts.staged(self):
 		return
+	_show_doors()
 	for a in _trails.keys():
 		if not is_instance_valid(a) or not a.is_alive():
 			_stop_trail(a)
@@ -269,6 +267,32 @@ func _fx_process(delta: float) -> void:
 		var e: PixelParticles = _trails[a]
 		if is_instance_valid(e):
 			e.position = Iso.ground_to_screen(a.ground_pos) + Vector2(0, -8)
+
+
+## How far door `d` stands open onto the other side for the eye, 0..1.
+func gapes(d: Door) -> float:
+	if t < d.opens or not is_instance_valid(d.building) or d.building.destroyed:
+		return 0.0
+	return clampf((t - d.opens) / 0.5, 0.0, 1.0) * (1.0 - clampf((t - closed_at()) / 0.6, 0.0, 1.0))
+
+
+## The doors as they stand, for the fog and the light on the street.
+func _show_doors() -> void:
+	if not is_instance_valid(_frost):
+		return
+	var all: Array[Vector4] = []
+	for d in doors:
+		var k := gapes(d)
+		if k > 0.0 and all.size() < 32:
+			var g := d.at - origin
+			all.append(Vector4(g.x, g.y, d.out.angle(), k))
+	if all == _told:
+		return
+	_told = all.duplicate()
+	_frost.set_param("door_count", all.size())
+	if not all.is_empty():
+		all.resize(32)
+		_frost.set_param("doors", all)
 
 
 ## Every open door whose turn is up lets one through, while fewer than LIVE_CAP are on their feet and the other side
@@ -431,8 +455,6 @@ func _close_all() -> void:
 		return
 	if is_instance_valid(_frost):
 		_frost.tween_param("fade", 1.0, 0.0, THAW, 0.0, Tween.TRANS_QUAD, Tween.EASE_IN)
-	if is_instance_valid(_fog):
-		_fog.tween_param("fade", 1.0, 0.0, THAW, 0.0, Tween.TRANS_QUAD, Tween.EASE_IN)
 	if is_instance_valid(_chill):
 		_chill.tween_param("intensity", 0.35, 0.0, THAW, 0.0, Tween.TRANS_QUAD, Tween.EASE_IN)
 
@@ -474,13 +496,9 @@ func _on_kill(_a: Animal, victim: Person, _first: bool) -> void:
 	_rising.append([t + RISE_AFTER, spot])
 	if not DominionParts.staged(self):
 		return
-	# The body pales: a cold green-white light gathers on it and the mist of the other side rises off it.
+	# Cold light gathers on the body and the mist of the other side rises off it.
 	var sp := Iso.ground_to_screen(spot)
-	var pale := FxParts.bloom(self, sp + Vector2(0, -3), 12.0, SPIRIT, 0.0, 0.6)
-	pale.tween_param("intensity", 0.0, 0.8, RISE_AFTER, 0.0, Tween.TRANS_QUAD, Tween.EASE_IN)
-	pale.tween_param("intensity", 0.8, 0.0, 0.4, RISE_AFTER)
-	pale.life = RISE_AFTER + 0.45
-	var lit := FxParts.ground_light(self, spot, 0.9, SPIRIT, 0.0)
+	var lit := PassageParts.light(self, spot, 0.9, SPIRIT_LIGHT)
 	lit.tween_param("intensity", 0.0, 0.6, RISE_AFTER, 0.0, Tween.TRANS_QUAD, Tween.EASE_IN)
 	lit.tween_param("intensity", 0.6, 0.0, 0.5, RISE_AFTER)
 	lit.life = RISE_AFTER + 0.55
@@ -522,9 +540,6 @@ func _rise(spot: Vector2) -> void:
 	if not DominionParts.staged(self):
 		return
 	var sp := Iso.ground_to_screen(spot)
-	var burst := FxParts.bloom(self, sp + Vector2(0, -8), 22.0, SPIRIT, 1.0, 1.0)
-	burst.tween_param("intensity", 1.0, 0.0, 0.5, 0.0, Tween.TRANS_QUAD, Tween.EASE_OUT)
-	burst.life = 0.55
 	FxParts.smoke(self, sp, 6.0, 20.0, 0.25, Vector2(12, 30), Vector2(2, 4), Vector2(0.4, 0.8), Color(SPIRIT, 0.4), MIST)
 	FxParts.sparks(self, ctx.overhead, sp + Vector2(0, -8), 10, WISP, Vector2(30, 110), Vector2(40, 130))
 	if _trails.size() >= TRAILS:
@@ -601,53 +616,42 @@ func _exit_tree() -> void:
 	super()
 
 
-## A door onto the other side, standing on the building's face: a dark doorway `size` px with the spirit light
-## turning in it, a cold rim, light spilled on the street before it. It opens from a slit as the door opens, flares
-## (`flare`) as one comes through, breathes while it stands, and shuts to a slit when the doors close.
+## A door onto the other side, standing on the building's face: an arched doorway `size` px, dark at its head, a cold light far in, mist
+## crossing it. It opens from a slit as the door opens, brightens (`flare`) as one comes through, and shuts to a slit when the doors close.
 class DoorGlow extends Node2D:
 	var fx: DoorsOfTheDeadFx
 	var door: Door
 	var size := Vector2(8, 13)
 	var flare := 0.0
+	var _beat := PassageParts.Beat.new(15.0)
 
 	func _process(delta: float) -> void:
 		flare = maxf(flare - delta * 3.0, 0.0)
-		if not is_instance_valid(fx) or fx.t > fx.closed_at() + 0.6:
-			queue_free()
+		if not is_instance_valid(fx) or fx.t > fx.closed_at() + 0.6 or not is_instance_valid(door.building) or door.building.destroyed:
+			queue_free()  # shut, or its house is down: no door left
 			return
-		queue_redraw()
+		if _beat.due(delta):
+			queue_redraw()
 
 	func _draw() -> void:
 		if not is_instance_valid(fx):
 			return
-		var age := fx.t - door.opens
-		if age < 0.0:
-			return
-		if not is_instance_valid(door.building) or door.building.destroyed:
-			queue_free()  # its house is down: no door left to burn
-			return
-		var k := clampf(age / 0.5, 0.0, 1.0)
-		if fx.t > fx.closed_at():
-			k *= 1.0 - clampf((fx.t - fx.closed_at()) / 0.6, 0.0, 1.0)
+		var k := fx.gapes(door)
 		if k <= 0.01:
 			return
-		var w := size.x * (0.2 + 0.8 * k)
-		var h := size.y
-		var breathe := 0.8 + 0.2 * sin(fx.t * 4.0 + door.at.x)
-		var r := Rect2(-w * 0.5, -h, w, h)
-		# Light spilled on the street before it: a flat pool.
-		draw_set_transform(Vector2(0, 1), 0.0, Vector2(1.0, 0.45))
-		draw_circle(Vector2.ZERO, 18.0 * k, Color(SPIRIT, 0.12 * breathe + 0.2 * flare))
-		draw_circle(Vector2.ZERO, 10.0 * k, Color(SPIRIT, 0.2 * breathe + 0.2 * flare))
-		draw_set_transform(Vector2.ZERO)
-		# The halo, the dark beyond, the turning light, the rim.
-		draw_rect(r.grow(3.0 + 2.0 * flare), Color(SPIRIT, (0.14 + 0.3 * flare) * k * breathe))
-		draw_rect(r.grow(1.5 + 2.0 * flare), Color(SPIRIT, (0.3 + 0.4 * flare) * k))
-		draw_rect(r, Color(SPIRIT_DEEP, 0.95 * k))
-		for j in 3:
-			var y := -h * (0.25 + 0.25 * float(j)) + sin(fx.t * (2.0 + float(j)) + float(j) * 2.1) * 1.5
-			var x := sin(fx.t * (3.0 + float(j)) + door.at.y + float(j)) * w * 0.25
-			draw_rect(Rect2(x - 1.0, y - 1.0, 2.0, 2.0), Color(SPIRIT, 0.55 * k * breathe))
-		draw_rect(r, Color(SPIRIT, 0.9 * k), false, 1.0)
-		if flare > 0.0:
-			draw_rect(r, Color(1, 1, 1, 0.7 * flare))
+		var half := maxf(roundf(size.x * 0.5 * (0.2 + 0.8 * k)), 1.0)
+		var h := int(size.y)
+		var by := door.at.x * 3.0 + door.at.y
+		for y in h:
+			# An arch: its head draws in over the last rows.
+			var up := float(y) / float(h)
+			var w := half * sqrt(maxf(1.0 - pow(maxf(up - 0.62, 0.0) / 0.40, 2.0), 0.0))
+			w = maxf(roundf(w), 1.0)
+			draw_rect(Rect2(-w - 1.0, -y - 1, w * 2.0 + 2.0, 1), BEYOND[0])
+			var mist := 0.5 + 0.5 * sin(fx.t * 1.7 + float(y) * 0.55 + by)
+			var far := clampf(1.05 - up * 1.05 + 0.25 * mist + 0.6 * flare, 0.0, 1.0)
+			for ring in 3:
+				var inner := roundf(w * (1.0 - 0.34 * float(ring)))
+				var tone := clampi(int(far * (1.4 + 1.25 * float(ring))), 0, 4)
+				if inner >= 1.0:
+					draw_rect(Rect2(-inner + roundf(1.4 * (mist - 0.5) * float(ring)), -y - 1, inner * 2.0, 1), BEYOND[tone])

@@ -20,7 +20,6 @@ const SHARD_CUT := 0.5
 const FADE_IN := 0.3
 const FADE_OUT := 1.0
 const GLASS := [Color("f0faff"), Color("b8e4ff"), Color("78b8e0"), Color(0.35, 0.6, 0.8, 0.0)]
-const GLASS_LIGHT := Color(0.6, 0.85, 1.0)
 
 ## The passage that owns them (its clock, its context, its layers).
 var fx: FxTimeline
@@ -150,9 +149,6 @@ func shatter(tw: Person) -> void:
 	shards.drag = 0.6
 	shards.burst(26, {"radius": 3.0, "speed": Vector2(30, 90), "dir": PixelParticles.Dir.OUTWARD, "alt": Vector2(0, 8),
 		"alt_speed": Vector2(30, 110), "life": Vector2(0.35, 0.7), "size": Vector2(1, 2)})
-	var glow := FxParts.bloom(fx, sp, 16.0, GLASS_LIGHT, 0.7, 0.8)
-	glow.tween_param("intensity", 0.7, 0.0, 0.35, 0.0, Tween.TRANS_QUAD, Tween.EASE_OUT)
-	glow.life = 0.4
 
 
 ## Out of the field and out of everyone's sight: no hunter goes for it, no power finds it. It stays "alive" until

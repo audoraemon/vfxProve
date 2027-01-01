@@ -160,6 +160,8 @@ var sanctum := WarSanctum.new()
 var ram: WarRam
 var marks: WarMarks
 var shots: WarShots
+## The loose horses and the helpers with stretchers (WarFight): null with --fight=old.
+var strays: WarStrays
 var dust: WarDust
 var banners: WarBanners
 var champion: Person
@@ -347,6 +349,9 @@ func _begin() -> void:
 		shots.name = "WarShots"
 		shots.z_index = 1
 		_art.add_child(shots)
+		if WarFight.on:
+			strays = WarStrays.new().setup(self, _art.scars)
+			_art.add_child(strays)
 		dust = WarDust.new().setup(self, town.look != Town.Look.DAY, _art._ground)
 		dust.name = "WarDust"
 		dust.z_index = WarFieldArt.FLAT_Z + 1  # on the ground, under every figure
@@ -397,6 +402,7 @@ func teardown() -> void:
 		crowd.hole_check = Callable()
 		if crowd.remains != null:
 			crowd.remains.material = null
+			crowd.remains.modulate = Color.WHITE
 		if _killed_hooked and is_instance_valid(crowd._field) and crowd._field.enemy_killed.is_connected(_on_killed):
 			crowd._field.enemy_killed.disconnect(_on_killed)
 	_killed_hooked = false
@@ -491,7 +497,7 @@ func teardown() -> void:
 	_champion_at = Vector2.INF
 	if is_instance_valid(_moments):
 		_moments.teardown()
-	for n: Node in [marks, shots, dust, banners, _moments]:
+	for n: Node in [marks, shots, strays, dust, banners, _moments]:
 		if is_instance_valid(n):
 			if n.is_inside_tree():
 				n.queue_free()
@@ -499,6 +505,7 @@ func teardown() -> void:
 				n.free()
 	marks = null
 	shots = null
+	strays = null
 	dust = null
 	banners = null
 	_snd = null
@@ -574,6 +581,7 @@ func _squad(side: int, unit: String, n: int, role: String, at: Vector2, kind: St
 func _dress_figure(sq: WarSquad, p: Person, unit: String, side: int) -> void:
 	var role := sq.role_of(p)
 	_fig[p] = true
+	p.war_fight = WarFight.on
 	if p.fight_reach > 1.0 and shots != null:
 		p.shot_layer = shots
 		p.shot_kind = WarShots.Kind.BOLT if unit == WarUnits.H3 else WarShots.Kind.ARROW
@@ -588,6 +596,8 @@ func _dress_figure(sq: WarSquad, p: Person, unit: String, side: int) -> void:
 		else:
 			sanctum.protect(p)
 	if side == WarSquad.SIDE_HALCYON:
+		if WarFight.on and (unit == WarUnits.H4 or unit == WarUnits.H10) and strays != null:
+			p.unhorsed = strays.unhorse
 		if unit == WarUnits.H3:
 			_bolt_men[p] = true
 		elif unit == WarUnits.H4 or unit == WarUnits.H10:
@@ -596,6 +606,7 @@ func _dress_figure(sq: WarSquad, p: Person, unit: String, side: int) -> void:
 		p.deathless = Callable(self, "spares_from_god")  # the god's own casts never kill our host (CW-W8); a crusader's blade (frenzy) still does
 		p.deathless_all = true
 	_max_hp[p] = p.health  # (the bench heals every figure back to it)
+	p.war_health = p.health
 
 
 func _spawn_halcyon() -> void:
@@ -6341,7 +6352,12 @@ func hurt_rank(sq: WarSquad, i: int, amount: float, kind: StringName) -> bool:
 	if not sq.ranks.hurt(i, amount):
 		return false
 	if crowd != null and crowd.remains != null:
-		crowd.remains.add_value(at, PeopleArt.look_name(WarUnits.design(sq.unit()), sq.ranks.look[i]), facing, true, kind)
+		var lies_as := PeopleArt.look_name(WarUnits.design(sq.unit()), sq.ranks.look[i])
+		if kind == &"frenzy" and strays != null and sq.rank_layer != null and strays.bolts(sq.rank_layer.get_parent(), at, facing, lies_as):
+			lies_as = strays.on_foot(at)
+		crowd.remains.add_value(at, lies_as, facing, true, kind)
+	if kind == &"frenzy" and is_instance_valid(_art) and _art.scars != null:
+		_art.scars.bleed(at)
 	sq.ranks.settle_file(f)
 	if sq.rank_layer != null:
 		sq.rank_layer.mark_dirty()

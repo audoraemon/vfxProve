@@ -73,6 +73,8 @@ var _ended := false
 var _crows: Array[Dictionary] = []
 var _ground: Node2D
 var _flat: Layer
+## The blood under those whom a blade or an arrow killed (WarFight); null with --fight=old.
+var stains: WarStains
 var _body_layer: Layer
 var _crow_layer: Layer
 var _tex_ok := false
@@ -96,6 +98,9 @@ func setup(f: WarField, d: MissionDirector, c: Crowd) -> WarScars:
 	_ground.name = "ground"
 	add_child(_ground)
 	_flat = _layer(&"flat")
+	if WarFight.on:
+		stains = WarStains.new()
+		add_child(stains)
 	_body_layer = _layer(&"bodies")
 	_crow_layer = _layer(&"crows")
 	_crow_layer.z_index = 1
@@ -104,6 +109,8 @@ func setup(f: WarField, d: MissionDirector, c: Crowd) -> WarScars:
 	_flat.modulate = FLAT_TINT
 	if is_instance_valid(crowd) and is_instance_valid(crowd._field):
 		crowd._field.enemy_killed.connect(_on_killed)
+		if crowd.remains != null:
+			crowd.remains.stirs = WarFight.on
 	return self
 
 
@@ -154,12 +161,40 @@ static func _add(list: Array[Dictionary], d: Dictionary, cap: int) -> void:
 		list.remove_at(0)
 
 
-func _on_killed(e: DummyEnemy, _kind: StringName) -> void:
+## Where the men of `side` lie whom the ledger has let go of (WarStrays fetches them).
+func lying(side: int) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for b in _bodies:
+		var kind := PeopleArt.plain(b.design)
+		if (WarFight.OURS.has(kind) if side == WarSquad.SIDE_OURS else WarFight.THEIRS.has(kind)):
+			out.append(b.pos)
+	return out
+
+
+## The one who lies at `at` is carried away. False: nobody lies there any more.
+func lift(at: Vector2) -> bool:
+	for i in _bodies.size():
+		if _bodies[i].pos == at:
+			_bodies.remove_at(i)
+			_dirty_bodies = true
+			return true
+	return false
+
+
+## One fell at `at` by a blade or an arrow: his blood (a man out of the ranks tells it himself, CrusadeDirector.hurt_rank()).
+func bleed(at: Vector2, big := false) -> void:
+	if stains != null and WarField.MAP.has_point(at) and not WarWallWalk.on_walk(at) and not _over_hole(at):
+		stains.add(at, big)
+
+
+func _on_killed(e: DummyEnemy, kind: StringName) -> void:
 	var p := e as Person
 	if p == null or p.side == 0:
 		return
 	_deaths += 1
 	var at := p.ground_pos
+	if kind == &"frenzy" and p.deck_h <= 0.0:
+		bleed(at, WarFight.rides(p.design_worn()))
 	var h := absi(hash([_deaths, roundi(at.x * 10.0)]))
 	if _deaths % DEBRIS_EVERY == 0 and not WarLand.wet(at) and not _crowded(_debris, "at", at, 1):
 		var ours := p.side == WarSquad.SIDE_OURS
@@ -185,6 +220,8 @@ func _over_hole(at: Vector2) -> bool:
 func _sink() -> void:
 	if not director is CrusadeDirector or (director as CrusadeDirector).hazards == null or (director as CrusadeDirector).hazards.count() == 0:
 		return
+	if stains != null:
+		stains.sink(_over_hole)
 	for list: Array[Dictionary] in [_banners, _debris, _bodies]:
 		for i in range(list.size() - 1, -1, -1):
 			if _over_hole(list[i].get("at", list[i].get("pos"))):

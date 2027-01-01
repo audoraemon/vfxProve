@@ -53,6 +53,16 @@ The eleven lines of batch 1 hold. For Veil above all:
 | Raise, Walking Corpse, Death Mark, Corpse Guise, Pale Reign, Grave Tide | good or nearly | small touches only where they gain something |
 | The Pale Serpent, The Gate Below | approved by the user | not touched |
 
+## How Veil is made
+
+- `living_shadow.gdshaderinc` holds the Dark: its five tones (`dark_shade`, `dark_left`), its torn edge (`dark_torn`), the joints it runs ahead in (`dark_joint`), and the black smoke's whirl and tones (`dark_whirl`, `dark_tone`). Every shader of this batch takes them from there.
+- On the ground: `living_shadow.gdshader` through `VeilCastLooks.Wave` (a pool, a front that runs out, two lids that close), `dusk_ground.gdshader` (the dark ground left behind, all patches in one call; also the shade under Dreamless's sitters), `swallow_hole` and `swallow_earth`, `moon_crater`.
+- On walls: `dark_lap` (`DarkLap`, the dark climbing a house's foot), `rot_creep` (`RotCreep`, Blight's mould).
+- Cloth: `night_gauze` (Unseen Hour's blanket, the cloth Cloak of Night throws open), `night_cloak` (the cloak on each person).
+- Smoke: `VeilCastLooks.strand()` draws a rope of smoke along a path from the shared puff sheet (`PuffArt`): Silent Doom's strand and the Swallowing Dark's fingers. `dark_bank.gdshader` is a standing ring of black billows: the Swallowing Dark's rim and Evernight's front (it replaces `evernight_wall.gdshader`). `dread_wall.gdshader` is Dread's wall.
+- Eyes: `PaleEye` is painted once into three small pictures (open, half shut, shut) and only blinks.
+- No look takes a number from `ctx.rng`; each has a seed made from where it was cast.
+
 ## Checks
 
 Dice digest old against new; the Veil and Death suites and those of batch 1; frame times and draw calls old against new; day, night, `--mood=2`, `--mood=3`, levels 1 and 5. Before landing a full GitHub check in which every recorded mission is the same.

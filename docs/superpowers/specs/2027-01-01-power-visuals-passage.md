@@ -100,7 +100,7 @@ otherwise; the value is the middle one of the pairs, and the difference is the m
 | Power | Pairs | Mean old | Mean new | Difference | Draws old | Draws new |
 |---|---|---|---|---|---|---|
 | Skylift, as an opening (not kept) | 7 | 6.41 | 6.33 | -0.15 | 601 | 317 |
-| **Skylift, the beam** | 4 | 9.74 | 9.55 | -0.35 | 600 | 414 |
+| **Skylift, the wide beam with its runes** | 6 | 8.55 | 8.50 | -0.16 | 594 | 409 |
 | Mirrorfold Passage | 7 | 5.79 | 5.77 | -0.01 | 350 | 319 |
 | The Folded Ward | 4 | 9.85 | 6.03 | -3.80 | 736 | 432 |
 | Door to the Deep | 6 | 6.98 | 6.31 | -1.07 | 433 | 337 |
@@ -114,8 +114,9 @@ otherwise; the value is the middle one of the pairs, and the difference is the m
 | All Roads Lead Here, by day | 4 | 8.27 | 6.79 | -1.48 | 615 | 427 |
 | Windfall's stones at level 5, by day | 4 | 7.67 | 7.32 | -0.34 | 584 | 566 |
 
-The beam was timed on its own, later and on a slower hour of the same computer, so compare it only with its own old runs: faster in 3 pairs of 4, slower by 0.24 ms in
-one. A fifth pair (also faster) is left out, because another program was working through all of it. The beam was not timed by day.
+The beam was timed on its own, later and on a slower hour of the same computer (old: `feat/staging` `50211f81b`), so compare it only with its own old runs: faster in
+5 pairs of 6, slower by 0.60 ms in one. Three pairs from half an hour earlier are left out of the table, because the computer was uneven then (the same version took 9.6
+to 12.7 ms): in them the beam was 0.13 ms faster, 0.75 and 4.09 ms slower. The beam was not timed by day. Two small changes to its night colours came after the timing.
 
 Hound Gate is the one power that stays slower, by 0.09 ms in 8 pairs of 10 (1.6 %). Not timed: level 5 of the other nine powers.
 
@@ -123,6 +124,11 @@ Hound Gate is the one power that stays slower, by 0.09 ms in 8 pairs of 10 (1.6 
 telling 34 houses a pane the glass's numbers in every frame, of which 7 or 8 ever showed (0.27 ms); building the wind anew in every frame (0.13 ms). Pictures made
 of many small pieces are now built 30 times a second (`PassageParts.Beat`), materials are told only what changed, and a house whose image cannot reach the pane has
 none. Old and new drew the same pixels: 528 settings of the five shaders, 144 moments of the wind, 72 panes.
+
+**What a picture may ask.** `EnemyField.in_radius()` and the other area questions wake the soldiers of a battle who stand in ranks. Skylift's figures of light and
+Mirrorfold's images first asked that way while they were drawn, and 16 recorded Crusade battles of Passage ran another way (the checks in a town never showed it: a town
+has no ranks). Pictures ask `fighters_in_radius()`, which wakes nobody; `tests/test_passage_looks.gd` holds them to it. In a battle the men in ranks are therefore not
+seen turning to light before the beam takes them.
 
 **Shaders built during a cast.** A test that rebuilds the town in its first second cuts `FxParts.prewarm()` short, and the shaders at the end of its list are
 then built at the first cast: one Folded Ward run froze for 330 ms that way. With the warm-up finished, as in a mission, the Ward builds none. All Roads still

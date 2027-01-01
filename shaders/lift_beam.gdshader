@@ -118,7 +118,8 @@ void fragment() {
 		if (wave < 1.0) v += (1.0 - wave) * (1.1 - smoothstep(0.0, 0.20, abs(r - wave * 1.85)) * 1.1);
 		// The circle it takes, seen from the first: a line of light, worn where the stones are uneven.
 		if (abs(r - 1.0) * radius * 38.0 < 1.1 && vnoise(s * 0.21) > 0.22) v += 0.30 * min(power * 1.6, 1.0);
-		col = glow(v, 0.27);
+		// By night what it throws beyond its own circle only adds: a veil over the other beam's white pool would take it under what the night leaves white.
+		col = glow(v, night > 0.5 && r > open ? 0.0 : 0.27);
 		// White-hot where the heart strikes the stones, and along the line while it takes.
 		float hot = min((0.15 + 0.06 * vnoise(vec2(a * 3.0, u_time * 5.0))) * power * power * power, 0.55) * open;
 		if (r < hot || (night > 0.5 && power > 0.8 && abs(r - open) * radius * 38.0 < 1.1 && shaft > 0.20)) col = vec4(1.0);
@@ -180,8 +181,8 @@ void fragment() {
 			float front = fract((h - climb) / 118.0);
 			v += 0.16 * front * front * front + 0.20 * exp(-h / 20.0) + 0.14 * exp(-h / 90.0);
 			v = min(v, 0.80) * min(power, 1.0) * (part == 1 ? mix(0.95, 0.55, deep * deep) : 0.95) * smoothstep(0.0, 0.07, 1.0 - abs(x));
-			// (The near half takes next to nothing away: the heart and the people shine through it.)
-			col = glow(v, part == 1 ? 0.0 : 0.38) * high;
+			// (The near half takes next to nothing away: the heart and the people shine through it. Nor does the far half by night in the moment of the take: the pool behind the heart stays white.)
+			col = glow(v, part == 1 || (night > 0.5 && power > 1.0) ? 0.0 : 0.38) * high;
 			// The thin rays in it, a pixel or two across, each of its own strength.
 			float ray = vnoise(vec2(a * 24.0 + 200.0 - u_time * 3.3, 8.0 + u_time * 0.25));
 			float along = vnoise(vec2(floor(a * 12.0) * 7.0, (y - u_time * 90.0) * 0.011));

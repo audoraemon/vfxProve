@@ -1,8 +1,8 @@
 {
- "hash": "864c2096ff29b5b1",
- "updated": "2027-01-01T10:00:36+07:00",
+ "hash": "39909deb06acf364",
+ "updated": "2027-01-01T15:17:57+07:00",
  "changes": {
-  "date": "<t:1798772436:f>",
+  "date": "<t:1798791477:f>",
   "items": []
  },
  "snapshot": {
@@ -1592,8 +1592,8 @@
     "title": "Dominion's ten powers redrawn (power visuals 2 of 5)",
     "status": "done",
     "area": "Powers",
-    "needs_you": true,
-    "branch": "feat/staging",
+    "needs_you": false,
+    "branch": "feat/Develop-Main",
     "updated": "2027-01-01",
     "order": 978.5
    },

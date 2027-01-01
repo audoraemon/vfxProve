@@ -91,6 +91,8 @@ vec4 torn(vec2 s, out bool deep, out float fall) {
 		c += below * mix(0.22, 0.12, night) * floor(fall * 0.4) / 4.0;
 		return vec4(c, 1.0);
 	}
+	// Farther out no stone is loose and no light reaches: nothing to work out.
+	if (length(g) > radius * max(open, 1.0) + 0.76 || (open <= 0.0 && loose <= 0.0)) return vec4(0.0);
 	vec3 st = stone_at(g);
 	float over = holds(st.xy);
 	float out_r = length(g) - radius;

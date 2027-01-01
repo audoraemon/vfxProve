@@ -26,7 +26,8 @@ vec2 on_lane(vec2 w) {
 // Whether glass lies at world px `w`: laid from its near end with a torn lip, lifted the same way.
 bool glass(vec2 w) {
 	vec2 p = on_lane(w);
-	float rag = 0.22 * (vnoise(vec2(p.y * 5.0, 1.0)) - 0.5) * step(0.001, lifted + 1.0 - laid);
+	float rag = 0.0;
+	if (lifted + 1.0 - laid > 0.001) rag = 0.22 * (vnoise(vec2(p.y * 5.0, 1.0)) - 0.5);
 	return abs(p.y) <= lane_half && p.x >= lifted * (lane_long + 0.3) - 0.15 * step(lifted, 0.0) + rag * step(0.001, lifted) - (lifted > 0.0 ? 0.0 : -0.15)
 		&& p.x <= min(lane_long, laid * (lane_long + 0.3) + rag);
 }

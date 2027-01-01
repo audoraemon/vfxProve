@@ -85,10 +85,11 @@ class House extends Node2D:
 ## Everyone near the glass, their feet on their own feet.
 class Folk extends Node2D:
 	var images: MirrorImages
-	var _any := false
+	var _beat := PassageParts.Beat.new()
 
-	func _process(_delta: float) -> void:
-		queue_redraw()
+	func _process(delta: float) -> void:
+		if _beat.due(delta):
+			queue_redraw()
 
 	func _draw() -> void:
 		var field := images.fx.ctx.field

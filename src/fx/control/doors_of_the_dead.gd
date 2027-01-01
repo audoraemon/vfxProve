@@ -618,13 +618,15 @@ class DoorGlow extends Node2D:
 	var door: Door
 	var size := Vector2(8, 13)
 	var flare := 0.0
+	var _beat := PassageParts.Beat.new(15.0)
 
 	func _process(delta: float) -> void:
 		flare = maxf(flare - delta * 3.0, 0.0)
 		if not is_instance_valid(fx) or fx.t > fx.closed_at() + 0.6 or not is_instance_valid(door.building) or door.building.destroyed:
 			queue_free()  # shut, or its house is down: no door left
 			return
-		queue_redraw()
+		if _beat.due(delta):
+			queue_redraw()
 
 	func _draw() -> void:
 		if not is_instance_valid(fx):

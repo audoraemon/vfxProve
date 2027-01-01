@@ -91,6 +91,23 @@ static func stones(fx: FxTimeline, at: Vector2, radius: float, count: int, seed_
 	return p
 
 
+## When a picture made of many small pieces is due to be drawn afresh: so many times a second by the player's clock, however fast the frames come and
+## however slow the moment runs. Between two beats the last one stays on the screen, which costs next to nothing.
+class Beat extends RefCounted:
+	var every := 1.0 / 30.0
+	var _left := 0.0
+
+	func _init(per_second := 30.0) -> void:
+		every = 1.0 / per_second
+
+	func due(delta: float) -> bool:
+		_left -= delta / maxf(Engine.time_scale, 0.01)
+		if _left > 0.0:
+			return false
+		_left = maxf(_left + every, 0.0)
+		return true
+
+
 ## A wind that goes up round a circle of ground, or comes down on it.
 static func wind(fx: FxTimeline, at: Vector2, radius: float, tall: float, seed_value: int, down := false) -> Wind:
 	var w := Wind.new()
@@ -116,6 +133,7 @@ class Wind extends Node2D:
 	var strength := 0.0
 	var _age := 0.0
 	var _night := PassageParts.by_night()
+	var _beat := Beat.new()
 
 	func blow(from: float, to: float, seconds: float, delay := 0.0) -> void:
 		var tw := create_tween()
@@ -125,7 +143,8 @@ class Wind extends Node2D:
 
 	func _process(delta: float) -> void:
 		_age += delta
-		queue_redraw()
+		if _beat.due(delta):
+			queue_redraw()
 
 	## Where a thing is `k` (0-1) of the way up that started at angle `a`, `wide` of the circle out.
 	func _at(k: float, a: float, wide: float) -> Vector2:

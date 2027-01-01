@@ -1,10 +1,10 @@
 {
- "hash": "d814cdf2726ab4f7",
- "updated": "2027-01-02T05:59:06+07:00",
+ "hash": "2864aafe10835ec0",
+ "updated": "2027-01-02T06:08:05+07:00",
  "changes": {
-  "date": "<t:1798844346:f>",
+  "date": "<t:1798844885:f>",
   "items": [
-   "New: The Crusade battle is heard: blows near the front, one roar from afar"
+   "Done: New townspeople, street life and small animals"
   ]
  },
  "snapshot": {
@@ -2289,11 +2289,12 @@
    },
    "town-folk": {
     "title": "New townspeople, street life and small animals",
-    "status": "doing",
+    "status": "done",
     "area": "Town",
+    "version": "feat/staging 80cfacf42",
     "needs_you": false,
     "branch": "feat/town-folk",
-    "updated": "2027-01-01",
+    "updated": "2027-01-02",
     "order": 983
    },
    "town-suspicion": {
@@ -3201,8 +3202,16 @@
     "pushed": false
    },
    {
+    "name": "feat/staging",
+    "ahead": 6,
+    "behind": 0,
+    "date": "2027-01-02",
+    "subject": "test: the new townspeople's own trades, and the youth sweeps from behind too",
+    "pushed": true
+   },
+   {
     "name": "feat/town-folk",
-    "ahead": 4,
+    "ahead": 6,
     "behind": 0,
     "date": "2027-01-02",
     "subject": "test: the new townspeople's own trades, and the youth sweeps from behind too",
@@ -3210,19 +3219,19 @@
    },
    {
     "name": "feat/war-night-look",
-    "ahead": 4,
+    "ahead": 5,
     "behind": 0,
     "date": "2027-01-02",
-    "subject": "perf: the War Field's fires are one batch that a shader moves",
+    "subject": "feat: by night one man in ten carries a torch, every third arrow burns, and gold no longer shines (first version)",
     "pushed": false
    },
    {
-    "name": "feat/staging",
+    "name": "feat/passage-sounds",
     "ahead": 1,
     "behind": 0,
     "date": "2027-01-02",
     "subject": "feat: the Crusade battle is heard from where the camera stands",
-    "pushed": true
+    "pushed": false
    },
    {
     "name": "battle-sound-wip",

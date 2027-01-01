@@ -688,5 +688,6 @@ class BareEarth extends Node2D:
 		(material as ShaderMaterial).set_shader_parameter("seed", fposmod(at.x * 3.7 + at.y * 1.9, 50.0))
 		var span := r + 1.0
 		(material as ShaderMaterial).set_shader_parameter("reach", span)
+		VeilCastLooks.tell_ground(material, at)
 		(material as ShaderMaterial).set_shader_parameter("r", r)
 		draw_texture_rect(_white, Rect2(at - Vector2(span, span), Vector2(span, span) * 2.0), false)

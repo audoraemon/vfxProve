@@ -5,6 +5,7 @@
 shader_type canvas_item;
 #include "res://shaders/common.gdshaderinc"
 #include "res://shaders/living_shadow.gdshaderinc"
+#include "res://shaders/stones.gdshaderinc"
 
 // Half the quad's side and the bowl's radius, in ground units.
 uniform float reach = 11.0;
@@ -85,7 +86,8 @@ vec4 bowl(vec2 g, vec2 w) {
 }
 
 void fragment() {
-	vec4 c = bowl((ART_UV(UV, v_world) - 0.5) * 2.0 * reach, floor(v_world));
-	if (c.a <= 0.02) discard;
+	vec2 g = (ART_UV(UV, v_world) - 0.5) * 2.0 * reach;
+	vec4 c = bowl(g, floor(v_world));
+	if (c.a <= 0.02 || on_water(g)) discard;  // the river has run back into its bed
 	COLOR = c;
 }

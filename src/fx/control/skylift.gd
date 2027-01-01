@@ -625,8 +625,9 @@ class Lit extends Node2D:
 		var k := clampf(_age / T_LIGHT, 0.0, 1.0)
 		if back:
 			k = 1.0 - maxf(k - 0.2, 0.0) / 0.8
-		for e in (who if back else SkyliftFx.lifted_at(fx.ctx.field, middle, fx.lv_radius)):
-			if not is_instance_valid(e) or not e is Person:
+		# (fighters_in_radius(), not lifted_at(): a picture wakes no rank of a battle, only the take does.)
+		for e in (who if back else fx.ctx.field.fighters_in_radius(middle, fx.lv_radius)):
+			if not is_instance_valid(e) or not e is Person or (e as Person).inside:
 				continue
 			var p := e as Person
 			var sil := ShadowPlayFx.sil_of(p)

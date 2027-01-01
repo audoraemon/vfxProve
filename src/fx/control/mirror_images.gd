@@ -106,7 +106,7 @@ class Folk extends Node2D:
 		var field := images.fx.ctx.field
 		if field == null:
 			return
-		for e in field.in_radius(images._middle, images._reach):
+		for e in field.fighters_in_radius(images._middle, images._reach):  # (in_radius() would wake the ranks of a battle)
 			var p := e as Person
 			if p == null or p.inside or not p.visible or p.drawn_atlas == null or not p.drawn_src.has_area() or p._pose_drawn < 0:
 				continue

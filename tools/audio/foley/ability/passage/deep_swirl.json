@@ -1,5 +1,13 @@
-{"length": 10.0, "loop": true, "rms_db": -17.0, "reverb": {"rt60": 1.4, "mix": 0.14, "predelay_ms": 14, "damp": 6000}, "layers": [
-  {"src": "lib:oga/sea-and-river-wave-sounds/VistulaShort_0.mp3", "at": 0.0, "from": 100.0, "dur": 10.0, "pitch": -5, "hp": 60, "lp": 3500, "fade_in": 0, "fade_out": 0},
-  {"src": "lib:oga/sound-effects-from-monster-rpg-2/Monster RPG 2 Sound Effects - OGG/Monster RPG 2 Sound Effects - OGG/Whirlpool.ogg", "at": 0.0, "onset": true, "dur": 10.0, "pitch": -4, "hp": 80, "lp": 5000, "gain_db": -8, "fade_in": 0, "fade_out": 0},
-  {"src": "lib:oga/droning-sound-effects/drone55.wav", "at": 0.0, "from": 20.0, "dur": 10.0, "hp": 40, "lp": 600, "gain_db": -12, "fade_in": 0, "fade_out": 0}
+{"length": 14.0, "lufs": -17.7, "loop": true, "eq": [["highshelf", 2200, 3], ["hp", 30]], "reverb": {"rt60": 1.6, "mix": 0.12, "predelay_ms": 18, "damp": 4200}, "layers": [
+  {"src": "lib:wikimedia/Wasser_Marsch/Wasser_Marsch.ogg", "at": 0.0, "cut": [14, 21.6], "pitch": -10, "gain_db": -1, "hp": 60, "lp": 3500, "fade_in": 600, "fade_out": 900},
+  {"src": "lib:wikimedia/Wasser_Marsch/Wasser_Marsch.ogg", "at": 6.6, "cut": [30, 38], "pitch": -9, "gain_db": -1, "hp": 60, "lp": 3500, "fade_in": 900, "fade_out": 900},
+  {"src": "lib:oga/australwaves-nature/australwaves_cc0_ambience_pack/AustralWaves_CC0_Ambience_Pack/02_River_High_Flow.mp3", "at": 0.0, "cut": [4, 18.6], "pitch": -2, "gain_db": -3, "hp": 80, "fade_in": 500, "fade_out": 700, "wobble": [0.43, 4]},
+  {"src": "lib:oga/sea-and-river-wave-sounds/VistulaShort_0.mp3", "at": 0.0, "cut": [50, 61], "pitch": -5, "gain_db": -4, "hp": 50, "fade_in": 600, "fade_out": 900, "wobble": [0.43, 5]},
+  {"src": "lib:wikimedia/Howling_wind.ogg", "at": 0.0, "cut": [40, 50], "pitch": -7, "gain_db": -11, "hp": 60, "lp": 900, "fade_in": 900, "fade_out": 900},
+  {"src": "lib:oga/40-cc0-water-splash-slime-sfx/water-splash-slime-sfx/bubble_01.ogg", "at": 1.1, "onset": true, "pitch": -9, "gain_db": -9, "hp": 50, "fade_in": 3.0, "fade_out": 250},
+  {"src": "lib:oga/40-cc0-water-splash-slime-sfx/water-splash-slime-sfx/bubble_02.ogg", "at": 3.2, "onset": true, "pitch": -11, "gain_db": -9, "hp": 50, "fade_in": 3.0, "fade_out": 250},
+  {"src": "lib:oga/40-cc0-water-splash-slime-sfx/water-splash-slime-sfx/bubble_01.ogg", "at": 5.3, "onset": true, "pitch": -13, "gain_db": -9, "hp": 50, "fade_in": 3.0, "fade_out": 250},
+  {"src": "lib:oga/40-cc0-water-splash-slime-sfx/water-splash-slime-sfx/bubble_02.ogg", "at": 7.4, "onset": true, "pitch": -10, "gain_db": -9, "hp": 50, "fade_in": 3.0, "fade_out": 250},
+  {"src": "lib:oga/40-cc0-water-splash-slime-sfx/water-splash-slime-sfx/bubble_01.ogg", "at": 9.5, "onset": true, "pitch": -12, "gain_db": -9, "hp": 50, "fade_in": 3.0, "fade_out": 250},
+  {"src": "lib:oga/40-cc0-water-splash-slime-sfx/water-splash-slime-sfx/bubble_02.ogg", "at": 11.6, "onset": true, "pitch": -9, "gain_db": -9, "hp": 50, "fade_in": 3.0, "fade_out": 250}
 ]}

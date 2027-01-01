@@ -1,6 +1,19 @@
-{"length": 0.9, "rms_db": -15.45, "reverb": {"rt60": 2.2, "mix": 0.18, "predelay_ms": 20, "damp": 5000}, "layers": [
-  {"src": "lib:oga/35-wooden-crackshitsdestructions/wood_impact/crack05.mp3.flac", "at": 0.1, "onset": true, "pitch": -4.5, "hp": 80, "lp": 5000, "fade_out": 100},
-  {"src": "lib:oga/5-break-crunch-impacts/impcrunch/impactcrunch01.mp3.flac", "at": 0.281, "onset": true, "pitch": -4.5, "hp": 60, "lp": 4000, "gain_db": -3, "fade_out": 150},
-  {"src": "lib:wikimedia/Earthquake.wav", "at": 0.0, "from": 50.53, "dur": 0.8, "hp": 30, "lp": 1000, "gain_db": -6, "fade_in": 100, "fade_out": 200, "pitch": 0.5},
-  {"src": "lib:oga/fire-staff-sound-effects/legit_audio_fire_staff_-_free_0/LEGIT Audio_FIRE STAFF - FREE/Wavs/LEGIT_FIR_Fire_Staff 11-Audio.wav", "at": 0.326, "from": 0.45, "dur": 0.6, "pitch": -3.0, "hp": 100, "lp": 6000, "gain_db": -8, "fade_in": 100, "fade_out": 100}
+{"length": 1.4, "lufs": -17.5, "reverb": {"rt60": 1.4, "mix": 0.12, "predelay_ms": 18, "damp": 4200}, "env": [[0, -16], [0.33, -10], [0.5, 0], [0.6, 0], [0.76, -13], [1.4, -18]], "layers": [
+  {"src": "lib:wikimedia/Grinding_and_tapping_ro/Grinding_and_tapping_ro.wav", "at": 0.0, "cut": [25.926, 26.076], "pitch": -5.0, "gain_db": -8, "hp": 90, "fade_in": 1, "fade_out": 70},
+  {"src": "lib:wikimedia/Grinding_and_tapping_ro/Grinding_and_tapping_ro.wav", "at": 0.138, "cut": [31.226, 31.376], "pitch": -6.0, "gain_db": -7, "hp": 90, "fade_in": 1, "fade_out": 70},
+  {"src": "lib:wikimedia/Grinding_and_tapping_ro/Grinding_and_tapping_ro.wav", "at": 0.24, "cut": [12.235, 12.385], "pitch": -3.0, "gain_db": -6, "hp": 90, "fade_in": 1, "fade_out": 70},
+  {"src": "lib:wikimedia/Grinding_and_tapping_ro/Grinding_and_tapping_ro.wav", "at": 0.332, "cut": [19.066, 19.216], "pitch": -4.0, "gain_db": -5, "hp": 90, "fade_in": 1, "fade_out": 70},
+  {"src": "lib:wikimedia/Grinding_and_tapping_ro/Grinding_and_tapping_ro.wav", "at": 0.418, "cut": [20.056, 20.206], "pitch": -5.0, "gain_db": -4, "hp": 90, "fade_in": 1, "fade_out": 70},
+  {"src": "lib:oga/75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_rock_breaking_03.ogg", "at": 0.075, "onset": true, "pitch": -6.0, "gain_db": -5.0, "hp": 55, "lp": 6500, "fade_in": 3.0, "fade_out": 300},
+  {"src": "lib:oga/75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_rock_breaking_01.ogg", "at": 0.2, "onset": true, "pitch": -4.0, "gain_db": -4.5, "hp": 55, "lp": 6500, "fade_in": 3.0, "fade_out": 300},
+  {"src": "lib:oga/75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_rock_breaking_02.ogg", "at": 0.325, "onset": true, "pitch": -5.0, "gain_db": -4.0, "hp": 55, "lp": 6500, "fade_in": 3.0, "fade_out": 300},
+  {"src": "lib:oga/75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_rock_breaking_03.ogg", "at": 0.45, "onset": true, "pitch": -6.0, "gain_db": -3.5, "hp": 55, "lp": 6500, "fade_in": 3.0, "fade_out": 300},
+  {"src": "lib:oga/stone-door/stone_door.ogg", "at": 0.0, "cut": [0.13, 1.42], "pitch": -6, "gain_db": -3, "hp": 50, "lp": 2600, "fade_in": 60, "fade_out": 300},
+  {"src": "lib:oga/75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_rock_falling_09.ogg", "at": 0.35, "onset": true, "pitch": -1.0, "gain_db": -12.0, "hp": 60, "lp": 7000.0, "fade_in": 3.0, "fade_out": 180},
+  {"src": "lib:oga/75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_rock_falling_02.ogg", "at": 0.543, "onset": true, "pitch": -3.0, "gain_db": -15.0, "hp": 60, "lp": 6000.0, "fade_in": 3.0, "fade_out": 180},
+  {"src": "lib:oga/75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_rock_falling_04.ogg", "at": 0.86, "onset": true, "pitch": -2.0, "gain_db": -18.0, "hp": 60, "lp": 5000.0, "fade_in": 3.0, "fade_out": 180},
+  {"src": "lib:oga/75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_rock_falling_06.ogg", "at": 1.25, "onset": true, "pitch": -1.0, "gain_db": -21.0, "hp": 60, "lp": 4000.0, "fade_in": 3.0, "fade_out": 180},
+  {"src": "lib:oga/earthquake-and-open-sesame/shake.flac", "at": 0.0, "cut": [2.94, 3.948], "pitch": 4, "gain_db": -2, "hp": 72, "lp": 400, "fade_in": 200, "fade_out": 250},
+  {"src": "lib:oga/steam-release-sounds/steam hisses - Marker #3.wav", "at": 0.12, "onset": true, "pitch": -5, "gain_db": -9, "hp": 500, "fade_in": 200, "fade_out": 250},
+  {"src": "lib:oga/fire-staff-sound-effects/legit_audio_fire_staff_-_free_0/LEGIT Audio_FIRE STAFF - FREE/Wavs/LEGIT_FIR_Fire_Staff 24-Audio.wav", "at": 0.1, "cut": [8, 9], "pitch": -3, "gain_db": -8, "hp": 200, "fade_in": 400, "fade_out": 200}
 ]}

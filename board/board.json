@@ -1,9 +1,11 @@
 {
- "hash": "e9f6a516d4cd1282",
- "updated": "2027-01-01T20:46:22+07:00",
+ "hash": "e6164c2b0b958334",
+ "updated": "2027-01-01T23:23:35+07:00",
  "changes": {
-  "date": "<t:1798811182:f>",
-  "items": []
+  "date": "<t:1798820615:f>",
+  "items": [
+   "Done: Crusade War: the fight (visual round 3 of 6)"
+  ]
  },
  "snapshot": {
   "project": {
@@ -3001,10 +3003,10 @@
    },
    "war-fight-look": {
     "title": "Crusade War: the fight (visual round 3 of 6)",
-    "status": "doing",
+    "status": "done",
     "area": "Soldiers",
     "version": "CW4",
-    "needs_you": false,
+    "needs_you": true,
     "branch": "feat/war-fight-look",
     "updated": "2027-01-01",
     "order": 1
@@ -3156,43 +3158,43 @@
   "branches": [
    {
     "name": "ci/claude-nostalgic-snyder-0415af",
-    "ahead": 18,
+    "ahead": 22,
     "behind": 0,
     "date": "2027-01-01",
-    "subject": "fix: Passage's pictures wake no rank of a battle",
+    "subject": "docs: Skylift's night colours changed after the timing",
     "pushed": true
    },
    {
     "name": "claude/nostalgic-snyder-0415af",
-    "ahead": 18,
+    "ahead": 22,
     "behind": 0,
     "date": "2027-01-01",
-    "subject": "fix: Passage's pictures wake no rank of a battle",
+    "subject": "docs: Skylift's night colours changed after the timing",
     "pushed": false
    },
    {
     "name": "feat/battle-sound",
-    "ahead": 13,
+    "ahead": 17,
     "behind": 0,
     "date": "2027-01-01",
-    "subject": "wip: the battle is heard from where the camera stands",
-    "pushed": false
-   },
-   {
-    "name": "feat/war-fight-look",
-    "ahead": 10,
-    "behind": 0,
-    "date": "2027-01-01",
-    "subject": "fix: helpers use the small doors beside the gate, and the fallen take the night's light",
+    "subject": "wip: the ear listens at most sixty times a second",
     "pushed": false
    },
    {
     "name": "claude/power-visuals-veil-death-b9661b",
-    "ahead": 9,
+    "ahead": 13,
     "behind": 0,
     "date": "2027-01-01",
-    "subject": "test: Veil's pictures never reach for people, so they cannot wake a battle's ranks",
+    "subject": "wip: smooth long fingers for the Swallowing Dark; Cloak's strips fly up out of the shadow on the ground",
     "pushed": false
+   },
+   {
+    "name": "feat/staging",
+    "ahead": 10,
+    "behind": 0,
+    "date": "2027-01-01",
+    "subject": "fix: helpers use the small doors beside the gate, and the fallen take the night's light",
+    "pushed": true
    },
    {
     "name": "ci/war-fight-lab-fight1",
@@ -3216,14 +3218,6 @@
     "behind": 34,
     "date": "2027-01-01",
     "subject": "ci: battle lab men4",
-    "pushed": true
-   },
-   {
-    "name": "feat/staging",
-    "ahead": 0,
-    "behind": 0,
-    "date": "2027-01-01",
-    "subject": "feat: Dominion and Decree sound like a church and a law cut in stone",
     "pushed": true
    },
    {

@@ -1,13 +1,11 @@
 {
- "hash": "4964cea40cce3d7f",
- "updated": "2027-01-01T06:17:36+07:00",
+ "hash": "89690ab6e3ddc7bc",
+ "updated": "2027-01-01T07:54:48+07:00",
  "changes": {
-  "date": "<t:1798759056:f>",
+  "date": "<t:1798764888:f>",
   "items": [
-   "New: Livelier town 1 and 2: painted lanterns and washing, people who carry and sit (in progress)",
-   "New: The living town is heard: water, mills, work, animals, rain and seasons",
-   "New: Livelier town 3: a market with real trades",
-   "New: Livelier town 4: carts on the streets"
+   "New: Decree's ten powers redrawn (power visuals 3 of 5)",
+   "review: Crusade War: the men, not all alike (visual round 2 of 6)"
   ]
  },
  "snapshot": {
@@ -1584,6 +1582,15 @@
     "updated": "2026-12-27",
     "order": 953
    },
+   "power-visuals-decree": {
+    "title": "Decree's ten powers redrawn (power visuals 3 of 5)",
+    "status": "done",
+    "area": "Powers",
+    "needs_you": true,
+    "branch": "feat/staging",
+    "updated": "2027-01-01",
+    "order": 978.6
+   },
    "power-visuals-dominion": {
     "title": "Dominion's ten powers redrawn (power visuals 2 of 5)",
     "status": "done",
@@ -1594,7 +1601,7 @@
     "order": 978.5
    },
    "power-visuals-rest": {
-    "title": "Power visuals 3 to 5: Decree, Passage, Veil and Death",
+    "title": "Power visuals 4 and 5: Passage, Veil and Death",
     "status": "todo",
     "area": "Powers",
     "needs_you": true,
@@ -2989,12 +2996,12 @@
    },
    "war-men-look": {
     "title": "Crusade War: the men, not all alike (visual round 2 of 6)",
-    "status": "doing",
+    "status": "review",
     "area": "Soldiers",
     "version": "CW4",
-    "needs_you": false,
+    "needs_you": true,
     "branch": "feat/war-men-look",
-    "updated": "2026-12-31",
+    "updated": "2027-01-01",
     "order": 1
    },
    "war-terrain": {
@@ -3123,52 +3130,44 @@
   },
   "branches": [
    {
-    "name": "ci/feat-war-men-look",
-    "ahead": 17,
-    "behind": 0,
-    "date": "2027-01-01",
-    "subject": "fix: the redrawn street lamps have face maps of their own size",
-    "pushed": true
-   },
-   {
-    "name": "feat/war-men-look",
-    "ahead": 17,
-    "behind": 0,
-    "date": "2027-01-01",
-    "subject": "fix: the redrawn street lamps have face maps of their own size",
-    "pushed": false
-   },
-   {
-    "name": "claude/jovial-ardinghelli-d37664",
-    "ahead": 16,
-    "behind": 0,
-    "date": "2027-01-01",
-    "subject": "fix: the redrawn street lamps have face maps of their own size",
-    "pushed": false
-   },
-   {
     "name": "feat/staging",
-    "ahead": 7,
+    "ahead": 34,
     "behind": 0,
     "date": "2027-01-01",
     "subject": "chore: the living town's recipe script drops a recording it does not use",
     "pushed": true
    },
    {
-    "name": "claude/nostalgic-snyder-0415af",
-    "ahead": 6,
+    "name": "feat/war-men-look",
+    "ahead": 34,
     "behind": 0,
     "date": "2027-01-01",
-    "subject": "feat: Windfall's meteor and boulder as one great rock, warmer roads, a brighter ward by night",
+    "subject": "chore: the living town's recipe script drops a recording it does not use",
+    "pushed": false
+   },
+   {
+    "name": "claude/nostalgic-snyder-0415af",
+    "ahead": 29,
+    "behind": 0,
+    "date": "2027-01-01",
+    "subject": "perf: Passage's wind, glass and doors draw the same picture for less work",
     "pushed": false
    },
    {
     "name": "feat/lively-town",
-    "ahead": 4,
+    "ahead": 20,
     "behind": 0,
     "date": "2027-01-01",
-    "subject": "fix: the redrawn street lamps have face maps of their own size",
+    "subject": "chore: the living town's recipe script drops a recording it does not use",
     "pushed": false
+   },
+   {
+    "name": "ci/war-men-lab-men4",
+    "ahead": 5,
+    "behind": 0,
+    "date": "2027-01-01",
+    "subject": "ci: battle lab men4",
+    "pushed": true
    },
    {
     "name": "ci/war-men-lab-men3",

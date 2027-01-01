@@ -1,0 +1,23 @@
+{"length": 12.0, "lufs": -23.0, "loop": true, "layers": [
+  {"src": "lib:wikimedia/Stone_age_mill/Stone_age_mill.wav", "at": 0.0, "cut": [4, 16.6], "pitch": -5, "gain_db": -3, "hp": 60, "lp": 1500, "fade_in": 600, "fade_out": 600},
+  {"src": "lib:wikimedia/Roman_mill/Roman_mill.wav", "at": 0.0, "cut": [12, 24.6], "pitch": -4, "gain_db": -7, "hp": 60, "lp": 1100, "fade_in": 600, "fade_out": 600},
+  {"src": "lib:oga/moving-boulder/move_boulder_0.ogg", "at": 0.0, "cut": [0.2, 4.0], "pitch": -4, "gain_db": -8, "hp": 45, "lp": 400, "fade_in": 600, "fade_out": 600},
+  {"src": "lib:oga/tree-creaking/tree_creak.flac", "at": 0.0, "cut": [0.2, 1.6], "pitch": -6, "gain_db": -7, "hp": 70, "lp": 2200, "fade_in": 120, "fade_out": 500},
+  {"src": "lib:oga/tree-creaking/tree_creak.flac", "at": 1.4, "cut": [0.5, 1.9], "pitch": -9, "gain_db": -8, "hp": 70, "lp": 2200, "fade_in": 120, "fade_out": 500},
+  {"src": "lib:oga/tree-creaking/tree_creak.flac", "at": 2.3, "cut": [0.8, 2.2], "pitch": -7, "gain_db": -9, "hp": 70, "lp": 2200, "fade_in": 120, "fade_out": 500},
+  {"src": "lib:oga/tree-creaking/tree_creak.flac", "at": 3.3, "cut": [1.1, 2.5], "pitch": -10, "gain_db": -10, "hp": 70, "lp": 2200, "fade_in": 120, "fade_out": 500},
+  {"src": "lib:oga/tree-creaking/tree_creak.flac", "at": 4.7, "cut": [0.2, 1.6], "pitch": -8, "gain_db": -7, "hp": 70, "lp": 2200, "fade_in": 120, "fade_out": 500},
+  {"src": "lib:oga/tree-creaking/tree_creak.flac", "at": 5.6, "cut": [0.5, 1.9], "pitch": -6, "gain_db": -8, "hp": 70, "lp": 2200, "fade_in": 120, "fade_out": 500},
+  {"src": "lib:oga/tree-creaking/tree_creak.flac", "at": 6.6, "cut": [0.8, 2.2], "pitch": -9, "gain_db": -9, "hp": 70, "lp": 2200, "fade_in": 120, "fade_out": 500},
+  {"src": "lib:oga/tree-creaking/tree_creak.flac", "at": 8.0, "cut": [1.1, 2.5], "pitch": -7, "gain_db": -10, "hp": 70, "lp": 2200, "fade_in": 120, "fade_out": 500},
+  {"src": "lib:oga/tree-creaking/tree_creak.flac", "at": 8.9, "cut": [0.2, 1.6], "pitch": -10, "gain_db": -7, "hp": 70, "lp": 2200, "fade_in": 120, "fade_out": 500},
+  {"src": "lib:oga/tree-creaking/tree_creak.flac", "at": 9.9, "cut": [0.5, 1.9], "pitch": -8, "gain_db": -8, "hp": 70, "lp": 2200, "fade_in": 120, "fade_out": 500},
+  {"src": "lib:oga/35-wooden-crackshitsdestructions/wood_impact/impactwood01.mp3.flac", "at": 0.43, "cut": [0.0, 0.7], "pitch": -6, "gain_db": -11, "hp": 50, "lp": 1300, "fade_in": 3.0, "fade_out": 300},
+  {"src": "lib:oga/35-wooden-crackshitsdestructions/wood_impact/impactwood08.mp3.flac", "at": 2.18, "cut": [0.0, 0.7], "pitch": -6, "gain_db": -12, "hp": 50, "lp": 1300, "fade_in": 3.0, "fade_out": 300},
+  {"src": "lib:oga/35-wooden-crackshitsdestructions/wood_impact/impactwood15.mp3.flac", "at": 3.33, "cut": [0.0, 0.7], "pitch": -6, "gain_db": -13, "hp": 50, "lp": 1300, "fade_in": 3.0, "fade_out": 300},
+  {"src": "lib:oga/35-wooden-crackshitsdestructions/wood_impact/impactwood22.mp3.flac", "at": 5.02, "cut": [0.0, 0.7], "pitch": -6, "gain_db": -11, "hp": 50, "lp": 1300, "fade_in": 3.0, "fade_out": 300},
+  {"src": "lib:oga/35-wooden-crackshitsdestructions/wood_impact/impactwood04.mp3.flac", "at": 6.77, "cut": [0.0, 0.7], "pitch": -6, "gain_db": -12, "hp": 50, "lp": 1300, "fade_in": 3.0, "fade_out": 300},
+  {"src": "lib:oga/35-wooden-crackshitsdestructions/wood_impact/impactwood11.mp3.flac", "at": 7.92, "cut": [0.0, 0.7], "pitch": -6, "gain_db": -13, "hp": 50, "lp": 1300, "fade_in": 3.0, "fade_out": 300},
+  {"src": "lib:oga/35-wooden-crackshitsdestructions/wood_impact/impactwood18.mp3.flac", "at": 9.61, "cut": [0.0, 0.7], "pitch": -6, "gain_db": -11, "hp": 50, "lp": 1300, "fade_in": 3.0, "fade_out": 300},
+  {"src": "lib:oga/35-wooden-crackshitsdestructions/wood_impact/impactwood25.mp3.flac", "at": 11.36, "cut": [0.0, 0.7], "pitch": -6, "gain_db": -12, "hp": 50, "lp": 1300, "fade_in": 3.0, "fade_out": 300}
+]}

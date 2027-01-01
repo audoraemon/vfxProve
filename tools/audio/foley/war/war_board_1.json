@@ -1,0 +1,6 @@
+{"length": 0.8, "lufs": -19.0, "reverb": {"rt60": 0.9, "mix": 0.09, "predelay_ms": 18, "damp": 4200}, "layers": [
+  {"src": "lib:oga/medieval-sound-effects-weapon-impacts/x/Axe Spear Haft on Haft.wav", "at": 0.0, "cut": [0.68, 1.08], "pitch": -2, "hp": 90, "lp": 6500, "fade_in": 1.0, "fade_out": 160.0},
+  {"src": "lib:oga/75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_wood_hit_01.ogg", "at": 0.0, "onset": true, "pitch": -2, "gain_db": -6, "hp": 120, "lp": 3200, "fade_in": 3.0, "fade_out": 120},
+  {"src": "lib:oga/medieval-sound-effects-weapon-impacts/x/Norse Sword Katana Blade on Blade.wav", "at": 0.004, "cut": [22.07, 22.27], "pitch": -4, "gain_db": -12, "hp": 600, "lp": 6000, "fade_in": 1.0, "fade_out": 100.0},
+  {"src": "lib:oga/150-combat-sound-effects/150gameeffectsounds/01_combat_melee/impact_punch_medium_000_48kHz_16bit_0.36s_bd322da3_s02.wav", "at": 0.0, "onset": true, "pitch": -2, "gain_db": -11, "hp": 110, "lp": 800, "fade_in": 3.0, "fade_out": 90}
+]}

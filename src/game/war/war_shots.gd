@@ -42,6 +42,8 @@ var _count := 0
 var _clock := 0.0
 ## How many times the layer has drawn (a test pins one call a frame).
 var draws := 0
+## Told of every shot as it leaves (from, to, kind, seconds in the air): the ear's (WarSound).
+var loosed := Callable()
 ## Told where every streak lands (from, to, kind): WarMoments' sparks. Look only.
 var landed := Callable():
 	set(to):
@@ -89,6 +91,8 @@ func loose(from: Vector2, to: Vector2, kind: int, seconds: float, up_from := 0.0
 		volley.landed = landed
 		add_child(volley)
 	volley.loose(from, to, kind, seconds, up_from, up_to)
+	if loosed.is_valid():
+		loosed.call(from, to, kind, seconds)
 
 
 ## A catapult's stone from the cup `up` screen pixels off the engine's foot at the ground point `from`, to the ground point `to` (raised `up_to` pixels: a place on the wall walk).

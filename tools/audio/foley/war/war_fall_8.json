@@ -1,0 +1,5 @@
+{"length": 1.3, "lufs": -19.0, "reverb": {"rt60": 0.9, "mix": 0.12, "predelay_ms": 18, "damp": 4200}, "layers": [
+  {"src": "lib:oga/male-gruntyelling-sounds/yelling sounds/yelling sounds/2yell1.wav", "at": 0.0, "onset": true, "pitch": -2, "hp": 120, "lp": 3600, "fade_in": 3.0, "fade_out": 300},
+  {"src": "lib:oga/150-combat-sound-effects/150gameeffectsounds/01_combat_melee/impact_punch_heavy_004_48kHz_16bit_0.54s_b437d453_s02.wav", "at": 0.42, "onset": true, "pitch": -5, "gain_db": -9, "lp": 1200, "fade_in": 3.0, "fade_out": 120},
+  {"src": "lib:oga/footsteps-leather-cloth-armor/footsteps/step_metal (4).ogg", "at": 0.45, "onset": true, "pitch": -5, "gain_db": -15, "lp": 3500, "fade_in": 3.0, "fade_out": 160}
+]}

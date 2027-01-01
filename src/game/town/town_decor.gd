@@ -41,6 +41,13 @@ const DRAW_BOX := {
 	Decor.Kind.BENCH: Rect2(-4, -6, 8, 8), Decor.Kind.LAMP: Rect2(-5, -Structure.LAMP_H - 3, 17, Structure.LAMP_H + 4),
 }
 const GOODS_BOX := Rect2(-24, -36, 56, 40)
+## What of a piece hides a small animal behind it (screens_of()).
+const SCREENS := {
+	Decor.Kind.OAK: Rect2(-21, -58, 42, 57), Decor.Kind.PINE: Rect2(-17, -60, 34, 59),
+	Decor.Kind.ROCK: Rect2(-24, -32, 48, 33), Decor.Kind.BUSH: Rect2(-11, -15, 22, 15),
+}
+## Goods that hide the legs of somebody who stands or sits behind them (goods_of()).
+const GOODS := [Decor.Kind.BARREL, Decor.Kind.CRATES, Decor.Kind.TABLE, Decor.Kind.LOGS]
 ## Goods inside the walls standing within PILE_REACH of each other merge into one PILE node of up to PILE_MAX
 ## (_merge_piles()): one draw call where each took one. Only kinds drawn at their own size can share a node.
 const PILE_KINDS := [Decor.Kind.BARREL, Decor.Kind.CRATES, Decor.Kind.TABLE, Decor.Kind.BENCH, Decor.Kind.LOGS]
@@ -563,7 +570,36 @@ static func _screen_boxes(built: Array[Dictionary]) -> Array[Rect2]:
 	return out
 
 
+## The goods a piece of decor stands for, as boxes on screen with the line they stand on: [[Rect2, y], ...].
+static func goods_of(d: Dictionary) -> Array:
+	var out := []
+	for o: Dictionary in [d] + Array(d.get("parts", [])):
+		if o.get("kind", -1) in GOODS:
+			var p := Iso.ground_to_screen(o.at)
+			var b: Rect2 = DRAW_BOX[o.kind]
+			out.append([Rect2(p + b.position, b.size), p.y])
+	return out
+
+
 ## Where a piece is drawn in the world's y-sort (its node's screen y), and the box it draws in.
+## What of `d` hides the small things behind it (Critters): [[box on screen, the line its foot stands on], ...]; nothing for the pieces too
+## low for that. Those painted into the floor or the forest are drawn under whatever lives in the town: behind them nothing may stand.
+static func screens_of(d: Dictionary) -> Array:
+	var p := Iso.ground_to_screen(d.at)
+	if SCREENS.has(d.kind):
+		var b: Rect2 = SCREENS[d.kind]
+		return [[Rect2(p + b.position, b.size), p.y]]
+	if d.kind != Decor.Kind.FENCE:
+		return []
+	var out := []
+	var q := Iso.ground_to_screen(d.at + (d.size as Vector2))
+	var n := maxi(int(ceilf(p.distance_to(q) / 16.0)), 1)
+	for i in n + 1:
+		var at := p.lerp(q, float(i) / n)
+		out.append([Rect2(at + Vector2(-8.0, -13.0), Vector2(16.0, 13.0)), at.y])
+	return out
+
+
 static func _sort_y(g: Vector2) -> float:
 	return Iso.ground_to_screen(g).y
 

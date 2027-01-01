@@ -136,6 +136,8 @@ var _mission_talk: MissionTalk
 var _grief: Grief
 ## Those at home who are at work in their yards, or null (HouseChores.on(), and only while anything moves).
 var _chores: HouseChores
+## What people do in the streets, or null (StreetLife.on(), and only while anything moves).
+var _street: StreetLife
 ## The candles and flowers where people died; under the battlefield, not the mission.
 var _grief_places: GriefPlaces
 ## Keeps people from being drawn on top of each other; null in a run nobody plays.
@@ -918,6 +920,10 @@ func _talk_act() -> void:
 			_chores = HouseChores.new().setup(_talk, _crowd, _mission_talk, _town, _bf.ctx.world, _talk_seed)
 			_chores.name = "HouseChores"
 			add_child(_chores)  # after the crowd, as Grief
+		if StreetLife.on() and HouseLife.moving and _town.look != Town.Look.CURRENT:
+			_street = StreetLife.new().setup(_talk, _crowd, _mission_talk, _town.look == Town.Look.NIGHT, _bf.ctx.world, _talk_seed, _town.goods)
+			_street.name = "StreetLife"
+			add_child(_street)
 	_talk_memory.watch(_crowd, _bf.ctx.env, _bf.ctx.field)
 	_talk.attach(_rules, _bf.ctx.env)
 	_mission_talk.attach(_rules)
@@ -926,6 +932,8 @@ func _talk_act() -> void:
 	_grief_places.set_process(true)
 	if _chores != null:
 		_chores.set_process(true)
+	if _street != null:
+		_street.set_process(true)
 	_talk_layer.setup(_talk, _hud, _bf.camera, _mission_talk, _grief)
 	_talk_layer.visible = not _pause_hidden
 	if _talk_layer.get_index() > _hud.get_index():
@@ -945,6 +953,8 @@ func _talk_last_words() -> bool:
 func _drop_talk() -> void:
 	if is_instance_valid(_chores):
 		_chores.leave_town()
+	if is_instance_valid(_street):
+		_street.leave_town()
 	if is_instance_valid(_grief):
 		_grief.leave_town()  # first: everybody stands, and it lets go of the town's talk
 	if is_instance_valid(_grief_places):
@@ -957,7 +967,7 @@ func _drop_talk() -> void:
 	if is_instance_valid(_talk):
 		_talk.leave_town()
 		_talk.attach(null, null)
-	for n: Node in [_chores, _grief_places, _grief, _mission_talk, _talk, _talk_layer]:
+	for n: Node in [_street, _chores, _grief_places, _grief, _mission_talk, _talk, _talk_layer]:
 		if not is_instance_valid(n):
 			continue
 		if n.is_inside_tree():
@@ -965,6 +975,7 @@ func _drop_talk() -> void:
 		else:
 			n.free()
 	_chores = null
+	_street = null
 	_grief = null
 	_grief_places = null
 	_mission_talk = null
@@ -1190,6 +1201,8 @@ func next_act(powers: PackedStringArray, path := "") -> void:
 		_grief_places.clear()  # with the people of the act
 		if _chores != null:
 			_chores.clear()
+		if _street != null:
+			_street.clear()
 		_mission_talk.attach(null)  # before the act's director and people go
 		_talk.clear()
 	var ids := _act.next
@@ -1668,6 +1681,9 @@ func _play_ending(reason: String) -> void:
 		if _chores != null:
 			_chores.clear()
 			_chores.set_process(false)
+		if _street != null:
+			_street.clear()
+			_street.set_process(false)
 	_ending = true
 	_ending_for = 0.0
 	_ending_skip = false

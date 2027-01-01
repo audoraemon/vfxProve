@@ -1,0 +1,888 @@
+{
+ "lute": {
+  "fps": 8,
+  "who": {
+   "youth": [
+    null,
+    []
+   ]
+  }
+ },
+ "drum": {
+  "fps": 9,
+  "calm": {
+   "ff1a1a": "a83a30",
+   "b0103c": "7c2a30"
+  },
+  "who": {
+   "laborer": [
+    null,
+    null
+   ]
+  }
+ },
+ "juggle": {
+  "fps": 10,
+  "loose": true,
+  "calm": {
+   "ff0000": "b8403a"
+  },
+  "who": {
+   "juggler": [
+    null,
+    null
+   ]
+  },
+  "note": "drawn for the engineer (acts/engineer/juggle); tools/dev/make_juggler.py makes the juggler's own pictures of it"
+ },
+ "doze": {
+  "fps": 4,
+  "clip": {
+   "elder_a": "trade"
+  },
+  "who": {
+   "elder_a": [
+    null,
+    null
+   ]
+  }
+ },
+ "spin": {
+  "fps": 7,
+  "loose": true,
+  "clip": {
+   "elder_b": "trade"
+  },
+  "who": {
+   "elder_b": [
+    [
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16
+    ],
+    [
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16
+    ]
+   ]
+  }
+ },
+ "wash": {
+  "fps": 7,
+  "from": 4,
+  "clip": {
+   "maiden": "trade"
+  },
+  "who": {
+   "maiden": [
+    null,
+    []
+   ]
+  }
+ },
+ "feed": {
+  "fps": 8,
+  "loose": true,
+  "clip": {
+   "farmwife": "trade"
+  },
+  "who": {
+   "farmwife": [
+    null,
+    null
+   ]
+  }
+ },
+ "wipe": {
+  "fps": 7,
+  "clip": {
+   "innkeeper": "trade"
+  },
+  "who": {
+   "innkeeper": [
+    null,
+    null
+   ]
+  }
+ },
+ "show": {
+  "fps": 6,
+  "from": 1,
+  "clip": {
+   "pedlar": "trade"
+  },
+  "calm": {
+   "1e8cff": "4c7cb0",
+   "2ad0ff": "6aa0c0"
+  },
+  "who": {
+   "pedlar": [
+    null,
+    null
+   ]
+  }
+ },
+ "lamp": {
+  "fps": 6,
+  "from": 2,
+  "clip": {
+   "watchman": "trade"
+  },
+  "who": {
+   "watchman": [
+    [
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16
+    ],
+    [
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16
+    ]
+   ]
+  }
+ },
+ "round": {
+  "fps": 7,
+  "who": {
+   "watchman": [
+    null,
+    null
+   ]
+  }
+ },
+ "call": {
+  "fps": 6,
+  "who": {
+   "watchman": [
+    null,
+    null
+   ]
+  },
+  "pick": {
+   "watchman_se": "_b"
+  }
+ },
+ "well": {
+  "fps": 8,
+  "who": {
+   "resident_b": [
+    null,
+    null
+   ]
+  }
+ },
+ "tipsy": {
+  "fps": 6,
+  "who": {
+   "laborer": [
+    null,
+    null
+   ],
+   "craft_a": [
+    null,
+    null
+   ]
+  },
+  "pick": {
+   "laborer_ne": "_b"
+  }
+ },
+ "tray": {
+  "fps": 8,
+  "clip": {
+   "innkeeper": "carry"
+  },
+  "who": {
+   "innkeeper": [
+    null,
+    null
+   ]
+  }
+ },
+ "skip": {
+  "fps": 9,
+  "leaps": true,
+  "who": {
+   "child_a": [
+    null,
+    null
+   ],
+   "child_b": [
+    null,
+    null
+   ],
+   "child_c": [
+    null,
+    null
+   ],
+   "child_d": [
+    null,
+    null
+   ]
+  },
+  "pick": {
+   "child_c_se": "_b"
+  }
+ },
+ "jump": {
+  "fps": 9,
+  "leaps": true,
+  "who": {
+   "child_a": [
+    null,
+    null
+   ],
+   "child_b": [
+    null,
+    null
+   ],
+   "child_c": [
+    null,
+    null
+   ],
+   "child_d": [
+    null,
+    null
+   ]
+  }
+ },
+ "wave": {
+  "fps": 8,
+  "from": 2,
+  "who": {
+   "resident_a": [
+    null,
+    null
+   ],
+   "resident_b": [
+    null,
+    null
+   ],
+   "merchant_b": [
+    null,
+    null
+   ],
+   "farmer": [
+    null,
+    null
+   ],
+   "caregiver_b": [
+    null,
+    null
+   ],
+   "maiden": [
+    null,
+    null
+   ],
+   "innkeeper": [
+    null,
+    null
+   ],
+   "farmwife": [
+    null,
+    null
+   ],
+   "child_a": [
+    null,
+    null
+   ],
+   "child_b": [
+    null,
+    null
+   ],
+   "child_c": [
+    null,
+    null
+   ],
+   "child_d": [
+    null,
+    null
+   ]
+  }
+ },
+ "laugh": {
+  "fps": 8,
+  "from": 1,
+  "who": {
+   "resident_a": [
+    null,
+    null
+   ],
+   "merchant_a": [
+    null,
+    null
+   ],
+   "craft_a": [
+    null,
+    null
+   ],
+   "laborer": [
+    null,
+    null
+   ],
+   "farmer": [
+    null,
+    null
+   ],
+   "innkeeper": [
+    null,
+    null
+   ],
+   "maiden": [
+    null,
+    null
+   ],
+   "merchant_b": [
+    null,
+    null
+   ],
+   "child_a": [
+    null,
+    []
+   ],
+   "child_b": [
+    null,
+    []
+   ],
+   "child_c": [
+    null,
+    []
+   ],
+   "child_d": [
+    null,
+    []
+   ]
+  }
+ },
+ "drink": {
+  "fps": 6,
+  "who": {
+   "resident_a": [
+    null,
+    null
+   ],
+   "merchant_a": [
+    null,
+    null
+   ],
+   "craft_a": [
+    null,
+    null
+   ],
+   "laborer": [
+    null,
+    null
+   ],
+   "farmer": [
+    null,
+    null
+   ],
+   "bellkeeper": [
+    null,
+    null
+   ],
+   "innkeeper": [
+    null,
+    null
+   ],
+   "elder_a": [
+    null,
+    null
+   ]
+  }
+ },
+ "clap": {
+  "fps": 8,
+  "who": {
+   "resident_a": [
+    null,
+    null
+   ],
+   "resident_b": [
+    null,
+    null
+   ],
+   "merchant_b": [
+    null,
+    null
+   ],
+   "craft_b": [
+    null,
+    null
+   ],
+   "laborer": [
+    null,
+    null
+   ],
+   "maiden": [
+    null,
+    null
+   ],
+   "farmwife": [
+    null,
+    null
+   ],
+   "elder_b": [
+    null,
+    null
+   ]
+  }
+ },
+ "dance": {
+  "fps": 9,
+  "leaps": true,
+  "who": {
+   "resident_a": [
+    null,
+    null
+   ],
+   "resident_b": [
+    null,
+    null
+   ],
+   "laborer": [
+    null,
+    null
+   ],
+   "craft_b": [
+    null,
+    null
+   ],
+   "farmer": [
+    null,
+    null
+   ],
+   "maiden": [
+    null,
+    null
+   ],
+   "youth": [
+    null,
+    null
+   ],
+   "merchant_b": [
+    null,
+    null
+   ]
+  }
+ },
+ "tell": {
+  "fps": 6,
+  "from": 1,
+  "who": {
+   "elder_a": [
+    null,
+    null
+   ]
+  }
+ },
+ "listen": {
+  "fps": 5,
+  "from": 6,
+  "who": {
+   "child_a": [
+    null,
+    null
+   ],
+   "child_b": [
+    null,
+    null
+   ],
+   "child_c": [
+    null,
+    null
+   ],
+   "child_d": [
+    null,
+    null
+   ]
+  }
+ },
+ "sword": {
+  "fps": 9,
+  "who": {
+   "child_c": [
+    null,
+    null
+   ]
+  }
+ },
+ "doll": {
+  "fps": 6,
+  "who": {
+   "child_d": [
+    null,
+    []
+   ]
+  }
+ },
+ "fish": {
+  "fps": 4,
+  "from": 1,
+  "who": {
+   "resident_a": [
+    [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14
+    ],
+    null
+   ]
+  },
+  "pick": {
+   "resident_a_se": "_b"
+  }
+ },
+ "fiddle": {
+  "fps": 9,
+  "from": 1,
+  "who": {
+   "resident_a": [
+    null,
+    []
+   ]
+  }
+ },
+ "shiver": {
+  "fps": 9,
+  "from": 2,
+  "who": {
+   "caregiver_b": [
+    null,
+    null
+   ],
+   "resident_a": [
+    null,
+    null
+   ],
+   "merchant_a": [
+    null,
+    []
+   ],
+   "craft_b": [
+    null,
+    []
+   ],
+   "laborer": [
+    null,
+    []
+   ]
+  }
+ },
+ "ring": {
+  "fps": 8,
+  "from": 1,
+  "who": {
+   "maiden": [
+    null,
+    null
+   ]
+  }
+ },
+ "bell": {
+  "fps": 8,
+  "from": 1,
+  "who": {
+   "bellkeeper": [
+    null,
+    null
+   ]
+  },
+  "clip": {
+   "bellkeeper": "ring"
+  }
+ },
+ "baby": {
+  "fps": 5,
+  "from": 3,
+  "who": {
+   "caregiver_a": [
+    null,
+    null
+   ]
+  }
+ },
+ "knit": {
+  "fps": 6,
+  "from": 1,
+  "who": {
+   "caregiver_b": [
+    null,
+    []
+   ]
+  },
+  "pick": {
+   "caregiver_b_se": "_b"
+  }
+ },
+ "rug": {
+  "fps": 8,
+  "from": 1,
+  "loose": true,
+  "calm": {
+   "ff2020": "8e3a34",
+   "ff6050": "b06a58",
+   "ff3921": "8e3a34"
+  },
+  "who": {
+   "resident_b": [
+    null,
+    null
+   ]
+  }
+ },
+ "hawk": {
+  "fps": 6,
+  "from": 1,
+  "who": {
+   "merchant_a": [
+    null,
+    null
+   ],
+   "merchant_b": [
+    null,
+    null
+   ]
+  },
+  "clip": {
+   "merchant_a": "call",
+   "merchant_b": "call"
+  }
+ },
+ "count": {
+  "fps": 6,
+  "who": {
+   "merchant_a": [
+    null,
+    []
+   ]
+  }
+ },
+ "sew": {
+  "fps": 6,
+  "from": 1,
+  "who": {
+   "craft_b": [
+    null,
+    []
+   ]
+  }
+ },
+ "plan": {
+  "fps": 5,
+  "from": 1,
+  "who": {
+   "engineer": [
+    null,
+    null
+   ]
+  }
+ },
+ "read": {
+  "fps": 5,
+  "from": 1,
+  "who": {
+   "clergy": [
+    null,
+    []
+   ]
+  }
+ },
+ "bless": {
+  "fps": 6,
+  "who": {
+   "clergy": [
+    null,
+    []
+   ]
+  }
+ },
+ "hay": {
+  "fps": 7,
+  "from": 1,
+  "loose": true,
+  "calm": {
+   "ffc000": "c9a24a"
+  },
+  "who": {
+   "farmer": [
+    null,
+    null
+   ]
+  }
+ },
+ "dice": {
+  "fps": 6,
+  "loose": true,
+  "who": {
+   "laborer": [
+    null,
+    []
+   ]
+  }
+ },
+ "crumbs": {
+  "fps": 6,
+  "loose": true,
+  "who": {
+   "youth": [
+    null,
+    []
+   ]
+  }
+ },
+ "warm": {
+  "fps": 6,
+  "from": 1,
+  "who": {
+   "guard": [
+    null,
+    null
+   ]
+  }
+ },
+ "yawn": {
+  "fps": 6,
+  "who": {
+   "guard": [
+    null,
+    null
+   ]
+  }
+ },
+ "kick": {
+  "fps": 7,
+  "from": -1,
+  "speck": 90,
+  "clip": {
+   "child_a": "ball",
+   "child_b": "ball",
+   "child_c": "ball",
+   "child_d": "ball"
+  },
+  "who": {
+   "child_a": [
+    [
+     4,
+     5,
+     0
+    ],
+    [
+     4,
+     5,
+     0
+    ]
+   ],
+   "child_b": [
+    [
+     6,
+     7,
+     0
+    ],
+    [
+     4,
+     5,
+     0
+    ]
+   ],
+   "child_c": [
+    [
+     3,
+     4,
+     5,
+     0
+    ],
+    [
+     3,
+     4,
+     0
+    ]
+   ],
+   "child_d": [
+    [
+     4,
+     5,
+     0
+    ],
+    [
+     5,
+     6,
+     7,
+     0
+    ]
+   ]
+  },
+  "ball": true
+ },
+ "eat": {
+  "fps": 5,
+  "who": {
+   "resident_b": [
+    null,
+    []
+   ],
+   "craft_b": [
+    null,
+    []
+   ],
+   "merchant_b": [
+    null,
+    []
+   ]
+  }
+ }
+}

@@ -1,0 +1,4 @@
+{"length": 0.9, "lufs": -19.0, "reverb": {"rt60": 0.4, "mix": 0.05, "predelay_ms": 18, "damp": 4200}, "layers": [
+  {"src": "lib:oga/80-cc0-creature-sfx/80-CC0-creature-SFX_0/grunt_05.ogg", "at": 0.0, "onset": true, "pitch": 4, "hp": 140, "lp": 3200, "fade_in": 5, "fade_out": 120},
+  {"src": "lib:oga/80-cc0-creature-sfx/80-CC0-creature-SFX_0/grunt_05.ogg", "at": 0.32, "onset": true, "pitch": 2, "gain_db": -5, "hp": 160, "lp": 2800, "fade_in": 5, "fade_out": 150}
+]}

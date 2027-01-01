@@ -1,0 +1,4 @@
+{"length": 2.3, "lufs": -19.0, "reverb": {"rt60": 0.8, "mix": 0.1, "predelay_ms": 18, "damp": 4200}, "layers": [
+  {"src": "lib:oga/cheers-0/cheers_1.ogg", "at": 0.0, "onset": true, "pitch": -1.5, "hp": 220, "lp": 5200, "fade_in": 60, "fade_out": 500},
+  {"src": "lib:oga/cheers-0/cheers_1.ogg", "at": 0.12, "onset": true, "pitch": 1, "gain_db": -7, "hp": 260, "lp": 5000, "fade_in": 80, "fade_out": 500}
+]}

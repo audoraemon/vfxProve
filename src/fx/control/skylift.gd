@@ -67,6 +67,10 @@ const BLUE := Color(0.20, 0.29, 0.38)
 const T_OPEN := 0.3
 const SH_BEAM := preload("res://shaders/lift_beam.gdshader")
 const TALL := 640.0
+## How high the two rings of runes hang round it, px.
+const BANDS := Vector2(128, 205)
+## The small stones pulled up in it, lit by it.
+const LOOSE := [Color(0.86, 0.90, 0.94), Color(0.66, 0.71, 0.79), Color(0.47, 0.52, 0.62)]
 ## How far the glow of its white heart reaches, against the beam's own breadth (the beam is as wide as the circle it takes).
 const HEART := 0.36
 ## Those taken turn to light over this long before the take, and back where they are set down.
@@ -183,6 +187,10 @@ func _build() -> void:
 	_drive(_beam, "wide", 0.05, 1.0, lv_t_take * 0.45, 0.0, Tween.TRANS_CUBIC, Tween.EASE_OUT)
 	_drive(_beam, "power", 0.55, 1.0, lv_t_take * 0.9, 0.0, Tween.TRANS_SINE, Tween.EASE_IN_OUT)
 	_drive(_beam, "climb", 0.0, 420.0, lv_t_take + 0.3, 0.0, Tween.TRANS_QUAD, Tween.EASE_IN)
+	# A ring of runes is written round its edge; two more come off the ground and hang turning about it.
+	_drive(_beam, "runes", 0.0, 1.0, lv_t_take * 0.55, lv_t_take * 0.12)
+	_drive(_beam, "band_a", 0.0, BANDS.x, lv_t_take * 0.40, lv_t_take * 0.34, Tween.TRANS_CUBIC, Tween.EASE_OUT)
+	_drive(_beam, "band_b", 0.0, BANDS.y, lv_t_take * 0.40, lv_t_take * 0.52, Tween.TRANS_CUBIC, Tween.EASE_OUT)
 	at(lv_t_take - T_OPEN, _show_landing)
 	at(lv_t_take - T_LIGHT, func() -> void: _turn_to_light(origin, [], false))
 	# Dust and chaff come off the stones and go up it, more and more.
@@ -192,6 +200,13 @@ func _build() -> void:
 		at(lv_t_take * (0.25 + 0.09 * float(i)), func() -> void:
 			if is_instance_valid(up):
 				up.burst(5 + i * 2, {"radius": FxParts.particle_radius(lv_radius) * 0.9, "speed": Vector2(0, 8), "alt": Vector2(0, 6), "alt_speed": Vector2(20, 120), "life": Vector2(0.6, 1.2), "size": Vector2(1, 2)}))
+	# Small stones are pulled off the ground toward the end.
+	var loose := PassageParts.grains(self, ctx.overhead, Iso.ground_to_screen(origin), PixelParticles.Shape.CHUNK, LOOSE, _seed + 41)
+	loose.gravity = -150.0
+	for i in 4:
+		at(lv_t_take * (0.50 + 0.12 * float(i)), func() -> void:
+			if is_instance_valid(loose):
+				loose.burst(5, {"radius": FxParts.particle_radius(lv_radius) * 0.85, "speed": Vector2(0, 5), "alt": Vector2(0, 2), "alt_speed": Vector2(4, 50), "life": Vector2(0.7, 1.1), "size": Vector2(1.5, 3.0)}))
 	var light := PassageParts.light(self, origin, lv_radius * 2.2, BLUE)
 	light.tween_param("intensity", 0.0, 2.0, lv_t_take, 0.0, Tween.TRANS_QUAD, Tween.EASE_IN)
 	light.tween_param("intensity", 2.0, 0.0, 0.3, lv_t_take)
@@ -248,6 +263,8 @@ func _drive(beam: Array[QuadFx], param: StringName, from: float, till: float, se
 func _show_landing() -> void:
 	_beam_to = _let_down(to, 0.03)
 	_drive(_beam_to, "power", 0.0, 0.5, T_OPEN * 0.9)
+	_drive(_beam_to, "runes", 0.2, 1.0, T_OPEN * 0.9)
+	_beam_to[0].set_param("other", Iso.ground_to_screen(origin).round())
 
 
 ## Those at `at_ground` seen as figures of light: `who` (nobody named: whoever the beam would take), turning to light, or `back` from it.
@@ -310,13 +327,19 @@ func _take() -> void:
 	ctx.impact.aberration(2.0, 0.3)
 	ctx.shake.add_trauma(0.35)
 	# Where they stood: the beam draws together into a thread and is gone, and a wave of light runs out over the ground.
-	_drive(_beam, "power", 1.2, 0.0, 0.34, 0.0, Tween.TRANS_QUAD, Tween.EASE_IN)
+	_drive(_beam, "power", 1.7, 0.0, 0.38, 0.0, Tween.TRANS_QUAD, Tween.EASE_IN)
+	_drive(_beam, "band_a", BANDS.x, 620.0, 0.24, 0.0, Tween.TRANS_QUAD, Tween.EASE_IN)
+	_drive(_beam, "band_b", BANDS.y, 700.0, 0.20, 0.0, Tween.TRANS_QUAD, Tween.EASE_IN)
 	_drive(_beam, "wide", 1.0, 0.04, 0.26, 0.0, Tween.TRANS_CUBIC, Tween.EASE_IN)
 	# Where they are set down: the thread bursts open, and they stand in its light as it dies.
 	if _beam_to.is_empty():
 		_show_landing()
 	_drive(_beam_to, "wide", 0.03, 1.0, 0.11, 0.0, Tween.TRANS_CUBIC, Tween.EASE_OUT)
-	_drive(_beam_to, "power", 1.2, 0.0, T_SET + 0.25, 0.0, Tween.TRANS_SINE, Tween.EASE_IN)
+	_drive(_beam_to, "power", 1.35, 0.0, T_SET + 0.25, 0.0, Tween.TRANS_SINE, Tween.EASE_IN)
+	_drive(_beam, "runes", 1.0, 0.0, 0.16)
+	_beam_to[0].set_param("other", Vector2(-99999, -99999))
+	_drive(_beam_to, "band_a", 420.0, 6.0, 0.42, 0.0, Tween.TRANS_CUBIC, Tween.EASE_OUT)
+	_drive(_beam_to, "band_b", 620.0, 70.0, 0.5, 0.0, Tween.TRANS_CUBIC, Tween.EASE_OUT)
 	_drive(_beam_to, "climb", 200.0, 0.0, T_SET + 0.25)
 	_turn_to_light(to, set_down, true)
 	for beam: Array[QuadFx] in [_beam, _beam_to]:
@@ -459,6 +482,7 @@ func _root(set_down: Array) -> void:
 	# The place is held: the beam's light stays on the ground they were set down on, drawing in toward its middle, until the hold wears off (one place for
 	# them all, however many were set down).
 	var pin := _light_on(to)
+	pin.set_param("runes", 1.0)
 	pin.tween_param("power", 0.0, 0.7, 0.4, 0.35)
 	pin.tween_param("power", 0.7, 0.0, 1.2, STAY - 1.2)
 	pin.tween_param("climb", 0.0, 900.0, STAY)

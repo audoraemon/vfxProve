@@ -1,10 +1,10 @@
 {
- "hash": "f196f5d5fd22701e",
- "updated": "2027-01-02T05:40:41+07:00",
+ "hash": "d814cdf2726ab4f7",
+ "updated": "2027-01-02T05:59:06+07:00",
  "changes": {
-  "date": "<t:1798843241:f>",
+  "date": "<t:1798844346:f>",
   "items": [
-   "New: Crusade War: the night (visual round 4 of 6) (in progress)"
+   "New: The Crusade battle is heard: blows near the front, one roar from afar"
   ]
  },
  "snapshot": {
@@ -33,6 +33,15 @@
     "branch": "feat/animals-mist",
     "updated": "2026-12-29",
     "order": 961
+   },
+   "battle-sound": {
+    "title": "The Crusade battle is heard: blows near the front, one roar from afar",
+    "status": "done",
+    "area": "Sound",
+    "needs_you": true,
+    "branch": "feat/battle-sound",
+    "updated": "2027-01-02",
+    "order": 985
    },
    "board-objective-tags": {
     "title": "Board missions adopt M6's objective layer",
@@ -3208,12 +3217,12 @@
     "pushed": false
    },
    {
-    "name": "feat/battle-sound",
+    "name": "feat/staging",
     "ahead": 1,
     "behind": 0,
     "date": "2027-01-02",
     "subject": "feat: the Crusade battle is heard from where the camera stands",
-    "pushed": false
+    "pushed": true
    },
    {
     "name": "battle-sound-wip",
@@ -3245,14 +3254,6 @@
     "behind": 67,
     "date": "2027-01-01",
     "subject": "ci: battle lab men4",
-    "pushed": true
-   },
-   {
-    "name": "feat/staging",
-    "ahead": 0,
-    "behind": 0,
-    "date": "2027-01-01",
-    "subject": "docs: Skylift's night colours changed after the timing",
     "pushed": true
    },
    {

@@ -116,7 +116,7 @@ otherwise; the value is the middle one of the pairs, and the difference is the m
 
 The beam was timed on its own, later and on a slower hour of the same computer (old: `feat/staging` `50211f81b`), so compare it only with its own old runs: faster in
 5 pairs of 6, slower by 0.60 ms in one. Three pairs from half an hour earlier are left out of the table, because the computer was uneven then (the same version took 9.6
-to 12.7 ms): in them the beam was 0.13 ms faster, 0.75 and 4.09 ms slower. The beam was not timed by day. Two small changes to its night colours came after the timing.
+to 12.7 ms): in them the beam was 0.13 ms faster, 0.75 and 4.09 ms slower. The beam was not timed by day. Small changes to its night colours came after the timing.
 
 Hound Gate is the one power that stays slower, by 0.09 ms in 8 pairs of 10 (1.6 %). Not timed: level 5 of the other nine powers.
 

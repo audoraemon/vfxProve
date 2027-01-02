@@ -172,9 +172,13 @@ func step(delta: float) -> void:
 	(material as ShaderMaterial).set_shader_parameter(&"clock", now)
 	(shade.material as ShaderMaterial).set_shader_parameter(&"clock", now)
 	if fire != null:
-		(fire.material as ShaderMaterial).set_shader_parameter(&"clock", now)
+		fire.visible = _burning_now > 0
+		if fire.visible:
+			(fire.material as ShaderMaterial).set_shader_parameter(&"clock", now)
 	if glow != null:
-		(glow.material as ShaderMaterial).set_shader_parameter(&"clock", now)
+		glow.visible = _burning_now > 0
+		if glow.visible:
+			(glow.material as ShaderMaterial).set_shader_parameter(&"clock", now)
 
 
 ## How many are in the air.

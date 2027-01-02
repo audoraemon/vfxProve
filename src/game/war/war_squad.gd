@@ -576,6 +576,7 @@ func _outfit(p: Person, m: Dictionary, tint: Color) -> void:
 	_last_look = WarRanks.look_for(index + 500, _dressed, _last_look)
 	_dressed += 1
 	p.cover_until = -1.0
+	looks_new = true
 	p.war_look = _last_look  # (one who wakes out of the ranks has his own: WarHost.wake)
 	p.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST  # no green fringe at the key's edge
 	p.material = WarPalette.material()  # the one shared palette-key material (CW22): never one per figure
@@ -3198,8 +3199,13 @@ func attach_ranks(r: WarRanks, layer: WarRankLayer) -> void:
 	ranks_resync()
 
 
+## Someone of it has been given his number (WarTorches looks for the bearers then).
+var looks_new := true
+
+
 ## Everybody's look once the squad stands among the others (WarRanks.look_beside, `stood`: those dressed before). His place is reckoned here: nothing the battle reads is made for it.
 func dress_apart(stood: Dictionary) -> void:
+	looks_new = true
 	var heads := 4 if PeopleArt.looks_of(_fig_spec.get("design", "")) == 4 else 5
 	var across := Vector2(-facing.y, facing.x)
 	for p in _members:

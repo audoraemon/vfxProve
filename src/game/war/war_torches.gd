@@ -22,15 +22,16 @@ const FALLEN_MOST := 48
 const STUCK := 4.0
 const STUCK_MOST := 40
 const SMOKE := 3.0
-## The bearers among the fighters are looked up so often, one kind of squad at a time (one who wakes out of the ranks is told at once: take()).
+## The bearers among the fighters are looked up so often, in the squads where someone was dressed anew (one who wakes out of the ranks is told at once: take()).
 const SCAN := 0.25
 ## The light map is drawn again for torches that move at most this often (seconds).
-const LIGHT_EVERY := 1.0 / 30.0
+const LIGHT_EVERY := 1.0 / 20.0
 ## A dark power that leaves a fire less than this of its light has put it out.
 const OUT_BELOW := 0.35
 ## Where a bearer is, is looked at every frame, so that his torch stays in his hand; all else about him (which way he faces, whether he still stands) every so many, and what may hide a flame.
-## A step of no time (step(0.0)) looks at everything.
-const LOOK_EVERY := 8
+## Of a man's place in his block (the block's own way is its anchor's) every third frame is enough. A step of no time (step(0.0)) looks at everything.
+const LOOK_EVERY := 12
+const PLACE_EVERY := 3
 const BOXES_EVERY := 12
 ## A man lifted higher than this (px) tumbles (DummyEnemy): his torch is out of his hand.
 const LIFTED := 8.0
@@ -112,12 +113,12 @@ var _stuck: Array[Vector2] = []
 var _bowls := 0
 var _lanterns := {}  # the pair's instance id -> [slot, place]
 var _scan_in := 0.0
-var _scan_at := -1
 var _turn := 0
 var _moved := true
 var _dirty := true
 var _light_in := 0.0
 var _light_dark := true
+var _glowed := false
 ## The dark powers over the field, as the shaders read them (war_torches.gdshaderinc), and whether everywhere is dark (Evernight).
 var _darks := PackedVector4Array()
 var _all_out := false
@@ -263,7 +264,7 @@ func layer_laid(layer: WarRankLayer, placed := true, full := false) -> void:
 		if not placed and b.changes == ranks.changes:
 			return
 		var turn := (_turn + b.anchor) % LOOK_EVERY
-		if turn != 0 and ((turn & 1) == 1 or _only_moved(b, layer._rel)):  # (the block's own way is its anchor's, told at every frame: his place in it, at every second)
+		if turn != 0 and (turn % PLACE_EVERY != 0 or _only_moved(b, layer._rel)):
 			b.owed = true
 			return
 	b.owed = false
@@ -427,11 +428,14 @@ func _step_men(all: bool) -> void:
 	for m: Man in _men.values():
 		var p: Variant = m.p
 		var id := m.id
-		if not all and (_turn + id) % LOOK_EVERY != 0 and m.slot >= 0 and is_instance_valid(p):
-			var to: Vector2 = p.position
-			if to != m.at:
-				m.at = to
-				_move(m.slot, to - Vector2(0.0, roundf(p.sort_bias) + p.deck_h))
+		var turn := (_turn + id) % LOOK_EVERY
+		if not all and turn != 0 and m.slot >= 0:
+			if (m.goes or (turn & 1) == 0) and is_instance_valid(p):  # (who stands is looked at every other frame)
+				var to: Vector2 = p.position
+				if to != m.at:
+					m.at = to
+					m.goes = true
+					_move(m.slot, to - Vector2(0.0, roundf(p.sort_bias) + p.deck_h))
 			continue
 		if not is_instance_valid(p) or p.war_look != m.look:  # (he left, or the figure is another man now)
 			_give(m.slot)
@@ -478,8 +482,7 @@ func _step_men(all: bool) -> void:
 
 
 ## The battle is won and WarRout draws the men: ours keep their torches as they cheer, and of those who flee every other one throws his down as he turns to run.
-func _step_rout() -> void:
-	var d := _director()
+func _step_rout(d: CrusadeDirector) -> void:
 	var rout: WarRout = d.rout if d != null else null
 	if rout == null:
 		return
@@ -522,17 +525,16 @@ func _step_rout() -> void:
 		_write(m.slot, 0, at, Row.THEIRS if flees else Row.OURS, WarNight.hand(r.design, r.face), 1.0, moved, false)
 
 
-## Looks for bearers among the fighters of the squads, the next kind of them at each call (`all`: of every squad).
+## Looks for bearers among the fighters of the squads in which someone was given his number since (`all`: of every squad).
 func _scan(all: bool) -> void:
 	var d := _director()
 	if d == null:
 		return
-	var lists := [d.halcyon, d.ours, d.host_reserve, d.wall_archers]
-	_scan_at = (_scan_at + 1) % lists.size()
-	for i in lists.size():
-		if not all and i != _scan_at:
-			continue
-		for sq: WarSquad in lists[i]:
+	for list: Array in [d.halcyon, d.ours, d.host_reserve, d.wall_archers]:
+		for sq: WarSquad in list:
+			if not sq.looks_new and not all:
+				continue
+			sq.looks_new = false
 			for p: Variant in sq.members():
 				if is_instance_valid(p) and p.war_look >= 0 and not _men.has(p.get_instance_id()):
 					take(p)
@@ -597,8 +599,7 @@ func add_bowls(at: PackedVector2Array, aloft: bool) -> void:
 
 
 ## The helpers with a stretcher have a lantern on it.
-func _step_lanterns() -> void:
-	var d := _director()
+func _step_lanterns(d: CrusadeDirector) -> void:
 	var strays: WarStrays = d.strays if d != null and is_instance_valid(d.strays) else null
 	if _lanterns.is_empty() and (strays == null or strays.strays.is_empty()):
 		return
@@ -624,14 +625,14 @@ func _step_lanterns() -> void:
 
 
 ## The first volley of the night is lit as soon as there is one.
-func _step_arrows() -> void:
-	var d := _director()
+func _step_arrows(d: CrusadeDirector) -> void:
 	var v: WarVolley = d.shots.volley if d != null and is_instance_valid(d.shots) else null
 	if v == null:
 		return
 	if not v.burning:
 		v.ignite(_pools)
-	elif v.glow != null and v.burn() > 0:
+	elif v.glow != null and (v.burn() > 0 or _glowed):  # (and once more when the last has come down)
+		_glowed = v.burn() > 0
 		_dirty = true
 
 
@@ -668,10 +669,11 @@ func step(delta: float) -> void:
 				_anchors[e[1]] = e[0].position
 				_moved = true
 	_step_men(all)
-	_step_rout()
+	var d := _director()
+	_step_rout(d)
 	_step_ground()
-	_step_lanterns()
-	_step_arrows()
+	_step_lanterns(d)
+	_step_arrows(d)
 	_show(delta, all)
 
 

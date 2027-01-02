@@ -13,6 +13,7 @@ static func run(t) -> void:
 	_same_man(t)
 	_falls(t)
 	_out_of_hand(t)
+	_sparing(t)
 	_won(t)
 	_light(t)
 	_arrows_burn(t)
@@ -284,6 +285,60 @@ static func _out_of_hand(t) -> void:
 			p.position.x += 1.0
 			w.step(0.0)
 		t.check(m.slot < 0 and w.counts().fallen == was + 1, "%s: he fights on without" % how)
+	CDT._done(s)
+
+
+## Most frames only move the torches; all else is looked at in turns, and nothing is missed by it.
+static func _sparing(t) -> void:
+	var s := CDT._world(1)
+	var d := s.d as CrusadeDirector
+	var w := d.torches
+	CDT._run(s, 2.0, func() -> void: w.step(DT))
+	var who := _bearer(d)
+	t.check(not who.is_empty(), "(a bearer)")
+	if who.is_empty():
+		CDT._done(s)
+		return
+	var p := d.war_host.wake(who[0], who[1], WarSquad.Wake.POWER)
+	w.step(0.001)
+	var m: WarTorches.Man = w._men.get(p.get_instance_id())
+	t.check(m != null and m.slot >= 0, "who wakes has his torch in the next frame")
+	if m == null:
+		CDT._done(s)
+		return
+	var behind := 0
+	for k in 40:
+		p.position.x += 1.0
+		w.step(0.001)
+		behind += int(k > 1 and m.at != p.position)
+	t.check(behind == 0, "a torch is never behind the man who goes (%d of 38 frames)" % behind)
+	p.position.x += 1.0
+	w.step(0.001)
+	for k in WarTorches.LOOK_EVERY + 1:
+		w.step(0.001)
+	t.check(not m.goes and m.at == p.position, "and he comes to rest with it")
+	var was: int = w.counts().fallen
+	p.state = DummyEnemy.State.DEAD
+	for k in WarTorches.LOOK_EVERY:
+		w.step(0.001)
+	t.check(w.counts().fallen == was + 1 and not w._men.has(p.get_instance_id()), "who dies is seen within %d frames" % WarTorches.LOOK_EVERY)
+	# One who is dressed anew is found by his squad's word.
+	w.step(WarTorches.SCAN)  # (the one who woke was dressed too)
+	var look := 0
+	while not WarNight.bears(look):
+		look += 1
+	for sq: WarSquad in d.halcyon + d.ours:
+		for q in sq.members():
+			if not w._men.has(q.get_instance_id()) and not WarNight.bears(q.war_look) and WarNight.carries(q.design_wanted):
+				q.war_look = look
+				w.step(WarTorches.SCAN)
+				t.check(not w._men.has(q.get_instance_id()), "no squad is searched without a cause")
+				sq.looks_new = true
+				w.step(WarTorches.SCAN)
+				t.check(w._men.has(q.get_instance_id()), "a squad that was dressed anew is searched for its bearers")
+				CDT._done(s)
+				return
+	t.check(false, "(a fighter without a torch)")
 	CDT._done(s)
 
 

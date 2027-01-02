@@ -51,7 +51,7 @@ static func lay(fx: FxTimeline, at: Vector2, sick: Array[Person]) -> LowAir:
 
 
 ## The grave's cold round `at`, `r` ground units wide: it gathers over `comes_in` seconds, lies `lies` seconds and thins as long again. None on water.
-static func breath(fx: FxTimeline, at: Vector2, r := 0.8, comes_in := 0.6, lies := 1.0) -> LowAir:
+static func breath(fx: FxTimeline, at: Vector2, r := 0.8, comes_in := 0.6, lies := 1.0, thick := 0.7) -> LowAir:
 	if fx.ctx.ground == null or DecreeParts.wet(at):
 		return null
 	var n := LowAir.new()
@@ -62,7 +62,7 @@ static func breath(fx: FxTimeline, at: Vector2, r := 0.8, comes_in := 0.6, lies 
 	n.position = at
 	n.mat.set_shader_parameter(&"reach", n.half)
 	n.mat.set_shader_parameter(&"well", r)
-	n.mat.set_shader_parameter(&"thick", 0.85)
+	n.mat.set_shader_parameter(&"thick", thick)
 	n.mat.set_shader_parameter(&"seed", fposmod(at.x * 3.7 + at.y * 1.9, 61.0))
 	for i in 3:
 		n.mat.set_shader_parameter([&"low", &"mid", &"high"][i], COLD[i])

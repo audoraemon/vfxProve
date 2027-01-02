@@ -168,7 +168,7 @@ func _build() -> void:
 	ctx.play(&"q_walker", remain.pos)
 	_step_from = remain.pos
 	if DominionParts.staged(self):
-		LowAir.breath(self, remain.pos, 0.6, T_RISE, 0.5)
+		LowAir.breath(self, remain.pos, 0.85, T_RISE * 0.7, 1.8, 1.0)
 		FxParts.smoke(self, Iso.ground_to_screen(remain.pos), 5.0, 10.0, T_RISE, Vector2(6, 14), Vector2(1, 3), Vector2(0.5, 1.0),
 			Color(0, 0, 0, 0), DUST)
 

@@ -15,9 +15,9 @@ uniform float crawl = 1.0;
 uniform float left = 1.0;
 uniform float seed = 0.0;
 // Its colours, from its own shade to where the light falls on it, and how thick it is.
-uniform vec3 low = vec3(0.370, 0.395, 0.205);
-uniform vec3 mid = vec3(0.640, 0.665, 0.345);
-uniform vec3 high = vec3(0.870, 0.880, 0.560);
+uniform vec3 low = vec3(0.500, 0.520, 0.285);
+uniform vec3 mid = vec3(0.745, 0.760, 0.420);
+uniform vec3 high = vec3(0.940, 0.935, 0.670);
 uniform float thick = 1.0;
 // How wide the well in the middle is (ground units).
 uniform float well = 0.80;
@@ -56,13 +56,13 @@ void fragment() {
 	float in_it = deep_at(g, t);
 	float f = in_it + rag * smoothstep(0.02, 0.45, in_it) - (1.0 - left) * 1.1;
 	float a = 0.0;
-	if (f > 0.26) a = 0.20;
-	if (f > 0.44) a = 0.38;
-	if (f > 0.72) a = 0.56;
+	if (f > 0.26) a = 0.22;
+	if (f > 0.42) a = 0.46;
+	if (f > 0.64) a = 0.70;
 	float light = billow_light(px * vec2(0.62, 1.0) + vec2(seed * 13.0 - t * 2.2, t * 1.6));
 	// The bank is a heap: its far edge catches the light, its near edge lies in its own shade.
 	float rise = deep_at(g + vec2(-0.10, -0.10), t) - deep_at(g + vec2(0.10, 0.10), t);
-	float lit = clamp(light * 0.92 - 0.10 - rise * 0.22, 0.0, 1.0);
+	float lit = clamp(light * 0.92 - 0.04 - rise * 0.22, 0.0, 1.0);
 	lit = floor(lit * 5.0 + 0.5) / 5.0;
 	vec3 col = lit < 0.3 ? low : lit < 0.5 ? mix(low, mid, 0.5) : lit < 0.7 ? mid : lit < 0.9 ? mix(mid, high, 0.55) : high;
 	a *= thick;

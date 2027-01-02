@@ -36,6 +36,9 @@ var town_name := ""
 var _blows_left := GATE_BLOWS
 var _ground: WarFieldFloor
 var _gate_node: Bulk
+var _wall_node: Bulk
+## What the siege has broken of the wall (the director's; null: nothing).
+var siege: WarSiegeMarks
 ## The field's fire (flames, smoke columns, embers): one node.
 var dress: Array[Dictionary] = []
 var fire: WarFire
@@ -91,7 +94,7 @@ func setup(f: WarField, town := "") -> WarFieldArt:
 		_bulk(&"grove", 0, Iso.ground_to_screen(WarCountry.GROVE[i]), i)
 	_bulk(&"reeds", 0, Iso.ground_to_screen(Vector2(WarField.STREAM_X, 24.0)))
 	# The wall stands at the far south-east: nobody stands east of it.
-	_bulk(&"wall", 0, Iso.ground_to_screen(Vector2(40.0, 27.0)))
+	_wall_node = _bulk(&"wall", 0, Iso.ground_to_screen(Vector2(40.0, 27.0)))
 	# The gate's group sorts at its north end, so the ram (and the crew) at the gate stand in front of it and the blows can be seen.
 	_gate_node = _bulk(&"gate", 0, Iso.ground_to_screen(Vector2(WarField.WALL.position.x, -3.0)))
 	_bulk(&"front", 0, Iso.ground_to_screen(Vector2(34.0, 34.0)))
@@ -204,6 +207,12 @@ func set_town(town: String) -> void:
 	town_name = town
 	if _gate_node != null:
 		_gate_node.queue_redraw()
+
+
+## A stretch of the wall looks different (WarSiegeMarks).
+func redraw_wall() -> void:
+	_wall_node.queue_redraw()
+	_gate_node.queue_redraw()
 
 
 ## The gate by how many blows it has left: whole, scarred, a ruin.
@@ -365,14 +374,16 @@ func _layer(ci: CanvasItem, items: Array[Dictionary], fences: Array, origin: Vec
 func _draw_wall(b: Bulk) -> void:
 	var o := b.position
 	for p in WarCurtain.pieces():
-		WarFieldAtlas.draw(b, p[0], (p[1] as Vector2) - o)
+		if siege == null or not siege.draw_run(b, p[0], p[1], o):
+			WarFieldAtlas.draw(b, p[0], (p[1] as Vector2) - o)
 
 
 ## The gate and its two flanking pieces: whole, scarred, or ruined by the blows, with the town's name on a plate above it.
 func _draw_gate(b: Bulk) -> void:
 	var o := b.position
 	for p in WarCurtain.beside_gate():
-		WarFieldAtlas.draw(b, p[0], (p[1] as Vector2) - o)
+		if siege == null or not siege.draw_run(b, p[0], p[1], o):
+			WarFieldAtlas.draw(b, p[0], (p[1] as Vector2) - o)
 	WarFieldAtlas.draw(b, WarCurtain.gate_picture(_blows_left), WarCurtain.gate_at() - o)
 	if town_name != "" and _blows_left > 0:  # (it fell with the arch it hung on)
 		WarCurtain.draw_plate(b, o, town_name, ThemeDB.fallback_font)

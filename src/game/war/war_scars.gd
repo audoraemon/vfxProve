@@ -147,6 +147,22 @@ func cast(key: String, at: Vector2) -> void:
 		_paint_blight(_blight[-1])
 
 
+## A catapult's stone fell at `at`: its hollow.
+func hollow(at: Vector2) -> void:
+	var h := absi(hash(Vector2i((at * 64.0).round())))
+	var r := 0.30 + float(h % 4) * 0.03
+	_blob(at, r * 1.5, h, Color(0.44, 0.35, 0.23, 0.45), 0.9)  # the earth thrown out
+	_blob(at + Vector2(0.04, 0.04), r * 1.1, h + 5, Color(0.50, 0.40, 0.27, 0.55), 0.9)  # the lip, lit
+	_blob(at, r * 0.9, h + 9, Color(0.25, 0.18, 0.12, 0.75), 0.9)
+	_blob(at - Vector2(0.05, 0.05), r * 0.55, h + 7, Color(0.17, 0.12, 0.08, 0.7), 0.9)
+	for k in 12:
+		var g := TownFloor._hash(h + k * 7, k * 3 + 4)
+		var a := float(g % 628) / 100.0
+		var p := Iso.ground_to_screen(at + Vector2(cos(a), sin(a)) * r * (1.3 + float(g % 9) * 0.16)).round()
+		_r(Rect2(p, Vector2(2 + g % 2, 1)), Color(0.27, 0.20, 0.13, 0.8))
+		_r(Rect2(p - Vector2(0.0, 1.0), Vector2(1 + g % 2, 1)), Color(0.55, 0.45, 0.32, 0.8))
+
+
 ## Whether `max_n` of the list's pieces already lie within CROWD_REACH of `at`.
 static func _crowded(list: Array[Dictionary], key: String, at: Vector2, max_n := CROWD_MAX) -> bool:
 	var n := 0

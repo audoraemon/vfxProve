@@ -162,6 +162,10 @@ var marks: WarMarks
 var shots: WarShots
 ## The loose horses and the helpers with stretchers (WarFight).
 var strays: WarStrays
+## What the siege breaks of the wall and the gate, for the eye alone.
+var siege: WarSiegeMarks
+## The people of the town and of Halcyon's camp, for the eye alone.
+var folk: WarFolk
 var dust: WarDust
 ## The torches in the men's hands and every other small fire (WarNight): null by day.
 var torches: WarTorches
@@ -360,6 +364,15 @@ func _begin() -> void:
 		dust.z_index = WarFieldArt.FLAT_Z + 1  # on the ground, under every figure
 		_art.add_child(dust)
 		_art.feet_raise(dust)
+		if WarSiegeMarks.on:
+			siege = WarSiegeMarks.new().setup(_art, dust)
+			_art.add_child(siege)
+			_art.siege = siege
+		if WarFolk.on:
+			folk = WarFolk.new().setup(self, town.look == Town.Look.NIGHT)
+			_art.add_child(folk)
+			if siege != null:
+				siege.struck.connect(folk.heard)
 		if WarNight.on and town.look == Town.Look.NIGHT:
 			var map: TownPools = null
 			for n in town.look_nodes():
@@ -507,7 +520,7 @@ func teardown() -> void:
 	_champion_at = Vector2.INF
 	if is_instance_valid(_moments):
 		_moments.teardown()
-	for n: Node in [marks, shots, strays, dust, torches, banners, _moments]:
+	for n: Node in [marks, shots, strays, siege, folk, dust, torches, banners, _moments]:
 		if is_instance_valid(n):
 			if n.is_inside_tree():
 				n.queue_free()
@@ -516,6 +529,8 @@ func teardown() -> void:
 	marks = null
 	shots = null
 	strays = null
+	siege = null
+	folk = null
 	dust = null
 	torches = null
 	banners = null
@@ -1788,6 +1803,8 @@ func cast_begin(key: String, at: Vector2, extra := {}) -> void:
 		cue.emit(WarSound.CAST, ours_centre())
 	if _art != null:
 		_art.cast(key, at)  # polish B: its scorch or crater on the ground, the wall's cheer
+	if folk != null:
+		folk.power(key, at)
 	if key == "whisper":
 		_whisper_watch(at, extra)
 
@@ -1979,6 +1996,8 @@ func _gate_blow(quiet: bool) -> void:
 	_gate = maxi(_gate - 1, 0)
 	if _art != null:
 		_art.set_gate(_gate)
+	if siege != null:
+		siege.gate_blow(_gate)
 	if _gate <= 0:
 		_break_gate()
 
@@ -4154,6 +4173,8 @@ func _end(to: Phase, why: String) -> void:
 		_make_tags()  # (no other step follows that would)
 	phase = to
 	_reason = why
+	if folk != null:
+		folk.ended(to == Phase.WON)
 	if is_instance_valid(tower):
 		tower.halt()  # it docks, lands and unbars nothing more
 	if is_instance_valid(catapult):
@@ -4783,6 +4804,8 @@ func _make_tower(parent: Node) -> void:
 	tower.load_provider = func() -> Array: return _tower_load.members() if _tower_load != null else []
 	tower.unbar_counts = _load_counts
 	tower.docked.connect(_on_tower_docked)
+	if siege != null:
+		siege.watch_tower(tower)
 	tower.landed.connect(_on_tower_landed)
 	tower.unbarred.connect(_on_unbarred)
 	tower.tower_wrecked.connect(_on_tower_wrecked)
@@ -4830,6 +4853,8 @@ func _make_catapult(parent: Node) -> void:
 		if marks != null:
 			marks.drop_shadow(to)  # (it has fallen: the shadow goes with it, the clock's end being only the least it lasts)
 		cue.emit(WarSound.STONE_LANDS, to))
+	if siege != null:
+		siege.watch_catapult(catapult)
 	catapult.catapult_wrecked.connect(_on_catapult_wrecked)
 	for p in _cat_crew.members():
 		_guarded[p] = {"engine": catapult, "load": false}

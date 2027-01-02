@@ -90,6 +90,8 @@ func look_lights() -> Array[Dictionary]:
 	for g in WarFieldArt.fires(field):
 		out.append({"pos": Iso.ground_to_screen(g) + Vector2(0.0, -10.0), "g": g, "radius": 124.0, "color": Color(1.0, 0.66, 0.30),
 			"flicker": 1.0, "alpha": 1.0})
+	for f in WarFolk.fires():
+		out.append({"pos": Iso.ground_to_screen(f.g) - Vector2(0.0, f.up), "g": f.g, "radius": 96.0 * float(f.size), "color": Color(1.0, 0.66, 0.30), "flicker": 1.0, "alpha": 1.0})
 	var posts := WarStoneBridge.fires(field)
 	for i in posts.size():
 		out.append({"pos": posts[i] + Vector2(0.0, 12.0), "g": WarStoneBridge.post_ground(field, i), "radius": 92.0, "color": Color(1.0, 0.70, 0.34), "flicker": 0.8, "alpha": 0.9})

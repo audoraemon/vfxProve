@@ -563,15 +563,23 @@ class _View extends Node2D:
 	const PLANK := Color("c79a62")
 	const PLANK_DARK := Color("6f4c2c")
 	const IRON_LIGHT := Color("d0d4dc")
-	const POT_BODY := Color("6e5645")
+	const OUTLINE := Color(0.13, 0.09, 0.08)
+	## The wall hides what lies farther east than this on its outer side.
+	const STORE_SEEN := 32.6
 	var site: WarWorksSite
 	var _clock := 0.0
 	var _redrawn := false
+	var _heap: Node2D
 
 	func setup(s: WarWorksSite) -> _View:
 		site = s
 		name = "WorksSite"
 		z_index = 1  # above the figures, like the shots: the props are in their hands
+		_heap = Node2D.new()
+		_heap.z_as_relative = false
+		_heap.z_index = WarFieldArt.FLAT_Z + 3
+		_heap.draw.connect(func() -> void: _draw_store(_heap))
+		add_child(_heap)
 		return self
 
 	func _process(delta: float) -> void:
@@ -580,6 +588,7 @@ class _View extends Node2D:
 			return
 		if site != null and site._over and site._builders.is_empty():
 			_redrawn = true  # (one last redraw: the props and the chalk are gone; then nothing more is drawn)
+			_heap.queue_redraw()
 		queue_redraw()
 
 	func _draw() -> void:
@@ -587,22 +596,34 @@ class _View extends Node2D:
 			return
 		if not site._over:
 			_draw_chalk()
-			_draw_store()
 		for b in site._builders:
 			if is_instance_valid(b.p):
 				_draw_builder(b)
 
-	func _draw_store() -> void:
-		var s := Iso.ground_to_screen(site._store)
-		for i in 3:  # a bundle of stakes, a plank stack and a pot
-			var o := Vector2(float(i - 1) * 7.0, float(i % 2) * 2.0)
-			draw_line(s + o, s + o + Vector2(2.0, -10.0), PLANK, 2.0)
-			draw_line(s + o + Vector2(2.0, -10.0), s + o + Vector2(2.5, -12.0), IRON_LIGHT, 1.5)
-		draw_rect(Rect2(s + Vector2(-22.0, -4.0), Vector2(13.0, 3.0)), PLANK)
-		draw_rect(Rect2(s + Vector2(-21.0, -7.0), Vector2(13.0, 3.0)), PLANK_DARK)
-		draw_rect(Rect2(s + Vector2(-20.0, -10.0), Vector2(13.0, 3.0)), PLANK)
-		draw_rect(Rect2(s + Vector2(11.0, -7.0), Vector2(8.0, 7.0)), POT_BODY)
-		draw_rect(Rect2(s + Vector2(10.0, -8.0), Vector2(10.0, 2.0)), PLANK)
+	## The store as it is seen: before the wall, where the builders' place of it lies under it.
+	static func store_seen(at: Vector2) -> Vector2:
+		return Vector2(minf(at.x, STORE_SEEN), at.y)
+
+	func _draw_store(on: Node2D) -> void:
+		if site == null or site.d == null or site._over:
+			return
+		var s := store_seen(site._store)
+		for p: Array in [["spears_2", Vector2(-0.35, -0.55)], ["logs_pile", Vector2.ZERO], ["oil_pot_unlit", Vector2(0.15, 0.65)], ["logs_1", Vector2(0.5, -0.35)]]:
+			WarFieldAtlas.draw(on, p[0], Iso.ground_to_screen(s + (p[1] as Vector2)).round())
+
+	## A straight piece of wood or iron from `a` to `b`, `thick` px, in whole pixels: outlined, its upper side lit.
+	func _beam(a: Vector2, b: Vector2, thick: int, lit: Color, dark: Color) -> void:
+		a = a.round()
+		b = b.round()
+		var flat := absf(b.x - a.x) >= absf(b.y - a.y)
+		var n := maxi(int(maxf(absf(b.x - a.x), absf(b.y - a.y))), 1)
+		var wide := Vector2(1.0, thick) if flat else Vector2(thick, 1.0)
+		for i in n + 1:
+			draw_rect(Rect2(a.lerp(b, float(i) / float(n)).round() - Vector2.ONE, wide + Vector2(2.0, 2.0)), OUTLINE)
+		for i in n + 1:
+			var at := a.lerp(b, float(i) / float(n)).round()
+			draw_rect(Rect2(at, wide), dark)
+			draw_rect(Rect2(at, Vector2.ONE if thick < 3 else (Vector2(1.0, 2.0) if flat else Vector2(2.0, 1.0))), lit)
 
 	## The works' marks on the ground while they are not whole: a dotted line for the row and the barricade, a ring for a pot.
 	func _draw_chalk() -> void:
@@ -634,21 +655,17 @@ class _View extends Node2D:
 			"stakes":  # a bundle of three stakes on the shoulder
 				for k in 3:
 					var o := Vector2(float(k - 1) * 2.5, float(k - 1) * 0.5)
-					draw_line(foot + Vector2(-4.0, -6.0) + o, foot + Vector2(7.0, -17.0) + o, PLANK, 2.0)
-					draw_line(foot + Vector2(7.0, -17.0) + o, foot + Vector2(8.5, -18.5) + o, IRON_LIGHT, 1.5)
+					_beam(foot + Vector2(-4.0, -6.0) + o, foot + Vector2(8.0, -18.0) + o, 1, PLANK, PLANK)
 			"timber":  # a plank across the shoulder
-				draw_line(foot + Vector2(-9.0, -9.0), foot + Vector2(9.0, -16.0), PLANK_DARK, 4.0)
-				draw_line(foot + Vector2(-9.0, -10.0), foot + Vector2(9.0, -17.0), PLANK, 2.0)
+				_beam(foot + Vector2(-9.0, -10.0), foot + Vector2(9.0, -17.0), 3, PLANK, PLANK_DARK)
 			"pot":  # a pitch pot held at the chest
-				draw_rect(Rect2(foot + Vector2(2.0, -13.0), Vector2(8.0, 7.0)), POT_BODY)
-				draw_rect(Rect2(foot + Vector2(1.0, -14.0), Vector2(10.0, 2.0)), PLANK)
+				WarFieldAtlas.draw(self, "oil_pot_unlit", (foot + Vector2(5.0, -5.0)).round())
 		if String(b.state) == "work":
 			var phase := _clock * 9.0 + float(int(b.j)) * 1.7  # a hammer going up and down at his hand
 			var up := maxf(sin(phase), 0.0)
 			var hand := foot + Vector2(7.0, -9.0)
 			var head := hand + Vector2(4.0, -10.0 * up - 1.0)
-			draw_line(hand, head, PLANK, 2.0)
-			draw_rect(Rect2(head + Vector2(-3.0, -2.0), Vector2(6.0, 4.0)), Color(0.1, 0.1, 0.12))
-			draw_rect(Rect2(head + Vector2(-2.0, -1.0), Vector2(4.0, 2.0)), IRON_LIGHT)
+			_beam(hand, head, 1, PLANK, PLANK)
+			_beam(head + Vector2(-2.0, -1.0), head + Vector2(1.0, -1.0), 2, IRON_LIGHT, IRON_LIGHT.darkened(0.3))
 			if fmod(phase, TAU) > PI and fmod(phase, TAU) < PI + 0.7:  # the blow lands: a flash on the work
-				draw_circle(hand + Vector2(5.0, 1.0), 1.5, Color(1.0, 0.9, 0.6, 0.9))
+				draw_rect(Rect2((hand + Vector2(4.0, 0.0)).round(), Vector2(2.0, 2.0)), Color(1.0, 0.9, 0.6, 0.9))

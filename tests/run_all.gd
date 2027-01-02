@@ -729,6 +729,7 @@ func _reset_world() -> void:
 	ElbowRoom.forced = false
 	TownTalk.open_all = false
 	Settings.live_talk = true
+	Settings.live_moments = false  # a suite that ran a real Game applied the options (Great moments on): test_war_scenes then failed by its place in the list
 	Settings.live_zoom_out = Settings.ZOOM_OUT_NEAR  # the zoom-out limit a suite set
 	TownLook.active = Town.Look.CURRENT
 	TownRelief.enabled = true

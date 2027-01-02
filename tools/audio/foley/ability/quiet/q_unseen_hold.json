@@ -1,0 +1,15 @@
+{"length": 20.0, "lufs": -27.5, "loop": true, "reverb": {"rt60": 2.2, "mix": 0.2, "predelay_ms": 18, "damp": 4200}, "layers": [
+  {"src": "lib:usc/GOLD_TAPE_55_56_Weather-Wind/G55-12-Moaning Whistle Wind.flac", "at": 0.0, "cut": [5.1, 19.583], "pitch": -7, "hp": 70, "lp": 1440.0, "fade_in": 1000, "fade_out": 1000},
+  {"src": "lib:usc/GOLD_TAPE_55_56_Weather-Wind/G56-25-Low Wind.flac", "at": 0.0, "cut": [12.2, 26.683], "pitch": -7, "gain_db": -4, "hp": 160, "lp": 2400, "fade_in": 1000, "fade_out": 1000},
+  {"src": "lib:usc/GOLD_TAPE_55_56_Weather-Wind/G55-12-Moaning Whistle Wind.flac", "at": 9.0, "cut": [2.5, 16.17], "pitch": -8, "gain_db": -3, "hp": 70, "lp": 1200.0, "fade_in": 1000, "fade_out": 1000},
+  {"src": "lib:usc/GOLD_TAPE_55_56_Weather-Wind/G56-25-Low Wind.flac", "at": 9.0, "cut": [11.0, 24.67], "pitch": -8, "gain_db": -7, "hp": 160, "lp": 2000, "fade_in": 1000, "fade_out": 1000},
+  {"src": "lib:usc/Red_Library_Foley_Props_5/R27-32-Heavy Cloth Fluttering or Torch.flac", "at": 1.4, "cut": [1.5, 3.138], "pitch": -8, "gain_db": -6, "hp": 60, "lp": 2600, "fade_in": 1100, "fade_out": 1200},
+  {"src": "lib:usc/Red_Library_Foley_Props_5/R27-32-Heavy Cloth Fluttering or Torch.flac", "at": 6.0, "cut": [6.5, 8.138], "pitch": -8, "gain_db": -8, "hp": 60, "lp": 2600, "fade_in": 1100, "fade_out": 1200},
+  {"src": "lib:usc/Red_Library_Foley_Props_5/R27-32-Heavy Cloth Fluttering or Torch.flac", "at": 10.6, "cut": [11.5, 13.138], "pitch": -8, "gain_db": -6, "hp": 60, "lp": 2600, "fade_in": 1100, "fade_out": 1200},
+  {"src": "lib:usc/Red_Library_Foley_Props_5/R27-32-Heavy Cloth Fluttering or Torch.flac", "at": 15.2, "cut": [16.5, 18.138], "pitch": -8, "gain_db": -8, "hp": 60, "lp": 2600, "fade_in": 1100, "fade_out": 1200},
+  {"src": "lib:usc/Red_Library_Foley_Props_2/R18-13-Heavy Clothing Movement in Room.flac", "at": 3.3, "cut": [0.5, 1.419], "pitch": -6, "gain_db": -9, "hp": 150, "lp": 3200, "fade_in": 300, "fade_out": 600},
+  {"src": "lib:usc/Red_Library_Foley_Props_2/R18-13-Heavy Clothing Movement in Room.flac", "at": 9.2, "cut": [14.0, 14.919], "pitch": -6, "gain_db": -9, "hp": 150, "lp": 3200, "fade_in": 300, "fade_out": 600},
+  {"src": "lib:usc/Red_Library_Foley_Props_2/R18-13-Heavy Clothing Movement in Room.flac", "at": 15.1, "cut": [29.0, 29.919], "pitch": -6, "gain_db": -9, "hp": 150, "lp": 3200, "fade_in": 300, "fade_out": 600},
+  {"src": "lib:usc/GOLD_TAPE_55_56_Weather-Wind/G56-25-Low Wind.flac", "at": 6.0, "cut": [13.0, 29.257], "pitch": -5, "gain_db": -6, "hp": 750, "lp": 4200, "fade_in": 1000, "fade_out": 1000, "wobble": [0.11, 7]},
+  {"src": "lib:usc/GOLD_TAPE_43_Seismic_Effects/G43-09-Low Muffled Rumble.flac", "at": 5.0, "cut": [51, 72.7], "gain_db": -10, "hp": 52, "lp": 300, "fade_in": 1000, "fade_out": 1000}
+]}

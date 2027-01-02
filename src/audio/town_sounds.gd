@@ -253,7 +253,7 @@ func hear(delta: float, centre: Vector2, reach: float, zoom: float) -> void:
 	_work(zoom)
 	_oars(centre, reach, zoom)
 	_hooves(centre, reach, zoom)
-	if calm(_crowd.panic_level(), TownMood.heard_mood, TownMood.heard_after):
+	if calm(_crowd.panic_level(), TownMood.heard_mood, TownMood.heard_after) and VeilHush.now <= VeilHush.STILL:
 		_calls(delta, centre, reach, zoom)
 
 
@@ -386,7 +386,7 @@ func _loops(delta: float, centre: Vector2, reach: float, zoom: float) -> void:
 			continue
 		p.position = p.position.move_toward(v.at, SLIDE * delta)
 		var row: Dictionary = LOOPS[v.cue]
-		p.volume_db = float(Sfx.CATALOG[v.cue].get("db", 0.0)) + linear_to_db(v.gain) + zoom_db(zoom) + (float(row.night) if night else 0.0) + (SNOW_DB if snowed() else 0.0)
+		p.volume_db = float(Sfx.CATALOG[v.cue].get("db", 0.0)) + linear_to_db(v.gain) + zoom_db(zoom) + (float(row.night) if night else 0.0) + (SNOW_DB if snowed() else 0.0) + VeilHush.town_db()
 		var bus := bus_of(p.position.distance_to(centre) / reach)
 		if p.bus != bus:
 			p.bus = bus
@@ -396,7 +396,7 @@ func _loops(delta: float, centre: Vector2, reach: float, zoom: float) -> void:
 
 ## The bus for something `share` of the way to the screen's corner; the snow takes the edge off it sooner.
 static func bus_of(share: float) -> StringName:
-	return Sfx.bus_at(share * (SNOW_FAR if snowed() else 1.0))
+	return Sfx.bus_at(share * (SNOW_FAR if snowed() else 1.0) * VeilHush.further())
 
 
 func _ensure_voices() -> void:
@@ -535,7 +535,7 @@ func _strike(cue: StringName, at: Vector2, db: float, rest: float) -> void:
 	_last[cue] = _clock
 	sounded.emit(cue, at)
 	if _crowd.sfx != null:
-		_crowd.sfx.play(cue, at, db + (SNOW_DB if snowed() else 0.0))
+		_crowd.sfx.play(cue, at, db + (SNOW_DB if snowed() else 0.0) + VeilHush.town_db())
 
 
 # ---- the animals ----

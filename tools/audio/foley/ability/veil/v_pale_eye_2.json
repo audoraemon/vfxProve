@@ -1,0 +1,7 @@
+{"length": 1.0, "lufs": -23.0, "reverb": {"rt60": 1.2, "mix": 0.12, "predelay_ms": 18, "damp": 4200}, "layers": [
+  {"src": "lib:oga/40-cc0-water-splash-slime-sfx/water-splash-slime-sfx/bubble_02.ogg", "at": 0.0, "cut": [0.0, 0.187], "pitch": -5, "gain_db": -3, "hp": 150, "lp": 2600, "fade_in": 3, "fade_out": 120},
+  {"src": "lib:wikimedia/Breathing_man/Breathing_man.wav", "at": 0.03, "cut": [14.42, 14.729], "pitch": 3, "gain_db": -3, "hp": 130, "lp": 4200, "fade_in": 117.0, "fade_out": 12, "reverse": true},
+  {"src": "lib:oga/ghost-breath/ghostbreath.flac", "at": 0.03, "cut": [0.2, 0.475], "pitch": 1, "gain_db": -7, "hp": 120, "lp": 4200, "fade_in": 156.0, "fade_out": 15, "reverse": true},
+  {"src": "lib:wikimedia/SingingBowl1.ogg", "at": 0.12, "cut": [0.18, 1.953], "pitch": 13.78, "gain_db": -11, "hp": 300, "fade_in": 120, "fade_out": 500},
+  {"src": "lib:usc/Red_Library_Foley_Props_3/R26-10-Shaking Heavy Cloth.flac", "at": 0.0, "cut": [25.72, 26.26], "pitch": -3, "gain_db": -7, "hp": 45, "lp": 2200, "fade_in": 2, "fade_out": 140}
+]}

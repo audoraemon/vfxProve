@@ -1,0 +1,3 @@
+{"length": 3.2, "lufs": -19.0, "eq": [["peak", 3000, 2, 0.7], ["highshelf", 4500, 2]], "reverb": {"rt60": 1.5, "mix": 0.14, "predelay_ms": 18, "damp": 4200}, "layers": [
+  {"src": "lib:usc/Red_Library_Voices_Men_1/R21-09-Man Screams.wav", "at": 0.0, "cut": [1.126, 2.826], "pitch": 1, "hp": 120, "lp": 12000, "fade_in": 6.0, "fade_out": 400, "hiss": 14, "eq": [["peak", 3200, 5, 0.7], ["highshelf", 5500, 5]]}
+]}

@@ -73,6 +73,8 @@ var _sting: AudioStreamPlayer
 ## Seconds the current stinger still plays, and how far the loops sit under it now.
 var _sting_left := 0.0
 var _sting_dip := 0.0
+var _under := 0.0
+var _under_to := 0.0
 var _pending: AudioStream  ## a stinger asked for before the node was in the tree
 ## Latched by stop_all(): once true, _process() neither fades nor restarts a player -- without this a stem
 ## stopped for the quit path's audio-thread wait would just be started right back up next frame.
@@ -135,6 +137,13 @@ static func sting(cue: StringName) -> void:
 	var m := _instance()
 	if m != null and STINGS.has(cue):
 		m._play_sting(cue)
+
+
+## Everything lies `db` (negative) lower as long as this stands: the Crusade's fight at its height (WarEar).
+static func set_under(db: float) -> void:
+	var m := _instance()
+	if m != null:
+		m._under_to = db
 
 
 static func set_ducked(on: bool) -> void:
@@ -290,7 +299,8 @@ func _process(delta: float) -> void:
 			p.play(0.0)  # together, so the two stems stay in step
 	_sting_left = maxf(_sting_left - delta, 0.0)
 	_sting_dip = move_toward(_sting_dip, STING_DIP_DB if _sting_left > 0.5 else 0.0, 24.0 * delta if _sting_left > 0.5 else 4.0 * delta)
-	var duck := (DUCK_DB if _ducked else 0.0) + _sting_dip
+	_under = move_toward(_under, _under_to, 2.0 * delta)
+	var duck := (DUCK_DB if _ducked else 0.0) + _sting_dip + _under
 	_apply(_theme, _theme_gain, duck)
 	for i in _stems.size():
 		_apply(_stems[i], _stem_gain[i], duck)

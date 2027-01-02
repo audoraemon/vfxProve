@@ -1,0 +1,11 @@
+{"length": 2.8, "lufs": -20.4, "reverb": {"rt60": 1.6, "mix": 0.14, "predelay_ms": 18, "damp": 4200}, "env": [[0, -12], [0.48, -8], [0.77, -6], [0.8, 0], [0.88, 0], [1.2000000000000002, -5], [3.3, -8]], "layers": [
+  {"src": "lib:usc/GOLD_TAPE_43_Seismic_Effects/G43-09-Low Muffled Rumble.flac", "at": 0.0, "cut": [74, 76.616], "pitch": 3, "hp": 52, "lp": 420, "fade_in": 450, "fade_out": 800},
+  {"src": "lib:usc/Red_Library_Foley_Props_5/R27-32-Heavy Cloth Fluttering or Torch.flac", "at": 0.0, "cut": [14.0, 15.068], "pitch": -7, "gain_db": -4, "hp": 60, "lp": 1100, "fade_in": 600, "fade_out": 700},
+  {"src": "lib:usc/Red_Library_Foley_Props_3/R26-10-Shaking Heavy Cloth.flac", "at": 0.1, "cut": [82.76, 83.294], "pitch": -7, "gain_db": -7, "hp": 70, "lp": 4000, "fade_in": 500, "fade_out": 150},
+  {"src": "lib:usc/SSE_Library_CREATURES/CREAAvian_Giant fantasy bird wings flapping_CS_USC.flac", "at": 0.72, "cut": [0.3, 0.936], "pitch": -6, "hp": 50, "lp": 700, "fade_in": 12, "fade_out": 500},
+  {"src": "lib:usc/Red_Library_Foley_Props_3/R26-10-Shaking Heavy Cloth.flac", "at": 0.79, "cut": [4.88, 5.2], "pitch": -10, "gain_db": -2, "hp": 45, "lp": 1500, "fade_in": 2, "fade_out": 140},
+  {"src": "lib:usc/SSE_Library_CREATURES/CREAMnstr_Monster breathing and heartbeat; mystery_CS_USC.flac", "at": 0.9, "cut": [15.6, 17.299], "pitch": -1, "gain_db": -4, "hp": 55, "lp": 600, "fade_in": 200, "fade_out": 900},
+  {"src": "lib:usc/SSE_Library_DIRT_SAND/DIRTMvmt_Falling rock & dirt debris_CS_USC.flac", "at": 0.15, "cut": [20.66, 21.34], "pitch": -4.0, "gain_db": -17, "hp": 220, "lp": 6000, "fade_in": 2, "fade_out": 160},
+  {"src": "lib:usc/SSE_Library_DIRT_SAND/DIRTMvmt_Falling rock & dirt debris_CS_USC.flac", "at": 0.399, "cut": [0.76, 1.58], "pitch": -2.0, "gain_db": -18, "hp": 220, "lp": 6000, "fade_in": 2, "fade_out": 160},
+  {"src": "lib:usc/SSE_Library_DIRT_SAND/DIRTMvmt_Falling rock & dirt debris_CS_USC.flac", "at": 0.584, "cut": [5.92, 6.96], "pitch": -4.0, "gain_db": -19, "hp": 220, "lp": 6000, "fade_in": 2, "fade_out": 160}
+]}

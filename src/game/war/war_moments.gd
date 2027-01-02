@@ -196,13 +196,18 @@ func _on_struck(e: DummyEnemy, by: DummyEnemy) -> void:
 
 ## `b` has struck `a`: what flies of it, where the camera sees it. An arrow tells for itself (_arrow_landed).
 func _blow(a: Person, b: Person) -> void:
-	if b.shoots() or not a._in_view():
+	if not a._in_view():
+		return
+	if b.shoots():
+		var he := _director()
+		if he != null and is_instance_valid(he._snd):
+			he._snd.ear.arrow_met(a.ground_pos, WarFight.meets(a.design_worn()), a.side)
 		return
 	var design := b.design_worn()
 	var met := sparks.blow(b.ground_pos, a.ground_pos, WarFight.arm_of(design), WarFight.meets(a.design_worn()), maxf(a.deck_h, b.deck_h))
 	var d := _director()
 	if d != null and is_instance_valid(d._snd):
-		d._snd.ear.blow(a.ground_pos, WarFight.arm_of(design), met)
+		d._snd.ear.blow(a.ground_pos, WarFight.arm_of(design), met, b.side, a.side, WarFight.rides(a.design_worn()))
 	if d == null or not is_instance_valid(d.dust) or a.deck_h > 0.0 or WarLand.wet(a.ground_pos):
 		return
 	_clash_n += 1

@@ -32,7 +32,7 @@ const DUCKS := {
 	&"dom_wall": -2.0, &"dom_speak": -5.0, &"dom_crack": -3.0, &"dom_break": -6.0, &"br_return": -3.0, &"er_crash": -5.0, &"ed_tear": -5.0, &"cg_shut": -6.0,
 	&"q_sealed_hit": -6.0,
 }
-const DUCK_BUSES := [&"Music", &"Ambience"]
+const DUCK_BUSES := [&"Music", &"Ambience", &"WarBed"]
 const DUCK_REACH := {&"SFX": 1.0, &"SFX_Mid": 0.75, &"SFX_Far": 0.5}
 const DUCK_HOLD := 0.3
 const DUCK_ATTACK := 120.0
@@ -68,6 +68,7 @@ const ECHO := {
 	&"lift_take": [&"echo_wind", 0.4, -2.0], &"wf_land": [&"echo_stone", 0.35, -2.0], &"wf_impact": [&"echo_blast", 0.3, 1.0], &"wf_erupt": [&"echo_fire", 0.35, 1.0],
 	&"hg_doors": [&"echo_stone", 1.6, -2.0], &"hm_open": [&"echo_fire", 0.35, 2.0], &"deep_burst": [&"echo_water", 0.4, -2.0], &"dead_door": [&"echo_wind", 0.5, -8.0],
 	&"hd_land": [&"echo_blast", 0.45, 1.0], &"hd_shut": [&"echo_bell", 0.5, -2.0],
+	&"v_swallow_take": [&"echo_stone", 0.55, 1.0], &"v_evernight": [&"echo_wind", 1.5, -9.0],
 }
 const ECHO_REST := 1.2
 ## The god's voice under a great blow: cue -> [the god's choir, seconds later, dB on top of the blow's call], far under the blow (12 dB or more as
@@ -81,6 +82,7 @@ const VOICE := {
 	&"q_sealed_hit": [&"voice_decree", 0.3, 0.0],
 	&"lift_take": [&"voice_passage", 0.15, -2.0], &"wf_impact": [&"voice_passage", 0.3, 0.0], &"hg_doors": [&"voice_passage", 1.3, -1.0], &"hm_open": [&"voice_passage", 0.25, 1.0],
 	&"deep_burst": [&"voice_passage", 0.3, -1.0], &"dead_door": [&"voice_passage", 0.3, -4.0], &"hd_land": [&"voice_passage", 0.35, 0.0], &"hd_shut": [&"voice_passage", 0.3, -2.0],
+	&"v_swallow_take": [&"voice_veil", 0.6, 0.0], &"v_evernight": [&"voice_veil", 1.8, -4.0],
 }
 const VOICE_REST := 4.0
 ## A blow with an echo that ducks at least so much shakes the town: `shook` tells whoever answers for it (Ambience).
@@ -203,27 +205,40 @@ const CATALOG := {
 	# The Sealed Verdict: a quill writing a district into the brass ledger, the clasp shut on it; and its one bell stroke.
 	&"q_sealed": {"path": "res://assets/audio/ability/quiet/q_sealed_%d.wav", "variants": 3, "db": 0.5, "voices": 2, "jitter": 0.05},
 	&"q_sealed_hit": {"path": "res://assets/audio/ability/quiet/q_sealed_hit_%d.wav", "variants": 3, "db": 2.0, "voices": 2, "jitter": 0.01},
-	&"q_unseen": {"path": "res://assets/audio/ability/quiet/q_unseen.wav", "db": 1.0},
-	# The Veil's seven (Veil authority powers spec 6; tools/audio/foley/ability/veil/): the silent god's cues are quiet, low and close --
-	# a breath, cloth, a held low note, a lamp guttering -- never a bang, a scream or an alarm. A cast cue v_<key> each, Evernight's held
-	# night (a loop) and Blight's sickness on a person. None ducks the music or has an aftermath; the Swallowing Dark's are below.
-	&"v_slumber": {"path": "res://assets/audio/ability/veil/v_slumber.wav", "db": 0.0},
-	&"v_cloak": {"path": "res://assets/audio/ability/veil/v_cloak.wav", "db": 1.6},
-	&"v_pale_eye": {"path": "res://assets/audio/ability/veil/v_pale_eye.wav", "db": 2.8, "voices": 1},
-	&"v_dreamless": {"path": "res://assets/audio/ability/veil/v_dreamless.wav", "db": 1.0},
-	&"v_dread": {"path": "res://assets/audio/ability/veil/v_dread.wav", "db": 0.9},
-	&"v_shadowplay": {"path": "res://assets/audio/ability/veil/v_shadowplay.wav", "db": -0.3},
-	# The Swallowing Dark (review pass 2, spec 4: "need more powerful sound effect"): the one Veil power the god hears as a doomsday. A
-	# deep opening (a sub drop, stone groaning open, a long in-drawn breath of the ground), a low rumble held while the circle grows
-	# (a loop the effect swells with the circle), a rising inward rush over the heave that ends on the fold, and the fold's hit (a sub
-	# boom, an implosion, earth collapsing in, a long dark tail; it ducks the music as the other doomsdays do). The town hears none of it.
+	&"q_unseen": {"path": "res://assets/audio/ability/quiet/q_unseen_%d.wav", "variants": 3, "db": 1.0},
+	# The Veil's seven (Veil authority powers spec 6; redone 2027-01-02, tools/audio/veil_powers.py): the silent god's cues are quiet, low and close --
+	# heavy cloth, a breath that goes in, cold air along the stones -- never a bang, a scream or an alarm. A cast cue v_<key> each, a loop (_hold) for what
+	# stands over a place, and an end. None ducks the music or has an aftermath; the Swallowing Dark's are below. What the dark does to the town's own sound: VeilHush.
+	&"v_slumber": {"path": "res://assets/audio/ability/veil/v_slumber_%d.wav", "variants": 3, "db": 0.0},
+	&"v_slumber_hold": {"path": "res://assets/audio/ability/veil/v_slumber_hold.wav", "db": 0.0, "voices": 2, "loop": true},
+	&"v_cloak": {"path": "res://assets/audio/ability/veil/v_cloak_%d.wav", "variants": 3, "db": 1.6},
+	&"v_cloak_off": {"path": "res://assets/audio/ability/veil/v_cloak_off_%d.wav", "variants": 3, "db": 0.0, "voices": 2, "jitter": 0.04},
+	&"v_pale_eye": {"path": "res://assets/audio/ability/veil/v_pale_eye_%d.wav", "variants": 3, "db": 2.8, "voices": 1, "jitter": 0.04},
+	&"v_dreamless": {"path": "res://assets/audio/ability/veil/v_dreamless_%d.wav", "variants": 3, "db": 1.0},
+	&"v_dreamless_end": {"path": "res://assets/audio/ability/veil/v_dreamless_end_%d.wav", "variants": 3, "db": 0.0, "voices": 2},
+	&"v_dread": {"path": "res://assets/audio/ability/veil/v_dread_%d.wav", "variants": 3, "db": 0.9},
+	&"v_dread_hold": {"path": "res://assets/audio/ability/veil/v_dread_hold.wav", "db": 0.0, "voices": 2, "loop": true},
+	&"v_dread_sink": {"path": "res://assets/audio/ability/veil/v_dread_sink_%d.wav", "variants": 3, "db": 0.0, "voices": 2},
+	&"v_shadowplay": {"path": "res://assets/audio/ability/veil/v_shadowplay_%d.wav", "variants": 3, "db": -0.3},
+	&"v_shadow_down": {"path": "res://assets/audio/ability/veil/v_shadow_down_%d.wav", "variants": 3, "db": 0.0, "voices": 2},
+	&"q_unseen_hold": {"path": "res://assets/audio/ability/quiet/q_unseen_hold.wav", "db": 0.0, "voices": 2, "loop": true},
+	&"q_unseen_off": {"path": "res://assets/audio/ability/quiet/q_unseen_off_%d.wav", "variants": 3, "db": 0.0, "voices": 2},
+	# The Swallowing Dark (review pass 2, spec 4: "need more powerful sound effect"): the one Veil power the god hears as a doomsday. The ground
+	# sighs open; a slow pull with stones going over the edge while the circle grows (a loop the effect swells with the circle); everything drawn in
+	# over the heave, which ends on the fold; and the fold's hit (under the ground, then the ground comes down on it; it ducks the music as the other
+	# doomsdays do). The town hears none of it.
 	&"v_swallow": {"path": "res://assets/audio/ability/veil/v_swallow.wav", "db": 0.9},
 	&"v_swallow_loop": {"path": "res://assets/audio/ability/veil/v_swallow_loop.wav", "db": 0.4, "loop": true, "voices": 1},
 	&"v_swallow_heave": {"path": "res://assets/audio/ability/veil/v_swallow_heave.wav", "db": 1.8, "voices": 1},
 	&"v_swallow_take": {"path": "res://assets/audio/ability/veil/v_swallow_take.wav", "db": 4.4},
-	&"v_evernight": {"path": "res://assets/audio/ability/veil/v_evernight.wav", "db": 1.6},
+	# Evernight: the night runs out over the town, lamp after lamp pinched out; it is held (people hum with closed mouths), someone is gone, a torch goes
+	# under, and the air comes back.
+	&"v_evernight": {"path": "res://assets/audio/ability/veil/v_evernight_%d.wav", "variants": 3, "db": 1.6},
 	&"v_evernight_loop": {"path": "res://assets/audio/ability/veil/v_evernight_loop.wav", "db": 1.5, "loop": true, "voices": 1},
-	&"q_blight_ill": {"path": "res://assets/audio/ability/veil/q_blight_ill.wav", "db": 0.7},
+	&"v_night_take": {"path": "res://assets/audio/ability/veil/v_night_take_%d.wav", "variants": 5, "db": 0.0, "voices": 2, "jitter": 0.05},
+	&"v_night_flare": {"path": "res://assets/audio/ability/veil/v_night_flare_%d.wav", "variants": 3, "db": 0.0, "voices": 2, "jitter": 0.05},
+	&"v_dawn": {"path": "res://assets/audio/ability/veil/v_dawn_%d.wav", "variants": 3, "db": 0.0},
+	&"q_blight_ill": {"path": "res://assets/audio/ability/veil/q_blight_ill_%d.wav", "variants": 3, "db": 0.7, "voices": 2, "jitter": 0.05},
 	&"q_clearmind": {"path": "res://assets/audio/ability/quiet/q_clearmind_%d.wav", "variants": 3, "db": 1.8},
 	&"q_anathema": {"path": "res://assets/audio/ability/quiet/q_anathema_%d.wav", "variants": 3, "db": 0.2},
 	&"q_sanctuary": {"path": "res://assets/audio/ability/quiet/q_sanctuary_%d.wav", "variants": 3, "db": 0.7},
@@ -520,31 +535,61 @@ const CATALOG := {
 	&"msn_rebuild": {"path": "res://assets/audio/mission/msn_rebuild_%d.wav", "variants": 2, "db": -0.6, "voices": 1, "jitter": 0.05},
 	&"msn_rope": {"path": "res://assets/audio/mission/msn_rope_%d.wav", "variants": 3, "db": 0.6, "voices": 1, "jitter": 0.05},
 	&"msn_lock": {"path": "res://assets/audio/mission/msn_lock_%d.wav", "variants": 3, "db": -5.5, "voices": 1, "jitter": 0.05},
-	# == the Crusade battle (tools/audio/battle.py; played by WarSound and WarEar) ==
-	# What never stops: the open field, the host on its way, the roar of the fight from afar and the thick of it from near, horses at a gallop, the siege tower's wheels.
-	&"war_field": {"path": "res://assets/audio/war/war_field.wav", "db": -5.0, "voices": 1, "loop": true},
-	&"war_host": {"path": "res://assets/audio/war/war_host.wav", "db": 1.0, "voices": 1, "loop": true},
+	# == the Crusade battle (tools/audio/battle.py; played by WarSound, WarEar and WarMan) ==
+	# What never stops: the open field, the field when it is over, the host in its harness, the roar of the fight from afar and the thick of it from near, horses at a gallop, the siege tower's wheels.
+	&"war_field": {"path": "res://assets/audio/war/war_field.wav", "db": -12.0, "voices": 1, "loop": true},
+	&"war_after": {"path": "res://assets/audio/war/war_after.wav", "db": -4.0, "voices": 1, "loop": true},
+	&"war_host": {"path": "res://assets/audio/war/war_host.wav", "db": -5.0, "voices": 1, "loop": true},
 	&"war_roar": {"path": "res://assets/audio/war/war_roar.wav", "db": 2.0, "voices": 1, "loop": true},
-	&"war_fray": {"path": "res://assets/audio/war/war_fray.wav", "db": -4.0, "voices": 1, "loop": true},
+	&"war_fray": {"path": "res://assets/audio/war/war_fray.wav", "db": -15.0, "voices": 1, "loop": true},
 	&"war_gallop": {"path": "res://assets/audio/war/war_gallop.wav", "db": 0.0, "voices": 1, "loop": true},
 	&"war_tower_roll": {"path": "res://assets/audio/war/war_tower_roll.wav", "db": -3.0, "voices": 1, "loop": true},
-	# Single blows near the camera: on steel, a knight's on steel, in a board or a shaft, on a body; the men.
-	&"war_steel": {"path": "res://assets/audio/war/war_steel_%d.wav", "variants": 8, "db": -3.0, "voices": 3, "jitter": 0.06},
-	&"war_heavy": {"path": "res://assets/audio/war/war_heavy_%d.wav", "variants": 4, "db": -1.0, "voices": 2, "jitter": 0.06},
-	&"war_board": {"path": "res://assets/audio/war/war_board_%d.wav", "variants": 6, "db": -3.0, "voices": 2, "jitter": 0.07},
-	&"war_body": {"path": "res://assets/audio/war/war_body_%d.wav", "variants": 5, "db": -4.0, "voices": 2, "jitter": 0.08},
-	&"war_effort": {"path": "res://assets/audio/war/war_effort_%d.wav", "variants": 8, "db": -9.0, "voices": 2, "jitter": 0.06},
-	&"war_fall": {"path": "res://assets/audio/war/war_fall_%d.wav", "variants": 8, "db": -5.0, "voices": 2, "jitter": 0.05},
-	&"war_cry": {"path": "res://assets/audio/war/war_cry_%d.wav", "variants": 3, "db": -3.0, "voices": 1, "jitter": 0.03},
-	&"war_meet": {"path": "res://assets/audio/war/war_meet_%d.wav", "variants": 2, "db": -2.0, "voices": 1, "jitter": 0.04},
-	# Arrows and horses.
-	&"war_bow": {"path": "res://assets/audio/war/war_bow_%d.wav", "variants": 5, "db": -10.0, "voices": 3, "jitter": 0.07},
-	&"war_xbow": {"path": "res://assets/audio/war/war_xbow_%d.wav", "variants": 4, "db": -9.0, "voices": 3, "jitter": 0.07},
-	&"war_volley": {"path": "res://assets/audio/war/war_volley_%d.wav", "variants": 3, "db": -5.0, "voices": 2, "jitter": 0.05},
-	&"war_arrow_by": {"path": "res://assets/audio/war/war_arrow_by_%d.wav", "variants": 5, "db": -12.0, "voices": 2, "jitter": 0.08},
-	&"war_arrow_in": {"path": "res://assets/audio/war/war_arrow_in_%d.wav", "variants": 6, "db": -9.0, "voices": 3, "jitter": 0.08},
+	# Single blows near the camera, each with its swing: on steel, a knight's, in a board or a shaft, through rings of mail, on a body. "near": they keep their edge; "apart": no take again within four.
+	&"war_steel": {"path": "res://assets/audio/war/war_steel_%d.wav", "variants": 10, "db": 2.0, "voices": 3, "jitter": 0.06, "near": &"WarNear", "apart": 4},
+	&"war_heavy": {"path": "res://assets/audio/war/war_heavy_%d.wav", "variants": 5, "db": 3.0, "voices": 2, "jitter": 0.06, "near": &"WarNear"},
+	&"war_board": {"path": "res://assets/audio/war/war_board_%d.wav", "variants": 8, "db": 2.0, "voices": 2, "jitter": 0.07, "near": &"WarNear", "apart": 4},
+	&"war_mail": {"path": "res://assets/audio/war/war_mail_%d.wav", "variants": 6, "db": 2.0, "voices": 2, "jitter": 0.07, "near": &"WarNear"},
+	&"war_body": {"path": "res://assets/audio/war/war_body_%d.wav", "variants": 6, "db": 1.0, "voices": 2, "jitter": 0.08, "near": &"WarNear"},
+	# The men: ours, and Halcyon's (_host), deeper.
+	&"war_effort": {"path": "res://assets/audio/war/war_effort_%d.wav", "variants": 10, "db": -3.0, "voices": 2, "jitter": 0.04, "near": &"WarNear", "apart": 4},
+	&"war_effort_host": {"path": "res://assets/audio/war/war_effort_host_%d.wav", "variants": 9, "db": -3.0, "voices": 2, "jitter": 0.04, "near": &"WarNear", "apart": 4},
+	&"war_strain": {"path": "res://assets/audio/war/war_strain_%d.wav", "variants": 7, "db": -8.0, "voices": 1, "jitter": 0.04, "near": &"WarNear", "apart": 4},
+	&"war_hurt": {"path": "res://assets/audio/war/war_hurt_%d.wav", "variants": 8, "db": -1.0, "voices": 2, "jitter": 0.04, "near": &"WarNear", "apart": 4},
+	&"war_hurt_host": {"path": "res://assets/audio/war/war_hurt_host_%d.wav", "variants": 7, "db": -1.0, "voices": 2, "jitter": 0.04, "near": &"WarNear", "apart": 4},
+	&"war_fall": {"path": "res://assets/audio/war/war_fall_%d.wav", "variants": 8, "db": 0.0, "voices": 2, "jitter": 0.04, "near": &"WarNear", "apart": 4},
+	&"war_fall_host": {"path": "res://assets/audio/war/war_fall_host_%d.wav", "variants": 7, "db": 0.0, "voices": 2, "jitter": 0.04, "near": &"WarNear", "apart": 4},
+	&"war_scream": {"path": "res://assets/audio/war/war_scream_%d.wav", "variants": 7, "db": 0.0, "voices": 1, "jitter": 0.04, "near": &"WarNear", "apart": 4},
+	&"war_dying": {"path": "res://assets/audio/war/war_dying_%d.wav", "variants": 5, "db": -7.0, "voices": 1, "jitter": 0.04, "near": &"WarNear", "apart": 4},
+	&"war_sob": {"path": "res://assets/audio/war/war_sob_%d.wav", "variants": 3, "db": -13.0, "voices": 1, "jitter": 0.04, "near": &"WarNear", "apart": 4},
+	&"war_call": {"path": "res://assets/audio/war/war_call_%d.wav", "variants": 3, "db": -7.0, "voices": 1, "jitter": 0.03, "near": &"WarNear"},
+	&"war_call_host": {"path": "res://assets/audio/war/war_call_host_%d.wav", "variants": 3, "db": -7.0, "voices": 1, "jitter": 0.03, "near": &"WarNear"},
+	&"war_cry": {"path": "res://assets/audio/war/war_cry_%d.wav", "variants": 3, "db": -2.0, "voices": 1, "jitter": 0.03, "near": &"WarNear"},
+	&"war_cry_host": {"path": "res://assets/audio/war/war_cry_host_%d.wav", "variants": 3, "db": -3.0, "voices": 1, "jitter": 0.03, "near": &"WarNear"},
+	&"war_meet": {"path": "res://assets/audio/war/war_meet_%d.wav", "variants": 3, "db": 0.0, "voices": 1, "jitter": 0.03, "near": &"WarNear"},
+	# The wait: harness, a cough, a prayer, a sword drawn.
+	&"war_gear": {"path": "res://assets/audio/war/war_gear_%d.wav", "variants": 6, "db": -12.0, "voices": 1, "jitter": 0.06, "near": &"WarNear"},
+	&"war_cough": {"path": "res://assets/audio/war/war_cough_%d.wav", "variants": 4, "db": -14.0, "voices": 1, "jitter": 0.06, "near": &"WarNear"},
+	&"war_prayer": {"path": "res://assets/audio/war/war_prayer_%d.wav", "variants": 6, "db": -15.0, "voices": 1, "jitter": 0.06, "near": &"WarNear"},
+	&"war_draw": {"path": "res://assets/audio/war/war_draw_%d.wav", "variants": 5, "db": -11.0, "voices": 1, "jitter": 0.06, "near": &"WarNear"},
+	# The man beside the camera (WarMan): his breath, his heart, his ears after a stone.
+	&"war_breath": {"path": "res://assets/audio/war/war_breath_%d.wav", "variants": 6, "db": -15.0, "voices": 1, "jitter": 0.03},
+	&"war_pant": {"path": "res://assets/audio/war/war_pant_%d.wav", "variants": 4, "db": -12.0, "voices": 1, "jitter": 0.03},
+	&"war_heart": {"path": "res://assets/audio/war/war_heart_%d.wav", "variants": 2, "db": -9.0, "voices": 1, "jitter": 0.03},
+	&"war_ears": {"path": "res://assets/audio/war/war_ears.wav", "db": -15.0, "voices": 1, "jitter": 0.03},
+	# Arrows, horses and ravens.
+	&"war_bow": {"path": "res://assets/audio/war/war_bow_%d.wav", "variants": 5, "db": -8.0, "voices": 3, "jitter": 0.07, "near": &"WarNear"},
+	&"war_xbow": {"path": "res://assets/audio/war/war_xbow_%d.wav", "variants": 4, "db": -7.0, "voices": 3, "jitter": 0.07, "near": &"WarNear"},
+	&"war_volley": {"path": "res://assets/audio/war/war_volley_%d.wav", "variants": 3, "db": -3.0, "voices": 2, "jitter": 0.05, "near": &"WarNear"},
+	&"war_arrow_by": {"path": "res://assets/audio/war/war_arrow_by_%d.wav", "variants": 5, "db": -8.0, "voices": 2, "jitter": 0.08, "near": &"WarNear"},
+	&"war_arrow_in": {"path": "res://assets/audio/war/war_arrow_in_%d.wav", "variants": 6, "db": -7.0, "voices": 3, "jitter": 0.08, "near": &"WarNear"},
+	&"war_arrow_shield": {"path": "res://assets/audio/war/war_arrow_shield_%d.wav", "variants": 5, "db": -5.0, "voices": 2, "jitter": 0.07, "near": &"WarNear"},
+	&"war_arrow_man": {"path": "res://assets/audio/war/war_arrow_man_%d.wav", "variants": 4, "db": -4.0, "voices": 2, "jitter": 0.06, "near": &"WarNear"},
 	&"war_fire_arrow": {"path": "res://assets/audio/war/war_fire_arrow_%d.wav", "variants": 3, "db": -7.0, "voices": 2, "jitter": 0.06},
-	&"war_ride_by": {"path": "res://assets/audio/war/war_ride_by_%d.wav", "variants": 3, "db": -3.0, "voices": 2, "jitter": 0.04},
+	&"war_ride_by": {"path": "res://assets/audio/war/war_ride_by_%d.wav", "variants": 3, "db": -3.0, "voices": 2, "jitter": 0.04, "near": &"WarNear"},
+	&"war_neigh": {"path": "res://assets/audio/war/war_neigh_%d.wav", "variants": 6, "db": -8.0, "voices": 1, "jitter": 0.04, "near": &"WarNear"},
+	&"war_shriek": {"path": "res://assets/audio/war/war_shriek_%d.wav", "variants": 4, "db": -5.0, "voices": 1, "jitter": 0.04, "near": &"WarNear"},
+	&"war_snort": {"path": "res://assets/audio/war/war_snort_%d.wav", "variants": 5, "db": -11.0, "voices": 1, "jitter": 0.04, "near": &"WarNear"},
+	&"war_raven": {"path": "res://assets/audio/war/war_raven_%d.wav", "variants": 5, "db": -12.0, "voices": 1, "jitter": 0.04, "near": &"WarNear"},
 	# The engines and the works.
 	&"war_ram": {"path": "res://assets/audio/war/war_ram_%d.wav", "variants": 3, "db": 1.0, "voices": 1, "jitter": 0.04},
 	&"war_gate_break": {"path": "res://assets/audio/war/war_gate_break.wav", "db": 3.0, "voices": 1, "jitter": 0.02},
@@ -715,6 +760,7 @@ const CATALOG := {
 	&"voice_death": {"path": "res://assets/audio/ability/echo/voice_death_%d.wav", "variants": 3, "db": -8.0, "voices": 2},
 	&"voice_dominion": {"path": "res://assets/audio/ability/echo/voice_dominion_%d.wav", "variants": 3, "db": -8.0, "voices": 2},
 	&"voice_passage": {"path": "res://assets/audio/ability/echo/voice_passage_%d.wav", "variants": 3, "db": -8.0, "voices": 2},
+	&"voice_veil": {"path": "res://assets/audio/ability/echo/voice_veil_%d.wav", "variants": 3, "db": -8.0, "voices": 2},
 	&"voice_decree": {"path": "res://assets/audio/ability/echo/voice_decree_%d.wav", "variants": 3, "db": -8.0, "voices": 2},
 	# The drama (docs/superpowers/specs/2026-12-31-drama.md, heard): the breath held before a sight that comes late and the toll of the last blow
 	# (GreatMoment), what the town answers a great blow with, the beds of its mood and of the aftermath, and the aftermath's crows and one far bell (Ambience).
@@ -797,6 +843,8 @@ const CATALOG := {
 static var _cache := {}
 ## The variant each cue played last, so a cue with several never plays the same one twice in a row.
 static var _last_variant := {}
+## The last takes of the cues that keep them "apart", newest last.
+static var _recent := {}
 ## Playback speed from the slow-mo (Impact.set_base_time_scale(): the player's own takes the sounds all the way down), independent of hit-stop dips in Engine.time_scale.
 static var speed := 1.0
 static var _echo_on := -1
@@ -837,7 +885,9 @@ static func paths_for(cue: StringName) -> PackedStringArray:
 static func load_stream(cue: StringName, rng: RandomNumberGenerator = null) -> AudioStream:
 	var paths := paths_for(cue)
 	var i := 0
-	if rng != null and paths.size() > 1:
+	if rng != null and CATALOG[cue].has("apart"):
+		i = _rested(cue, paths.size(), int(CATALOG[cue].apart), rng)
+	elif rng != null and paths.size() > 1:
 		var last := int(_last_variant.get(cue, -1))
 		if last < 0:
 			i = rng.randi() % paths.size()
@@ -856,6 +906,21 @@ static func load_stream(cue: StringName, rng: RandomNumberGenerator = null) -> A
 		stream.loop_end = int(stream.get_length() * stream.mix_rate)
 	_cache[path] = stream
 	return stream
+
+
+## A take of `cue` that was not among its last `apart` (a man's cry one hears twice is a machine).
+static func _rested(cue: StringName, count: int, apart: int, rng: RandomNumberGenerator) -> int:
+	var lately: Array = _recent.get(cue, [])
+	while lately.size() > mini(apart, count - 1):
+		lately.remove_at(0)
+	var free: Array[int] = []
+	for k in count:
+		if not lately.has(k):
+			free.append(k)
+	var i: int = free[rng.randi() % free.size()]
+	lately.append(i)
+	_recent[cue] = lately
+	return i
 
 
 static func clear_cache() -> void:
@@ -888,6 +953,8 @@ func play(cue: StringName, ground_pos: Vector2, db_offset := 0.0) -> AudioStream
 	p.stream = load_stream(cue, _rng)
 	p.position = Iso.ground_to_screen(ground_pos)
 	p.bus = bus_for(p.position)
+	if entry.has("near") and p.bus != BUS_FAR:
+		p.bus = entry.near  # a sound of the battle that keeps its edge as far as the screen goes
 	var jitter: float = entry.get("jitter", 0.0)
 	var level_jitter := _rng.randf_range(-LEVEL_JITTER_DB, LEVEL_JITTER_DB) if jitter > 0.0 else 0.0
 	p.volume_db = float(entry.get("db", 0.0)) + db_offset + level_jitter

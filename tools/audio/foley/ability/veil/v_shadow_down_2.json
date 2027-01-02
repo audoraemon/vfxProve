@@ -1,0 +1,10 @@
+{"length": 2.3, "lufs": -23.0, "reverb": {"rt60": 1.6, "mix": 0.16, "predelay_ms": 18, "damp": 4200}, "layers": [
+  {"src": "lib:usc/Red_Library_Foley_Props_3/R26-10-Shaking Heavy Cloth.flac", "at": 0.1, "cut": [86.82, 87.14], "pitch": -7, "gain_db": -1.0, "hp": 45, "lp": 1900, "fade_in": 2, "fade_out": 140},
+  {"src": "lib:usc/Red_Library_Foley_Props_3/R26-10-Shaking Heavy Cloth.flac", "at": 0.37, "cut": [0.54, 0.88], "pitch": -8, "gain_db": -2.5, "hp": 45, "lp": 1900, "fade_in": 2, "fade_out": 140},
+  {"src": "lib:usc/Red_Library_Foley_Props_3/R26-10-Shaking Heavy Cloth.flac", "at": 0.64, "cut": [87.78, 88.08], "pitch": -9, "gain_db": -4.0, "hp": 45, "lp": 1900, "fade_in": 2, "fade_out": 140},
+  {"src": "lib:usc/Red_Library_Foley_Props_3/R26-10-Shaking Heavy Cloth.flac", "at": 0.91, "cut": [25.72, 26.26], "pitch": -10, "gain_db": -5.5, "hp": 45, "lp": 1900, "fade_in": 2, "fade_out": 140},
+  {"src": "lib:usc/Red_Library_Foley_Props_2/R21-42-Heavy Fabric Rustling.flac", "at": 0.0, "cut": [11.0, 12.001], "pitch": -7, "gain_db": -4, "hp": 80, "lp": 1600, "fade_in": 150, "fade_out": 900},
+  {"src": "lib:wikimedia/Breathing_man/Breathing_man.wav", "at": 0.7, "cut": [20.2, 20.94], "pitch": -5, "gain_db": -8, "hp": 100, "lp": 1300, "fade_in": 60, "fade_out": 400},
+  {"src": "lib:oga/ghost-breath/ghostbreath.flac", "at": 0.8, "cut": [0.3, 1.29], "pitch": -6, "gain_db": -12, "hp": 120, "lp": 1300, "fade_in": 280.0, "fade_out": 770.0},
+  {"src": "lib:wikimedia/Windy_breath/Windy_breath.wav", "at": 0.7, "cut": [12.2, 13.19], "pitch": -6, "gain_db": -15, "hp": 120, "lp": 1300, "fade_in": 280.0, "fade_out": 700.0}
+]}

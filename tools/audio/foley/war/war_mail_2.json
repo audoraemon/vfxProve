@@ -1,0 +1,8 @@
+{"length": 0.85, "lufs": -19.0, "env": [[0, 0], [0.16, 0], [0.31, -14], [0.61, -28], [0.85, -34]], "reverb": {"rt60": 0.55, "mix": 0.05, "predelay_ms": 18, "damp": 4200}, "layers": [
+  {"src": "lib:usc/Red_Library_Weapons_Swords/R26-27-Sword Whooshes.wav", "at": 0.015, "cut": [16.368, 16.578], "gain_db": -9, "hp": 180, "fade_in": 25, "fade_out": 70},
+  {"src": "lib:usc/Red_Library_Weapons_Swords/R27-07-Sword Plunges and Retracts.wav", "at": 0.106, "cut": [1.556, 1.78], "pitch": -2, "hp": 300, "fade_in": 1.0, "fade_out": 132.0},
+  {"src": "lib:usc/Red_Library_Weapons_Swords/R27-01-Large Sword Stab and Slide.wav", "at": 0.109, "cut": [12.07, 12.254], "pitch": -3, "gain_db": -4, "hp": 250, "fade_in": 1.0, "fade_out": 108.0},
+  {"src": "lib:oga/150-combat-sound-effects/150gameeffectsounds/01_combat_melee/impact_punch_heavy_002_48kHz_16bit_0.46s_565485a1_s02.wav", "at": 0.11, "onset": true, "pitch": -2, "gain_db": -3, "hp": 120, "lp": 2600, "fade_in": 3.0, "fade_out": 110},
+  {"src": "lib:oga/footsteps-leather-cloth-armor/footsteps/step_metal (2).ogg", "at": 0.125, "onset": true, "pitch": 2, "gain_db": -5, "hp": 500, "fade_in": 3.0, "fade_out": 180},
+  {"src": "lib:oga/80-cc0-rpg-sfx/80-CC0-RPG-SFX_0/chain_02.ogg", "at": 0.14, "onset": true, "pitch": 3, "gain_db": -14, "hp": 900, "fade_in": 3.0, "fade_out": 240}
+]}

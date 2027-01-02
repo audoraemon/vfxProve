@@ -1,0 +1,7 @@
+{"length": 0.95, "lufs": -19.0, "env": [[0, 0], [0.16, 0], [0.31, -9], [0.61, -20], [0.95, -34]], "reverb": {"rt60": 0.55, "mix": 0.05, "predelay_ms": 18, "damp": 4200}, "layers": [
+  {"src": "lib:usc/Red_Library_Weapons_Swords/R26-31-Large Sword Whooshes.wav", "at": 0.015, "cut": [5.922, 6.132], "gain_db": -8, "hp": 180, "fade_in": 25, "fade_out": 70},
+  {"src": "lib:usc/Red_Library_Weapons_Swords/R26-33-Single Large Sword Hits.wav", "at": 0.106, "cut": [46.572, 47.076], "pitch": 2, "hp": 220, "fade_in": 1.0, "fade_out": 220.0},
+  {"src": "lib:oga/medieval-sound-effects-weapon-impacts/x/Sabre Norse Sword Blade on Blade.wav", "at": 0.11, "cut": [15.236, 15.54], "pitch": -4, "gain_db": -5, "hp": 250, "fade_in": 1.0, "fade_out": 180.0},
+  {"src": "lib:oga/medieval-sound-effects-weapon-impacts/x/Mace Spear Blade.wav", "at": 0.113, "cut": [6.226, 6.53], "pitch": -4, "gain_db": -9, "hp": 170, "lp": 9000, "fade_in": 1.0, "fade_out": 180.0},
+  {"src": "lib:oga/150-combat-sound-effects/150gameeffectsounds/01_combat_melee/impact_punch_medium_000_48kHz_16bit_0.36s_bd322da3_s02.wav", "at": 0.11, "onset": true, "pitch": -1, "gain_db": -13, "hp": 130, "lp": 1000, "fade_in": 3.0, "fade_out": 80}
+]}

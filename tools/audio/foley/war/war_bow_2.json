@@ -1,5 +1,5 @@
-{"length": 0.7, "lufs": -19.0, "reverb": {"rt60": 0.6, "mix": 0.07, "predelay_ms": 18, "damp": 4200}, "layers": [
-  {"src": "lib:oga/medieval-sound-effects-weapon-textures/x/Scythian Recurve Shoot.wav", "at": 0.0, "cut": [0.21, 0.51], "pitch": -3, "hp": 90, "lp": 7000, "fade_in": 1.0, "fade_out": 150.0},
-  {"src": "lib:oga/medieval-sound-effects-weapon-textures/y/Seax Swing.wav", "at": 0.01, "cut": [3.31, 3.53], "pitch": 5, "gain_db": -12, "hp": 200, "lp": 3000, "fade_in": 1.0, "fade_out": 110.0},
-  {"src": "lib:oga/75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_wood_hit_02.ogg", "at": 0.0, "onset": true, "pitch": -4, "gain_db": -17, "hp": 130, "lp": 900, "fade_in": 3.0, "fade_out": 60}
+{"length": 0.7, "lufs": -19.0, "reverb": {"rt60": 0.5, "mix": 0.05, "predelay_ms": 18, "damp": 4200}, "layers": [
+  {"src": "lib:oga/medieval-sound-effects-weapon-textures/x/Scythian Recurve Shoot.wav", "at": 0.0, "cut": [0.21, 0.51], "pitch": -2, "hp": 90, "fade_in": 1.0, "fade_out": 150.0},
+  {"src": "lib:usc/SSE_Library_WEAPONS/WEAPArro_Five arrows whoosh by_CS_USC.wav", "at": 0.02, "cut": [1.44, 1.64], "pitch": 3, "gain_db": -17, "hp": 500, "fade_in": 10, "fade_out": 120},
+  {"src": "lib:oga/75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_wood_hit_02.ogg", "at": 0.0, "onset": true, "pitch": -4, "gain_db": -17, "hp": 130, "lp": 1500, "fade_in": 3.0, "fade_out": 60}
 ]}

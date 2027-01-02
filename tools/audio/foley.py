@@ -31,6 +31,7 @@ Real power sounds (2026-12-31) add, all optional:
   a layer's "wobble": [Hz, dB]     its level rocking up and down by dB (a turning wind)
   a layer's "eq"                   as the recipe's
   a layer's "pan": [[t, pan], ...] a sound that moves across, in a stereo recipe
+  a layer's "hiss": dB             takes the reel's own hiss away from a "cut", by this much at the most (old film sound)
   a recipe's "env"                 the whole mix's level over time, last of all (a blow that stands over its own tail)
   a recipe's "drive": dB           pushed into soft saturation: weight that small speakers still show
   a recipe's "lufs": -16           its loudness as tools/audio/loudness.py measures it, peaks held under "ceiling" (-1 dB)
@@ -167,13 +168,34 @@ def cut(src: str, a: float, b: float, ch: int | None) -> np.ndarray:
     return x
 
 
+def without_hiss(src: str, a: float, b: float, ch: int | None, most: float) -> np.ndarray:
+    """cut(), with what the reel itself hisses taken away: per band, what its quiet moments around the cut hold, never more than `most` dB, so a voice keeps its breath."""
+    before = min(a, 2.5)
+    x = cut(src, a - before, b + 2.5, ch)
+    n, hop = 1024, 256
+    _, _, z = signal.stft(x, SR, nperseg=n, noverlap=n - hop)
+    mag = np.abs(z)
+    level = 20 * np.log10(np.sqrt((mag ** 2).mean(axis=0)) + 1e-12)
+    heard = level > -110  # (a splice of blank film tells nothing of the hiss)
+    quiet = mag[:, heard & (level <= np.percentile(level[heard], 15))]
+    noise = quiet.mean(axis=1, keepdims=True) * 2.2
+    gain = np.clip(1.0 - (noise / (mag + 1e-12)) ** 1.5, 10 ** (-most / 20.0), 1.0)
+    gain = uniform_filter1d(uniform_filter1d(gain, 5, axis=0), 3, axis=1)  # (single bins that flicker would ring like water)
+    _, y = signal.istft(z * gain, SR, nperseg=n, noverlap=n - hop)
+    i = int(before * SR)
+    return y[i:i + int((b - a) * SR)]
+
+
 def curve(points: list, n: int) -> np.ndarray:
     """[[seconds, value], ...] as n samples, straight between the points and held past the ends."""
     return np.interp(np.arange(n) / SR, [p[0] for p in points], [p[1] for p in points])
 
 
 def layer(spec: dict, ch: int | None = None) -> np.ndarray:
-    x = cut(spec["src"], *spec["cut"], ch) if "cut" in spec else load(spec["src"], ch)
+    if "hiss" in spec:
+        x = without_hiss(spec["src"], *spec["cut"], ch, spec["hiss"])
+    else:
+        x = cut(spec["src"], *spec["cut"], ch) if "cut" in spec else load(spec["src"], ch)
     start = 0 if "cut" in spec else onset(load(spec["src"]) if ch is not None else x) if spec.get("onset") else int(spec.get("from", 0.0) * SR)
     x = x[start:]
     if spec.get("reverse"):

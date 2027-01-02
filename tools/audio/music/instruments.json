@@ -200,6 +200,13 @@
   "gain_db": 5.5,
   "hp": 30
  },
+ "hum": {
+  "program": 53,
+  "pan": 0.0,
+  "send": 0.5,
+  "gain_db": 0.0,
+  "hp": 60
+ },
  "lute": {
   "program": 24,
   "pan": 0.0,

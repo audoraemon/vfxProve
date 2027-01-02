@@ -1,6 +1,8 @@
-{"length": 1.2, "lufs": -19.0, "reverb": {"rt60": 1.0, "mix": 0.1, "predelay_ms": 18, "damp": 4200}, "layers": [
-  {"src": "lib:oga/medieval-sound-effects-weapon-impacts/x/Mace Norse Sword Blade.wav", "at": 0.0, "cut": [5.32, 5.82], "pitch": -5, "hp": 110, "lp": 7500, "fade_in": 1.0, "fade_out": 160.0},
-  {"src": "lib:oga/medieval-sound-effects-weapon-impacts/x/Mace Spear Blade.wav", "at": 0.012, "cut": [2.56, 3.01], "pitch": -8, "gain_db": -4, "lp": 5000, "fade_in": 1.0, "fade_out": 160.0},
-  {"src": "lib:oga/75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_metal_falling_01.ogg", "at": 0.02, "onset": true, "pitch": -4, "gain_db": -9, "hp": 140, "lp": 4500, "fade_in": 3.0, "fade_out": 260},
-  {"src": "lib:oga/150-combat-sound-effects/150gameeffectsounds/01_combat_melee/impact_punch_heavy_002_48kHz_16bit_0.46s_565485a1_s02.wav", "at": 0.0, "onset": true, "pitch": -3, "gain_db": -7, "hp": 85, "lp": 800, "fade_in": 3.0, "fade_out": 120}
+{"length": 1.25, "lufs": -19.0, "env": [[0, 0], [0.16, 0], [0.31, -9], [0.61, -20], [1.25, -34]], "reverb": {"rt60": 0.8, "mix": 0.07, "predelay_ms": 18, "damp": 4200}, "layers": [
+  {"src": "lib:usc/Red_Library_Weapons_Swords/R26-31-Large Sword Whooshes.wav", "at": 0.015, "cut": [3.956, 4.166], "pitch": -3, "gain_db": -7, "hp": 180, "fade_in": 25, "fade_out": 70},
+  {"src": "lib:usc/Red_Library_Weapons_Swords/R26-33-Single Large Sword Hits.wav", "at": 0.106, "cut": [18.63, 19.184], "pitch": -4, "hp": 140, "fade_in": 1.0, "fade_out": 220.0},
+  {"src": "lib:usc/SSE_Library_WEAPONS/WEAPArmr_metal armor helmet open & close; hinges and_CS_USC.wav", "at": 0.109, "cut": [1.684, 2.038], "pitch": -4, "gain_db": -3, "hp": 110, "fade_in": 1.0, "fade_out": 210.0},
+  {"src": "lib:oga/medieval-sound-effects-weapon-impacts/x/Mace Norse Sword Blade.wav", "at": 0.114, "cut": [5.316, 5.72], "pitch": -6, "gain_db": -5, "hp": 110, "lp": 9000, "fade_in": 1.0, "fade_out": 220.0},
+  {"src": "lib:oga/75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_metal_falling_01.ogg", "at": 0.13, "onset": true, "pitch": -3, "gain_db": -12, "hp": 200, "lp": 8000, "fade_in": 3.0, "fade_out": 260},
+  {"src": "lib:oga/150-combat-sound-effects/150gameeffectsounds/01_combat_melee/impact_punch_heavy_002_48kHz_16bit_0.46s_565485a1_s02.wav", "at": 0.11, "onset": true, "pitch": -3, "gain_db": -7, "hp": 80, "lp": 900, "fade_in": 3.0, "fade_out": 120}
 ]}

@@ -35,6 +35,8 @@ var _acc := 0.0
 ## The watch eyed now, and those who have been inside the circle and not yet walked out (instance id -> Person).
 var _eyed := {}
 var _insiders := {}
+## The still air under the veil, heard while it lies.
+var _air: HeldSound
 
 
 func _build() -> void:
@@ -43,6 +45,7 @@ func _build() -> void:
 	duration = T_FALL + veil_time + 1.0
 	busy = T_FALL
 	at(T_FALL, _fall)
+	at(T_FALL + veil_time, _draw_off)
 	_twist = PowerBook.twist_at(extra, "unseen")
 	if _twist:
 		at(T_FALL + veil_time, _lift)
@@ -76,6 +79,7 @@ func _build() -> void:
 
 func _fall() -> void:
 	veiled = true
+	_air = HeldSound.start(ctx, &"q_unseen_hold", origin)
 	if ctx.crowd != null:
 		ctx.crowd.veil(origin, radius, veil_time)
 		VeilParts.land(self, origin, radius)
@@ -90,6 +94,18 @@ func _fall() -> void:
 	var eye := VeilCastLooks.ClosingEye.new()
 	eye.position = (Iso.ground_to_screen(origin) + Vector2(0, -50)).round()
 	track(eye, ctx.overhead)
+
+
+## The veil is drawn off and the town is heard again (sound only).
+func _draw_off() -> void:
+	_hush(1.4)
+	ctx.play(&"q_unseen_off", origin)
+
+
+func _hush(seconds: float) -> void:
+	if _air != null:
+		_air.let_go(seconds)
+	_air = null
 
 
 func _rise() -> void:
@@ -155,17 +171,20 @@ func _fx_process(delta: float) -> void:
 
 
 func _finish() -> void:
+	_hush(0.3)
 	_undo()
 	super._finish()
 
 
 func _exit_tree() -> void:
+	_hush(0.3)
 	_undo()
 	super._exit_tree()
 
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE:
+		_hush(0.3)
 		_undo()
 
 

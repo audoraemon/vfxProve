@@ -1,0 +1,3 @@
+{"length": 6.5, "lufs": -20.0, "stereo": true, "reverb": {"rt60": 5.0, "mix": 0.35, "predelay_ms": 18, "damp": 4200}, "layers": [
+  {"src": "repo:tools/audio/music/render/voice_veil_2.wav", "at": 0.0, "cut": [0.0, 6.4], "hp": 50, "lp": 1500, "fade_in": 120, "fade_out": 1900}
+]}

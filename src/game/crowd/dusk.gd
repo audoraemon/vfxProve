@@ -81,6 +81,14 @@ func covers(at: Vector2) -> bool:
 	return false
 
 
+## True when a patch that will pass covers `at`: one a cast laid for a time, not a foothold's, which stays (VeilHush). Only reads.
+func passing(at: Vector2) -> bool:
+	for p in _patches:
+		if float(p.left) < INF and (p.at as Vector2).distance_to(at) <= float(p.r):
+			return true
+	return false
+
+
 ## True when the ground within `r` of `at` touches dusk: the everywhere flag is up, or a live patch's circle reaches into the circle.
 func reaches(at: Vector2, r: float) -> bool:
 	if everywhere:

@@ -1,0 +1,11 @@
+{"length": 2.6, "lufs": -18.0, "reverb": {"rt60": 1.8, "mix": 0.16, "predelay_ms": 18, "damp": 4200}, "env": [[0, -12], [0.42, -8], [0.6699999999999999, -6], [0.7, 0], [0.7799999999999999, 0], [1.1, -5], [3.2, -8]], "layers": [
+  {"src": "lib:wikimedia/Hanging_laundry/Hanging_laundry.wav", "at": 0.0, "cut": [1.0, 1.714], "pitch": -4, "gain_db": -7, "hp": 90, "lp": 3500, "fade_in": 120, "fade_out": 200},
+  {"src": "lib:usc/Red_Library_Foley_Props_3/R26-10-Shaking Heavy Cloth.flac", "at": 0.0, "cut": [43.12, 43.682], "pitch": -5, "gain_db": -2, "hp": 70, "lp": 4000, "fade_in": 90, "fade_out": 120},
+  {"src": "lib:usc/SSE_Library_CREATURES/CREAAvian_Giant fantasy bird wings flapping_CS_USC.flac", "at": 0.1, "cut": [0.3, 0.899], "pitch": -5, "gain_db": -10, "hp": 50, "lp": 700, "fade_in": 300, "fade_out": 250},
+  {"src": "lib:usc/Red_Library_Foley_Props_2/R21-42-Heavy Fabric Rustling.flac", "at": 0.66, "cut": [8.0, 8.919], "pitch": -6, "gain_db": -4, "hp": 70, "lp": 2000, "fade_in": 30, "fade_out": 900},
+  {"src": "lib:usc/Red_Library_Foley_Props_3/R26-10-Shaking Heavy Cloth.flac", "at": 0.69, "cut": [86.82, 87.14], "pitch": -9, "gain_db": 2, "hp": 45, "lp": 1500, "fade_in": 2, "fade_out": 140},
+  {"src": "lib:usc/GOLD_TAPE_55_56_Weather-Wind/G55-12-Moaning Whistle Wind.flac", "at": 0.5, "cut": [2.5, 4.182], "pitch": -3.0, "gain_db": -9, "hp": 70, "lp": 840.0, "fade_in": 400, "fade_out": 800},
+  {"src": "lib:usc/GOLD_TAPE_55_56_Weather-Wind/G56-25-Low Wind.flac", "at": 0.5, "cut": [11.0, 12.682], "pitch": -3.0, "gain_db": -13, "hp": 160, "lp": 1400, "fade_in": 400, "fade_out": 800},
+  {"src": "lib:wikimedia/Breathing_man/Breathing_man.wav", "at": 0.15, "cut": [8.0, 8.437], "pitch": -4, "gain_db": -9, "hp": 130, "lp": 1800, "fade_in": 247.50000000000003, "fade_out": 12, "reverse": true},
+  {"src": "lib:oga/ghost-breath/ghostbreath.flac", "at": 0.15, "cut": [0.2, 0.589], "pitch": -6, "gain_db": -13, "hp": 120, "lp": 1800, "fade_in": 330.0, "fade_out": 15, "reverse": true}
+]}

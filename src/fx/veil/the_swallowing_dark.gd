@@ -134,6 +134,7 @@ func _build() -> void:
 		at(maxf(t_full - HEAVE, 0.0), _heave_sound)
 	ctx.play(&"v_swallow", origin)
 	_rumble = _own(ctx.play(&"v_swallow_loop", origin))
+	add_to_group(VeilHush.MAW)  # the town is not heard inside it (sound only)
 	_swell()
 	_build_look()
 

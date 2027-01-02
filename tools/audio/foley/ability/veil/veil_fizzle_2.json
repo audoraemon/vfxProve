@@ -1,5 +1,5 @@
-{"length": 1.2, "rms_db": -21.0, "reverb": {"rt60": 1.4, "mix": 0.16, "predelay_ms": 10, "damp": 3500}, "eq": [["lowshelf", 220, -6.0], ["peak", 2800, 2.0, 0.8]], "layers": [
-  {"src": "lib:oga/100-cc0-sfx-2/sfx_100_v2/sfx100v2_air_02.ogg", "at": 0.0, "onset": true, "dur": 0.7, "pitch": -8, "hp": 150, "lp": 2200, "fade_out": 350},
-  {"src": "lib:oga/ghost-breath/ghostbreath.flac", "at": 0.02, "from": 1.2, "dur": 0.55, "pitch": -6, "hp": 200, "lp": 2500, "gain_db": -5, "fade_in": 40, "fade_out": 350},
-  {"src": "lib:oga/sound-effects-from-monster-rpg-2/Monster RPG 2 Sound Effects - OGG/Monster RPG 2 Sound Effects - OGG/Darkness2.ogg", "at": 0.0, "onset": true, "dur": 0.6, "pitch": -6, "lp": 2000, "gain_db": -10, "fade_out": 400}
+{"length": 0.9, "lufs": -17.9, "reverb": {"rt60": 0.9, "mix": 0.08, "predelay_ms": 18, "damp": 4200}, "layers": [
+  {"src": "lib:usc/Red_Library_Foley_Props_3/R26-10-Shaking Heavy Cloth.flac", "at": 0.0, "cut": [68.62, 68.94], "pitch": -2, "gain_db": -1, "hp": 45, "lp": 4500, "fade_in": 2, "fade_out": 140},
+  {"src": "lib:oga/sand-spell/sand-spell.flac", "at": 0.02, "cut": [0.1, 0.497], "pitch": -4, "gain_db": -11, "hp": 500, "lp": 5000, "fade_in": 30, "fade_out": 300},
+  {"src": "lib:usc/Red_Library_Foley_Props_2/R18-13-Heavy Clothing Movement in Room.flac", "at": 0.05, "cut": [16.0, 16.5], "pitch": -4, "gain_db": -8, "hp": 120, "lp": 3000, "fade_in": 10, "fade_out": 250}
 ]}

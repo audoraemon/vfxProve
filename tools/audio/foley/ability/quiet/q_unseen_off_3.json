@@ -1,0 +1,8 @@
+{"length": 2.4, "lufs": -21.5, "reverb": {"rt60": 1.8, "mix": 0.16, "predelay_ms": 18, "damp": 4200}, "layers": [
+  {"src": "lib:usc/Red_Library_Foley_Props_2/R21-42-Heavy Fabric Rustling.flac", "at": 0.0, "cut": [10.5, 11.373], "pitch": -4, "gain_db": -1, "hp": 90, "lp": 3000, "fade_in": 350, "fade_out": 300},
+  {"src": "lib:usc/Red_Library_Foley_Props_3/R26-10-Shaking Heavy Cloth.flac", "at": 0.3, "cut": [35.48, 36.321], "pitch": -3, "gain_db": -4, "hp": 70, "lp": 4000, "fade_in": 250, "fade_out": 300},
+  {"src": "lib:wikimedia/Breathing_man/Breathing_man.wav", "at": 0.9, "cut": [20.2, 20.94], "pitch": 1, "gain_db": -3, "hp": 100, "lp": 5000, "fade_in": 60, "fade_out": 400},
+  {"src": "lib:oga/ghost-breath/ghostbreath.flac", "at": 1.0, "cut": [0.3, 1.7], "gain_db": -7, "hp": 120, "lp": 5000, "fade_in": 280.0, "fade_out": 770.0},
+  {"src": "lib:wikimedia/Windy_breath/Windy_breath.wav", "at": 0.9, "cut": [12.2, 13.6], "gain_db": -10, "hp": 120, "lp": 5000, "fade_in": 280.0, "fade_out": 700.0},
+  {"src": "lib:usc/GOLD_TAPE_55_56_Weather-Wind/G56-25-Low Wind.flac", "at": 0.8, "cut": [22, 24.016], "pitch": 4, "gain_db": -8, "hp": 300, "lp": 6000, "fade_in": 500, "fade_out": 800}
+]}

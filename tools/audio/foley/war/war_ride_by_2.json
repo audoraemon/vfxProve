@@ -1,4 +1,5 @@
-{"length": 3.4, "lufs": -19.0, "reverb": {"rt60": 0.9, "mix": 0.08, "predelay_ms": 18, "damp": 4200}, "layers": [
-  {"src": "lib:wikimedia/Six_Horses_Galloping_By.ogg", "at": 0.0, "cut": [6.9, 10.2], "pitch": -2, "hp": 70, "lp": 5200, "fade_in": 350, "fade_out": 1100},
-  {"src": "lib:wikimedia/Six_Horses_Galloping_By.ogg", "at": 0.13, "cut": [7.3, 10.3], "pitch": -5, "gain_db": -6, "hp": 60, "lp": 2600, "fade_in": 400, "fade_out": 1000}
+{"length": 3.4, "lufs": -19.0, "reverb": {"rt60": 0.9, "mix": 0.07, "predelay_ms": 18, "damp": 4200}, "layers": [
+  {"src": "lib:wikimedia/Six_Horses_Galloping_By.ogg", "at": 0.0, "cut": [6.9, 10.2], "pitch": -2, "hp": 70, "lp": 9000, "fade_in": 350, "fade_out": 1100, "eq": [["highshelf", 3000, 4]]},
+  {"src": "lib:wikimedia/Six_Horses_Galloping_By.ogg", "at": 0.13, "cut": [7.3, 10.3], "pitch": -5, "gain_db": -6, "hp": 60, "lp": 3600, "fade_in": 400, "fade_out": 1000},
+  {"src": "lib:usc/GOLD_TAPE_38_Horses/G38-16-Four Horse Snorts.wav", "at": 1.1, "cut": [5.9, 6.5], "pitch": -2, "gain_db": -9, "hp": 150, "fade_in": 20, "fade_out": 200, "hiss": 12}
 ]}

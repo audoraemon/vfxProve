@@ -30,6 +30,8 @@ extends Node
 ## feeds SFX, so the Sounds slider rules them too.
 
 const BUS := &"Ambience"
+## The town at rest: these beds sink and go dull where Veil's shadow falls (VeilHush), on a bus of their own that feeds this one.
+const HUSHED: Array[StringName] = [&"amb_day", &"amb_night", &"amb_autumn", &"amb_winter", &"amb_rain"]
 ## Gain a second the beds ease by, so a change of look or a fire dying swells or fades instead of jumping.
 const EASE := 0.35
 ## The crowd's beds follow the panic faster: it already eases (Crowd.BED_EASE), and a stampede must be heard at once.
@@ -121,6 +123,7 @@ var _next_crow := 0.8
 var _tolled := false
 ## Fire where it burns (pass 6): the nearest burning buildings' own crackle, catching, cracking and dousing.
 var _fire: FireSounds
+var _hush := VeilHush.new()
 
 
 func setup(crowd: Crowd) -> Ambience:
@@ -128,7 +131,7 @@ func setup(crowd: Crowd) -> Ambience:
 	_rng.randomize()
 	for cue: StringName in _gain:
 		var p := AudioStreamPlayer.new()
-		p.bus = BUS
+		p.bus = VeilHush.BUS if cue in HUSHED and AudioServer.get_bus_index(VeilHush.BUS) >= 0 else BUS
 		p.stream = Sfx.load_stream(cue)
 		p.volume_db = -80.0
 		add_child(p)
@@ -197,11 +200,19 @@ func stop() -> void:
 		p.stop()
 	if _fire != null:
 		_fire.stop()
+	_hush.stop()
+
+
+func _exit_tree() -> void:
+	_hush.stop()
 
 
 func _process(delta: float) -> void:
 	if _stopped or _crowd == null:
 		return
+	var cam := get_viewport().get_camera_2d() if is_inside_tree() else null
+	if cam != null:
+		_hush.step(delta, _crowd, cam.get_screen_center_position(), get_viewport().get_visible_rect().size * 0.5 / cam.zoom)
 	var night: bool = TownLook.active == Town.Look.NIGHT
 	var fire := 0.0
 	if _crowd.fires != null:
@@ -225,7 +236,7 @@ func _process(delta: float) -> void:
 		if not p.playing and not p.stream_paused:
 			# Start somewhere in the loop, so a fresh mission does not always open on the same second of it.
 			p.play(_rng.randf() * p.stream.get_length())
-		p.volume_db = float(Sfx.CATALOG[cue].get("db", 0.0)) + linear_to_db(_gain[cue]) + (HARD_RAIN * TownAir.hard if cue == &"amb_rain" else 0.0)
+		p.volume_db = float(Sfx.CATALOG[cue].get("db", 0.0)) + linear_to_db(_gain[cue]) + (HARD_RAIN * TownAir.hard if cue == &"amb_rain" else 0.0) + (VeilHush.bed_db() if cue in HUSHED else 0.0)
 	if TownMood.heard_after <= 0.0:
 		_cries(delta, _crowd.panic_level())
 	_answer(delta)
@@ -238,7 +249,7 @@ func _process(delta: float) -> void:
 	_thunders = TownAir.thunders
 	if TownMood.heard_after > 0.0:
 		_mourning(delta, TownMood.heard_after, TownMood.heard_grim)
-	if not at_ease(TownMood.heard_mood, TownMood.heard_after):
+	if not at_ease(TownMood.heard_mood, TownMood.heard_after) or VeilHush.now > VeilHush.STILL:
 		return
 	_animal_call(delta, night)
 	_child_call(delta, night)

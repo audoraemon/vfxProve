@@ -1,0 +1,9 @@
+{"length": 4.2, "lufs": -23.2, "reverb": {"rt60": 2.6, "mix": 0.2, "predelay_ms": 18, "damp": 4200}, "layers": [
+  {"src": "lib:usc/Red_Library_Foley_Props_2/R21-42-Heavy Fabric Rustling.flac", "at": 0.0, "cut": [10.0, 11.798], "pitch": -5, "gain_db": -3, "hp": 80, "lp": 2200, "fade_in": 900, "fade_out": 900},
+  {"src": "lib:wikimedia/Breathing_man/Breathing_man.wav", "at": 0.5, "cut": [20.2, 20.94], "pitch": -2, "gain_db": -2, "hp": 100, "lp": 4200, "fade_in": 60, "fade_out": 400},
+  {"src": "lib:oga/ghost-breath/ghostbreath.flac", "at": 0.6, "cut": [0.3, 2.318], "pitch": -3, "gain_db": -6, "hp": 120, "lp": 4200, "fade_in": 480.0, "fade_out": 1320.0},
+  {"src": "lib:wikimedia/Windy_breath/Windy_breath.wav", "at": 0.5, "cut": [12.2, 14.218], "pitch": -3, "gain_db": -9, "hp": 120, "lp": 4200, "fade_in": 480.0, "fade_out": 1200.0},
+  {"src": "lib:usc/GOLD_TAPE_55_56_Weather-Wind/G56-25-Low Wind.flac", "at": 0.6, "cut": [30, 34.162], "pitch": 3, "gain_db": -3, "hp": 220, "lp": 6000, "fade_in": 1500, "fade_out": 1400},
+  {"src": "lib:usc/GOLD_TAPE_55_56_Weather-Wind/G55-12-Moaning Whistle Wind.flac", "at": 0.0, "cut": [5.1, 7.164], "pitch": -4, "gain_db": -5, "hp": 70, "lp": 840.0, "fade_in": 500, "fade_out": 1500},
+  {"src": "lib:usc/GOLD_TAPE_55_56_Weather-Wind/G56-25-Low Wind.flac", "at": 0.0, "cut": [12.2, 14.264], "pitch": -4, "gain_db": -9, "hp": 160, "lp": 1400, "fade_in": 500, "fade_out": 1500}
+]}

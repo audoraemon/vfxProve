@@ -1,0 +1,18 @@
+{"length": 24.0, "lufs": -23.0, "loop": true, "stereo": true, "reverb": {"rt60": 2.2, "mix": 0.2, "predelay_ms": 18, "damp": 4200}, "layers": [
+  {"src": "lib:oga/park-ambiences/park_ambience_wind.wav", "at": 0.0, "cut": [90, 114.6], "hp": 90, "lp": 2600, "fade_in": 600, "fade_out": 600},
+  {"src": "lib:oga/mild-wind-background-noise/wind background noise 2.wav", "at": 0.0, "cut": [4, 24.6], "gain_db": -5, "hp": 140, "lp": 4500, "fade_in": 600, "fade_out": 600},
+  {"src": "lib:usc/Red_Library_Voices_Men_1/R21-08-Man Moans.wav", "at": 3.1, "cut": [2.91, 3.84], "pitch": -2, "gain_db": -9, "hp": 90, "lp": 4500, "fade_in": 6.0, "fade_out": 260.0, "hiss": 14, "eq": [["peak", 3200, 5, 0.7], ["highshelf", 5500, 5]]},
+  {"src": "lib:usc/Red_Library_Voices_Men_1/R21-08-Man Moans.wav", "at": 11.6, "cut": [9.57, 10.43], "pitch": -4, "gain_db": -11, "hp": 90, "lp": 3800, "fade_in": 6.0, "fade_out": 260.0, "hiss": 14, "eq": [["peak", 3200, 5, 0.7], ["highshelf", 5500, 5]]},
+  {"src": "lib:usc/Red_Library_Voices_Men_1/R21-33-Man Sobs.wav", "at": 17.3, "cut": [8.98, 10.88], "gain_db": -15, "hp": 90, "lp": 4500, "fade_in": 6.0, "fade_out": 260.0, "hiss": 14},
+  {"src": "lib:usc/SSE_Library_VOICES/VOXMale_Wheezing of dying man who_s been shot_CS_USC.wav", "at": 7.4, "cut": [6.91, 8.61], "gain_db": -14, "hp": 170, "lp": 4500, "fade_in": 6.0, "fade_out": 260.0, "hiss": 14, "eq": [["highshelf", 1800, 10]]},
+  {"src": "lib:usc/Red_Library_Voices_Men_1/R21-11-Man Screams.wav", "at": 20.8, "cut": [7.916, 8.776], "pitch": -4, "gain_db": -18, "hp": 90, "lp": 2600, "fade_in": 6.0, "fade_out": 260.0, "hiss": 14},
+  {"src": "lib:usc/SSE_Library_BIRDS/BIRDMisc_Raven scolding_CS_USC.wav", "at": 1.2, "cut": [13.88, 15.38], "pitch": -3, "gain_db": -15, "hp": 250, "lp": 4500, "fade_in": 20, "fade_out": 300, "hiss": 12},
+  {"src": "lib:usc/SSE_Library_BIRDS/BIRDMisc_Raven scolding_CS_USC.wav", "at": 9.3, "cut": [10.58, 11.78], "pitch": -3, "gain_db": -17, "hp": 250, "lp": 4500, "fade_in": 20, "fade_out": 300, "hiss": 12},
+  {"src": "lib:usc/SSE_Library_BIRDS/BIRDMisc_Raven scolding_CS_USC.wav", "at": 14.7, "cut": [25.08, 25.68], "pitch": -3, "gain_db": -15, "hp": 250, "lp": 4500, "fade_in": 20, "fade_out": 300, "hiss": 12},
+  {"src": "lib:usc/SSE_Library_BIRDS/BIRDMisc_Raven scolding_CS_USC.wav", "at": 21.9, "cut": [17.48, 18.78], "pitch": -3, "gain_db": -17, "hp": 250, "lp": 4500, "fade_in": 20, "fade_out": 300, "hiss": 12},
+  {"src": "lib:wikimedia/Hanging_laundry/Hanging_laundry.wav", "at": 2.0, "cut": [1.5, 2.9], "pitch": -3, "gain_db": -7, "hp": 80, "lp": 6000, "fade_in": 120, "fade_out": 400},
+  {"src": "lib:wikimedia/Hanging_laundry/Hanging_laundry.wav", "at": 5.15, "cut": [4.6, 6.0], "pitch": -4, "gain_db": -9, "hp": 80, "lp": 6000, "fade_in": 120, "fade_out": 400},
+  {"src": "lib:wikimedia/Hanging_laundry/Hanging_laundry.wav", "at": 8.3, "cut": [7.7, 9.1], "pitch": -5, "gain_db": -11, "hp": 80, "lp": 6000, "fade_in": 120, "fade_out": 400},
+  {"src": "lib:wikimedia/Hanging_laundry/Hanging_laundry.wav", "at": 11.45, "cut": [10.8, 12.2], "pitch": -3, "gain_db": -8, "hp": 80, "lp": 6000, "fade_in": 120, "fade_out": 400},
+  {"src": "lib:wikimedia/Hanging_laundry/Hanging_laundry.wav", "at": 14.6, "cut": [13.9, 15.3], "pitch": -4, "gain_db": -10, "hp": 80, "lp": 6000, "fade_in": 120, "fade_out": 400}
+]}

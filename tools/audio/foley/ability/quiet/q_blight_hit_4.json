@@ -1,6 +1,11 @@
-{"length": 0.9, "peak_db": -3.2, "reverb": {"rt60": 0.5, "mix": 0.08, "predelay_ms": 5}, "eq": [["lowshelf", 220, -6.0], ["peak", 2800, 2.0, 0.8]], "layers": [
-  {"src": "lib:oga/75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_breaking_03.ogg", "at": 0.0, "pitch": -2.89, "lp": 4500, "gain_db": -1},
-  {"src": "lib:oga/80-cc0-rpg-sfx/80-CC0-RPG-SFX_0/item_stone_01.ogg", "at": 0.022, "pitch": -3.43, "lp": 2200, "gain_db": -3},
-  {"src": "lib:oga/80-cc0-creture-sfx-2/80-CC0-creature-sfx-2/slime_01.ogg", "at": 0.113, "pitch": -1.45, "lp": 2800, "gain_db": -4},
-  {"src": "lib:oga/100-cc0-sfx-2/sfx_100_v2/sfx100v2_air_02.ogg", "at": 0.114, "hp": 3500, "dur": 0.6, "fade_out": 300, "gain_db": -10, "pitch": 0.11}
+{"length": 1.5, "lufs": -18.3, "reverb": {"rt60": 1.2, "mix": 0.12, "predelay_ms": 18, "damp": 4200}, "layers": [
+  {"src": "lib:usc/Red_Library_Creaks/R27-16-Wood Splinters and Creaks.flac", "at": 0.0, "cut": [49.0, 49.495], "pitch": -6, "hp": 60, "lp": 2600, "fade_in": 3, "fade_out": 300},
+  {"src": "lib:oga/75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_wood_breaking_02.ogg", "at": 0.0, "onset": true, "pitch": -10, "gain_db": -5, "hp": 50, "lp": 1800, "fade_in": 3.0, "fade_out": 350},
+  {"src": "lib:oga/cannon-fire/cannon_fire_0.ogg", "at": 0.0, "cut": [0.0, 0.472], "pitch": -1, "gain_db": -8, "hp": 45, "lp": 300, "fade_in": 2, "fade_out": 350},
+  {"src": "lib:usc/SSE_Library_DIRT_SAND/DIRTMvmt_Falling rock & dirt debris_CS_USC.flac", "at": 0.12, "cut": [20.0, 20.44], "pitch": -5.0, "gain_db": -9, "hp": 220, "lp": 6000, "fade_in": 2, "fade_out": 160},
+  {"src": "lib:usc/SSE_Library_DIRT_SAND/DIRTMvmt_Falling rock & dirt debris_CS_USC.flac", "at": 0.341, "cut": [2.18, 3.5], "pitch": -3.0, "gain_db": -10, "hp": 220, "lp": 6000, "fade_in": 2, "fade_out": 160},
+  {"src": "lib:usc/SSE_Library_DIRT_SAND/DIRTMvmt_Falling rock & dirt debris_CS_USC.flac", "at": 0.504, "cut": [19.18, 19.76], "pitch": -5.0, "gain_db": -11, "hp": 220, "lp": 6000, "fade_in": 2, "fade_out": 160},
+  {"src": "lib:usc/SSE_Library_DIRT_SAND/DIRTMvmt_Falling rock & dirt debris_CS_USC.flac", "at": 0.652, "cut": [24.76, 25.12], "pitch": -3.0, "gain_db": -12, "hp": 220, "lp": 6000, "fade_in": 2, "fade_out": 160},
+  {"src": "lib:usc/SSE_Library_DIRT_SAND/DIRTMvmt_Falling rock & dirt debris_CS_USC.flac", "at": 0.789, "cut": [10.78, 11.16], "pitch": -5.0, "gain_db": -13, "hp": 220, "lp": 6000, "fade_in": 2, "fade_out": 160},
+  {"src": "lib:usc/Red_Library_Foley_Props_3/R22-45-Big Wood Creaks.flac", "at": 0.25, "cut": [55.2, 55.907], "pitch": -6, "gain_db": -9, "hp": 70, "lp": 1600, "fade_in": 150, "fade_out": 500}
 ]}

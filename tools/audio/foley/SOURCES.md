@@ -9,6 +9,7 @@ the built WAVs; `assets/audio/CREDITS.md` lists every recording a recipe uses.
 | `oga/<page>/` | about 90 sound packs: breaking, debris, explosions, fire, ice, water, wind, thunder, lasers, magic, roars, voices, a crowd, birds, crickets, outdoor ambiences | CC0 (each page's licence block checked; `manifest.json` has title, author, URL) | [OpenGameArt](https://opengameart.org), CC0 search |
 | `kenney/impact-sounds/` | stone, wood, metal, glass and bell impacts | CC0 | [Kenney Impact Sounds](https://kenney.nl/assets/impact-sounds) |
 | `wikimedia/` | church bells (Leverkusen, Litovel, Zabuhailo), a struck bell, the Hiroshima peace bell; a crowd at a distance and market recordings (the ambience) | public domain or CC0 (`manifest.json`) | [Wikimedia Commons](https://commons.wikimedia.org) |
+| `usc/` | the USC Optical Sound Effects Library (Red Library, Gold Library, Sunset Editorial), 68 reels of film sound: swords, armour, arrows, men's cries and breath, crowds in battle, horses, a raven | CC0 (`manifest.json`); a few reels hold film music or a studio voice: no such part is used | [Internet Archive](https://archive.org/details/sound-effect-libraries-red-gold-sunset-editorial) |
 | `synth/<power>/` | `tools/audio/synth.py`'s renders, the base layer of every power's recipe | this repo | `KAK_SYNTH_OUT=<library>/synth python tools/audio/synth.py` |
 | `orchestra/sso-4.0/` | Sonatina Symphonic Orchestra 4.0 (SFZ): choir, strings, brass, organ, percussion; the music's instruments | CC Sampling Plus 1.0 (credit requested) | [peastman/sso](https://github.com/peastman/sso) |
 | `orchestra/VSCO-2-CE-1.1.0/` | VS Chamber Orchestra 2 Community Edition (SFZ; its raw percussion and organ samples also serve a few recipes: the quiet powers and the Lantern) | CC0 | [sgossner/VSCO-2-CE](https://github.com/sgossner/VSCO-2-CE) |
@@ -187,3 +188,12 @@ the public domain.
 - New here, Wikimedia Commons (CC0): `Six Horses Galloping By.ogg` (Bruno Auzet).
 - The horns (`war_horn_*` in `tools/audio/music/render/`) are Sonatina's horns, trombones and tuba, rendered by music_render.py from the scores beside them.
 - Voices have no words: where many men cry out, a dozen single cries lie over each other at different pitches over a distant riot.
+
+## Veil's ten powers (2027-01-02, `tools/audio/veil_powers.py`)
+
+- Cloth, creaks, breath, earth and wind are from the USC Optical Sound Effects Library (CC0, archive.org, archived by Craig Smith): Red Library Foley Props 2, 3 and 5,
+  Creaks, Voices Women; Gold Tape 27, 43 and 55/56; SSE Library Creatures, Designed, Dirt/Sand and Geothermal. Gold Tape 39's diver was tried and left out: it whistles at 1.6 kHz.
+- The man's breath is Wikimedia Commons' `Breathing man` (public domain). The snore, the cough and the wet lid of the Pale Eye are OpenGameArt's CC0 packs.
+- The humming voices (`voice_veil_*`, `veil_hum`, `veil_gone_*` in `tools/audio/music/render/`) are the "voice oohs" of GeneralUser GS, played by FluidSynth from the scores
+  `tools/audio/veil_scores.py` writes, with everything over 1.5 kHz taken away.
+- No ghost's moan, vampire's bite, slime or machine from a game pack is left in Veil.

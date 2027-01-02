@@ -1,0 +1,12 @@
+{"length": 2.8, "lufs": -20.5, "reverb": {"rt60": 1.3, "mix": 0.12, "predelay_ms": 18, "damp": 4200}, "env": [[0, -12], [0.48, -8], [0.77, -6], [0.8, 0], [0.88, 0], [1.2000000000000002, -5], [3.3, -8]], "layers": [
+  {"src": "lib:wikimedia/Breathing_man/Breathing_man.wav", "at": 0.0, "cut": [20.2, 20.94], "pitch": -1, "gain_db": -4, "hp": 100, "lp": 2600, "fade_in": 60, "fade_out": 400},
+  {"src": "lib:oga/ghost-breath/ghostbreath.flac", "at": 0.1, "cut": [0.3, 1.013], "pitch": -2, "gain_db": -8, "hp": 120, "lp": 2600, "fade_in": 160.0, "fade_out": 440.0},
+  {"src": "lib:wikimedia/Windy_breath/Windy_breath.wav", "at": 0.0, "cut": [12.2, 12.913], "pitch": -2, "gain_db": -11, "hp": 120, "lp": 2600, "fade_in": 160.0, "fade_out": 400.0},
+  {"src": "lib:usc/Red_Library_Foley_Props_2/R21-42-Heavy Fabric Rustling.flac", "at": 0.2, "cut": [9.0, 9.832], "pitch": 3, "gain_db": -12, "hp": 700, "lp": 7000, "fade_in": 300, "fade_out": 60},
+  {"src": "lib:usc/Red_Library_Foley_Props_3/R26-10-Shaking Heavy Cloth.flac", "at": 0.79, "cut": [87.78, 88.08], "pitch": -5, "gain_db": -2, "hp": 45, "lp": 2400, "fade_in": 2, "fade_out": 140},
+  {"src": "lib:usc/Red_Library_Foley_Props_2/R18-14-Heavy Clothing Movement in Room.flac", "at": 0.77, "cut": [5.42, 5.64], "pitch": -3, "gain_db": -2, "hp": 55, "lp": 2000, "fade_in": 2, "fade_out": 120},
+  {"src": "lib:wikimedia/Breathing_man/Breathing_man.wav", "at": 1.054, "cut": [8.0, 8.94], "pitch": -1, "gain_db": -5, "hp": 130, "lp": 2600, "fade_in": 448.1528889139819, "fade_out": 12, "reverse": true},
+  {"src": "lib:oga/ghost-breath/ghostbreath.flac", "at": 1.05, "cut": [0.2, 1.041], "pitch": -3, "gain_db": -9, "hp": 120, "lp": 2600, "fade_in": 600.0, "fade_out": 15, "reverse": true},
+  {"src": "lib:usc/GOLD_TAPE_55_56_Weather-Wind/G55-12-Moaning Whistle Wind.flac", "at": 0.6, "cut": [9.8, 11.566], "pitch": -3.0, "gain_db": -12, "hp": 70, "lp": 840.0, "fade_in": 400, "fade_out": 800},
+  {"src": "lib:usc/GOLD_TAPE_55_56_Weather-Wind/G56-25-Low Wind.flac", "at": 0.6, "cut": [16.1, 17.866], "pitch": -3.0, "gain_db": -16, "hp": 160, "lp": 1400, "fade_in": 400, "fade_out": 800}
+]}

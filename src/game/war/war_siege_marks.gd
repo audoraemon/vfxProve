@@ -88,6 +88,8 @@ class Fall extends Node2D:
 			var k := minf(age / float(t.s), 1.0)
 			var at: Vector2 = (t.from as Vector2).lerp(t.to, k)
 			if t.kind == Kind.PUFF:
+				if not PuffArt.on():
+					continue
 				PuffArt.draw_puff(self, at.round(), float(t.size) * (1.0 + 0.9 * sqrt(k)), fposmod(float(t.n) * 0.37, 1.0), k, Color(t.tint, float(t.up) * minf(k * 8.0, 1.0) * pow(1.0 - k, 0.8)))
 				continue
 			at.y -= 4.0 * float(t.up) * k * (1.0 - k)

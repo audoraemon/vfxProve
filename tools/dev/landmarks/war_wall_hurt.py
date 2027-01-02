@@ -80,11 +80,12 @@ def shards(way):
     """The stone itself where it came down among the men: broken in two or three, and its crumbs."""
     m = Model(2.0, 2.0, 24, 0.6)
     r = lambda i, n: rnd(500 + way, i, n)
+    dx, dy = ((.27, .07), (.06, .25), (.20, -.14))[way]                         # (how its pieces lie to each other: never three pictures in one row)
     for i in range(2 + way % 2):
-        x, y, a = -0.9 + 0.26 * (i - .5) + .1 * r(i, 1), -0.9 + 0.22 * (.5 - i) * (1 if way else -1) + .1 * r(i, 2), (.115, .095, .07)[i]
+        x, y, a = -0.9 + dx * (i - .5) + .1 * r(i, 1), -0.9 + dy * (i - .5) + .1 * r(i, 2), (.115, .095, .07)[i]
         m.round(x, y, a, 0, int(26 * a) + 2, STONE)
         m.bite(x + a, y - a * (1 if i else -1), int(26 * a), 2.2, 510 + 7 * way + i, 0.9); m.bite(x - a, y + a * .5, int(26 * a), 1.8, 530 + 7 * way + i, 0.9)
-    m.rubble([(-0.9 + 1.0 * (r(i, 3) - .5), -0.9 + 1.0 * (r(i, 4) - .5)) for i in range(9)], 540 + way, (1, 3))
+    m.rubble([(-0.9 + (.25 + .45 * r(i, 3)) * np.cos(2.4 * i + way), -0.9 + (.25 + .45 * r(i, 3)) * np.sin(2.4 * i + way)) for i in range(9)], 540 + way, (1, 3))
     out, solid, pl, info = picture(m, (160, 120), (80, 100), walk=False)
     a = whole(out, solid); ys, xs = np.nonzero(a[..., 3]); x0, x1, y0, y1 = xs.min(), xs.max() + 1, ys.min(), ys.max() + 1
     f = pl.spot(-0.9, -0.9, 0)

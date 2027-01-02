@@ -1,8 +1,8 @@
 {
- "hash": "075a06efb9e7aa19",
- "updated": "2027-01-02T10:44:37+07:00",
+ "hash": "c8a76c201ed2d892",
+ "updated": "2027-01-02T14:21:53+07:00",
  "changes": {
-  "date": "<t:1798861477:f>",
+  "date": "<t:1798874513:f>",
   "items": []
  },
  "snapshot": {
@@ -1646,7 +1646,7 @@
     "status": "done",
     "area": "Powers",
     "needs_you": false,
-    "branch": "feat/staging",
+    "branch": "feat/Develop-Main",
     "updated": "2027-01-02",
     "order": 979
    },
@@ -3194,26 +3194,26 @@
   "branches": [
    {
     "name": "ci/feat-war-night-look",
-    "ahead": 10,
+    "ahead": 18,
     "behind": 0,
     "date": "2027-01-02",
-    "subject": "docs: Veil's checks, and the two old town faults that were mended",
+    "subject": "fix: who wakes and dies in one call drops one torch, not two",
     "pushed": true
    },
    {
     "name": "feat/war-night-look",
-    "ahead": 10,
+    "ahead": 18,
     "behind": 0,
     "date": "2027-01-02",
-    "subject": "docs: Veil's checks, and the two old town faults that were mended",
+    "subject": "fix: who wakes and dies in one call drops one torch, not two",
     "pushed": false
    },
    {
     "name": "claude/power-visuals-death",
-    "ahead": 3,
+    "ahead": 5,
     "behind": 0,
     "date": "2027-01-02",
-    "subject": "wip: Death's second drafts judged: no ash, a shut eye, spores, a paler foul air",
+    "subject": "wip: Corpse Guise's shut eye on the watch's own plate",
     "pushed": false
    },
    {
@@ -3230,6 +3230,14 @@
     "behind": 0,
     "date": "2027-01-02",
     "subject": "ci: battle lab night1",
+    "pushed": true
+   },
+   {
+    "name": "ci/war-night-lab-night2",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2027-01-02",
+    "subject": "ci: battle lab night2",
     "pushed": true
    },
    {

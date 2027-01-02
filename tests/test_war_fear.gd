@@ -51,6 +51,16 @@ static func _frightened(t) -> void:
 	t.check(before == [sq.ranks.pos, sq.ranks.changes, sq.ranks.state], "no man's place, and nothing else of the battle's, is touched")
 	Rig.run_for(s, 6.0)
 	t.check(layer._frights.is_empty(), "then each stands as he stood")
+	layer.fright_at(at, 0.3)
+	var drawn := true
+	for k in 20:
+		Rig.run_for(s, 0.1)
+		layer._fright_beat = -1
+		layer._frighten()
+		for i: int in layer._frights:
+			drawn = drawn and layer._frights[i][5] == layer.fright_of(i)
+	t.check(drawn and not layer._frights.is_empty(), "each is drawn as he is at that moment")
+	layer._frights.clear()
 	Rig.done(s)
 
 

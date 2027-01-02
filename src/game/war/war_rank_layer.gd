@@ -133,8 +133,8 @@ var _clock := 0.0
 var _look_at := PackedVector2Array()
 var _covers := PackedFloat32Array()
 var _covers_next := INF
-## Who a god's power has frightened (fright_at()): man -> [since (on `_clock`), how long he lies, crouches or stares, how (Fright), his way off it in px, the facing he looks at it with]. `_fright_beat`: the
-## picture of it that was last drawn.
+## Who a god's power has frightened (fright_at()): man -> [since (on `_clock`), how long he lies, crouches or stares, how (Fright), his way off it in px, the facing he looks at it with, how he is drawn now
+## (fright_of(), worked out once a picture)]. `_fright_beat`: the picture of it that was last drawn.
 var _frights := {}
 var _fright_beat := -1
 var _anim := ANIM_IDLE
@@ -1195,13 +1195,14 @@ func _draw_rows(ci: CanvasItem, order: PackedInt32Array, off: Vector2) -> void:
 	var rel := _rel
 	var scared := {}  # (who a power has frightened: how he is drawn)
 	if not _frights.is_empty() and not _ranks.detached():
-		rel = _rel.duplicate()
-		for i: int in _frights:
-			if i < rel.size():
-				var how := fright_of(i)
-				if not how.is_empty():
-					scared[i] = how
-					rel[i] += how[0]
+		for i in order:
+			var fright: Array = _frights.get(i, [])
+			if fright.is_empty() or (fright[5] as Array).is_empty() or i >= _rel.size():
+				continue
+			if scared.is_empty():
+				rel = _rel.duplicate()
+			scared[i] = fright[5]
+			rel[i] += fright[5][0]
 	var foot_size := under.size
 	var loose := _ranks.loose
 	var state := _ranks.state
@@ -1426,7 +1427,7 @@ func fright_at(g: Vector2, near: float, all := true) -> int:
 		var way := Iso.ground_to_screen(off / maxf(d, 0.01))
 		way = way / maxf(way.length(), 0.01) * (THROWN_PX if how == Fright.THROWN else (DRIVEN_PX if how == Fright.DRIVEN else 0.0)) * (0.7 + 0.5 * own)
 		var stays: float = [0.5 + 1.4 * own, 0.9 + 1.5 * own, 1.4 + 1.8 * own][how]
-		_frights[i] = [_clock + maxf(d - near, 0.0) / FRIGHT_RUNS + 0.12 * own, stays, how, way, facing_index(-off)]
+		_frights[i] = [_clock + maxf(d - near, 0.0) / FRIGHT_RUNS + 0.12 * own, stays, how, way, facing_index(-off), []]
 		n += 1
 	_fright_beat = -1
 	return n
@@ -1457,17 +1458,25 @@ func fright_of(i: int) -> Array:
 	return [Vector2.ZERO, ANIM_IDLE, PeopleArt.Alive.COVER if fmod(t, 1.7) < 1.1 else 0, f[4]]
 
 
-## The frightened are drawn again at every new picture, and who is over it stands as he stood.
+## The frightened are drawn again when their picture changes, and who is over it stands as he stood.
 func _frighten() -> void:
 	var beat := int(_clock * FRIGHT_RATE)
 	if beat == _fright_beat:
 		return
 	_fright_beat = beat
+	var changed := false
 	for i: int in _frights.keys():
-		if i >= _ranks.size() or not _ranks.is_living(i) or _ranks.detached() or _anim != ANIM_IDLE or _clock - float(_frights[i][0]) >= FALLS + float(_frights[i][1]) + RISES:
+		var how: Array = [] if i >= _ranks.size() or not _ranks.is_living(i) or _ranks.detached() or _anim != ANIM_IDLE else fright_of(i)
+		if how.is_empty():
 			_frights.erase(i)
+		elif how == _frights[i][5]:
+			continue
+		else:
+			_frights[i][5] = how
+		changed = true
 		_stir(i)
-	_show_stirred()
+	if changed:
+		_show_stirred()
 
 
 ## Whether rank `i` covers himself now.

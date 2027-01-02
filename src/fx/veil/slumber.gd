@@ -38,6 +38,8 @@ var _caught := {}
 var _eyed_spared := {}
 var caught := 0
 var heavy_ring: Node2D
+## Who fell asleep at the fall (instance ids), for the sound of their breath.
+var _sleepers: Array[int] = []
 ## This cast's sleep, at its level (SLEEP_TIME at level 1).
 var lv_sleep_time := SLEEP_TIME
 
@@ -120,6 +122,8 @@ func _fall() -> void:
 				if staged:
 					DominionParts.motes(self, p.ground_pos, LID, 4)
 					spots.append(p.foot_px())
+				_sleepers.append(p.get_instance_id())
+	_breathe()
 	if not staged:
 		return
 	if not spots.is_empty():
@@ -128,6 +132,51 @@ func _fall() -> void:
 		d.spots = spots
 		d.life = DUST_LIFE
 		dust = track(d, ctx.overhead) as Node2D
+
+
+## The sleepers are heard to breathe for as long as any of them sleeps (sound only).
+func _breathe() -> void:
+	if _sleepers.is_empty() or ctx.sfx == null or not ctx.sfx.is_inside_tree():
+		return
+	var b := Breathing.new()
+	b.held = HeldSound.start(ctx, &"v_slumber_hold", origin)
+	b.ids = _sleepers
+	b.span = lv_sleep_time
+	ctx.sfx.add_child(b)
+
+
+## The breath of those who sleep, slower and slower. A node of its own beside the sounds: the cast is over long before the sleep is. Twice a second it looks
+## whether anyone still sleeps. It reads, and changes nobody.
+class Breathing extends Node:
+	const LOOK := 0.5
+	const SLOWEST := 0.86
+	const GOES := 1.6
+	var held: HeldSound
+	var ids: Array[int] = []
+	var span := 1.0
+	var _t := 0.0
+	var _next := LOOK
+
+	func _process(delta: float) -> void:
+		_t += delta
+		held.slow(lerpf(1.0, SLOWEST, clampf(_t / span, 0.0, 1.0)))
+		if _t >= _next:
+			_next += LOOK
+			if not _anyone():
+				_t = span
+		if _t >= span - GOES * 0.5:
+			held.let_go(GOES)
+			queue_free()
+
+	func _anyone() -> bool:
+		for id in ids:
+			var p := instance_from_id(id) as Person
+			if p != null and p.is_alive() and p.is_asleep():
+				return true
+		return false
+
+	func _exit_tree() -> void:
+		held.let_go(0.3)
 
 
 ## Heavy Air (level 5): from the fall to the end of the sleep, whoever walks into the circle sleeps the rest of it, is eyed and is caught

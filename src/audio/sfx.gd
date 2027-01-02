@@ -68,6 +68,7 @@ const ECHO := {
 	&"lift_take": [&"echo_wind", 0.4, -2.0], &"wf_land": [&"echo_stone", 0.35, -2.0], &"wf_impact": [&"echo_blast", 0.3, 1.0], &"wf_erupt": [&"echo_fire", 0.35, 1.0],
 	&"hg_doors": [&"echo_stone", 1.6, -2.0], &"hm_open": [&"echo_fire", 0.35, 2.0], &"deep_burst": [&"echo_water", 0.4, -2.0], &"dead_door": [&"echo_wind", 0.5, -8.0],
 	&"hd_land": [&"echo_blast", 0.45, 1.0], &"hd_shut": [&"echo_bell", 0.5, -2.0],
+	&"v_swallow_take": [&"echo_stone", 0.55, 1.0], &"v_evernight": [&"echo_wind", 1.5, -9.0],
 }
 const ECHO_REST := 1.2
 ## The god's voice under a great blow: cue -> [the god's choir, seconds later, dB on top of the blow's call], far under the blow (12 dB or more as
@@ -81,6 +82,7 @@ const VOICE := {
 	&"q_sealed_hit": [&"voice_decree", 0.3, 0.0],
 	&"lift_take": [&"voice_passage", 0.15, -2.0], &"wf_impact": [&"voice_passage", 0.3, 0.0], &"hg_doors": [&"voice_passage", 1.3, -1.0], &"hm_open": [&"voice_passage", 0.25, 1.0],
 	&"deep_burst": [&"voice_passage", 0.3, -1.0], &"dead_door": [&"voice_passage", 0.3, -4.0], &"hd_land": [&"voice_passage", 0.35, 0.0], &"hd_shut": [&"voice_passage", 0.3, -2.0],
+	&"v_swallow_take": [&"voice_veil", 0.6, 0.0], &"v_evernight": [&"voice_veil", 1.8, -4.0],
 }
 const VOICE_REST := 4.0
 ## A blow with an echo that ducks at least so much shakes the town: `shook` tells whoever answers for it (Ambience).
@@ -203,27 +205,40 @@ const CATALOG := {
 	# The Sealed Verdict: a quill writing a district into the brass ledger, the clasp shut on it; and its one bell stroke.
 	&"q_sealed": {"path": "res://assets/audio/ability/quiet/q_sealed_%d.wav", "variants": 3, "db": 0.5, "voices": 2, "jitter": 0.05},
 	&"q_sealed_hit": {"path": "res://assets/audio/ability/quiet/q_sealed_hit_%d.wav", "variants": 3, "db": 2.0, "voices": 2, "jitter": 0.01},
-	&"q_unseen": {"path": "res://assets/audio/ability/quiet/q_unseen.wav", "db": 1.0},
-	# The Veil's seven (Veil authority powers spec 6; tools/audio/foley/ability/veil/): the silent god's cues are quiet, low and close --
-	# a breath, cloth, a held low note, a lamp guttering -- never a bang, a scream or an alarm. A cast cue v_<key> each, Evernight's held
-	# night (a loop) and Blight's sickness on a person. None ducks the music or has an aftermath; the Swallowing Dark's are below.
-	&"v_slumber": {"path": "res://assets/audio/ability/veil/v_slumber.wav", "db": 0.0},
-	&"v_cloak": {"path": "res://assets/audio/ability/veil/v_cloak.wav", "db": 1.6},
-	&"v_pale_eye": {"path": "res://assets/audio/ability/veil/v_pale_eye.wav", "db": 2.8, "voices": 1},
-	&"v_dreamless": {"path": "res://assets/audio/ability/veil/v_dreamless.wav", "db": 1.0},
-	&"v_dread": {"path": "res://assets/audio/ability/veil/v_dread.wav", "db": 0.9},
-	&"v_shadowplay": {"path": "res://assets/audio/ability/veil/v_shadowplay.wav", "db": -0.3},
-	# The Swallowing Dark (review pass 2, spec 4: "need more powerful sound effect"): the one Veil power the god hears as a doomsday. A
-	# deep opening (a sub drop, stone groaning open, a long in-drawn breath of the ground), a low rumble held while the circle grows
-	# (a loop the effect swells with the circle), a rising inward rush over the heave that ends on the fold, and the fold's hit (a sub
-	# boom, an implosion, earth collapsing in, a long dark tail; it ducks the music as the other doomsdays do). The town hears none of it.
+	&"q_unseen": {"path": "res://assets/audio/ability/quiet/q_unseen_%d.wav", "variants": 3, "db": 1.0},
+	# The Veil's seven (Veil authority powers spec 6; redone 2027-01-02, tools/audio/veil_powers.py): the silent god's cues are quiet, low and close --
+	# heavy cloth, a breath that goes in, cold air along the stones -- never a bang, a scream or an alarm. A cast cue v_<key> each, a loop (_hold) for what
+	# stands over a place, and an end. None ducks the music or has an aftermath; the Swallowing Dark's are below. What the dark does to the town's own sound: VeilHush.
+	&"v_slumber": {"path": "res://assets/audio/ability/veil/v_slumber_%d.wav", "variants": 3, "db": 0.0},
+	&"v_slumber_hold": {"path": "res://assets/audio/ability/veil/v_slumber_hold.wav", "db": 0.0, "voices": 2, "loop": true},
+	&"v_cloak": {"path": "res://assets/audio/ability/veil/v_cloak_%d.wav", "variants": 3, "db": 1.6},
+	&"v_cloak_off": {"path": "res://assets/audio/ability/veil/v_cloak_off_%d.wav", "variants": 3, "db": 0.0, "voices": 2, "jitter": 0.04},
+	&"v_pale_eye": {"path": "res://assets/audio/ability/veil/v_pale_eye_%d.wav", "variants": 3, "db": 2.8, "voices": 1, "jitter": 0.04},
+	&"v_dreamless": {"path": "res://assets/audio/ability/veil/v_dreamless_%d.wav", "variants": 3, "db": 1.0},
+	&"v_dreamless_end": {"path": "res://assets/audio/ability/veil/v_dreamless_end_%d.wav", "variants": 3, "db": 0.0, "voices": 2},
+	&"v_dread": {"path": "res://assets/audio/ability/veil/v_dread_%d.wav", "variants": 3, "db": 0.9},
+	&"v_dread_hold": {"path": "res://assets/audio/ability/veil/v_dread_hold.wav", "db": 0.0, "voices": 2, "loop": true},
+	&"v_dread_sink": {"path": "res://assets/audio/ability/veil/v_dread_sink_%d.wav", "variants": 3, "db": 0.0, "voices": 2},
+	&"v_shadowplay": {"path": "res://assets/audio/ability/veil/v_shadowplay_%d.wav", "variants": 3, "db": -0.3},
+	&"v_shadow_down": {"path": "res://assets/audio/ability/veil/v_shadow_down_%d.wav", "variants": 3, "db": 0.0, "voices": 2},
+	&"q_unseen_hold": {"path": "res://assets/audio/ability/quiet/q_unseen_hold.wav", "db": 0.0, "voices": 2, "loop": true},
+	&"q_unseen_off": {"path": "res://assets/audio/ability/quiet/q_unseen_off_%d.wav", "variants": 3, "db": 0.0, "voices": 2},
+	# The Swallowing Dark (review pass 2, spec 4: "need more powerful sound effect"): the one Veil power the god hears as a doomsday. The ground
+	# sighs open; a slow pull with stones going over the edge while the circle grows (a loop the effect swells with the circle); everything drawn in
+	# over the heave, which ends on the fold; and the fold's hit (under the ground, then the ground comes down on it; it ducks the music as the other
+	# doomsdays do). The town hears none of it.
 	&"v_swallow": {"path": "res://assets/audio/ability/veil/v_swallow.wav", "db": 0.9},
 	&"v_swallow_loop": {"path": "res://assets/audio/ability/veil/v_swallow_loop.wav", "db": 0.4, "loop": true, "voices": 1},
 	&"v_swallow_heave": {"path": "res://assets/audio/ability/veil/v_swallow_heave.wav", "db": 1.8, "voices": 1},
 	&"v_swallow_take": {"path": "res://assets/audio/ability/veil/v_swallow_take.wav", "db": 4.4},
-	&"v_evernight": {"path": "res://assets/audio/ability/veil/v_evernight.wav", "db": 1.6},
+	# Evernight: the night runs out over the town, lamp after lamp pinched out; it is held (people hum with closed mouths), someone is gone, a torch goes
+	# under, and the air comes back.
+	&"v_evernight": {"path": "res://assets/audio/ability/veil/v_evernight_%d.wav", "variants": 3, "db": 1.6},
 	&"v_evernight_loop": {"path": "res://assets/audio/ability/veil/v_evernight_loop.wav", "db": 1.5, "loop": true, "voices": 1},
-	&"q_blight_ill": {"path": "res://assets/audio/ability/veil/q_blight_ill.wav", "db": 0.7},
+	&"v_night_take": {"path": "res://assets/audio/ability/veil/v_night_take_%d.wav", "variants": 5, "db": 0.0, "voices": 2, "jitter": 0.05},
+	&"v_night_flare": {"path": "res://assets/audio/ability/veil/v_night_flare_%d.wav", "variants": 3, "db": 0.0, "voices": 2, "jitter": 0.05},
+	&"v_dawn": {"path": "res://assets/audio/ability/veil/v_dawn_%d.wav", "variants": 3, "db": 0.0},
+	&"q_blight_ill": {"path": "res://assets/audio/ability/veil/q_blight_ill_%d.wav", "variants": 3, "db": 0.7, "voices": 2, "jitter": 0.05},
 	&"q_clearmind": {"path": "res://assets/audio/ability/quiet/q_clearmind_%d.wav", "variants": 3, "db": 1.8},
 	&"q_anathema": {"path": "res://assets/audio/ability/quiet/q_anathema_%d.wav", "variants": 3, "db": 0.2},
 	&"q_sanctuary": {"path": "res://assets/audio/ability/quiet/q_sanctuary_%d.wav", "variants": 3, "db": 0.7},
@@ -745,6 +760,7 @@ const CATALOG := {
 	&"voice_death": {"path": "res://assets/audio/ability/echo/voice_death_%d.wav", "variants": 3, "db": -8.0, "voices": 2},
 	&"voice_dominion": {"path": "res://assets/audio/ability/echo/voice_dominion_%d.wav", "variants": 3, "db": -8.0, "voices": 2},
 	&"voice_passage": {"path": "res://assets/audio/ability/echo/voice_passage_%d.wav", "variants": 3, "db": -8.0, "voices": 2},
+	&"voice_veil": {"path": "res://assets/audio/ability/echo/voice_veil_%d.wav", "variants": 3, "db": -8.0, "voices": 2},
 	&"voice_decree": {"path": "res://assets/audio/ability/echo/voice_decree_%d.wav", "variants": 3, "db": -8.0, "voices": 2},
 	# The drama (docs/superpowers/specs/2026-12-31-drama.md, heard): the breath held before a sight that comes late and the toll of the last blow
 	# (GreatMoment), what the town answers a great blow with, the beds of its mood and of the aftermath, and the aftermath's crows and one far bell (Ambience).

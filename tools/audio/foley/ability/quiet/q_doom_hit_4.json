@@ -1,5 +1,8 @@
-{"length": 0.7, "peak_db": -2.0, "reverb": {"rt60": 0.6, "mix": 0.1, "predelay_ms": 8}, "eq": [["lowshelf", 220, -6.0], ["peak", 2800, 2.0, 0.8]], "layers": [
-  {"src": "lib:oga/sound-effects-from-monster-rpg-2/Monster RPG 2 Sound Effects - OGG/Monster RPG 2 Sound Effects - OGG/Vampire.ogg", "at": 0.0, "dur": 0.55, "pitch": -3.44, "lp": 3600, "hp": 200, "fade_out": 260, "gain_db": 0},
-  {"src": "lib:oga/sound-effects-from-monster-rpg-2/Monster RPG 2 Sound Effects - OGG/Monster RPG 2 Sound Effects - OGG/suck.ogg", "at": 0.028, "pitch": -7.61, "lp": 1800, "gain_db": -4},
-  {"src": "lib:oga/sound-effects-from-monster-rpg-2/Monster RPG 2 Sound Effects - OGG/Monster RPG 2 Sound Effects - OGG/Thud.ogg", "at": 0.079, "pitch": -4.7, "lp": 700, "gain_db": -7}
+{"length": 0.9, "lufs": -17.6, "reverb": {"rt60": 0.9, "mix": 0.08, "predelay_ms": 18, "damp": 4200}, "layers": [
+  {"src": "lib:usc/Red_Library_Foley_Props_3/R26-10-Shaking Heavy Cloth.flac", "at": 0.0, "cut": [0.54, 0.88], "pitch": -7, "hp": 45, "lp": 3500, "fade_in": 2, "fade_out": 140},
+  {"src": "lib:usc/Red_Library_Foley_Props_2/R18-14-Heavy Clothing Movement in Room.flac", "at": 0.0, "cut": [0.72, 0.94], "pitch": -7, "gain_db": -1, "hp": 50, "lp": 2600, "fade_in": 2, "fade_out": 90},
+  {"src": "lib:oga/cannon-fire/cannon_fire_0.ogg", "at": 0.0, "cut": [0.0, 0.445], "pitch": -2, "gain_db": -5, "hp": 45, "lp": 260, "fade_in": 2, "fade_out": 350},
+  {"src": "lib:usc/Red_Library_Foley_Props_2/R18-14-Heavy Clothing Movement in Room.flac", "at": 0.13, "cut": [10.8, 11.5], "pitch": -3, "gain_db": -9, "hp": 200, "lp": 3500, "fade_in": 20, "fade_out": 250},
+  {"src": "lib:usc/GOLD_TAPE_55_56_Weather-Wind/G55-12-Moaning Whistle Wind.flac", "at": 0.05, "cut": [12.4, 13.073], "pitch": -3.0, "gain_db": -11, "hp": 70, "lp": 840.0, "fade_in": 100, "fade_out": 500},
+  {"src": "lib:usc/GOLD_TAPE_55_56_Weather-Wind/G56-25-Low Wind.flac", "at": 0.05, "cut": [17.3, 17.973], "pitch": -3.0, "gain_db": -15, "hp": 160, "lp": 1400, "fade_in": 100, "fade_out": 500}
 ]}

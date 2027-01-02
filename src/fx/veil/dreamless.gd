@@ -181,6 +181,7 @@ func _found() -> void:
 	for p in _sat:
 		if is_instance_valid(p) and p.is_alive() and p.statuses.has(&"dreamless") and p.is_deep_asleep():
 			dying.append(p)
+	_last_breath(dying)
 	for p in dying:
 		p.statuses.erase(&"dreamless")  # the status ends with the rest; the kill is the god's
 		if p.is_alive():
@@ -203,6 +204,7 @@ func _found_by_none() -> void:
 		var da := a.ground_pos.distance_squared_to(origin)
 		var db := b.ground_pos.distance_squared_to(origin)
 		return da < db if da != db else a.get_instance_id() < b.get_instance_id())
+	_last_breath(order)
 	var judged := false
 	for s in order:
 		if not (s.is_alive() and s.statuses.has(&"dreamless") and s.is_deep_asleep()):
@@ -259,6 +261,15 @@ func _judge_finders() -> void:
 				taken += 1
 		else:
 			ctx.field.kill(w, &"dreamless")
+
+
+## The breath that fails, once for all of them: the nearest to where the player looks (sound only).
+func _last_breath(people: Array[Person]) -> void:
+	var spots: Array[Vector2] = []
+	for p in people:
+		spots.append(p.ground_pos)
+	if not spots.is_empty():
+		ctx.play(&"v_dreamless_end", HeldSound.nearest(ctx, spots))
 
 
 ## One dark breath leaving the sitter, nothing more.

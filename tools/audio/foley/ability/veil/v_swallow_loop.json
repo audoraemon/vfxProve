@@ -1,7 +1,24 @@
-{"length": 8.0, "loop": true, "rms_db": -14.0, "reverb": {"rt60": 2.0, "mix": 0.18, "predelay_ms": 18, "damp": 3000}, "layers": [
-  {"src": "lib:oga/low-rumbling/low-rumbling-176033.mp3", "at": 0.0, "from": 1.0, "dur": 16.0, "pitch": -2, "hp": 25, "lp": 450, "fade_in": 600, "fade_out": 600, "gain_db": 0},
-  {"src": "lib:wikimedia/Earthquake.wav", "at": 0.0, "from": 40.0, "dur": 16.0, "pitch": -4, "hp": 30, "lp": 1200, "fade_in": 600, "fade_out": 600, "gain_db": -3},
-  {"src": "lib:orchestra/VSCO-2-CE-1.1.0/Percussion/Timpani/Rolls/Timpani1_Roll_v5_rr1_Sum.wav", "at": 0.0, "from": 1.0, "dur": 16.0, "pitch": -7, "hp": 40, "lp": 700, "fade_in": 600, "fade_out": 600, "gain_db": -4},
-  {"src": "lib:oga/space-winds/space-wind_0.mp3", "at": 0.0, "from": 6.0, "dur": 16.0, "pitch": -6, "hp": 200, "lp": 2500, "fade_in": 600, "fade_out": 600, "gain_db": -13},
-  {"src": "lib:oga/cave-in/cave_in_-_starninjas_0.ogg", "at": 2.0, "onset": true, "dur": 4.0, "pitch": -10, "hp": 150, "lp": 3000, "fade_in": 800, "fade_out": 800, "gain_db": -16}
+{"length": 20.0, "lufs": -18.9, "loop": true, "reverb": {"rt60": 2.4, "mix": 0.16, "predelay_ms": 18, "damp": 4200}, "layers": [
+  {"src": "lib:usc/GOLD_TAPE_43_Seismic_Effects/G43-09-Low Muffled Rumble.flac", "at": 0.0, "cut": [28, 53.806], "pitch": 3, "hp": 52, "lp": 420, "fade_in": 1000, "fade_out": 1000},
+  {"src": "lib:usc/SSE_Library_DESIGNED/DSGNRmbl_Background ominous rumble; loopable_CS_USC.flac", "at": 2.0, "cut": [0.1, 6.04], "pitch": -6, "gain_db": -5, "hp": 50, "lp": 500, "fade_in": 1000, "fade_out": 1000},
+  {"src": "lib:usc/SSE_Library_DESIGNED/DSGNRmbl_Background ominous rumble; loopable_CS_USC.flac", "at": 8.67, "cut": [0.1, 6.04], "pitch": -6, "gain_db": -5, "hp": 50, "lp": 500, "fade_in": 1000, "fade_out": 1000},
+  {"src": "lib:usc/SSE_Library_DESIGNED/DSGNRmbl_Background ominous rumble; loopable_CS_USC.flac", "at": 15.34, "cut": [0.1, 6.04], "pitch": -6, "gain_db": -5, "hp": 50, "lp": 500, "fade_in": 1000, "fade_out": 1000},
+  {"src": "lib:usc/GOLD_TAPE_43_Seismic_Effects/G43-03-Light Rockslide.flac", "at": 9.0, "cut": [8.5, 25.723], "pitch": -4, "gain_db": -9, "hp": 130, "lp": 2800, "fade_in": 1000, "fade_out": 1000},
+  {"src": "lib:oga/75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_rock_falling_01.ogg", "at": 0.8, "onset": true, "pitch": -5, "gain_db": -13, "hp": 70, "lp": 3500, "fade_in": 2, "fade_out": 350},
+  {"src": "lib:oga/75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_rock_falling_05.ogg", "at": 2.72, "onset": true, "pitch": -8, "gain_db": -18, "hp": 70, "lp": 3320, "fade_in": 2, "fade_out": 350},
+  {"src": "lib:oga/75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_rock_falling_09.ogg", "at": 3.84, "onset": true, "pitch": -6, "gain_db": -17, "hp": 70, "lp": 3140, "fade_in": 2, "fade_out": 350},
+  {"src": "lib:oga/75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_rock_falling_04.ogg", "at": 5.06, "onset": true, "pitch": -9, "gain_db": -16, "hp": 70, "lp": 2960, "fade_in": 2, "fade_out": 350},
+  {"src": "lib:oga/75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_rock_falling_08.ogg", "at": 6.98, "onset": true, "pitch": -7, "gain_db": -15, "hp": 70, "lp": 3500, "fade_in": 2, "fade_out": 350},
+  {"src": "lib:oga/75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_rock_falling_03.ogg", "at": 8.1, "onset": true, "pitch": -5, "gain_db": -14, "hp": 70, "lp": 3320, "fade_in": 2, "fade_out": 350},
+  {"src": "lib:oga/75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_rock_falling_07.ogg", "at": 9.32, "onset": true, "pitch": -8, "gain_db": -13, "hp": 70, "lp": 3140, "fade_in": 2, "fade_out": 350},
+  {"src": "lib:oga/75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_rock_falling_02.ogg", "at": 11.24, "onset": true, "pitch": -6, "gain_db": -18, "hp": 70, "lp": 2960, "fade_in": 2, "fade_out": 350},
+  {"src": "lib:oga/75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_rock_falling_06.ogg", "at": 12.36, "onset": true, "pitch": -9, "gain_db": -17, "hp": 70, "lp": 3500, "fade_in": 2, "fade_out": 350},
+  {"src": "lib:oga/75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_rock_falling_01.ogg", "at": 13.58, "onset": true, "pitch": -7, "gain_db": -16, "hp": 70, "lp": 3320, "fade_in": 2, "fade_out": 350},
+  {"src": "lib:oga/75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_rock_falling_05.ogg", "at": 15.5, "onset": true, "pitch": -5, "gain_db": -15, "hp": 70, "lp": 3140, "fade_in": 2, "fade_out": 350},
+  {"src": "lib:oga/75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_rock_falling_09.ogg", "at": 16.62, "onset": true, "pitch": -8, "gain_db": -14, "hp": 70, "lp": 2960, "fade_in": 2, "fade_out": 350},
+  {"src": "lib:oga/75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_rock_falling_04.ogg", "at": 17.84, "onset": true, "pitch": -6, "gain_db": -13, "hp": 70, "lp": 3500, "fade_in": 2, "fade_out": 350},
+  {"src": "lib:usc/SSE_Library_CREATURES/CREAMnstr_Elephant grunt and squeal slowed down to_CS_USC.flac", "at": 3.2, "cut": [24.72, 27.831], "pitch": -6, "gain_db": -7, "hp": 50, "lp": 700, "fade_in": 1400, "fade_out": 1700, "reverse": true},
+  {"src": "lib:usc/SSE_Library_CREATURES/CREAMnstr_Elephant grunt and squeal slowed down to_CS_USC.flac", "at": 12.6, "cut": [30.82, 33.623], "pitch": -7, "gain_db": -7, "hp": 50, "lp": 700, "fade_in": 1400, "fade_out": 1700, "reverse": true},
+  {"src": "lib:usc/GOLD_TAPE_55_56_Weather-Wind/G55-12-Moaning Whistle Wind.flac", "at": 13.0, "cut": [9.8, 26.057], "pitch": -5, "gain_db": -6, "hp": 70, "lp": 960.0, "fade_in": 1000, "fade_out": 1000},
+  {"src": "lib:usc/GOLD_TAPE_55_56_Weather-Wind/G56-25-Low Wind.flac", "at": 13.0, "cut": [16.1, 32.357], "pitch": -5, "gain_db": -10, "hp": 160, "lp": 1600, "fade_in": 1000, "fade_out": 1000}
 ]}

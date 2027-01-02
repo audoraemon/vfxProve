@@ -10,6 +10,8 @@ extends FxTimeline
 ## no fright. Drawn: a cloak of dark cloth on each cloaked person, in the god's overhead layer only. Lands its dusk.
 
 const SPAN := 25.0
+## The cloaks are heard to drop this long before they are gone.
+const DROP_HEARD := 0.3
 ## When the cloak has landed: the other slots unlock then (busy), while the cloak runs on (C16, as Unseen Hour's T_FALL).
 const T_LAND := 0.5
 ## The status this lays (Person.hidden_from_watch() reads the same key).
@@ -67,6 +69,7 @@ func _build() -> void:
 	VeilParts.land(self, origin, r)
 	if ctx != null:
 		ctx.play(&"v_cloak", origin)
+		at(maxf(lv_span - DROP_HEARD, T_LAND), _drop_sound)
 	if ctx != null and ctx.overhead != null and DominionParts.staged(self):
 		# The cast's look: shadow runs together at the click, and strips of night cloth fly up out of it to each one it hides.
 		var c := VeilCastLooks.CloakCast.new()
@@ -169,6 +172,17 @@ func _avert() -> void:
 ## Dominion power holds, one the mission holds (a seizer with his charge) or one on a duty.
 func _eyed_only(w: Person) -> bool:
 	return ctx.crowd.spared(w) or w.held_by_god() or ctx.crowd.held_by_mission(w) or w.mind == Person.Mind.DUTY
+
+
+## Their time is up: one cloak is heard to drop, the nearest to where the player looks (sound only).
+func _drop_sound() -> void:
+	var spots: Array[Vector2] = []
+	for id in _ids:
+		var p := _person(id)
+		if _keeps(p) and p.is_alive():
+			spots.append(p.ground_pos)
+	if not spots.is_empty():
+		ctx.play(&"v_cloak_off", HeldSound.nearest(ctx, spots))
 
 
 func _lift(p: Person) -> void:

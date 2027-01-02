@@ -119,10 +119,21 @@ func _build() -> void:
 		shade.refresh(ctx.crowd)
 
 
+## The wall's breath, heard while it stands.
+var _breath: HeldSound
+
+
+func _hush(seconds: float) -> void:
+	if _breath != null:
+		_breath.let_go(seconds)
+	_breath = null
+
+
 func _fall() -> void:
 	if not _live_crowd():
 		return
 	_dread = ctx.crowd.dread(origin, reach, lv_hold)
+	_breath = HeldSound.start(ctx, &"v_dread_hold", origin)
 	_fall_clock = ctx.crowd.clock()
 	_hold_all()
 	if shade != null and is_instance_valid(shade):
@@ -133,6 +144,8 @@ func _lift() -> void:
 	if _lifted:
 		return
 	_lifted = true
+	_hush(0.9)
+	ctx.play(&"v_dread_sink", origin)
 	_release()
 	VeilParts.land(self, origin)
 
@@ -358,6 +371,7 @@ func _release() -> void:
 ## put out a running Evernight's torches and take their huddles at the act change (final review, Important 3; VC1 as amended). One
 ## that ran its course has lifted already and laid its dusk then.
 func _finish() -> void:
+	_hush(0.3)
 	if not _lifted:
 		_lifted = true
 		_release()
@@ -365,6 +379,7 @@ func _finish() -> void:
 
 
 func _exit_tree() -> void:
+	_hush(0.3)
 	_release()
 	super()
 
@@ -372,6 +387,7 @@ func _exit_tree() -> void:
 ## Freed without finishing (an effect layer torn down outside the tree): the dread still ends and everyone goes free.
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE:
+		_hush(0.3)
 		_release()
 
 

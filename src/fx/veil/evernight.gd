@@ -386,6 +386,7 @@ func _eye_huddles() -> void:
 
 ## Level 5, at the dawn: each burning torch flares black and takes its huddle (no body); the torch goes out.
 func _flare() -> void:
+	var spots: Array[Vector2] = []
 	for tc in torches:
 		if tc.out:
 			continue
@@ -393,12 +394,15 @@ func _flare() -> void:
 		tc.out = true
 		_drop_light(tc)
 		_flare_look(tc.at)
+		spots.append(tc.at)
 		for p in group:
 			var where := p.ground_pos
 			if VeilParts.take_out(_crowd, p, KIND):
 				taken.append(p.get_instance_id())
 				flared.append(p.get_instance_id())
 				_wisp(where, taken.size())
+	if not spots.is_empty():
+		ctx.play(&"v_night_flare", HeldSound.nearest(ctx, spots))
 
 
 ## The black flare at a torch (the look only).
@@ -427,6 +431,7 @@ func _take(k: int) -> void:
 	var light := lit()
 	var reach := torch_r()
 	var group := claimed.duplicate()
+	var spots: Array[Vector2] = []
 	claimed.clear()
 	for id: int in group:
 		var p := instance_from_id(id) as Person
@@ -435,11 +440,14 @@ func _take(k: int) -> void:
 		var where := p.ground_pos if p != null else Vector2.ZERO
 		if ok and _crowd.take(p, KIND):
 			taken.append(id)
+			spots.append(where)
 			_wisp(where, taken.size())
 			_stain(where, id)
 			_drop_claim_look(id, true)
 		else:
 			_drop_claim_look(id, false)
+	if not spots.is_empty():
+		ctx.play(&"v_night_take", HeldSound.nearest(ctx, spots))
 	if k < takes:
 		_claim(k + 1)
 	_call_to_torches()
@@ -567,6 +575,7 @@ func put_out(i: int) -> void:
 	_drop_light(tc)
 	if not _live():
 		return
+	ctx.play(&"v_night_flare", tc.at)
 	var in_light: Array[Person] = []
 	for e in ctx.field.in_radius(tc.at, torch_r()) if ctx.field != null else []:
 		var p := e as Person
@@ -591,6 +600,7 @@ func _drop_light(tc: Dictionary) -> void:
 ## one indoors is passed over); then the night ends.
 func _dawn() -> void:
 	if _live() and not _over:
+		ctx.play(&"v_dawn", HeldSound.middle(ctx, origin))
 		if _twist:
 			_flare()
 		var gone: Array[Person] = []
@@ -635,6 +645,14 @@ func _end_night() -> void:
 	_veil = 0
 	_leave_night()
 	_hush_off()
+
+
+## The held night is everywhere, so it is heard from the middle of the screen wherever that is (sound only).
+func _hush_follows() -> void:
+	if _hush != null and is_instance_valid(_hush) and _hush is AudioStreamPlayer2D and _hush.get_meta(&"cue", &"") == &"v_evernight_loop":
+		_hush.position = Iso.ground_to_screen(HeldSound.middle(ctx, origin))
+		if _hush.bus != Sfx.BUS:
+			_hush.bus = Sfx.BUS
 
 
 ## The held night's sound fades out over the dawn (sound only). A pool voice already handed to another cue is left alone.
@@ -764,6 +782,7 @@ func _fx_process(_delta: float) -> void:
 				g.mute = share
 	if not _over and t >= WAVE and _live():
 		_watch_bearers()
+	_hush_follows()
 	_eye_huddles()
 	if stains != null and is_instance_valid(stains):
 		stains.set_fade(strength() if t >= t_dawn else 1.0)

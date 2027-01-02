@@ -212,6 +212,7 @@ func _join_poll(delta: float) -> void:
 func _end() -> void:
 	var staged := DominionParts.staged(self)
 	var held: Array = _held.duplicate()
+	_down_sound(held)
 	for v: Variant in held:
 		if not is_instance_valid(v):
 			continue
@@ -231,6 +232,16 @@ func _end() -> void:
 		lain += 1
 	_held.clear()
 	_undo()
+
+
+## The shadows are heard to lie down, once: the nearest to where the player looks (sound only).
+func _down_sound(held: Array) -> void:
+	var spots: Array[Vector2] = []
+	for v: Variant in held:
+		if is_instance_valid(v) and _owns(v as Person) and (v as Person).is_alive():
+			spots.append((v as Person).ground_pos)
+	if not spots.is_empty():
+		ctx.play(&"v_shadow_down", HeldSound.nearest(ctx, spots))
 
 
 ## A soldier's shadow fading in the dark, made an event (Veil review): his silhouette stretches up and thins with a silver edge, a

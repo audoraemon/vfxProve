@@ -1,0 +1,16 @@
+{"length": 2.9, "lufs": -19.2, "reverb": {"rt60": 1.6, "mix": 0.16, "predelay_ms": 18, "damp": 4200}, "env": [[0, -12], [0.6, -8], [0.97, -6], [1.0, 0], [1.08, 0], [1.4, -5], [3.5, -8]], "layers": [
+  {"src": "lib:usc/Red_Library_Foley_Props_2/R21-42-Heavy Fabric Rustling.flac", "at": 0.08, "cut": [13.5, 13.752], "pitch": -3, "gain_db": -8, "hp": 130, "lp": 3600, "fade_in": 110, "fade_out": 25},
+  {"src": "lib:usc/Red_Library_Foley_Props_2/R21-42-Heavy Fabric Rustling.flac", "at": 0.25, "cut": [15.4, 15.638], "pitch": -4, "gain_db": -7, "hp": 130, "lp": 3600, "fade_in": 110, "fade_out": 25},
+  {"src": "lib:usc/Red_Library_Foley_Props_2/R21-42-Heavy Fabric Rustling.flac", "at": 0.42, "cut": [9.3, 9.525], "pitch": -5, "gain_db": -6, "hp": 130, "lp": 3600, "fade_in": 110, "fade_out": 25},
+  {"src": "lib:usc/Red_Library_Foley_Props_2/R21-42-Heavy Fabric Rustling.flac", "at": 0.59, "cut": [11.2, 11.452], "pitch": -3, "gain_db": -5, "hp": 130, "lp": 3600, "fade_in": 110, "fade_out": 25},
+  {"src": "lib:usc/Red_Library_Foley_Props_2/R21-42-Heavy Fabric Rustling.flac", "at": 0.76, "cut": [13.1, 13.338], "pitch": -4, "gain_db": -4, "hp": 130, "lp": 3600, "fade_in": 110, "fade_out": 25},
+  {"src": "lib:usc/SSE_Library_GEOTHERMAL/GEOLava_Scifi lava bubbling_CS_USC.flac", "at": 0.0, "cut": [21.0, 22.059], "pitch": 1, "gain_db": -10, "hp": 80, "lp": 900, "fade_in": 500, "fade_out": 60},
+  {"src": "lib:wikimedia/Breathing_man/Breathing_man.wav", "at": 0.15, "cut": [5.04, 5.746], "pitch": -3, "gain_db": -5, "hp": 130, "lp": 2200, "fade_in": 378.0, "fade_out": 12, "reverse": true},
+  {"src": "lib:oga/ghost-breath/ghostbreath.flac", "at": 0.15, "cut": [0.2, 0.829], "pitch": -5, "gain_db": -9, "hp": 120, "lp": 2200, "fade_in": 504.0, "fade_out": 15, "reverse": true},
+  {"src": "lib:usc/Red_Library_Foley_Props_3/R26-10-Shaking Heavy Cloth.flac", "at": 0.99, "cut": [87.78, 88.08], "pitch": -7, "gain_db": -1, "hp": 45, "lp": 2400, "fade_in": 2, "fade_out": 140},
+  {"src": "lib:usc/Red_Library_Foley_Props_3/R26-10-Shaking Heavy Cloth.flac", "at": 1.1, "cut": [4.88, 5.2], "pitch": -9, "gain_db": -9, "hp": 45, "lp": 1800, "fade_in": 2, "fade_out": 140},
+  {"src": "lib:usc/SSE_Library_CREATURES/CREAAvian_Giant fantasy bird wings flapping_CS_USC.flac", "at": 0.96, "cut": [0.3, 0.724], "pitch": -6, "gain_db": -4, "hp": 50, "lp": 800, "fade_in": 10, "fade_out": 400},
+  {"src": "lib:oga/dialog-vocal-samples/whisper_3.ogg", "at": 1.25, "cut": [0.0, 0.919], "pitch": -6, "gain_db": -15, "hp": 250, "lp": 1700, "fade_in": 250, "fade_out": 500, "reverse": true},
+  {"src": "lib:usc/GOLD_TAPE_55_56_Weather-Wind/G55-12-Moaning Whistle Wind.flac", "at": 0.8, "cut": [5.1, 6.782], "pitch": -3.0, "gain_db": -11, "hp": 70, "lp": 840.0, "fade_in": 400, "fade_out": 800},
+  {"src": "lib:usc/GOLD_TAPE_55_56_Weather-Wind/G56-25-Low Wind.flac", "at": 0.8, "cut": [12.2, 13.882], "pitch": -3.0, "gain_db": -15, "hp": 160, "lp": 1400, "fade_in": 400, "fade_out": 800}
+]}

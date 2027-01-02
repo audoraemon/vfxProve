@@ -11,6 +11,10 @@ release_ms = 180.0
 resource_name = "HardLimiter"
 ceiling_db = -0.5
 
+[sub_resource type="AudioEffectLowPassFilter" id="AudioEffectLowPassFilter_town"]
+resource_name = "VeilHush"
+cutoff_hz = 18000.0
+
 [sub_resource type="AudioEffectAmplify" id="AudioEffectAmplify_duck_music"]
 resource_name = "Duck"
 
@@ -138,3 +142,11 @@ bus/9/mute = false
 bus/9/bypass_fx = false
 bus/9/volume_db = 0.0
 bus/9/send = &"War"
+bus/10/name = &"TownBed"
+bus/10/solo = false
+bus/10/mute = false
+bus/10/bypass_fx = false
+bus/10/volume_db = 0.0
+bus/10/send = &"Ambience"
+bus/10/effect/0/effect = SubResource("AudioEffectLowPassFilter_town")
+bus/10/effect/0/enabled = false

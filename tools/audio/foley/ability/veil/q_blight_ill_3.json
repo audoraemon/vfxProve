@@ -1,0 +1,11 @@
+{"length": 1.8, "lufs": -20.2, "reverb": {"rt60": 0.9, "mix": 0.08, "predelay_ms": 18, "damp": 4200}, "layers": [
+  {"src": "lib:usc/Red_Library_Foley_Props_2/R18-14-Heavy Clothing Movement in Room.flac", "at": 0.0, "cut": [8.52, 8.94], "pitch": -1, "gain_db": -3, "hp": 200, "lp": 5000, "fade_in": 10, "fade_out": 160},
+  {"src": "lib:wikimedia/Breathing_man/Breathing_man.wav", "at": 0.1, "cut": [5.04, 5.399], "pitch": 2, "gain_db": -1, "hp": 130, "lp": 4200, "fade_in": 144.0, "fade_out": 12, "reverse": true},
+  {"src": "lib:oga/ghost-breath/ghostbreath.flac", "at": 0.1, "cut": [0.2, 0.52], "gain_db": -5, "hp": 120, "lp": 4200, "fade_in": 192.0, "fade_out": 15, "reverse": true},
+  {"src": "lib:wikimedia/Breathing_man/Breathing_man.wav", "at": 0.52, "cut": [17.26, 17.545], "pitch": 3, "gain_db": -4, "hp": 130, "lp": 4200, "fade_in": 108.0, "fade_out": 12, "reverse": true},
+  {"src": "lib:oga/ghost-breath/ghostbreath.flac", "at": 0.52, "cut": [0.2, 0.454], "pitch": 1, "gain_db": -8, "hp": 120, "lp": 4200, "fade_in": 144.0, "fade_out": 15, "reverse": true},
+  {"src": "lib:wikimedia/Breathing_man/Breathing_man.wav", "at": 0.84, "cut": [20.2, 20.94], "pitch": -1, "gain_db": -4, "hp": 100, "lp": 2200, "fade_in": 60, "fade_out": 400},
+  {"src": "lib:oga/ghost-breath/ghostbreath.flac", "at": 0.94, "cut": [0.3, 1.102], "pitch": -2, "gain_db": -8, "hp": 120, "lp": 2200, "fade_in": 180.0, "fade_out": 495.0},
+  {"src": "lib:wikimedia/Windy_breath/Windy_breath.wav", "at": 0.84, "cut": [12.2, 13.002], "pitch": -2, "gain_db": -11, "hp": 120, "lp": 2200, "fade_in": 180.0, "fade_out": 450.0},
+  {"src": "lib:oga/80-cc0-creature-sfx/80-CC0-creature-SFX_0/cough_03.ogg", "at": 0.8, "onset": true, "pitch": -3, "gain_db": -10, "hp": 150, "lp": 1800, "fade_in": 3.0, "fade_out": 150}
+]}

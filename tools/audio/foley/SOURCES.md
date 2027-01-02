@@ -188,3 +188,12 @@ the public domain.
 - New here, Wikimedia Commons (CC0): `Six Horses Galloping By.ogg` (Bruno Auzet).
 - The horns (`war_horn_*` in `tools/audio/music/render/`) are Sonatina's horns, trombones and tuba, rendered by music_render.py from the scores beside them.
 - Voices have no words: where many men cry out, a dozen single cries lie over each other at different pitches over a distant riot.
+
+## Veil's ten powers (2027-01-02, `tools/audio/veil_powers.py`)
+
+- Cloth, creaks, breath, earth and wind are from the USC Optical Sound Effects Library (CC0, archive.org, archived by Craig Smith): Red Library Foley Props 2, 3 and 5,
+  Creaks, Voices Women; Gold Tape 27, 43 and 55/56; SSE Library Creatures, Designed, Dirt/Sand and Geothermal. Gold Tape 39's diver was tried and left out: it whistles at 1.6 kHz.
+- The man's breath is Wikimedia Commons' `Breathing man` (public domain). The snore, the cough and the wet lid of the Pale Eye are OpenGameArt's CC0 packs.
+- The humming voices (`voice_veil_*`, `veil_hum`, `veil_gone_*` in `tools/audio/music/render/`) are the "voice oohs" of GeneralUser GS, played by FluidSynth from the scores
+  `tools/audio/veil_scores.py` writes, with everything over 1.5 kHz taken away.
+- No ghost's moan, vampire's bite, slime or machine from a game pack is left in Veil.

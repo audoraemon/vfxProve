@@ -194,6 +194,7 @@ func _bake() -> void:
 	# The flat litter (shields, spears, bones, ash) stamped over the ground (CW3 Task 5).
 	var decals := DecalPaint.new()
 	decals.floor_node = self
+	decals.material = WarNight.cloth()
 	decals.position = -bounds.position
 	var scorch := ScorchPaint.new()
 	scorch.fires = _fires

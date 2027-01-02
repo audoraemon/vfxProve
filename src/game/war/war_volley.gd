@@ -33,6 +33,12 @@ static var _sheet: ImageTexture
 var shade: MultiMeshInstance2D
 ## Told where each comes down, when it does: (from, to, kind).
 var landed := Callable()
+## By night every third arrow burns (ignite()); whether the one `landed` is told of now did.
+var burning := false
+var last_burnt := false
+var fire: MultiMeshInstance2D
+var glow: MultiMeshInstance2D
+var _serial := 0
 var _clock := 0.0
 var _head := 0
 var _ends := PackedFloat32Array()
@@ -75,6 +81,41 @@ static func _dress(on: MultiMeshInstance2D, shadow: bool) -> void:
 	RenderingServer.canvas_item_set_custom_rect(on.get_canvas_item(), true, Rect2(-4096.0, -2048.0, 8192.0, 4096.0))
 
 
+## From now on every third arrow burns (WarNight.arrow_burns), and no bolt: a flame at its head, and a weak light under it in the towns' light map (null: none).
+func ignite(pools: TownPools) -> void:
+	burning = true
+	if multimesh == null:
+		return
+	fire = _again(preload("res://src/game/war/war_volley_fire.gdshader"))
+	add_child(fire)
+	if pools != null:
+		glow = _again(preload("res://src/game/war/war_volley_glow.gdshader"))
+		pools.add_light(glow)
+
+
+func _again(shader: Shader) -> MultiMeshInstance2D:
+	var n := MultiMeshInstance2D.new()
+	n.multimesh = multimesh
+	var mat := ShaderMaterial.new()
+	mat.shader = shader
+	n.material = mat
+	RenderingServer.canvas_item_set_custom_rect(n.get_canvas_item(), true, Rect2(-4096.0, -2048.0, 8192.0, 4096.0))
+	return n
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE and is_instance_valid(glow):
+		if glow.is_inside_tree():
+			glow.queue_free()
+		else:
+			glow.free()
+
+
+## How many arrows that burn are in the air.
+func burn() -> int:
+	return _flying.reduce(func(n: int, f: Dictionary) -> int: return n + int(f.burns), 0)
+
+
 ## How long a shot over this way is in the air.
 static func flight(from: Vector2, to: Vector2, kind: int) -> float:
 	return clampf(from.distance_to(to) / (SPEED_BOLT if kind == WarShots.Kind.BOLT else SPEED_ARROW), FLIGHT.x, FLIGHT.y)
@@ -91,11 +132,15 @@ func loose(from: Vector2, to: Vector2, kind: int, seconds: float, up_from := 0.0
 	var a := Iso.ground_to_screen(from) - Vector2(0.0, up_from + HAND)
 	var way := Iso.ground_to_screen(to) - Vector2(0.0, up_to + BREAST) - a
 	_ends[_head] = _clock + seconds
-	_flying.append({"from": from, "to": to, "kind": kind, "ends": _clock + seconds})
+	var burns := false
+	if burning and kind == WarShots.Kind.ARROW:
+		_serial += 1
+		burns = WarNight.arrow_burns(_serial)
+	_flying.append({"from": from, "to": to, "kind": kind, "ends": _clock + seconds, "burns": burns})
 	if multimesh != null:
 		multimesh.set_instance_transform_2d(_head, Transform2D(0.0, a.round()))
 		multimesh.set_instance_color(_head, Color(way.x, way.y, up_from + HAND, up_to + BREAST))
-		multimesh.set_instance_custom_data(_head, Color(fposmod(_clock, ROUND), seconds, arc(from, to, kind, up_from > 0.0), 1.0 if kind == WarShots.Kind.BOLT else 0.0))
+		multimesh.set_instance_custom_data(_head, Color(fposmod(_clock, ROUND), seconds, arc(from, to, kind, up_from > 0.0), 1.0 if kind == WarShots.Kind.BOLT else (2.0 if burns else 0.0)))
 	_head = (_head + 1) % CAP
 
 
@@ -110,7 +155,9 @@ func step(delta: float) -> void:
 		if _clock >= float(f.ends):
 			_flying.remove_at(i)
 			if landed.is_valid():
+				last_burnt = f.burns
 				landed.call(f.from, f.to, f.kind)
+				last_burnt = false
 	if multimesh == null:
 		return
 	# (the shader's clock goes round: a slot whose shot is over is wiped long before its time comes again)
@@ -121,6 +168,10 @@ func step(delta: float) -> void:
 	var now := fposmod(_clock, ROUND)
 	(material as ShaderMaterial).set_shader_parameter("clock", now)
 	(shade.material as ShaderMaterial).set_shader_parameter("clock", now)
+	if fire != null:
+		(fire.material as ShaderMaterial).set_shader_parameter("clock", now)
+	if glow != null:
+		(glow.material as ShaderMaterial).set_shader_parameter("clock", now)
 
 
 ## How many are in the air.

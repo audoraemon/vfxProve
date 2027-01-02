@@ -45,6 +45,7 @@ func _init() -> void:
 
 func setup(d: CrusadeDirector) -> WarBanners:
 	_d = d
+	material = WarNight.cloth()
 	return self
 
 

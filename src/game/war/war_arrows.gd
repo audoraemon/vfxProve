@@ -54,15 +54,15 @@ func setup(floor_node: WarFieldFloor, tread: WarTread) -> WarArrows:
 	return self
 
 
-## A shot from `from` came down at `to` (ground points).
-func land(from: Vector2, to: Vector2, bolt: bool) -> void:
+## A shot from `from` came down at `to` (ground points). Gives where it stands now, or INF when it is not found again.
+func land(from: Vector2, to: Vector2, bolt: bool) -> Vector2:
 	_serial += 1
 	if _share(1) >= FOUND:
-		return
+		return Vector2.INF
 	var way := (to - from).normalized()
 	var at := to + way * (0.35 + PAST * _share(2)) + way.orthogonal() * (SIDE * (_share(3) * 2.0 - 1.0))
 	if not _soft(at):
-		return
+		return Vector2.INF
 	var a := {"at": at, "way": way, "bolt": bolt, "lean": _serial % LEANS.size(), "worn": _tread.at(at) if _tread != null else 0.0}
 	if arrows.size() < CAP:
 		arrows.append(a)
@@ -71,6 +71,7 @@ func land(from: Vector2, to: Vector2, bolt: bool) -> void:
 		arrows[_head] = a
 		_show(_head)
 		_head = (_head + 1) % CAP
+	return at
 
 
 ## Whether an arrow can stand at `at`: on the field before the wall, in earth or grass.

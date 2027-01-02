@@ -91,6 +91,7 @@ static func _over_the_dawn(t) -> void:
 		var late: Vector3 = mat.get_shader_parameter("warm")
 		t.check(late.is_equal_approx((dawn.values_at(0.9).warm as Vector3) * (m.dials().hi as Vector3)), "and the dawn goes on under it")
 		t.check(float(mat.get_shader_parameter("gap_open")) == 0.0, "no break in the clouds where nobody fights")
+		_by_frames(t, m)
 		m.end_with(0.0)
 		t.check(m.ending and m.grim == 0.0, "the end has its own light")
 		m.free()
@@ -98,6 +99,27 @@ static func _over_the_dawn(t) -> void:
 		t.check((mat.get_shader_parameter("warm") as Vector3).is_equal_approx(dawn.values_at(0.9).warm), "with the mood gone the dawn's light is its own again")
 		fire.free()
 		Drama._free(parts)
+
+
+## The dials are set every so often only and the break drifts at every one: after a second both are where they would be, set at every frame.
+static func _by_frames(t, m: WarMood) -> void:
+	var from := Vector4(0.0, 0.0, 10.0, 200.0)
+	var to := Vector4(400.0, 100.0, 420.0, 300.0)
+	m.opened = 1.0
+	m._gap_wanted = true
+	m._gap_share = 0.5
+	m.gap_line = from
+	m._gap_goal = to
+	var moved := 0
+	for k in 60:
+		var was := m.gap_line
+		m._process(1.0 / 60.0)
+		moved += int(m.gap_line != was)
+	t.check(moved == 60, "the break drifts at every frame (%d of 60)" % moved)
+	t.check(m.gap_line.distance_to(from.lerp(to, 1.0 - exp(-WarMood.DRIFT))) < 0.5, "as far in a second as if all were set at every frame")
+	t.check(m._owed < WarMood.EVERY, "and no time is lost")
+	m._gap_wanted = false
+	m.opened = 0.0
 
 
 static func _smoke(t) -> void:

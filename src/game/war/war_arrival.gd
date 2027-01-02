@@ -41,6 +41,8 @@ const BANK_THICK_NIGHT := 0.42
 const BANK_OVER := 0.45
 ## It comes and goes in this many seconds.
 const BANK_TURN := 5.0
+## Where it is seen (world px).
+const BANK_VIEW := Rect2(-1900.0, -1130.0, 1270.0, 840.0)
 
 static var on := not "--arrival=off" in OS.get_cmdline_user_args()
 
@@ -51,7 +53,8 @@ var glints: Glints
 var bank := 1.0
 var awaited := true
 var _ask := 0.0
-var _due := BANK * LIFE  # (it hangs there when the battle begins)
+var _due := 0.0
+var _away := LIFE  # seconds since it was last in the picture (it hangs there when the battle begins, and whenever one looks that way)
 ## The war's mood: under a closed sky steel does not flash (null without).
 var mood: WarMood
 var _d: WeakRef
@@ -69,6 +72,8 @@ class Glints extends MultiMeshInstance2D:
 	## How many there have been (a test reads it).
 	var flashed := 0
 	var _next := 0
+	var _grain := 0.0
+	var _dark := 0.0  # seconds since the last was told
 
 	func _init() -> void:
 		name = "Glints"
@@ -91,6 +96,7 @@ class Glints extends MultiMeshInstance2D:
 
 	func flash(at: Vector2, wait: float, big: float) -> void:
 		flashed += 1
+		_dark = 0.0
 		if multimesh == null:
 			return
 		multimesh.set_instance_transform_2d(_next, Transform2D(0.0, at.round() + Vector2(0.5, 0.5)))
@@ -103,9 +109,15 @@ class Glints extends MultiMeshInstance2D:
 			clock -= ROUND
 			for i in CAP if multimesh != null else 0:
 				multimesh.set_instance_custom_data(i, Color(-1000.0, 1.0, 0.0, 0.0))
-		if material != null:
-			(material as ShaderMaterial).set_shader_parameter("clock", clock)
-			(material as ShaderMaterial).set_shader_parameter("grain", clampf(roundf(1.0 / maxf(get_viewport().get_canvas_transform().get_scale().x, 0.1)), 1.0, 3.0))
+		_dark += delta
+		visible = _dark < 2.0 * FLASH + 0.1  # (each waits half a second at most)
+		if material == null or not visible:
+			return
+		(material as ShaderMaterial).set_shader_parameter("clock", clock)
+		var grain := clampf(roundf(1.0 / maxf(get_viewport().get_canvas_transform().get_scale().x, 0.1)), 1.0, 3.0)
+		if grain != _grain:
+			_grain = grain
+			(material as ShaderMaterial).set_shader_parameter("grain", grain)
 
 
 func setup(d: CrusadeDirector, by_night: bool) -> WarArrival:
@@ -138,15 +150,19 @@ func step(delta: float) -> void:
 	bank = move_toward(bank, 1.0 if awaited else 0.0, delta / BANK_TURN)
 	if bank <= 0.01:
 		return
-	var first := _due > BANK
-	_due += BANK * bank * delta
+	if Person.view.has_area() and not Person.view.intersects(BANK_VIEW):
+		_away += delta
+		return
+	var fill := minf(_away, LIFE)
+	_away = 0.0
+	_due += BANK * bank * (delta + fill)
 	while _due >= 1.0:
 		_due -= 1.0
 		var g := Vector2(_rng.randf_range(BANK_AT.position.x, BANK_AT.end.x), _rng.randf_range(BANK_AT.position.y, BANK_AT.end.y))
 		var up := BANK_HIGH * _rng.randf() * _rng.randf()
 		var over := _rng.randf() < BANK_OVER
 		var thick := (BANK_THICK_NIGHT if _night else BANK_THICK) * bank * (1.0 - 0.4 * up / BANK_HIGH) * (0.6 if over else 1.0)
-		(above if over else under).cloud(Iso.ground_to_screen(g) - Vector2(0.0, up), _rng.randf_range(SIZE.x, SIZE.y), thick, LIFE, -LIFE * _rng.randf() if first else 0.0)
+		(above if over else under).cloud(Iso.ground_to_screen(g) - Vector2(0.0, up), _rng.randf_range(SIZE.x, SIZE.y), thick, LIFE, -fill * _rng.randf())
 
 
 func _sun() -> float:

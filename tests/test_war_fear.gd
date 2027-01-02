@@ -103,6 +103,16 @@ static func _arrival(t) -> void:
 	var a := WarArrival.new().setup(d, false)
 	a.step(0.1)
 	t.check(a.under.live() > 80 and a.above.live() > 20, "the wall of dust stands there from the first moment (%d, %d)" % [a.under.live(), a.above.live()])
+	var view := Person.view
+	var puffs := a.under._count + a.above._count
+	Person.view = Rect2(600.0, 0.0, 1280.0, 720.0)
+	for k in 30:
+		a.step(0.1)
+	t.check(a.under._count + a.above._count == puffs, "nobody looks that way: not a puff is made")
+	Person.view = Rect2(-1500.0, -900.0, 1280.0, 720.0)
+	a.step(0.1)
+	t.check(a.under._count + a.above._count > puffs + 100, "and it hangs there at once when one does")
+	Person.view = view
 	var was := a.bank
 	for sq in d.halcyon:
 		sq.offstage = false

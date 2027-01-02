@@ -20,6 +20,9 @@ const WAR_TURN := 4.0
 const MEET := 8
 ## So many squads are asked a frame whether they fight; the break in the clouds goes after the fight so fast (share a second).
 const ASKED := 4
+## The dials move over many seconds, so they are set every so many seconds only, and oftener while a god's power dims the picture or lights it; the break in the clouds drifts at every frame.
+const EVERY := 0.08
+const EVERY_BY_POWER := 0.025
 const DRIFT := 0.55
 ## The break's reach beyond the men (world px), and the least and the most of its length to either side (ground units).
 const GAP_REACH := 225.0
@@ -80,6 +83,8 @@ var _look_at := 0
 var _seen := PackedVector2Array()
 var _seen_n := 0
 var _cloud := 0.0
+var _owed := 0.0
+var _drifted := 0.0
 var _gap_sent := Vector4.INF
 var _gap_share := -1.0
 
@@ -123,7 +128,18 @@ func watch(d: MissionDirector, sky: WarDawn, flames: WarFire, cloud: float) -> W
 
 
 func _process(delta: float) -> void:
-	step(delta)
+	_owed += delta
+	if _owed < (EVERY_BY_POWER if _power_at_work() else EVERY):
+		_drift(delta)
+		_drifted += delta
+		return
+	var owed := _owed
+	_owed = 0.0
+	step(owed)
+
+
+func _power_at_work() -> bool:
+	return _by_power or (is_instance_valid(grade) and is_instance_valid(grade.lights) and grade.lights.dimmed > 0.0)
 
 
 func _exit_tree() -> void:
@@ -293,18 +309,24 @@ static func band(at: PackedVector2Array) -> Vector4:
 
 func _open_gap(delta: float, now: Dictionary) -> void:
 	opened = move_toward(opened, 1.0 if _gap_wanted else 0.0, delta / 3.0)
-	if opened > 0.0 and gap_line != _gap_goal:
-		gap_line = gap_line.lerp(_gap_goal, 1.0 - exp(-DRIFT * delta))
 	var share := float(now.gap) * smoothstep(0.0, 1.0, opened)
-	if not is_instance_valid(grade) or grade.mat == null:
-		return
-	if absf(share - _gap_share) > 0.002 or (share == 0.0 and _gap_share != 0.0):
+	if is_instance_valid(grade) and grade.mat != null and (absf(share - _gap_share) > 0.002 or (share == 0.0 and _gap_share != 0.0)):
 		_gap_share = share
 		grade.mat.set_shader_parameter("gap_open", share)
-	if share > 0.0 and (_gap_sent == Vector4.INF or gap_line.distance_to(_gap_sent) > 0.5):
+		grade.mat.set_shader_parameter("gap_reach", GAP_REACH)
+	_drift(maxf(delta - _drifted, 0.0))
+	_drifted = 0.0
+
+
+## The break goes after the fight.
+func _drift(delta: float) -> void:
+	if opened <= 0.0:
+		return
+	if gap_line.distance_squared_to(_gap_goal) > 0.01:
+		gap_line = gap_line.lerp(_gap_goal, 1.0 - exp(-DRIFT * delta))
+	if _gap_share > 0.0 and (_gap_sent == Vector4.INF or gap_line.distance_squared_to(_gap_sent) > 1.0) and is_instance_valid(grade) and grade.mat != null:
 		_gap_sent = gap_line
 		grade.mat.set_shader_parameter("gap_line", gap_line)
-		grade.mat.set_shader_parameter("gap_reach", GAP_REACH)
 
 
 ## The farms, the haystacks and the wrecks that burn, and their light on the ground.

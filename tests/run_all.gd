@@ -514,6 +514,7 @@ const SUITES := [
 	"res://tests/test_crusade_wall.gd",
 	"res://tests/test_crusade_tools.gd",
 	"res://tests/test_war_sound.gd",
+	"res://tests/test_war_tale.gd",
 	"res://tests/test_war_scenes.gd",
 	"res://tests/test_crusade_powers.gd",
 	"res://tests/test_crusade_routes.gd",

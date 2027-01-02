@@ -1,4 +1,5 @@
-{"length": 0.6, "lufs": -19.0, "reverb": {"rt60": 0.5, "mix": 0.05, "predelay_ms": 18, "damp": 4200}, "layers": [
-  {"src": "lib:oga/medieval-sound-effects-weapon-textures/x/Crossbow Bolt Approach.wav", "at": 0.0, "cut": [0.18, 0.48], "pitch": -4, "hp": 80, "lp": 6000, "fade_in": 1.0, "fade_out": 150.0},
-  {"src": "lib:oga/75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_wood_hit_02.ogg", "at": 0.002, "onset": true, "pitch": -2, "gain_db": -9, "hp": 130, "lp": 1800, "fade_in": 3.0, "fade_out": 80}
+{"length": 0.6, "lufs": -19.0, "reverb": {"rt60": 0.5, "mix": 0.04, "predelay_ms": 18, "damp": 4200}, "layers": [
+  {"src": "lib:oga/medieval-sound-effects-weapon-textures/x/Crossbow Bolt Approach.wav", "at": 0.0, "cut": [0.18, 0.48], "pitch": -3, "hp": 90, "lp": 9000, "fade_in": 1.0, "fade_out": 150.0},
+  {"src": "lib:oga/150-combat-sound-effects/150gameeffectsounds/01_combat_melee/impact_punch_medium_000_48kHz_16bit_0.36s_bd322da3_s02.wav", "at": 0.002, "onset": true, "pitch": -1, "gain_db": -9, "hp": 130, "lp": 2200, "fade_in": 3.0, "fade_out": 80},
+  {"src": "lib:wikimedia/Assorted_gravel_rock_and_stones/Assorted_gravel_rock_and_stones.wav", "at": 0.01, "cut": [17.9, 18.1], "pitch": 3, "gain_db": -15, "hp": 700, "fade_in": 3.0, "fade_out": 90}
 ]}

@@ -1,3 +1,4 @@
-{"length": 0.7, "lufs": -19.0, "reverb": {"rt60": 0.5, "mix": 0.05, "predelay_ms": 18, "damp": 4200}, "layers": [
-  {"src": "lib:oga/medieval-sound-effects-weapon-textures/x/Scythian Recurve Heavy Arrow Pass.wav", "at": 0.0, "cut": [1.43, 1.98], "pitch": -2, "hp": 220, "lp": 8000, "fade_in": 40, "fade_out": 220}
+{"length": 0.6, "lufs": -19.0, "reverb": {"rt60": 0.5, "mix": 0.04, "predelay_ms": 18, "damp": 4200}, "layers": [
+  {"src": "lib:usc/SSE_Library_WEAPONS/WEAPArro_Five arrows whoosh by_CS_USC.wav", "at": 0.0, "cut": [1.34, 1.84], "pitch": -1, "hp": 220, "fade_in": 25, "fade_out": 120},
+  {"src": "lib:oga/medieval-sound-effects-weapon-textures/x/Scythian Recurve Heavy Arrow Pass.wav", "at": 0.02, "cut": [1.43, 1.88], "gain_db": -8, "hp": 300, "fade_in": 40, "fade_out": 200}
 ]}

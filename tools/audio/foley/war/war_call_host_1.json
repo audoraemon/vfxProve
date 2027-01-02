@@ -1,0 +1,3 @@
+{"length": 2.2, "lufs": -19.0, "eq": [["peak", 3000, 4, 0.7], ["highshelf", 4500, 4]], "reverb": {"rt60": 1.3, "mix": 0.16, "predelay_ms": 18, "damp": 4200}, "layers": [
+  {"src": "lib:oga/male-gruntyelling-sounds/yelling sounds/yelling sounds/3yell4.wav", "at": 0.0, "cut": [0.0, 1.3], "pitch": -5, "hp": 90, "lp": 12000, "fade_in": 6.0, "fade_out": 260.0, "hiss": 14, "eq": [["peak", 3200, 5, 0.7], ["highshelf", 5500, 5]]}
+]}

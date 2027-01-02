@@ -1,0 +1,4 @@
+{"length": 0.9, "lufs": -19.0, "reverb": {"rt60": 0.55, "mix": 0.05, "predelay_ms": 18, "damp": 4200}, "layers": [
+  {"src": "lib:usc/Red_Library_Weapons_Swords/R26-25-Drawing Swords From Sheaths.wav", "at": 0.0, "cut": [16.138, 16.838], "pitch": 1, "hp": 300, "fade_in": 10, "fade_out": 200, "hiss": 10},
+  {"src": "lib:oga/footsteps-leather-cloth-armor/footsteps/step_cloth3.ogg", "at": 0.0, "onset": true, "gain_db": -12, "hp": 250, "fade_in": 3.0, "fade_out": 150}
+]}

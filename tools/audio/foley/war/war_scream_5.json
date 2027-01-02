@@ -1,0 +1,3 @@
+{"length": 3.2, "lufs": -19.0, "eq": [["peak", 3000, 4, 0.7], ["highshelf", 4500, 4]], "reverb": {"rt60": 1.5, "mix": 0.14, "predelay_ms": 18, "damp": 4200}, "layers": [
+  {"src": "lib:usc/SSE_Library_VOICES/VOXScrm_Male scream_CS_USC.wav", "at": 0.0, "cut": [0.15, 2.55], "pitch": 1, "hp": 120, "lp": 12000, "fade_in": 6.0, "fade_out": 400, "hiss": 14, "eq": [["peak", 3200, 5, 0.7], ["highshelf", 5500, 5]]}
+]}

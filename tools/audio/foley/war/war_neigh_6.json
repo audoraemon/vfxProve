@@ -1,0 +1,3 @@
+{"length": 2.9, "lufs": -19.0, "reverb": {"rt60": 1.0, "mix": 0.1, "predelay_ms": 18, "damp": 4200}, "layers": [
+  {"src": "lib:usc/GOLD_TAPE_38_Horses/G38-12-Horse Whinnies.wav", "at": 0.0, "cut": [6.92, 8.92], "pitch": 1, "hp": 180, "fade_in": 20, "fade_out": 350, "hiss": 14, "eq": [["peak", 3000, 3, 0.7]]}
+]}

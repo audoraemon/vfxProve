@@ -1,0 +1,5 @@
+{"length": 1.9, "lufs": -19.0, "reverb": {"rt60": 0.5, "mix": 0.05, "predelay_ms": 18, "damp": 4200}, "layers": [
+  {"src": "lib:usc/Red_Library_Voices_Men_2/R26-08-Man Grunts and Strains.wav", "at": 0.0, "cut": [49.512, 50.732], "pitch": -4, "hp": 90, "lp": 12000, "fade_in": 6.0, "fade_out": 260.0, "hiss": 14},
+  {"src": "lib:oga/footsteps-leather-cloth-armor/footsteps/step_lth1.ogg", "at": 0.3, "onset": true, "gain_db": -13, "hp": 250, "fade_in": 3.0, "fade_out": 200},
+  {"src": "lib:oga/tree-creaking/tree_creak.flac", "at": 0.2, "cut": [1.5, 2.3], "pitch": 2, "gain_db": -20, "hp": 300, "lp": 6000, "fade_in": 60, "fade_out": 300}
+]}

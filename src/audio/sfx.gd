@@ -32,7 +32,7 @@ const DUCKS := {
 	&"dom_wall": -2.0, &"dom_speak": -5.0, &"dom_crack": -3.0, &"dom_break": -6.0, &"br_return": -3.0, &"er_crash": -5.0, &"ed_tear": -5.0, &"cg_shut": -6.0,
 	&"q_sealed_hit": -6.0,
 }
-const DUCK_BUSES := [&"Music", &"Ambience"]
+const DUCK_BUSES := [&"Music", &"Ambience", &"WarBed"]
 const DUCK_REACH := {&"SFX": 1.0, &"SFX_Mid": 0.75, &"SFX_Far": 0.5}
 const DUCK_HOLD := 0.3
 const DUCK_ATTACK := 120.0
@@ -520,31 +520,61 @@ const CATALOG := {
 	&"msn_rebuild": {"path": "res://assets/audio/mission/msn_rebuild_%d.wav", "variants": 2, "db": -0.6, "voices": 1, "jitter": 0.05},
 	&"msn_rope": {"path": "res://assets/audio/mission/msn_rope_%d.wav", "variants": 3, "db": 0.6, "voices": 1, "jitter": 0.05},
 	&"msn_lock": {"path": "res://assets/audio/mission/msn_lock_%d.wav", "variants": 3, "db": -5.5, "voices": 1, "jitter": 0.05},
-	# == the Crusade battle (tools/audio/battle.py; played by WarSound and WarEar) ==
-	# What never stops: the open field, the host on its way, the roar of the fight from afar and the thick of it from near, horses at a gallop, the siege tower's wheels.
-	&"war_field": {"path": "res://assets/audio/war/war_field.wav", "db": -5.0, "voices": 1, "loop": true},
-	&"war_host": {"path": "res://assets/audio/war/war_host.wav", "db": 1.0, "voices": 1, "loop": true},
+	# == the Crusade battle (tools/audio/battle.py; played by WarSound, WarEar and WarMan) ==
+	# What never stops: the open field, the field when it is over, the host in its harness, the roar of the fight from afar and the thick of it from near, horses at a gallop, the siege tower's wheels.
+	&"war_field": {"path": "res://assets/audio/war/war_field.wav", "db": -12.0, "voices": 1, "loop": true},
+	&"war_after": {"path": "res://assets/audio/war/war_after.wav", "db": -4.0, "voices": 1, "loop": true},
+	&"war_host": {"path": "res://assets/audio/war/war_host.wav", "db": -5.0, "voices": 1, "loop": true},
 	&"war_roar": {"path": "res://assets/audio/war/war_roar.wav", "db": 2.0, "voices": 1, "loop": true},
-	&"war_fray": {"path": "res://assets/audio/war/war_fray.wav", "db": -4.0, "voices": 1, "loop": true},
+	&"war_fray": {"path": "res://assets/audio/war/war_fray.wav", "db": -15.0, "voices": 1, "loop": true},
 	&"war_gallop": {"path": "res://assets/audio/war/war_gallop.wav", "db": 0.0, "voices": 1, "loop": true},
 	&"war_tower_roll": {"path": "res://assets/audio/war/war_tower_roll.wav", "db": -3.0, "voices": 1, "loop": true},
-	# Single blows near the camera: on steel, a knight's on steel, in a board or a shaft, on a body; the men.
-	&"war_steel": {"path": "res://assets/audio/war/war_steel_%d.wav", "variants": 8, "db": -3.0, "voices": 3, "jitter": 0.06},
-	&"war_heavy": {"path": "res://assets/audio/war/war_heavy_%d.wav", "variants": 4, "db": -1.0, "voices": 2, "jitter": 0.06},
-	&"war_board": {"path": "res://assets/audio/war/war_board_%d.wav", "variants": 6, "db": -3.0, "voices": 2, "jitter": 0.07},
-	&"war_body": {"path": "res://assets/audio/war/war_body_%d.wav", "variants": 5, "db": -4.0, "voices": 2, "jitter": 0.08},
-	&"war_effort": {"path": "res://assets/audio/war/war_effort_%d.wav", "variants": 8, "db": -9.0, "voices": 2, "jitter": 0.06},
-	&"war_fall": {"path": "res://assets/audio/war/war_fall_%d.wav", "variants": 8, "db": -5.0, "voices": 2, "jitter": 0.05},
-	&"war_cry": {"path": "res://assets/audio/war/war_cry_%d.wav", "variants": 3, "db": -3.0, "voices": 1, "jitter": 0.03},
-	&"war_meet": {"path": "res://assets/audio/war/war_meet_%d.wav", "variants": 2, "db": -2.0, "voices": 1, "jitter": 0.04},
-	# Arrows and horses.
-	&"war_bow": {"path": "res://assets/audio/war/war_bow_%d.wav", "variants": 5, "db": -10.0, "voices": 3, "jitter": 0.07},
-	&"war_xbow": {"path": "res://assets/audio/war/war_xbow_%d.wav", "variants": 4, "db": -9.0, "voices": 3, "jitter": 0.07},
-	&"war_volley": {"path": "res://assets/audio/war/war_volley_%d.wav", "variants": 3, "db": -5.0, "voices": 2, "jitter": 0.05},
-	&"war_arrow_by": {"path": "res://assets/audio/war/war_arrow_by_%d.wav", "variants": 5, "db": -12.0, "voices": 2, "jitter": 0.08},
-	&"war_arrow_in": {"path": "res://assets/audio/war/war_arrow_in_%d.wav", "variants": 6, "db": -9.0, "voices": 3, "jitter": 0.08},
+	# Single blows near the camera, each with its swing: on steel, a knight's, in a board or a shaft, through rings of mail, on a body. "near": they keep their edge; "apart": no take again within four.
+	&"war_steel": {"path": "res://assets/audio/war/war_steel_%d.wav", "variants": 10, "db": 2.0, "voices": 3, "jitter": 0.06, "near": &"WarNear", "apart": 4},
+	&"war_heavy": {"path": "res://assets/audio/war/war_heavy_%d.wav", "variants": 5, "db": 3.0, "voices": 2, "jitter": 0.06, "near": &"WarNear"},
+	&"war_board": {"path": "res://assets/audio/war/war_board_%d.wav", "variants": 8, "db": 2.0, "voices": 2, "jitter": 0.07, "near": &"WarNear", "apart": 4},
+	&"war_mail": {"path": "res://assets/audio/war/war_mail_%d.wav", "variants": 6, "db": 2.0, "voices": 2, "jitter": 0.07, "near": &"WarNear"},
+	&"war_body": {"path": "res://assets/audio/war/war_body_%d.wav", "variants": 6, "db": 1.0, "voices": 2, "jitter": 0.08, "near": &"WarNear"},
+	# The men: ours, and Halcyon's (_host), deeper.
+	&"war_effort": {"path": "res://assets/audio/war/war_effort_%d.wav", "variants": 10, "db": -3.0, "voices": 2, "jitter": 0.04, "near": &"WarNear", "apart": 4},
+	&"war_effort_host": {"path": "res://assets/audio/war/war_effort_host_%d.wav", "variants": 9, "db": -3.0, "voices": 2, "jitter": 0.04, "near": &"WarNear", "apart": 4},
+	&"war_strain": {"path": "res://assets/audio/war/war_strain_%d.wav", "variants": 7, "db": -8.0, "voices": 1, "jitter": 0.04, "near": &"WarNear", "apart": 4},
+	&"war_hurt": {"path": "res://assets/audio/war/war_hurt_%d.wav", "variants": 8, "db": -1.0, "voices": 2, "jitter": 0.04, "near": &"WarNear", "apart": 4},
+	&"war_hurt_host": {"path": "res://assets/audio/war/war_hurt_host_%d.wav", "variants": 7, "db": -1.0, "voices": 2, "jitter": 0.04, "near": &"WarNear", "apart": 4},
+	&"war_fall": {"path": "res://assets/audio/war/war_fall_%d.wav", "variants": 8, "db": 0.0, "voices": 2, "jitter": 0.04, "near": &"WarNear", "apart": 4},
+	&"war_fall_host": {"path": "res://assets/audio/war/war_fall_host_%d.wav", "variants": 7, "db": 0.0, "voices": 2, "jitter": 0.04, "near": &"WarNear", "apart": 4},
+	&"war_scream": {"path": "res://assets/audio/war/war_scream_%d.wav", "variants": 7, "db": 0.0, "voices": 1, "jitter": 0.04, "near": &"WarNear", "apart": 4},
+	&"war_dying": {"path": "res://assets/audio/war/war_dying_%d.wav", "variants": 5, "db": -7.0, "voices": 1, "jitter": 0.04, "near": &"WarNear", "apart": 4},
+	&"war_sob": {"path": "res://assets/audio/war/war_sob_%d.wav", "variants": 3, "db": -13.0, "voices": 1, "jitter": 0.04, "near": &"WarNear", "apart": 4},
+	&"war_call": {"path": "res://assets/audio/war/war_call_%d.wav", "variants": 3, "db": -7.0, "voices": 1, "jitter": 0.03, "near": &"WarNear"},
+	&"war_call_host": {"path": "res://assets/audio/war/war_call_host_%d.wav", "variants": 3, "db": -7.0, "voices": 1, "jitter": 0.03, "near": &"WarNear"},
+	&"war_cry": {"path": "res://assets/audio/war/war_cry_%d.wav", "variants": 3, "db": -2.0, "voices": 1, "jitter": 0.03, "near": &"WarNear"},
+	&"war_cry_host": {"path": "res://assets/audio/war/war_cry_host_%d.wav", "variants": 3, "db": -3.0, "voices": 1, "jitter": 0.03, "near": &"WarNear"},
+	&"war_meet": {"path": "res://assets/audio/war/war_meet_%d.wav", "variants": 3, "db": 0.0, "voices": 1, "jitter": 0.03, "near": &"WarNear"},
+	# The wait: harness, a cough, a prayer, a sword drawn.
+	&"war_gear": {"path": "res://assets/audio/war/war_gear_%d.wav", "variants": 6, "db": -12.0, "voices": 1, "jitter": 0.06, "near": &"WarNear"},
+	&"war_cough": {"path": "res://assets/audio/war/war_cough_%d.wav", "variants": 4, "db": -14.0, "voices": 1, "jitter": 0.06, "near": &"WarNear"},
+	&"war_prayer": {"path": "res://assets/audio/war/war_prayer_%d.wav", "variants": 6, "db": -15.0, "voices": 1, "jitter": 0.06, "near": &"WarNear"},
+	&"war_draw": {"path": "res://assets/audio/war/war_draw_%d.wav", "variants": 5, "db": -11.0, "voices": 1, "jitter": 0.06, "near": &"WarNear"},
+	# The man beside the camera (WarMan): his breath, his heart, his ears after a stone.
+	&"war_breath": {"path": "res://assets/audio/war/war_breath_%d.wav", "variants": 6, "db": -15.0, "voices": 1, "jitter": 0.03},
+	&"war_pant": {"path": "res://assets/audio/war/war_pant_%d.wav", "variants": 4, "db": -12.0, "voices": 1, "jitter": 0.03},
+	&"war_heart": {"path": "res://assets/audio/war/war_heart_%d.wav", "variants": 2, "db": -9.0, "voices": 1, "jitter": 0.03},
+	&"war_ears": {"path": "res://assets/audio/war/war_ears.wav", "db": -15.0, "voices": 1, "jitter": 0.03},
+	# Arrows, horses and ravens.
+	&"war_bow": {"path": "res://assets/audio/war/war_bow_%d.wav", "variants": 5, "db": -8.0, "voices": 3, "jitter": 0.07, "near": &"WarNear"},
+	&"war_xbow": {"path": "res://assets/audio/war/war_xbow_%d.wav", "variants": 4, "db": -7.0, "voices": 3, "jitter": 0.07, "near": &"WarNear"},
+	&"war_volley": {"path": "res://assets/audio/war/war_volley_%d.wav", "variants": 3, "db": -3.0, "voices": 2, "jitter": 0.05, "near": &"WarNear"},
+	&"war_arrow_by": {"path": "res://assets/audio/war/war_arrow_by_%d.wav", "variants": 5, "db": -8.0, "voices": 2, "jitter": 0.08, "near": &"WarNear"},
+	&"war_arrow_in": {"path": "res://assets/audio/war/war_arrow_in_%d.wav", "variants": 6, "db": -7.0, "voices": 3, "jitter": 0.08, "near": &"WarNear"},
+	&"war_arrow_shield": {"path": "res://assets/audio/war/war_arrow_shield_%d.wav", "variants": 5, "db": -5.0, "voices": 2, "jitter": 0.07, "near": &"WarNear"},
+	&"war_arrow_man": {"path": "res://assets/audio/war/war_arrow_man_%d.wav", "variants": 4, "db": -4.0, "voices": 2, "jitter": 0.06, "near": &"WarNear"},
 	&"war_fire_arrow": {"path": "res://assets/audio/war/war_fire_arrow_%d.wav", "variants": 3, "db": -7.0, "voices": 2, "jitter": 0.06},
-	&"war_ride_by": {"path": "res://assets/audio/war/war_ride_by_%d.wav", "variants": 3, "db": -3.0, "voices": 2, "jitter": 0.04},
+	&"war_ride_by": {"path": "res://assets/audio/war/war_ride_by_%d.wav", "variants": 3, "db": -3.0, "voices": 2, "jitter": 0.04, "near": &"WarNear"},
+	&"war_neigh": {"path": "res://assets/audio/war/war_neigh_%d.wav", "variants": 6, "db": -8.0, "voices": 1, "jitter": 0.04, "near": &"WarNear"},
+	&"war_shriek": {"path": "res://assets/audio/war/war_shriek_%d.wav", "variants": 4, "db": -5.0, "voices": 1, "jitter": 0.04, "near": &"WarNear"},
+	&"war_snort": {"path": "res://assets/audio/war/war_snort_%d.wav", "variants": 5, "db": -11.0, "voices": 1, "jitter": 0.04, "near": &"WarNear"},
+	&"war_raven": {"path": "res://assets/audio/war/war_raven_%d.wav", "variants": 5, "db": -12.0, "voices": 1, "jitter": 0.04, "near": &"WarNear"},
 	# The engines and the works.
 	&"war_ram": {"path": "res://assets/audio/war/war_ram_%d.wav", "variants": 3, "db": 1.0, "voices": 1, "jitter": 0.04},
 	&"war_gate_break": {"path": "res://assets/audio/war/war_gate_break.wav", "db": 3.0, "voices": 1, "jitter": 0.02},
@@ -797,6 +827,8 @@ const CATALOG := {
 static var _cache := {}
 ## The variant each cue played last, so a cue with several never plays the same one twice in a row.
 static var _last_variant := {}
+## The last takes of the cues that keep them "apart", newest last.
+static var _recent := {}
 ## Playback speed from the slow-mo (Impact.set_base_time_scale(): the player's own takes the sounds all the way down), independent of hit-stop dips in Engine.time_scale.
 static var speed := 1.0
 static var _echo_on := -1
@@ -837,7 +869,9 @@ static func paths_for(cue: StringName) -> PackedStringArray:
 static func load_stream(cue: StringName, rng: RandomNumberGenerator = null) -> AudioStream:
 	var paths := paths_for(cue)
 	var i := 0
-	if rng != null and paths.size() > 1:
+	if rng != null and CATALOG[cue].has("apart"):
+		i = _rested(cue, paths.size(), int(CATALOG[cue].apart), rng)
+	elif rng != null and paths.size() > 1:
 		var last := int(_last_variant.get(cue, -1))
 		if last < 0:
 			i = rng.randi() % paths.size()
@@ -856,6 +890,21 @@ static func load_stream(cue: StringName, rng: RandomNumberGenerator = null) -> A
 		stream.loop_end = int(stream.get_length() * stream.mix_rate)
 	_cache[path] = stream
 	return stream
+
+
+## A take of `cue` that was not among its last `apart` (a man's cry one hears twice is a machine).
+static func _rested(cue: StringName, count: int, apart: int, rng: RandomNumberGenerator) -> int:
+	var lately: Array = _recent.get(cue, [])
+	while lately.size() > mini(apart, count - 1):
+		lately.remove_at(0)
+	var free: Array[int] = []
+	for k in count:
+		if not lately.has(k):
+			free.append(k)
+	var i: int = free[rng.randi() % free.size()]
+	lately.append(i)
+	_recent[cue] = lately
+	return i
 
 
 static func clear_cache() -> void:
@@ -888,6 +937,8 @@ func play(cue: StringName, ground_pos: Vector2, db_offset := 0.0) -> AudioStream
 	p.stream = load_stream(cue, _rng)
 	p.position = Iso.ground_to_screen(ground_pos)
 	p.bus = bus_for(p.position)
+	if entry.has("near") and p.bus != BUS_FAR:
+		p.bus = entry.near  # a sound of the battle that keeps its edge as far as the screen goes
 	var jitter: float = entry.get("jitter", 0.0)
 	var level_jitter := _rng.randf_range(-LEVEL_JITTER_DB, LEVEL_JITTER_DB) if jitter > 0.0 else 0.0
 	p.volume_db = float(entry.get("db", 0.0)) + db_offset + level_jitter

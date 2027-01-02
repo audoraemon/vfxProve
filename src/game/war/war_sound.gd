@@ -95,6 +95,9 @@ const ARM_SLAM := &"arm_slam"
 const RAMP_THUD := &"ramp_thud"
 const CW4_ENGINES := [RATCHET, ARM_SLAM, RAMP_THUD]
 
+## What leaves the ears of a man beside it dull for a moment (WarMan).
+const STUNS := [STONE_LANDS, GATE_BREAK, BRIDGE_BREAKS]
+
 var ear: WarEar
 var _dref: WeakRef
 var _ctx: FxContext
@@ -127,13 +130,15 @@ func _on_cue(kind: StringName, at: Vector2) -> void:
 	var row: Array = CUES[kind]
 	heard.append([kind, row[0]])
 	_play(row[0], at, float(row[1]))
+	if STUNS.has(kind):
+		ear.struck(at)
 
 
 ## One of either host fell to a blade or an arrow (a power's dead have the power's own sound).
 func _on_killed(e: DummyEnemy, kind: StringName) -> void:
 	var p := e as Person
 	if kind == &"frenzy" and p != null and p.side != 0:
-		ear.fell(p.ground_pos)
+		ear.fell(p.ground_pos, p.side)
 
 
 func _on_loosed(from: Vector2, to: Vector2, kind: int, seconds: float) -> void:
@@ -143,4 +148,6 @@ func _on_loosed(from: Vector2, to: Vector2, kind: int, seconds: float) -> void:
 func _play(cue: StringName, at: Vector2, db: float) -> void:
 	if _ctx == null or _ctx.sfx == null or not Sfx.CATALOG.has(cue):
 		return
-	_ctx.play(cue, at, db)
+	var p := _ctx.play(cue, at, db) as AudioStreamPlayer2D
+	if p != null and p.bus == Sfx.BUS and ear != null and ear.man.ears > 0.0:
+		p.bus = WarMan.BUS  # (horns and engines are as dull to him as the rest)

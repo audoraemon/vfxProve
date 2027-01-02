@@ -1,0 +1,5 @@
+{"length": 0.8, "lufs": -19.0, "eq": [["peak", 210, 7, 0.8]], "layers": [
+  {"src": "lib:oga/heartbeat-sounds/heartbeat_slow_0.wav", "at": 0.0, "cut": [0.0, 0.62], "pitch": 5, "hp": 45, "lp": 900, "fade_in": 3.0, "fade_out": 150},
+  {"src": "lib:oga/150-combat-sound-effects/150gameeffectsounds/01_combat_melee/impact_punch_medium_000_48kHz_16bit_0.36s_bd322da3_s02.wav", "at": 0.0, "onset": true, "pitch": -7, "gain_db": -8, "hp": 110, "lp": 520, "fade_in": 3.0, "fade_out": 70},
+  {"src": "lib:oga/150-combat-sound-effects/150gameeffectsounds/01_combat_melee/impact_punch_medium_000_48kHz_16bit_0.36s_bd322da3_s02.wav", "at": 0.245, "onset": true, "pitch": -5, "gain_db": -11, "hp": 120, "lp": 520, "fade_in": 3.0, "fade_out": 60}
+]}

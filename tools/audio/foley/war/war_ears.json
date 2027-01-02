@@ -1,0 +1,13 @@
+{"length": 4.2, "lufs": -19.0, "env": [[0, 0], [0.6, -2], [4.1, -24]], "reverb": {"rt60": 1.2, "mix": 0.2, "predelay_ms": 18, "damp": 4200}, "layers": [
+  {"src": "lib:wikimedia/Binging_glass/Binging_glass.wav", "at": 0.0, "cut": [25.675, 27.025], "pitch": 14, "hp": 1500, "lp": 3800, "fade_in": 260, "fade_out": 300},
+  {"src": "lib:wikimedia/Binging_glass/Binging_glass.wav", "at": 0.42, "cut": [27.395, 28.745], "pitch": 14, "gain_db": -1.5, "hp": 1500, "lp": 3800, "fade_in": 260, "fade_out": 300},
+  {"src": "lib:wikimedia/Binging_glass/Binging_glass.wav", "at": 0.84, "cut": [25.675, 27.025], "pitch": 14, "gain_db": -3.0, "hp": 1500, "lp": 3800, "fade_in": 260, "fade_out": 300},
+  {"src": "lib:wikimedia/Binging_glass/Binging_glass.wav", "at": 1.26, "cut": [27.395, 28.745], "pitch": 14, "gain_db": -4.5, "hp": 1500, "lp": 3800, "fade_in": 260, "fade_out": 300},
+  {"src": "lib:wikimedia/Binging_glass/Binging_glass.wav", "at": 1.68, "cut": [25.675, 27.025], "pitch": 14, "gain_db": -6.0, "hp": 1500, "lp": 3800, "fade_in": 260, "fade_out": 300},
+  {"src": "lib:wikimedia/Binging_glass/Binging_glass.wav", "at": 2.1, "cut": [27.395, 28.745], "pitch": 14, "gain_db": -7.5, "hp": 1500, "lp": 3800, "fade_in": 260, "fade_out": 300},
+  {"src": "lib:wikimedia/Binging_glass/Binging_glass.wav", "at": 2.52, "cut": [25.675, 27.025], "pitch": 14, "gain_db": -9.0, "hp": 1500, "lp": 3800, "fade_in": 260, "fade_out": 300},
+  {"src": "lib:wikimedia/Binging_glass/Binging_glass.wav", "at": 2.94, "cut": [27.395, 28.745], "pitch": 14, "gain_db": -10.5, "hp": 1500, "lp": 3800, "fade_in": 260, "fade_out": 300},
+  {"src": "lib:wikimedia/Binging_glass/Binging_glass.wav", "at": 0.15, "cut": [27.395, 28.745], "pitch": -1, "gain_db": -5, "hp": 800, "lp": 3000, "fade_in": 450, "fade_out": 600},
+  {"src": "lib:wikimedia/Binging_glass/Binging_glass.wav", "at": 1.1, "cut": [25.675, 27.025], "pitch": -1, "gain_db": -8, "hp": 800, "lp": 3000, "fade_in": 450, "fade_out": 600},
+  {"src": "lib:wikimedia/Binging_glass/Binging_glass.wav", "at": 2.05, "cut": [27.395, 28.745], "pitch": -1, "gain_db": -11, "hp": 800, "lp": 3000, "fade_in": 450, "fade_out": 600}
+]}

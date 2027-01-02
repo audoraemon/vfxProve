@@ -1,6 +1,7 @@
-{"length": 0.8, "lufs": -19.0, "reverb": {"rt60": 0.9, "mix": 0.09, "predelay_ms": 18, "damp": 4200}, "layers": [
-  {"src": "lib:oga/medieval-sound-effects-weapon-impacts/y/Spear Spear Blade on Haft.wav", "at": 0.0, "cut": [0.12, 0.52], "pitch": -3, "hp": 90, "lp": 6500, "fade_in": 1.0, "fade_out": 160.0},
-  {"src": "lib:oga/75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_wood_hit_03.ogg", "at": 0.0, "onset": true, "pitch": -2, "gain_db": -6, "hp": 120, "lp": 3200, "fade_in": 3.0, "fade_out": 120},
-  {"src": "lib:oga/medieval-sound-effects-weapon-impacts/x/Axe Norse Sword Blade on Blade.wav", "at": 0.004, "cut": [4.04, 4.24], "pitch": -4, "gain_db": -12, "hp": 600, "lp": 6000, "fade_in": 1.0, "fade_out": 100.0},
-  {"src": "lib:oga/150-combat-sound-effects/150gameeffectsounds/01_combat_melee/impact_punch_heavy_004_48kHz_16bit_0.54s_b437d453_s02.wav", "at": 0.0, "onset": true, "pitch": -2, "gain_db": -11, "hp": 110, "lp": 800, "fade_in": 3.0, "fade_out": 90}
+{"length": 0.85, "lufs": -19.0, "env": [[0, 0], [0.16, 0], [0.31, -14], [0.61, -28], [0.85, -34]], "reverb": {"rt60": 0.55, "mix": 0.05, "predelay_ms": 18, "damp": 4200}, "layers": [
+  {"src": "lib:usc/Red_Library_Weapons_Swords/R26-27-Sword Whooshes.wav", "at": 0.015, "cut": [13.936, 14.146], "gain_db": -10, "hp": 180, "fade_in": 25, "fade_out": 70},
+  {"src": "lib:oga/medieval-sound-effects-weapon-impacts/y/Spear Spear Blade on Haft.wav", "at": 0.106, "cut": [0.116, 0.47], "pitch": -1, "hp": 100, "lp": 12000, "fade_in": 1.0, "fade_out": 210.0},
+  {"src": "lib:oga/35-wooden-crackshitsdestructions/wood_impact/impactwood22.mp3.flac", "at": 0.108, "cut": [0.096, 0.45], "pitch": -2, "gain_db": -3, "hp": 110, "lp": 7000, "fade_in": 1, "fade_out": 200},
+  {"src": "lib:usc/SSE_Library_WEAPONS/WEAPArmr_metal armor helmet open & close; hinges and_CS_USC.wav", "at": 0.109, "cut": [1.684, 1.888], "pitch": 1, "gain_db": -9, "hp": 900, "fade_in": 1.0, "fade_out": 120.0},
+  {"src": "lib:oga/150-combat-sound-effects/150gameeffectsounds/01_combat_melee/impact_punch_heavy_004_48kHz_16bit_0.54s_b437d453_s02.wav", "at": 0.11, "onset": true, "pitch": -2, "gain_db": -11, "hp": 110, "lp": 900, "fade_in": 3.0, "fade_out": 90}
 ]}

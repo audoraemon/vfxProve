@@ -2,18 +2,26 @@ class_name WarEar
 extends Node2D
 ## The battlefield as it is heard from where the camera stands (docs/superpowers/specs/2027-01-01-battle-sound.md). Near, single blows at the very frame the blade is down: steel on steel, a blade in a board,
 ## an arrow that leaves, one that strikes, a man who falls. Far, one great roar that grows with the men who fight. Under both lie the beds (BEDS): the open field's wind, the host on its way in its harness,
-## the thick of the fight, the horses, the tower's wheels; each is one voice that follows the nearest of its kind.
+## the thick of the fight, the horses, the tower's wheels; each is one voice that follows the nearest of its kind. Since docs/superpowers/specs/2027-01-02-war-sound-in-a-mans-ears.md the battle has
+## parts (WarTale: the wait, the arrows, the meeting, the grind, the breaking, the quiet), each host its own voices, and the camera a man beside it (WarMan). What is near goes through the bus WarNear, the
+## beds through WarBed, which leaves a gap for it and gives way under each blow.
 ## It reads the battle and changes nothing in it, with random numbers of its own. WarSound owns it, and it is silent on the bench. No marching steps.
 
-## The beds: how far off each is heard (screen px at zoom 1), how fast it swells and dies down (linear gain a second), whether it lies under a power's blow (the Ambience bus sinks then).
+## The beds: how far off each is heard (screen px at zoom 1), how fast it swells and dies down (linear gain a second), whether it goes dull when its source is off the screen.
 const BEDS := {
-	&"war_field": {"far": INF, "up": 0.25, "down": 0.25, "under": true},
-	&"war_host": {"far": 2200.0, "up": 0.3, "down": 0.25, "under": true},
-	&"war_roar": {"far": 3200.0, "up": 0.3, "down": 0.16, "under": true},
-	&"war_fray": {"far": 1000.0, "up": 0.6, "down": 0.45, "under": false},
-	&"war_gallop": {"far": 2600.0, "up": 0.6, "down": 0.6, "under": false},
-	&"war_tower_roll": {"far": 1300.0, "up": 0.8, "down": 1.2, "under": false},
+	&"war_field": {"far": INF, "up": 0.25, "down": 0.25, "dulls": false},
+	&"war_after": {"far": INF, "up": 0.16, "down": 0.3, "dulls": false},
+	&"war_host": {"far": 2200.0, "up": 0.3, "down": 0.25, "dulls": false},
+	&"war_roar": {"far": 3200.0, "up": 0.34, "down": 0.16, "dulls": false},
+	&"war_fray": {"far": 1000.0, "up": 0.6, "down": 0.45, "dulls": true},
+	&"war_gallop": {"far": 2600.0, "up": 0.6, "down": 0.6, "dulls": true},
+	&"war_tower_roll": {"far": 1300.0, "up": 0.8, "down": 1.2, "dulls": true},
 }
+const BUS_BED := &"WarBed"
+## When the lines hold their breath every bed sinks this fast.
+const HUSH := 1.6
+## The music lies so much lower (dB) while the fight is at its full.
+const MUSIC_UNDER := -4.0
 ## A bed slides to where its source now is at so many px a second.
 const SLIDE := 900.0
 ## The roar is at its full with so many at the blade, the fray with so many within FRAY_NEAR (ground) of the nearest of them, the host with so many on their way, the horses with so many at a ride.
@@ -31,16 +39,43 @@ const HOST_STANDS := 0.45
 const MOVES := 0.06
 const RIDES := 1.6
 
-## What is heard of a blow, by what it met. A knight's and the Champion's blow on steel is the heavy one.
+## The swing is in the file: a blow's sound begins so long before the blade is down (tools/audio/battle.py, LEAD).
+const LEAD := 0.11
+## What is heard of a blow, by what it met. A knight's and the Champion's blow on steel is the heavy one. One blow in MAIL on steel or cloth finds rings of mail.
 const MET := {WarFight.Hit.STEEL: &"war_steel", WarFight.Hit.WOOD: &"war_board", WarFight.Hit.CLOTH: &"war_body"}
 ## The gates: so many seconds at the least and at the most between two of a kind. Of all that fell due meanwhile the nearest is heard, if it is not older than LATE.
 const GATES := {
-	&"blow": Vector2(0.07, 0.18), &"voice": Vector2(0.55, 1.6), &"fall": Vector2(0.4, 1.1), &"loose": Vector2(0.09, 0.22), &"by": Vector2(0.5, 1.3), &"in": Vector2(0.09, 0.24),
+	&"blow": Vector2(0.12, 0.3), &"voice": Vector2(0.7, 1.7), &"fall": Vector2(1.1, 2.6), &"loose": Vector2(0.09, 0.22), &"by": Vector2(0.5, 1.3), &"in": Vector2(0.09, 0.24),
+	&"scream": Vector2(9.0, 16.0), &"dying": Vector2(14.0, 24.0), &"horse": Vector2(6.0, 12.0),
 }
 const LATE := 0.07
-## One blow in so many draws a grunt from him who struck it, and one arrow in so many is heard going by.
-const GRUNT := 0.3
+## While men fight hand to hand, arrows that leave and come down are heard so many times more seldom: the blades need the room.
+const ARROWS_REST := 3.0
+## Blows come in bursts: after so many of them there is a gap of so many seconds more, in which a man is heard.
+const PAUSE := 0.2
+const PAUSE_FOR := Vector2(0.25, 0.6)
+## Not every blow is beside the ear: up to so much softer (dB), most of them little.
+const DEPTH := 8.0
+## Who falls is heard alone: no other voice for so long.
+const FALL_ALONE := 1.0
+const MAIL := 0.3
+## Of all blows so many draw a grunt from him who struck, and so many a cry from him who was struck; so many who fall scream, and so many are heard dying a little later. So many arrows are heard going by, and
+## so many horses struck at scream.
+const GRUNT := 0.32
+const HURT := 0.22
+const SCREAM := 0.3
+const DYING := 0.5
+const SHRIEK := 0.25
 const BY := 0.4
+## Each host has its own voices: ours (and the town's), and Halcyon's, deeper.
+const VOICES := {
+	&"effort": [&"war_effort", &"war_effort_host"], &"hurt": [&"war_hurt", &"war_hurt_host"], &"fall": [&"war_fall", &"war_fall_host"], &"call": [&"war_call", &"war_call_host"],
+	&"cry": [&"war_cry", &"war_cry_host"],
+}
+## What is heard now and then (WarTale.RARE) comes from about here: men who stand, men who fight, horses, or where the last fight was.
+const FROM_HORSES := [&"war_snort", &"war_neigh"]
+const FROM_DEAD := [&"war_dying", &"war_sob", &"war_raven"]
+const ABOUT := 2.5
 ## Single blows are heard at their own level at this zoom, so much softer a halving farther off (dB), no louder than the last, and not at all under BLOWS_FROM.
 const ZOOM_EVEN := 1.0
 const ZOOM_STEP := 8.0
@@ -105,6 +140,17 @@ var _was_in := 0.0
 ## Files still on their way, and those that are here (held, so that the first play finds them).
 var _coming := PackedStringArray()
 var _here: Array[Resource] = []
+## Which part of the battle it is, and the man beside the camera.
+var tale := WarTale.new()
+var man: WarMan
+## Where the last fight was, when each rare sound is next due, and how long ago all squads were last looked at.
+var _dead_at := Vector2.INF
+var _rare_at := {}
+var _told_at := 0.0
+var _gap := INF
+var _host_at := Vector2.INF
+var _host_side := 0
+var _horse_at := Vector2.INF
 
 
 ## `play` is WarSound's: play(cue, ground point, dB).
@@ -114,6 +160,8 @@ func setup(d: CrusadeDirector, play: Callable) -> WarEar:
 	_play = play
 	_rng.randomize()
 	_begin_look()
+	man = WarMan.new().setup(on)
+	add_child(man)
 	if on:
 		_send_for_files()
 	return self
@@ -147,6 +195,7 @@ func _exit_tree() -> void:
 	for path in _coming:
 		ResourceLoader.load_threaded_get(path)
 	_coming.clear()
+	Music.set_under(0.0)
 
 
 func _director() -> CrusadeDirector:
@@ -182,14 +231,18 @@ func step(delta: float) -> void:
 	_look_on(d)
 	_engines(d, delta)
 	_volleys()
+	_now_and_then()
 	_sound_due()
 	_sound_beds(delta)
+	man.step(delta, tale.fear, tale.held, _men_here(), view[2], tale.part == WarTale.Part.WAITING or tale.part == WarTale.Part.ARROWS)
 
 
 ## Everything stops at once.
 func hush() -> void:
 	_due.clear()
 	_loosed.clear()
+	man.hush()
+	Music.set_under(0.0)
 	for b: Bed in _beds.values():
 		b.player.stop()
 		b.gain = 0.0
@@ -198,19 +251,44 @@ func hush() -> void:
 
 # ---- what the fight tells ----
 
-## A blow was struck on him who stands at `at`: heard when the blade is down. `hit` is what it met, as the sparks show it.
-func blow(at: Vector2, arm: WarFight.Arm, hit: WarFight.Hit) -> void:
+## A blow was struck on him who stands at `at`: heard when the blade is down. `hit` is what it met, as the sparks show it; `by` the side of him who struck, `on_side` of him who was struck, `ridden` whether he sits
+## on a horse.
+func blow(at: Vector2, arm: WarFight.Arm, hit: WarFight.Hit, by := WarSquad.SIDE_OURS, on_side := WarSquad.SIDE_HALCYON, ridden := false) -> void:
 	if arm == WarFight.Arm.NONE:
 		return
 	var cue: StringName = &"war_heavy" if arm == WarFight.Arm.HEAVY and hit == WarFight.Hit.STEEL else MET[hit]
-	_later(WarFight.BLADE_DOWN, &"blow", cue, at, 0.0 if arm != WarFight.Arm.POINT else -2.0)
-	if _rng.randf() < GRUNT:
-		_later(WarFight.BLADE_DOWN - 0.08, &"voice", &"war_effort", at)
+	if cue != &"war_heavy" and hit != WarFight.Hit.WOOD and _rng.randf() < MAIL:
+		cue = &"war_mail"
+	_later(WarFight.BLADE_DOWN - LEAD, &"blow", cue, at, 0.0 if arm != WarFight.Arm.POINT else -2.0)
+	var who := _rng.randf()
+	if who < GRUNT:
+		_later(WarFight.BLADE_DOWN - 0.1, &"voice", voice_of(&"effort", by), at)
+	elif who < GRUNT + HURT:
+		_later(WarFight.BLADE_DOWN + 0.05, &"voice", voice_of(&"hurt", on_side), at)
+	if ridden and _rng.randf() < SHRIEK:
+		_later(WarFight.BLADE_DOWN + 0.1, &"horse", &"war_shriek", at)
 
 
-## Someone died at `at`, by a blade or an arrow.
-func fell(at: Vector2) -> void:
-	_later(WarFight.BLADE_DOWN + 0.06, &"fall", &"war_fall", at)
+## The voice of `kind` (VOICES) of a man of `side`.
+static func voice_of(kind: StringName, side: int) -> StringName:
+	return VOICES[kind][1 if side == WarSquad.SIDE_HALCYON else 0]
+
+
+## Someone of `side` died at `at`, by a blade or an arrow: his cry cut short, now and then a scream instead, and now and then one hears him a while longer.
+func fell(at: Vector2, side := WarSquad.SIDE_OURS) -> void:
+	_dead_at = at
+	if _rng.randf() < SCREAM and _clock >= float(_open.get(&"scream", -INF)):
+		_later(WarFight.BLADE_DOWN + 0.06, &"scream", &"war_scream", at)
+	else:
+		_later(WarFight.BLADE_DOWN + 0.06, &"fall", voice_of(&"fall", side), at)
+	if _rng.randf() < DYING:
+		_later(_rng.randf_range(1.8, 3.5), &"dying", &"war_dying", at)
+
+
+## A great thing came down at `at` (a stone, the gate): whoever stands beside it hears nothing for a moment.
+func struck(at: Vector2) -> void:
+	if not view.is_empty():
+		man.stunned(_off(at), view[2])
 
 
 ## A shot left the string at `from` and comes down at `to` in `seconds`.
@@ -218,20 +296,59 @@ func loosed(from: Vector2, to: Vector2, bolt: bool, seconds: float) -> void:
 	if _loosed.is_empty():
 		_loosed_from = _clock
 	_loosed.append(from)
+	tale.shot()
 	_later(0.0, &"loose", &"war_xbow" if bolt else &"war_bow", from)
 	if seconds > 0.35 and _rng.randf() < BY:
 		_later(seconds * 0.55, &"by", &"war_arrow_by", from.lerp(to, 0.6))
 
 
-## An arrow struck at `to`.
+## An arrow struck at `to`: the ground, if nobody tells otherwise (arrow_met) in the same moment.
 func arrow_in(to: Vector2) -> void:
-	_later(0.0, &"in", &"war_arrow_in", to)
+	_later(0.04, &"in", &"war_arrow_in", to)
+
+
+## An arrow struck a man of `side` at `at`, who has `meets` before him.
+func arrow_met(at: Vector2, meets: WarFight.Hit, side: int) -> void:
+	_later(0.0, &"in", &"war_arrow_man" if meets == WarFight.Hit.CLOTH else &"war_arrow_shield", at)
+	if meets == WarFight.Hit.CLOTH and _rng.randf() < HURT:
+		_later(0.08, &"voice", voice_of(&"hurt", side), at)
 
 
 func _later(wait: float, gate: StringName, cue: StringName, at: Vector2, db := 0.0) -> void:
 	if view.is_empty() or float(view[2]) < BLOWS_FROM or not _seen(at):
 		return
 	_due.append([_clock + wait, gate, cue, at, db])
+
+
+## Whether men stand or fight about the middle of the screen: then there is one beside the camera.
+func _men_here() -> bool:
+	return (nearest != Vector2.INF and _off(nearest) < 0.6) or (_host_at != Vector2.INF and _off(_host_at) < 0.6) or (tale.part == WarTale.Part.SILENCE and _dead_at != Vector2.INF and _off(_dead_at) < 0.6)
+
+
+## The small things of this part of the battle, each when its time has come and from where it would come.
+func _now_and_then() -> void:
+	if tale.held:
+		return
+	var rows: Dictionary = WarTale.RARE[tale.part]
+	for cue: StringName in rows:
+		var rest: Vector2 = rows[cue]
+		if not _rare_at.has(cue):
+			_rare_at[cue] = _clock + _rng.randf_range(0.3, 1.0) * rest.y
+		if _clock < float(_rare_at[cue]):
+			continue
+		_rare_at[cue] = _clock + _rng.randf_range(rest.x, rest.y)
+		var at := _host_at
+		if FROM_HORSES.has(cue):
+			at = _horse_at
+		elif FROM_DEAD.has(cue):
+			at = _dead_at
+		elif tale.part == WarTale.Part.GRIND or tale.part == WarTale.Part.BREAKING:
+			at = nearest
+		if at == Vector2.INF:
+			continue
+		at += Vector2(_rng.randf_range(-ABOUT, ABOUT), _rng.randf_range(-ABOUT, ABOUT))
+		if _off(at) < 1.1 and float(view[2]) >= BLOWS_FROM:
+			_play.call(voice_of(&"call", _host_side) if cue == &"war_call" else cue, at, zoom_db(view[2]) - 4.0 * clampf(_off(at), 0.0, 1.0))
 
 
 ## Whether the ground point `at` is on the screen or close by.
@@ -268,8 +385,16 @@ func _sound_due() -> void:
 	for gate: StringName in best:
 		var row: Array = best[gate]
 		var rest: Vector2 = GATES[gate]
-		_open[gate] = _clock + _rng.randf_range(rest.x, rest.y)
-		_play.call(row[2], row[3], float(row[4]) + zoom_db(view[2]) - 4.0 * clampf(_off(row[3]), 0.0, 1.0))
+		_open[gate] = _clock + _rng.randf_range(rest.x, rest.y) * (ARROWS_REST if (gate == &"in" or gate == &"loose") and fighting >= WarTale.FIGHT else 1.0)
+		var deep := 0.0
+		if gate == &"blow":
+			deep = DEPTH * pow(_rng.randf(), 1.5)
+			if _rng.randf() < PAUSE:
+				_open[gate] += _rng.randf_range(PAUSE_FOR.x, PAUSE_FOR.y)
+		elif gate == &"fall" or gate == &"scream":
+			_open[&"voice"] = maxf(float(_open.get(&"voice", 0.0)), _clock + FALL_ALONE)
+			_open[&"fall"] = maxf(float(_open.get(&"fall", 0.0)), _clock + FALL_ALONE)
+		_play.call(row[2], row[3], float(row[4]) - deep + zoom_db(view[2]) - 4.0 * clampf(_off(row[3]), 0.0, 1.0))
 
 
 ## Many strings at once are one volley, heard from their middle; and from farther off than a single bow.
@@ -289,7 +414,7 @@ func _volleys() -> void:
 # ---- the looks at the field ----
 
 func _begin_look() -> void:
-	_look = {"n": 0, "sum": Vector2.ZERO, "off": INF, "at": Vector2.INF, "thick": 0, "men": 0.0, "host_off": INF, "host": Vector2.INF, "ride": 0, "ride_off": INF, "ride_at": Vector2.INF}
+	_look = {"n": 0, "sum": Vector2.ZERO, "off": INF, "at": Vector2.INF, "thick": 0, "men": 0.0, "host_off": INF, "host": Vector2.INF, "side": 0, "horse_off": INF, "horse": Vector2.INF, "broken": 0, "ours": PackedVector2Array(), "theirs": PackedVector2Array(), "comes": false, "ride": 0, "ride_off": INF, "ride_at": Vector2.INF}
 
 
 ## One squad a frame: who of them fights, whether they are on their way, and whether they ride. When all were looked at, the beds are told.
@@ -327,7 +452,15 @@ func _look_at(sq: WarSquad) -> void:
 		if nearest != Vector2.INF and p.ground_pos.distance_squared_to(nearest) < FRAY_NEAR * FRAY_NEAR:
 			_look.thick += 1
 	var speed := sq.lead_speed_now()
+	if live > 0 and sq.broken():
+		_look.broken += 1
+	elif live > 0:
+		_look["theirs" if sq.side == WarSquad.SIDE_HALCYON else "ours"].append(sq.lead())
+		_look.comes = _look.comes or speed > MOVES
 	if rider != Vector2.INF:
+		if rider.distance_squared_to(eye) < float(_look.horse_off):
+			_look.horse_off = rider.distance_squared_to(eye)
+			_look.horse = rider
 		if speed > RIDES:
 			_look.ride += live
 			if rider.distance_squared_to(eye) < float(_look.ride_off):
@@ -342,6 +475,7 @@ func _look_at(sq: WarSquad) -> void:
 	if far_host < float(_look.host_off):
 		_look.host_off = far_host
 		_look.host = sq.lead()
+		_look.side = sq.side
 
 
 ## All were looked at: what each bed is to be, and whether the lines have just met.
@@ -349,18 +483,39 @@ func _told(d: CrusadeDirector) -> void:
 	fighting = _look.n
 	middle = _look.sum / float(fighting) if fighting > 0 else Vector2.INF
 	nearest = _look.at
-	var roar := roar_of(fighting)
-	_want(&"war_field", 1.0 - (1.0 - FIELD_LEFT) * roar, Vector2.ZERO)
+	if nearest != Vector2.INF:
+		_dead_at = nearest
+	_host_at = _look.host
+	_host_side = _look.side
+	_horse_at = _look.horse
+	_gap = gap_between(_look.ours, _look.theirs) if _look.comes else INF
+	tale.tell(_clock - _told_at, fighting, _look.broken, _gap, d.phase != CrusadeDirector.Phase.BATTLE)
+	_told_at = _clock
+	var bed := tale.beds()
+	var roar := roar_of(fighting) * float(bed.roar)
+	Music.set_under(MUSIC_UNDER * roar)
+	_want(&"war_field", (1.0 - (1.0 - FIELD_LEFT) * roar) * float(bed.field), Vector2.ZERO)
+	_want(&"war_after", (1.0 - roar) * float(bed.after), Vector2.ZERO)
 	_want(&"war_roar", roar, middle)
 	_want(&"war_fray", share(int(_look.thick), FRAY_FULL) if fighting >= ROAR_FROM else 0.0, nearest)
-	_want(&"war_host", clampf(sqrt(float(_look.men) / float(HOST_FULL)), 0.0, 1.0) * (1.0 - (1.0 - HOST_LEFT) * roar), _look.host)
+	_want(&"war_host", clampf(sqrt(float(_look.men) / float(HOST_FULL)), 0.0, 1.0) * (1.0 - (1.0 - HOST_LEFT) * roar) * float(bed.host), _look.host)
 	_want(&"war_gallop", share(int(_look.ride), RIDE_FULL), _look.ride_at)
 	if d.strays != null and is_instance_valid(d.strays):
 		if d.strays.horses > _horses and not d.strays.strays.is_empty():
 			_play.call(&"war_ride_by", d.strays.strays.back().at, -7.0 + zoom_db(view[2]))
+			_play.call(&"war_shriek" if _rng.randf() < 0.5 else &"war_neigh", d.strays.strays.back().at, -3.0 + zoom_db(view[2]))
 		_horses = d.strays.horses
 	if d.phase == CrusadeDirector.Phase.BATTLE:
 		_meet()
+
+
+## How near (ground) the nearest two of these places are to each other; INF when a side has none.
+static func gap_between(a: PackedVector2Array, b: PackedVector2Array) -> float:
+	var least := INF
+	for x in a:
+		for y in b:
+			least = minf(least, x.distance_squared_to(y))
+	return sqrt(least) if least < INF else INF
 
 
 ## The roar (0-1) of `n` at the blade.
@@ -377,6 +532,7 @@ func _meet() -> void:
 		if _clock - _fought_at > REST:
 			_play.call(&"war_meet", nearest, 0.0)
 			_cry(nearest)
+			_play.call(&"war_cry_host", nearest, -1.0)
 		_fought_at = _clock
 	if _clock >= _was_in:
 		_was_in = _clock + 1.0
@@ -428,7 +584,7 @@ func _want(cue: StringName, share_: float, at: Vector2) -> void:
 			b.player = AudioStreamPlayer2D.new()
 			b.player.max_distance = BEDS[cue].far
 			b.player.attenuation = 1.0
-		b.player.bus = &"Ambience" if BEDS[cue].under else Sfx.BUS
+		b.player.bus = BUS_BED
 		if on:
 			b.player.stream = Sfx.load_stream(cue, _rng)
 		add_child(b.player)
@@ -445,7 +601,7 @@ func _want(cue: StringName, share_: float, at: Vector2) -> void:
 func _sound_beds(delta: float) -> void:
 	for cue: StringName in _beds:
 		var b: Bed = _beds[cue]
-		b.gain = move_toward(b.gain, b.want, float(BEDS[cue].up if b.want > b.gain else BEDS[cue].down) * delta)
+		b.gain = move_toward(b.gain, b.want, (float(BEDS[cue].up) if b.want > b.gain else maxf(float(BEDS[cue].down), HUSH if tale.held else 0.0)) * delta)
 		if not on:
 			continue
 		if b.gain <= 0.001:
@@ -455,23 +611,25 @@ func _sound_beds(delta: float) -> void:
 		b.player.volume_db = bed_db(cue, b.gain, view[2])
 		if b.player is AudioStreamPlayer2D:
 			b.player.position = b.player.position.move_toward(b.at, SLIDE * delta)
-			if not BEDS[cue].under:
-				var bus := Sfx.bus_at(b.player.position.distance_to(view[0]) / float(view[1]))
+			if BEDS[cue].dulls:
+				var bus := Sfx.BUS_FAR if b.player.position.distance_to(view[0]) > Sfx.FAR * float(view[1]) else BUS_BED
 				if b.player.bus != bus:
 					b.player.bus = bus
 		if not b.player.playing and not b.player.stream_paused and b.player.is_inside_tree():
 			b.player.play(_rng.randf() * b.player.stream.get_length())
 
 
-## The level (dB) of a bed at `gain` (0-1) and `zoom`. The roar is what one hears from afar: it gives way a little as the camera comes down into the fight, and the fray, the horses and the wheels come up.
+## The level (dB) of a bed at `gain` (0-1) and `zoom`. The roar is what one hears from afar: it gives way as the camera comes down into the fight, where the single blows are; the horses and the wheels come up.
 static func bed_db(cue: StringName, gain: float, zoom: float) -> float:
 	var near := zoom_db(zoom)
 	var by_zoom := 0.0
 	match cue:
-		&"war_roar", &"war_field":
+		&"war_roar":
+			by_zoom = clampf(-1.5 * near, -5.0, 2.0)
+		&"war_field", &"war_after":
 			by_zoom = clampf(-0.35 * near, -2.0, 2.0)
 		&"war_fray":
-			by_zoom = near
+			by_zoom = near if near < 0.0 else 0.0
 		_:
 			by_zoom = clampf(0.5 * near, -5.0, 2.0)
 	return float(Sfx.CATALOG[cue].get("db", 0.0)) + linear_to_db(maxf(gain, 0.0001)) + by_zoom

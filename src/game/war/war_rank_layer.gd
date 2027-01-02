@@ -393,6 +393,8 @@ func record_now() -> void:
 	records += 1
 	last_record_tick = _tick
 	_redraw()
+	if WarTorches.here != null:
+		WarTorches.here.layer_laid(self, true, true)
 	_set_asides()
 
 
@@ -501,6 +503,8 @@ func tick(delta: float) -> void:
 	var at := Vector2((lead.x - lead.y) * 32.0, (lead.x + lead.y) * 16.0).round() + Vector2(0.0, _key_off)  # (Iso.ground_to_screen(lead))
 	if at != position:
 		position = at
+		if WarTorches.here != null:
+			WarTorches.here.layer_moved(self)
 	var turn := (_tick + _sq.index) % EVERY == 0
 	var glow := false
 	var shown := false
@@ -521,7 +525,8 @@ func tick(delta: float) -> void:
 				_pending = true  # (a light flickers, moves and fades: the block under it records at every turn, and once more when it is gone)
 	if (_geom_dirty or _pending) and (_force or turn):
 		_force = false
-		if _geom_dirty:
+		var placed := _geom_dirty
+		if placed:
 			_rebuild()
 		_light_ranks(glow, shown)
 		_look_rec = TownLook.active
@@ -531,6 +536,8 @@ func tick(delta: float) -> void:
 		records += 1
 		last_record_tick = _tick
 		_redraw_changed()
+		if WarTorches.here != null:
+			WarTorches.here.layer_laid(self, placed)
 	_set_asides()
 
 

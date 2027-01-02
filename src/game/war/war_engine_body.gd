@@ -308,6 +308,12 @@ func foot() -> Vector2:
 	return position + up.position if up != null else position
 
 
+## What of the screen it covers (world px: left, top, right, lower edge; a little less than its picture, whose edge is ragged), and how high the ground is under it at either side: [Vector4, Vector2].
+func extent() -> Array:
+	var at := foot()
+	return [Vector4(at.x + _left + 6.0, at.y + _high + 8.0, at.x + _right - 6.0, at.y + _fore), Vector2(at.y + ground_y(_left + 6.0), at.y + ground_y(_right - 6.0))]
+
+
 ## Draws the columns `x0` to `x1` on `ci`, the engine's foot at `origin` in its coordinates.
 func paint(ci: CanvasItem, x0: float, x1: float, origin: Vector2) -> void:
 	var e := WarEngineArt.engine(kind, side)

@@ -125,6 +125,11 @@ static func _moments(d: CrusadeDirector, impact: Impact, shake: CameraShake) -> 
 	return WarMoments.new().setup(d, ctx)
 
 
+## The great dust in the air: WarFx's by day, WarDust's by night (WarNight).
+static func _dust(m: WarMoments, d: CrusadeDirector) -> int:
+	return m.fx.live() + d.dust.live()
+
+
 static func _cues_and_moments(t) -> void:
 	var s := CrusadeDirectorTest._world(1)
 	var d := s.d as CrusadeDirector
@@ -133,15 +138,15 @@ static func _cues_and_moments(t) -> void:
 	var cam := CameraShake.new()
 	var m := _moments(d, impact, cam)
 	d.cue.emit(WarSound.HORN, Vector2(-30, 0))
-	t.check(m.fx.live() > 0, "the horn raises a dust plume")
+	t.check(_dust(m, d) > 0, "the horn raises a dust plume")
 	t.check(cam._kick.length() > 1.0 and cam._kick.x < 0.0, "and the view is nudged toward it (%s)" % [cam._kick])
-	var puffs := m.fx.live()
+	var puffs := _dust(m, d)
 	d.cue.emit(WarSound.RAM, d.field.gate_front())
 	t.check(cam.trauma >= WarMoments.SHAKE_RAM - 0.001 and impact.stops.size() == 1, "a ram blow shakes the view and stops the world a moment")
 	var tr := cam.trauma
 	d.cue.emit(WarSound.GATE_BREAK, d.field.gate_front())
 	t.check(cam.trauma > tr and impact.stops.size() == 2 and float(impact.stops[1][0]) > float(impact.stops[0][0]), "the gate's fall shakes harder and stops longer")
-	t.check(m.fx.live() > puffs, "and throws up its dust")
+	t.check(_dust(m, d) > puffs, "and throws up its dust")
 	d.cue.emit(WarSound.CHAMPION, d.field.champion_start())
 	t.check(impact.stops.size() == 2 and not m._glide.is_empty(), "the view goes to the Champion first")
 	m._process(0.8)
@@ -188,7 +193,7 @@ static func _no_camera_off_play(t) -> void:
 	d.cue.emit(WarSound.WIN, d.field.gate_front())
 	t.check(cam.trauma == 0.0 and cam._kick == Vector2.ZERO and impact.stops.is_empty() and m._glide.is_empty(),
 		"with hit-stop off (a gate run) nothing shakes, nudges, stops or glides")
-	t.check(m.fx.live() > 0 and m.flags.count() == 1, "but the drawing still happens")
+	t.check(_dust(m, d) > 0 and m.flags.count() == 1, "but the drawing still happens")
 	d.benching = true
 	impact.hitstop_enabled = true
 	d.cue.emit(WarSound.RAM, d.field.gate_front())

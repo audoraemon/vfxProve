@@ -1,9 +1,11 @@
 {
- "hash": "c8a76c201ed2d892",
- "updated": "2027-01-02T14:21:53+07:00",
+ "hash": "624470df9e1f475f",
+ "updated": "2027-01-02T15:35:03+07:00",
  "changes": {
-  "date": "<t:1798874513:f>",
-  "items": []
+  "date": "<t:1798878903:f>",
+  "items": [
+   "Done: Crusade War: the night (visual round 4 of 6)"
+  ]
  },
  "snapshot": {
   "project": {
@@ -3059,10 +3061,10 @@
    },
    "war-night-look": {
     "title": "Crusade War: the night (visual round 4 of 6)",
-    "status": "doing",
+    "status": "done",
     "area": "Soldiers",
     "version": "CW4",
-    "needs_you": false,
+    "needs_you": true,
     "branch": "feat/war-night-look",
     "updated": "2027-01-02",
     "order": 1
@@ -3193,35 +3195,35 @@
   },
   "branches": [
    {
-    "name": "ci/feat-war-night-look",
-    "ahead": 18,
+    "name": "ci/claude-power-visuals-death",
+    "ahead": 27,
     "behind": 0,
     "date": "2027-01-02",
-    "subject": "fix: who wakes and dies in one call drops one torch, not two",
+    "subject": "docs: how Death is made, and what was checked",
     "pushed": true
    },
    {
-    "name": "feat/war-night-look",
-    "ahead": 18,
-    "behind": 0,
-    "date": "2027-01-02",
-    "subject": "fix: who wakes and dies in one call drops one torch, not two",
-    "pushed": false
-   },
-   {
     "name": "claude/power-visuals-death",
-    "ahead": 5,
+    "ahead": 27,
     "behind": 0,
     "date": "2027-01-02",
-    "subject": "wip: Corpse Guise's shut eye on the watch's own plate",
+    "subject": "docs: how Death is made, and what was checked",
     "pushed": false
    },
    {
-    "name": "feat/passage-sounds",
-    "ahead": 3,
-    "behind": 27,
+    "name": "feat/staging",
+    "ahead": 19,
+    "behind": 0,
     "date": "2027-01-02",
-    "subject": "docs: Passage's sound, the levels as measured",
+    "subject": "docs: what the night costs, and what made it cheap",
+    "pushed": true
+   },
+   {
+    "name": "feat/war-sound-2",
+    "ahead": 9,
+    "behind": 0,
+    "date": "2027-01-02",
+    "subject": "WIP: one voice at a time, blows in bursts, some nearer than others",
     "pushed": false
    },
    {
@@ -3238,14 +3240,6 @@
     "behind": 0,
     "date": "2027-01-02",
     "subject": "ci: battle lab night2",
-    "pushed": true
-   },
-   {
-    "name": "feat/staging",
-    "ahead": 0,
-    "behind": 0,
-    "date": "2027-01-02",
-    "subject": "docs: Veil's checks, and the two old town faults that were mended",
     "pushed": true
    },
    {

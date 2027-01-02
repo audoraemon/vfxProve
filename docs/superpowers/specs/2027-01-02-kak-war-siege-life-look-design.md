@@ -1,6 +1,6 @@
 # The siege and the life round it (battle visuals, round 5 of 6)
 
-2027-01-02. Looks only. Waits for the user's approval.
+2027-01-02. Looks only. Approved by the user the same day.
 
 ## Why
 

@@ -196,6 +196,7 @@ func _die() -> void:
 	else:
 		chain_over = true
 	if DominionParts.staged(self):
+		LowAir.breath(self, body_at, 0.7, 0.3, 1.2)
 		DominionParts.motes(self, body_at, SHADE, 10)
 		DominionParts.pulse(self, body_at, 1.2, Color(0.6, 0.5, 0.8), 0.4, 1.5)
 

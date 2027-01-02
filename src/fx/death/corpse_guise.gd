@@ -278,43 +278,73 @@ func _release() -> void:
 	_ids.clear()
 
 
-## The mark over one guised person: a grey shroud over his body, head to knee, and a closed eye 8 px above his head, for as
-## long as `fx` keeps his guise. Drawn only (no simulation state); frees itself when the guise lifts or he is gone.
+## The mark over one guised person: a winding sheet of old grave linen round him, head to knee (winding_sheet.gdshader), and a closed eye over his
+## head, for as long as `fx` keeps his guise. While he lies as a body only the eye is there. Drawn only (no simulation state); frees itself when the
+## guise lifts or he is gone.
 class GuiseMark extends Node2D:
-	const EYE := Vector2(7, 4)
+	const SHADER := preload("res://shaders/winding_sheet.gdshader")
+	const SPAN_PX := Vector2(28, 40)
+	const FEET := Vector2(14, 34)
+	## The shut eye, row by row: b bone, o its dark outline, l the lid's fold and the lashes.
+	const EYE: Array[String] = ["..ooooo..", ".obbbbbo.", "obbbbbbbo", "llbbbbbll", "..lllll..", ".l..l..l."]
 	const LID := Color(0.1, 0.1, 0.12, 1.0)
+	## How long the sheet takes to wind round him (seconds).
+	const WIND := 0.7
 	var who: Person
 	var fx: CorpseGuiseFx
-	var _head := 20.0
+	var _head := 17.0
+	var _clock := 0.0
+	var _sheet: Sheet
 
 	func sync() -> void:
 		if not is_instance_valid(who):
 			return
 		position = who.foot_px()
-		var design: String = who._design()
-		if PeopleArt.has(design):
-			_head = PeopleArt.head_y(design)
+		_head = VeilCastLooks.head_of(who)
 
-	func _process(_delta: float) -> void:
+	func _ready() -> void:
+		_sheet = Sheet.new()
+		var m := ShaderMaterial.new()
+		m.shader = SHADER
+		m.set_shader_parameter(&"span", SPAN_PX)
+		m.set_shader_parameter(&"feet", FEET)
+		m.set_shader_parameter(&"seed", float((who.get_instance_id() if is_instance_valid(who) else 0) % 97))
+		_sheet.material = m
+		_sheet.show_behind_parent = true
+		add_child(_sheet)
+		_dress()
+
+	func _dress() -> void:
+		if _sheet == null:
+			return
+		_sheet.visible = is_instance_valid(fx) and is_instance_valid(who) and not fx._fallen.has(who.get_instance_id())
+		var m := _sheet.material as ShaderMaterial
+		m.set_shader_parameter(&"head", _head)
+		m.set_shader_parameter(&"clock", _clock)
+		m.set_shader_parameter(&"wound", clampf(_clock / WIND, 0.0, 1.0))
+
+	func _process(delta: float) -> void:
 		if fx == null or not is_instance_valid(fx) or not fx._keeps(who):
 			queue_free()
 			return
+		_clock += delta
 		sync()
 		visible = who.is_alive() and not who.inside
+		_dress()
 		queue_redraw()
 
 	func _draw() -> void:
 		if fx == null or not is_instance_valid(fx) or not fx._keeps(who):
 			return
-		var top := -_head
-		var knee := -_head * 0.3
-		var w := 4.0
-		var shroud := PackedVector2Array([Vector2(-w + 1, top + 2), Vector2(w - 1, top + 2), Vector2(w, knee), Vector2(-w, knee)])
-		draw_colored_polygon(shroud, Color(DeathParts.ASH, 0.55))
-		var ey := top - 8.0 - EYE.y
-		var ex := -floorf(EYE.x * 0.5)
-		# The closed eye: a bone lens with a dark lid line along its lower edge.
-		draw_rect(Rect2(ex + 1, ey, EYE.x - 2, 1), DeathParts.BONE)
-		draw_rect(Rect2(ex, ey + 1, EYE.x, 2), DeathParts.BONE)
-		draw_rect(Rect2(ex + 1, ey + 3, EYE.x - 2, 1), DeathParts.BONE)
-		draw_rect(Rect2(ex, ey + 2, EYE.x, 1), LID)
+		var at := Vector2(-4, -_head - 8.0 - EYE.size())
+		# The closed eye: a bone lid come down, its edge and lashes below.
+		for y in EYE.size():
+			for x in EYE[y].length():
+				var c := EYE[y][x]
+				if c != ".":
+					draw_rect(Rect2(at + Vector2(x, y), Vector2.ONE), DeathParts.BONE if c == "b" else LID)
+
+
+	class Sheet extends Node2D:
+		func _draw() -> void:
+			draw_texture_rect(EvernightSky.white(), Rect2(-FEET, SPAN_PX), false)

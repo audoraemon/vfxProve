@@ -7,7 +7,7 @@ extends FxTimeline
 
 const INFECT_MAX := 3
 const INFECT_R := 1.2
-const MIASMA := [Color("d0f090"), Color("90b050"), Color("5a7a30"), Color("2a3a18")]
+const MIASMA := [Color("c9c28a"), Color("99945c"), Color("656338"), Color("35351f")]
 
 
 ## Who it would infect at `at`: the nearest healthy people within reach, soldiers too, INFECT_MAX at most.
@@ -40,8 +40,11 @@ func _build() -> void:
 	var spots: Array[Vector2] = [origin]
 	for p in victims:
 		spots.append(p.ground_pos)
+	LowAir.lay(self, origin, victims)
 	for g in spots:
 		var puff := FxParts.particles(self, ctx.overhead, Iso.ground_to_screen(g), PixelParticles.Shape.PUFF, MIASMA)
+		# Thin wisps off the foul air on the stones (LowAir), not solid balls.
+		puff.modulate.a = 0.34
 		puff.drag = 1.4
 		puff.gravity = -14.0
 		puff.burst(10, {"radius": 5.0, "speed": Vector2(4, 14), "alt": Vector2(2, 12), "alt_speed": Vector2(2, 10),

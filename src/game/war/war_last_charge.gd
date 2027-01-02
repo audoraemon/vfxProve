@@ -17,6 +17,9 @@ const STRIKE_NEAR := 2.5
 const SPENT_SHARE := 2.0 / 3.0
 const OPEN_BY := 55.0
 
+## The director's cue at the strike that opens the lock (GreatMoment).
+const STRIKE := &"strike"
+
 enum State { WAITING, CALLED, RIDING, OPEN }
 
 var state := State.WAITING

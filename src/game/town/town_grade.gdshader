@@ -119,6 +119,14 @@ uniform float pall = 0.0;
 uniform vec3 pall_col = vec3(0.5);
 uniform float overcast = 0.0;
 uniform float rain = 0.0;
+// The war's mood (WarMood): a break in the closed sky. In a band round gap_line (world px, from end to end), gap_reach px wide on the ground, the mood's darkening is taken back: the
+// darks are multiplied by gap_lo, the lights by gap_hi, the colours are as full again, and no cloud's shadow lies there. gap_open 0-1: how far it is open.
+uniform float gap_open = 0.0;
+uniform vec4 gap_line = vec4(0.0);
+uniform float gap_reach = 200.0;
+uniform vec3 gap_lo = vec3(1.0);
+uniform vec3 gap_hi = vec3(1.0);
+uniform float gap_sat = 1.0;
 // A mission's sky (TownSky). storm 0-1: the sky darker, the rain harder and on a slant. snow 0-1: flakes falling. glow 0-1: a far lightning's
 // light on everything.
 uniform float storm = 0.0;
@@ -213,6 +221,21 @@ float cloud_at(vec2 screen_uv) {
 	vec2 q = (g - cloud_drift) / 8.5;
 	float n = 0.68 * inoise(q) + 0.24 * inoise(q * 2.7 + 5.0) + 0.08 * inoise(q * 7.0 + 11.0);
 	return smoothstep(0.54 - cloud_wide, 0.64 - cloud_wide, n);
+}
+
+// How far the break in the clouds is open here, 0-1: whole along the line, soft at its edge, which the clouds make uneven.
+float gap_on(vec2 screen_uv) {
+	vec2 wp = (screen_uv * view_size - view_origin) / view_zoom;
+	vec2 flat_ground = vec2(1.0, 2.0);
+	vec2 p = (wp - gap_line.xy) * flat_ground;
+	vec2 along = (gap_line.zw - gap_line.xy) * flat_ground;
+	float d = length(p - along * clamp(dot(p, along) / max(dot(along, along), 1.0), 0.0, 1.0)) / gap_reach;
+	if (d >= 1.3) {
+		return 0.0;
+	}
+	vec2 g = vec2(wp.x / 32.0 + wp.y / 16.0, wp.y / 16.0 - wp.x / 32.0) * 0.5;
+	d += 0.5 * (inoise((g - cloud_drift) / 4.0) - 0.5);
+	return gap_open * (1.0 - smoothstep(0.20, 1.0, d));
 }
 
 // Rain falling through the picture: thin slanting streaks, near ones longer and brighter, and small splashes where drops strike.
@@ -401,13 +424,14 @@ void fragment() {
 	vec3 c = texture(screen_tex, SCREEN_UV).rgb;
 	float lum = dot(c, vec3(0.299, 0.587, 0.114));
 	float t = smoothstep(split - spread, split + spread, lum);
-	vec3 g = c * gain * mix(cool, warm, t) + lift;
+	float open = gap_open > 0.0 ? gap_on(SCREEN_UV) : 0.0;
+	vec3 g = c * gain * mix(cool, warm, t) * mix(vec3(1.0), mix(gap_lo, gap_hi, t), open) + lift;
 	float around = 0.0;
 	if (local_amt > 0.0) {
 		around = dot(textureLod(screen_mip, SCREEN_UV, local_lod).rgb, vec3(0.299, 0.587, 0.114));
 		g = tone_split(g, lum - around);
 	}
-	g = mix(vec3(dot(g, vec3(0.299, 0.587, 0.114))), g, saturation);
+	g = mix(vec3(dot(g, vec3(0.299, 0.587, 0.114))), g, saturation * mix(1.0, gap_sat, open));
 	g = (g - pivot) * contrast + pivot;
 	g *= 1.0 - shoulder * smoothstep(knee, 1.0, dot(g, vec3(0.299, 0.587, 0.114)));
 	float glum = dot(g, vec3(0.299, 0.587, 0.114));
@@ -420,7 +444,7 @@ void fragment() {
 	// Nor do they fall on a power's own flames, which are light: the deep orange round a beam's heart went khaki there.
 	float near = glare_count > 0 ? glare_near(SCREEN_UV) : 0.0;
 	if (cloud > 0.0) {
-		float s = cloud * cloud_at(SCREEN_UV) * (1.0 - overcast);
+		float s = cloud * cloud_at(SCREEN_UV) * (1.0 - overcast) * (1.0 - open);
 		s *= 1.0 - near * smoothstep(0.55, 0.80, c.r) * smoothstep(0.25, 0.50, c.r - c.b);
 		g *= vec3(1.0 - s, 1.0 - 0.90 * s, 1.0 - 0.62 * s);
 		if (overcast > 0.0) {

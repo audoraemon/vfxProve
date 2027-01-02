@@ -49,8 +49,11 @@ var bridge: WarStoneBridge
 ## The battle's scars and the sky to dawn, attached by the director (attach()).
 var scars: WarScars
 var tread: WarTread
+## The host on its way: dust and steel (null without, and headless).
+var arrival: WarArrival
 var arrows: WarArrows
 var dawn: WarDawn
+var mood: WarMood
 var air: WarAir
 
 
@@ -95,6 +98,8 @@ func setup(f: WarField, town := "") -> WarFieldArt:
 	# The gate's group sorts at its north end, so the ram (and the crew) at the gate stand in front of it and the blows can be seen.
 	_gate_node = _bulk(&"gate", 0, Iso.ground_to_screen(Vector2(WarField.WALL.position.x, -3.0)))
 	_bulk(&"front", 0, Iso.ground_to_screen(Vector2(34.0, 34.0)))
+	var hay: Array[CanvasItem] = []
+	var steads: Array[Bulk] = []
 	# The farmland: the low flat things (hedges, walls, stakes, posts) under everyone; each steading and haystack stands in the sorted world at its own foot.
 	_bulk(&"farm", BACK_Z, Vector2.ZERO)
 	if not WarEngineArt.works().is_empty():
@@ -112,14 +117,16 @@ func setup(f: WarField, town := "") -> WarFieldArt:
 	for i in wrecks.size():
 		_bulk(&"wreck", 0, Iso.ground_to_screen(wrecks[i].at), i)
 	for i in WarFarm.STEADS.size():
-		_bulk(&"stead", 0, Iso.ground_to_screen(WarFarm.STEADS[i].at), i)
+		steads.append(_bulk(&"stead", 0, Iso.ground_to_screen(WarFarm.STEADS[i].at), i))
 	for i in WarVillage.HOUSES.size():
 		_bulk(&"house", 0, Iso.ground_to_screen(WarVillage.HOUSES[i].at), i)
 	if DisplayServer.get_name() != "headless":
 		add_child(WarTown.Smoke.new().setup(TownLook.active == Town.Look.NIGHT))
 	for i in WarFarm.HAYSTACKS.size():
-		_bulk(&"hay", 0, Iso.ground_to_screen(WarFarm.HAYSTACKS[i] + Vector2(0.0, 0.3)), i)
+		hay.append(_bulk(&"hay", 0, Iso.ground_to_screen(WarFarm.HAYSTACKS[i] + Vector2(0.0, 0.3)), i))
 	fire = WarFire.new().setup(f, TownLook.active == Town.Look.NIGHT)
+	fire.hay_nodes = hay
+	fire.caught.connect(func(k: int) -> void: steads[k].queue_redraw())
 	add_child(fire)
 	cheer = WarCheer.new().setup()
 	add_child(cheer)
@@ -176,13 +183,21 @@ func attach(town: Town, director: MissionDirector, crowd: Crowd) -> void:
 	air.set_gate(_blows_left)
 	bridge.fires_changed.connect(func() -> void: fire.set_posts(bridge.lit))
 	dawn = WarDawn.new().setup(town, TownLook.active == Town.Look.NIGHT)
+	if dawn.grade != null and WarMood.wanted():
+		mood = WarMood.new().watch(director, dawn, fire, 0.0 if not air.clouded() else (WarAir.CLOUD_NIGHT if dawn.night else WarAir.CLOUD_DAY))
+		add_child(mood)
 
 
-## The feet that wear the ground raise `dust` as well.
+## The feet that wear the ground raise `dust` as well; the host on its way stands in a dust bank of its own.
 func feet_raise(dust: WarDust) -> void:
 	if tread != null and DisplayServer.get_name() != "headless":
 		tread.dust = dust
 		dust.fed = true
+		if WarArrival.on and PuffArt.on():
+			arrival = WarArrival.new().setup(tread.director(), dawn != null and dawn.night)
+			arrival.mood = mood
+			add_child(arrival)
+			tread.arrival = arrival
 
 
 ## The battle clock's progress to dawn, 0 at the start to 1 at the end (the sky brightens through the town grade).
@@ -330,7 +345,8 @@ func _draw_bulk(b: Bulk) -> void:
 			var w: Dictionary = WarFieldDressing.tall(field)[b.idx]
 			WarFieldAtlas.draw(b, WarLand.picture(w.set), Vector2.ZERO, WarLand.mirrored(w))
 		&"stead":
-			WarFieldAtlas.draw(b, WarFarm.stead_sprite(WarFarm.STEADS[b.idx]), Vector2.ZERO)
+			var stead: Dictionary = WarFarm.STEADS[b.idx]
+			WarFieldAtlas.draw(b, "%s_damaged" % stead.set if fire != null and fire.stead_burns(b.idx) else WarFarm.stead_sprite(stead), Vector2.ZERO)
 		&"house":
 			WarFieldAtlas.draw(b, WarVillage.HOUSES[b.idx].set, Vector2.ZERO)
 		&"hay":

@@ -105,6 +105,11 @@ var _houses_crowd: Crowd
 var far_farms: FarFarms
 var herds: Herds
 var river_life: RiverLife
+var critters: Critters
+## What the town's trees, rocks and fences hide on screen (TownDecor.screens_of()), for the small animals.
+var screens := []
+## The barrels, crates, tables and logs that stand about (TownDecor.goods_of()), for those who give a show.
+var goods := []
 ## The instance id of the town whose look currently owns the statics (Structure.cast_shadows, TownLook.active): a
 ## town freed or torn down puts them back only while it is still the owner, so an older town never undoes a newer one's.
 static var _look_owner := 0
@@ -190,11 +195,16 @@ func build(env: EnvironmentField, ground: Node2D = null, shake: CameraShake = nu
 		pocket_art = city.pocket_art()
 		if pocket_art != null:
 			env.world_parent.add_child(pocket_art)
+	screens = []
+	goods = []
 	for d in ([] if city.pocket() else TownDecor.spots()):
 		if Herds.on() and Herds.replaces(d):
 			continue
 		if not keep_clear.is_empty() and _kept_clear_rect(Rect2(d.at - d.size.abs(), d.size.abs() * 2.0)):
 			continue
+		if not d.bake or not Herds.on() or not FarFarms.clears(d.at, not d.kind in [Decor.Kind.OAK, Decor.Kind.PINE]):
+			screens.append_array(TownDecor.screens_of(d))
+			goods.append_array(TownDecor.goods_of(d))
 		if d.bake and ground != null:
 			baked.append(d)
 			continue
@@ -323,6 +333,7 @@ func _build_look(ground: Node2D) -> void:
 	# world beside the decor. Before the light map, which takes a pool from each.
 	_add_herds()
 	_add_river()
+	_add_critters()
 	look_decor = TownLookDecor.new().setup(self, look)
 	_add_look_node(look_decor, _env.world_parent if _env.world_parent != null else null)
 	# Its lamp and lantern posts cast shadows too (round 9).
@@ -387,6 +398,26 @@ func _add_river(crowd: Crowd = null) -> void:
 	_add_look_node(river_life, _env.world_parent)
 
 
+## All that hides small things on the ground: the decor's (`screens`) and the border woods' trees.
+func hiding() -> Array:
+	var out := screens.duplicate()
+	for d in ([] if City.current().pocket() else TownDecor.border_trees()):
+		out.append_array(TownDecor.screens_of(d))
+	return out
+
+
+## The small life of the town (Critters), as the herds are.
+func _add_critters(crowd: Crowd = null) -> void:
+	if critters != null:
+		_look_nodes.erase(critters)
+		_free(critters)
+		critters = null
+	if not Critters.on() or _env.world_parent == null:
+		return
+	critters = Critters.new().setup(_env, crowd, hiding())
+	_add_look_node(critters, _env.world_parent)
+
+
 ## The living air (TownAir): the clouds' shadows and the rain in the grade, the wet on the floor under the water, the leaves over the
 ## town and on its ground.
 func _add_air(grade: TownGrade, ground: Node2D) -> void:
@@ -421,6 +452,7 @@ func attach_houses(crowd: Crowd) -> void:
 	_houses_crowd = crowd
 	_add_herds(crowd)
 	_add_river(crowd)
+	_add_critters(crowd)
 	if is_instance_valid(mood):
 		mood.crowd = crowd
 	var world: Node = _env.world_parent
@@ -584,6 +616,7 @@ func teardown() -> void:
 	far_farms = null
 	herds = null
 	river_life = null
+	critters = null
 	water = null
 	air = null
 	_release_look()

@@ -275,10 +275,11 @@ func _build_sky() -> void:
 	_wall.z_as_relative = false
 	_wall.z_index = EvernightSky.Z_AIR  # after the air in the tree: over it
 	_wall.center = origin
-	_wall.mat.set_shader_parameter(&"black", VeilParts.BLACK)
-	_wall.mat.set_shader_parameter(&"dusk", VeilParts.DUSK)
-	_wall.mat.set_shader_parameter(&"veil", VeilParts.VEIL)
-	_wall.mat.set_shader_parameter(&"silver", VeilParts.SILVER)
+	# A storm front of black smoke: broad heads that stand close together, thin at their edge.
+	_wall.mat.set_shader_parameter(&"low", 0.52)
+	_wall.mat.set_shader_parameter(&"towers", 0.50)
+	_wall.mat.set_shader_parameter(&"broad", 0.0055)
+	_wall.mat.set_shader_parameter(&"thin", 22.0)
 	track(_wall, ctx.overhead_back)
 
 

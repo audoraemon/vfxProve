@@ -1,0 +1,7 @@
+{"length": 2.6, "lufs": -19.0, "reverb": {"rt60": 1.6, "mix": 0.15, "predelay_ms": 18, "damp": 4200}, "layers": [
+  {"src": "lib:oga/35-wooden-crackshitsdestructions/wood_impact/impactwood06.mp3.flac", "at": 0.0, "cut": [0.165, 1.98], "pitch": -4, "hp": 60, "lp": 3600, "fade_in": 2.0, "fade_out": 800},
+  {"src": "lib:oga/35-wooden-crackshitsdestructions/wood_impact/impactwood09.mp3.flac", "at": 0.0, "cut": [0.095, 1.01], "pitch": -5, "gain_db": -2, "hp": 100, "lp": 2800, "fade_in": 2.0, "fade_out": 360.0},
+  {"src": "lib:oga/moving-boulder/boulder_drop_0.ogg", "at": 0.0, "onset": true, "pitch": -1, "gain_db": -9, "hp": 60, "lp": 520, "fade_in": 3.0, "fade_out": 400},
+  {"src": "lib:oga/80-cc0-rpg-sfx/80-CC0-RPG-SFX_0/chain_01.ogg", "at": 0.03, "onset": true, "pitch": -3, "gain_db": -9, "hp": 250, "lp": 5000, "fade_in": 3.0, "fade_out": 500},
+  {"src": "lib:oga/75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_rock_falling_03.ogg", "at": 0.1, "onset": true, "pitch": -3, "gain_db": -11, "lp": 3500, "fade_in": 3.0, "fade_out": 400}
+]}

@@ -10,8 +10,8 @@ extends FxTimeline
 ## touched) and is the person again. In the dark the soldiers' shadows fade where they stand -- those soldiers are taken (Crowd.take(),
 ## kind &"shade": no body, no remain, no sound; C12) -- and the citizens wake as in the light. The dead are skipped.
 ## Quiet: no danger, no fright, no alarm, no cue. Its dusk is laid at the cast, radius its own (VeilParts.land(); VB0).
-## Drawn: the person's own sprite as a flat BLACK silhouette (self_modulate) with a thin SILVER edge (an Edge drawn behind it), and where
-## they stood when the shadow rose, a faint lying outline that only the god sees.
+## Drawn: the person's own sprite as a flat BLACK silhouette (self_modulate) with the light on its upper left edge (an Edge drawn behind it),
+## and where they stood when the shadow rose, what is left of it on the stones, that only the god sees.
 ## Teardown: every status this cast still holds is lifted and every look given back in _finish() AND in _exit_tree(); an early end
 ## takes nobody.
 
@@ -20,16 +20,18 @@ const T_RISE := 1.0
 const KEY := &"shadow"
 ## How long a shadow lies down at the end before the person gets up.
 const LIE := 1.5
-const RISE := [Color("b98cff"), Color("3b1470"), Color("07050c"), Color(0.03, 0.02, 0.05, 0.5)]
+const RISE := [Color("4d5068"), Color("262838"), Color("0c0c14"), Color(0.03, 0.03, 0.05, 0.5)]
+## What the light finds of a shadow that stands: its edge toward the upper left.
+const EDGE := Color(0.60, 0.615, 0.72)
 ## The lying outline: over the ground's own pieces, and how strong (VRB1: drawn where he stood at last, so a little stronger).
 const MARK_Z := 3
-const MARK_A := 0.34
+const MARK_A := 0.5
 ## Level 5, The Shadows Keep Watch: at most this many join a cast, each within JOIN_R of a shadow of it, polled every TICK.
 const JOIN_MOST := 12
 const JOIN_R := 1.0
 const TICK := 0.25
 const EYE_KEY := "shadowplay"
-const FADE := [Color("cfd3e6"), Color("3b1470"), Color("07050c"), Color(0.03, 0.02, 0.05, 0.4)]
+const FADE := [Color("8d90a6"), Color("262838"), Color("0c0c14"), Color(0.03, 0.03, 0.05, 0.4)]
 
 ## How many became shadows, how many lay down and woke at the end, and how many were taken (dark).
 var shadows := 0
@@ -87,16 +89,10 @@ func _build() -> void:
 	at(T_RISE + lv_span, _end)
 	if not DominionParts.staged(self):
 		return
-	var mark := FxParts.rings(self, origin, _r, VeilParts.VEIL, 2, 30.0)
-	mark.set_param("scan", 0.0)
-	mark.tween_param("reveal", 0.0, 1.0, T_RISE, 0.0, Tween.TRANS_SINE, Tween.EASE_OUT)
-	mark.life = T_RISE + 0.1
-	# The cast's look (Veil review, spec 5): a dark ripple crosses the ground out to the reach before the shadows rise.
+	# The cast's look: a front of shade runs out over the ground to the reach before the shadows rise.
 	var wave := VeilCastLooks.Wave.new()
 	wave.kind = VeilCastLooks.Wave.Kind.RIPPLE
 	wave.r = _r
-	wave.rim = Color(VeilParts.VEIL, 0.7)
-	wave.fill = Color(VeilParts.BLACK, 0.45)
 	wave.grow = T_RISE * 0.8
 	wave.hold = 0.2
 	wave.fade = 0.5
@@ -317,11 +313,14 @@ func _notification(what: int) -> void:
 		_undo()
 
 
-## A thin SILVER edge round the person's silhouette: his own white silhouette frame drawn one pixel out on each side, behind him.
+## The light on a standing shadow: his own white silhouette frame drawn one pixel up and one to the left behind him, where the light comes
+## from, a fainter one on the far side so that he is found on dark ground too, and shreds of the Dark coming off him.
 class Edge extends Node2D:
 	var person: Person
+	var _clock := 0.0
 
-	func _process(_delta: float) -> void:
+	func _process(delta: float) -> void:
+		_clock += delta
 		queue_redraw()
 
 	func _draw() -> void:
@@ -330,12 +329,17 @@ class Edge extends Node2D:
 		var sil := ShadowPlayFx.sil_of(person)
 		if sil.size == Vector2.ZERO:
 			return
-		var c := Color(VeilParts.SILVER, 0.85)
-		for d: Vector2 in [Vector2(-1, 0), Vector2(1, 0), Vector2(0, -1), Vector2(0, 1)]:
-			draw_texture_rect_region(person.drawn_atlas, Rect2(person.drawn_dst.position + d, person.drawn_dst.size), sil, c, false, false)
+		var dst := person.drawn_dst
+		for i in 3:
+			var k := fposmod(_clock * 0.55 + float(i) * 0.37, 1.0)
+			var at := Vector2(dst.get_center().x + sin(_clock * 1.3 + float(i) * 2.4) * dst.size.x * 0.22, lerpf(dst.end.y - dst.size.y * 0.5, dst.position.y, k))
+			draw_rect(Rect2(at.round(), Vector2(2, 2) if k < 0.5 else Vector2.ONE), Color(VeilParts.BLACK, 0.75 * (1.0 - k)))
+		draw_texture_rect_region(person.drawn_atlas, Rect2(dst.position + Vector2(1, 0), dst.size), sil, Color(ShadowPlayFx.EDGE, 0.30), false, false)
+		for d: Vector2 in [Vector2(-1, 0), Vector2(0, -1)]:
+			draw_texture_rect_region(person.drawn_atlas, Rect2(dst.position + d, dst.size), sil, Color(ShadowPlayFx.EDGE, 0.92), false, false)
 
 
-## Where the person stood when the shadow rose: his silhouette lying on its side, faint, for the god's eyes.
+## Where the person stood when the shadow rose: what is left of it on the stones, lying away from the light, for the god's eyes.
 class Mark extends Node2D:
 	var _sil := Rect2()
 	var _dst := Rect2()
@@ -349,8 +353,8 @@ class Mark extends Node2D:
 	func _draw() -> void:
 		if _sil.size == Vector2.ZERO or _dst.size == Vector2.ZERO:
 			return
-		draw_set_transform(Vector2.ZERO, -PI * 0.5, Vector2.ONE)
-		draw_texture_rect_region(_atlas, _dst, _sil, Color(VeilParts.VEIL, ShadowPlayFx.MARK_A), false, false)
+		draw_set_transform_matrix(Transform2D(Vector2(1, 0), Vector2(-1.15, -0.34), Vector2.ZERO))
+		draw_texture_rect_region(_atlas, _dst, _sil, Color(VeilParts.BLACK, ShadowPlayFx.MARK_A), false, false)
 
 
 ## The white silhouette frame of what `p` drew last (PeopleArt's silhouette block sits beside the frame's), or an empty rect.

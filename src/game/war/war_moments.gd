@@ -116,6 +116,8 @@ func _arrow_landed(from: Vector2, to: Vector2, kind: int) -> void:
 		_clash_n += 1
 		if d != null and is_instance_valid(d.dust) and _clash_n % CLASH_EVERY == 0 and not WarWallWalk.on_walk(to):
 			d.dust.add(to)
+	if d != null and is_instance_valid(d._snd):
+		d._snd.ear.arrow_in(to)
 	var burns := d != null and is_instance_valid(d.torches) and d.shots != null and d.shots.volley != null and d.shots.volley.last_burnt
 	if d != null and d.arrow_in_engine(from, to):
 		if burns:
@@ -169,8 +171,10 @@ func _blow(a: Person, b: Person) -> void:
 	if b.shoots() or not a._in_view():
 		return
 	var design := b.design_worn()
-	sparks.blow(b.ground_pos, a.ground_pos, WarFight.arm_of(design), WarFight.meets(a.design_worn()), maxf(a.deck_h, b.deck_h))
+	var met := sparks.blow(b.ground_pos, a.ground_pos, WarFight.arm_of(design), WarFight.meets(a.design_worn()), maxf(a.deck_h, b.deck_h))
 	var d := _director()
+	if d != null and is_instance_valid(d._snd):
+		d._snd.ear.blow(a.ground_pos, WarFight.arm_of(design), met)
 	if d == null or not is_instance_valid(d.dust) or a.deck_h > 0.0 or WarLand.wet(a.ground_pos):
 		return
 	_clash_n += 1

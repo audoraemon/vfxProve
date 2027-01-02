@@ -28,9 +28,10 @@ const FOLD := 0.6
 ## The silent kill kind (Crowd.SILENT_KINDS).
 const KIND := &"void"
 
-## The look (spec 6; looks only: nothing here decides who or what is taken, or when). The circle is a hole: a funnel on the ground
-## (SH_HOLE) with an apron of APRON ground units round its rim whose dust and loose ground are drawn in over the edge, and TENDRILS
-## of dark reaching up over the rim and curling inward (in the y-sorted world, so the town's houses stand in front of the far ones).
+## The look (spec 6, redrawn 2027-01-01: power-visuals-veil-death; looks only: nothing here decides who or what is taken, or when). The
+## circle is the ground going out (SH_HOLE): the living shadow lies torn round it, up to APRON ground units out, the paving sinks stone by stone
+## at its edge, and inside stands a black mist that draws slowly in. TENDRILS fingers of it feel up over the edge and curl inward (in the
+## y-sorted world, so the town's houses stand in front of the far ones), and it climbs the walls of every house it has reached (DarkLap).
 ## For HEAVE before full size the ground heaves and the dark rises from it (VRD7): a rim of darkness (EvernightSky.Wall, RIM_H pixels
 ## tall) stands up at the circle's edge and closes in to the middle, everything behind it, ground, houses and people, going black
 ## (SH_UNDER, over the town), the tendrils pulled down with it. At full size the whole circle is under, so the fold's removals go
@@ -38,17 +39,19 @@ const KIND := &"void"
 ## (a shallow scorched bowl, BareEarth.SHADER).
 const HEAVE := 1.4
 const RIM_H := 210.0
+## How high the bank behind the rim stands (px): over the eaves of a house.
+const UNDER_H := 46.0
 const DRAIN_FROM := 0.4
 const APRON := 2.2
 const TENDRILS := 22
 const SH_HOLE := preload("res://shaders/swallow_hole.gdshader")
 const SH_UNDER := preload("res://shaders/swallow_under.gdshader")
-## Dust and loose ground drawn in over the rim (spawns a second), and their colours: street dust going into the violet dark.
+## Dust and loose ground drawn in over the rim (spawns a second), and their colours: street dust going out in the dark.
 const DUST_RATE := 34.0
 const CHUNK_RATE := 6.0
-const DUST_LIFE := [Color(0.40, 0.35, 0.30, 0.9), Color(0.33, 0.29, 0.27, 0.85), Color(0.22, 0.13, 0.30, 0.65),
-	Color(0.11, 0.05, 0.17, 0.35)]
-const CHUNK_LIFE := [Color("4b4440"), Color("3a3432"), Color("261d2e"), Color(0.08, 0.04, 0.12, 0.6)]
+const DUST_LIFE := [Color(0.52, 0.47, 0.40, 0.9), Color(0.38, 0.34, 0.31, 0.85), Color(0.20, 0.185, 0.20, 0.7),
+	Color(0.08, 0.075, 0.10, 0.45)]
+const CHUNK_LIFE := [Color("8a7f70"), Color("5d554d"), Color("332f31"), Color(0.07, 0.065, 0.09, 0.7)]
 
 ## The sound (review pass 2, spec 4; sound only: nothing here decides who or what is taken, or when). The cast opens deep (v_swallow);
 ## a low rumble (CUE_LOOP, one voice) is held from the cast to the fold, swelling with the circle from RUMBLE_FROM_DB under its catalog
@@ -84,6 +87,8 @@ var _batched := false
 ## the loose ground over the town, the closing rim and the dark under it over everything.
 var _hole: QuadFx
 var _tendrils: Array[SwallowTendril] = []
+## The dark at the feet of the houses it has reached.
+var _laps: Array[DarkLap] = []
 var _dust: PixelParticles
 var _chunks: PixelParticles
 var _under: QuadFx
@@ -147,20 +152,18 @@ func _build_look() -> void:
 		_hole = FxParts.quad(self, SH_HOLE, Vector2.ONE * (full_r + APRON) * 2.0, ctx.ground)
 		_hole.position = origin
 		_hole.z_index = 7  # over the town's lamp pools (absolute -4): light does not lie on a hole
-		_hole.set_param("apron", APRON / (full_r + APRON))
+		_hole.set_param("reach", full_r + APRON)
+		VeilCastLooks.tell_ground(_hole.mat, origin)
 		_hole.set_param("hole", 0.0)
 		_hole.set_param("open", 0.0)
 		_hole.set_param("seed", float(_look_seed() % 97))
-		_hole.set_param("black", VeilParts.BLACK)
-		_hole.set_param("dusk", VeilParts.DUSK)
-		_hole.set_param("veil", VeilParts.VEIL)
-		_hole.set_param("silver", VeilParts.SILVER)
 	if ctx.world != null:
 		for k in TENDRILS:
 			var td := SwallowTendril.new()
 			td.k = k
 			td.height = 52.0 + 44.0 * fposmod(float(k) * 0.754878, 1.0)
 			_tendrils.append(track(td, ctx.world) as SwallowTendril)
+		_laps = DarkLap.round_houses(self, origin, full_r, _look_seed())
 	if ctx.overhead_back != null:
 		var sp := Iso.ground_to_screen(origin)
 		_dust = _particles(PixelParticles.Shape.SQUARE, DUST_LIFE, sp, 1)
@@ -169,24 +172,19 @@ func _build_look() -> void:
 		_chunks.shadows = true
 		# The dark under the closing rim: a quad over the circle's ellipse (and a margin) with the rim's wall just above it.
 		var semi := Iso.radius_to_screen(full_r + 1.5)
-		_under = FxParts.quad(self, SH_UNDER, semi * 2.0, ctx.overhead_back)
+		var box := semi * 2.0 + Vector2(0, UNDER_H * 1.4)
+		_under = FxParts.quad(self, SH_UNDER, box, ctx.overhead_back, Vector2(0.5, 1.0 - semi.y / box.y))
 		_under.position = sp
 		_under.z_index = 1
 		_under.visible = false
 		_under.set_param("center", origin)
 		_under.set_param("seed", float(_look_seed() % 89))
-		_under.set_param("black", VeilParts.BLACK)
-		_under.set_param("dusk", VeilParts.DUSK)
-		_under.set_param("veil", VeilParts.VEIL)
+		_under.set_param("high", UNDER_H)
 		_rim = EvernightSky.Wall.new()
 		_rim.z_index = 2
 		_rim.center = origin
 		_rim.height = RIM_H
 		_rim.rise_with_front = false
-		_rim.mat.set_shader_parameter(&"black", VeilParts.BLACK)
-		_rim.mat.set_shader_parameter(&"dusk", VeilParts.DUSK)
-		_rim.mat.set_shader_parameter(&"veil", VeilParts.VEIL)
-		_rim.mat.set_shader_parameter(&"silver", VeilParts.SILVER)
 		track(_rim, ctx.overhead_back)
 
 
@@ -261,10 +259,12 @@ func _look(delta: float) -> void:
 		var a := float(td.k) * TAU / float(TENDRILS) + 0.09 * sin(t * 0.3 + float(td.k))
 		td.position = Iso.ground_to_screen(origin + Vector2.from_angle(a) * front * 0.985)
 		td.inward = centre - td.position
-		td.clock = t
 		td.reach = opened * clampf(0.35 + r / 8.0, 0.35, 1.0) * (1.0 - closing) * (1.0 - folded)
 		td.fade = opened * (1.0 - folded)
-		td.queue_redraw()
+		td.tell(t)
+	for lap in _laps:
+		if is_instance_valid(lap):
+			lap.reach(r * opened, 1.0 - folded)
 	if heave > 0.0 and not _heaved:
 		_heaved = true
 		_heave_burst(r)
@@ -608,10 +608,11 @@ func _take_building(s: Structure) -> void:
 	removed += 1
 
 
-## A tendril of the dark (screen pixels, standing on the rim; in the y-sorted world, so the houses before it hide its foot): it
-## reaches up, curls in over the hole and sinks back, on its own phase. Drawn only; the cast sets where it stands each frame.
+## A finger of the dark (screen pixels, standing on the rim; in the y-sorted world, so the houses before it hide its foot): black smoke that
+## feels its way up, curls in over the hole, comes apart in shreds at its tip and sinks back, on its own phase. Drawn only; the cast sets where
+## it stands each frame. One call to the renderer.
 class SwallowTendril extends Node2D:
-	const SEGMENTS := 8
+	const SEGMENTS := 15
 	var k := 0
 	## Its full height in pixels, toward the middle of the hole, the cast's clock, and how far it reaches now (0 = gone).
 	var height := 40.0
@@ -620,35 +621,48 @@ class SwallowTendril extends Node2D:
 	var reach := 0.0
 	## How strongly it shows (0 = gone).
 	var fade := 1.0
+	## It is drawn anew this often, each finger in its own turn: working one out costs more than showing it, and it moves slowly.
+	const EVERY := 1.0 / 24.0
+	var _beat := -1
+
+	## The cast's clock is at `t`.
+	func tell(t: float) -> void:
+		var beat := floori(t / EVERY + fposmod(float(k) * 0.618034, 1.0))
+		if beat != _beat:
+			_beat = beat
+			clock = t
+			queue_redraw()
 
 	func _draw() -> void:
-		var c := fposmod(clock * 0.42 + float(k) * 0.618034, 1.0)
+		var c := fposmod(clock * 0.30 + float(k) * 0.618034, 1.0)
 		var grow := sin(c * PI)
 		var span := height * grow * reach
-		if span < 2.0:
+		if span < 3.0:
 			return
-		var curl := smoothstep(0.2, 0.85, c)
+		var curl := smoothstep(0.15, 0.85, c)
 		var inw := inward.normalized() if inward.length() > 0.01 else Vector2.UP
 		var side := Vector2(-inw.y, inw.x)
-		var pts := PackedVector2Array()
+		var mid := PackedVector2Array()
+		var wide := PackedFloat32Array()
+		var thick := PackedFloat32Array()
 		for j in SEGMENTS + 1:
 			var u := float(j) / float(SEGMENTS)
-			pts.append(Vector2(0.0, -span * u * (1.0 - 0.5 * curl * u)) + inw * span * curl * u * u * 0.9
-				+ side * sin(u * 4.0 + clock * 2.3 + float(k)) * 3.0 * u)
-		for pass_i in 2:
-			var col := Color(VeilParts.VEIL, 0.5 * fade) if pass_i == 0 else Color(VeilParts.BLACK, 0.95 * fade)
-			var grow_w := 1.5 if pass_i == 0 else 0.0
-			for j in SEGMENTS:
-				var a := pts[j]
-				var b := pts[j + 1]
-				var nrm := (b - a).normalized()
-				nrm = Vector2(-nrm.y, nrm.x)
-				var wa := lerpf(7.0, 1.0, float(j) / float(SEGMENTS)) + grow_w
-				var wb := lerpf(7.0, 1.0, float(j + 1) / float(SEGMENTS)) + grow_w
-				draw_primitive(PackedVector2Array([(a - nrm * wa).round(), (b - nrm * wb).round(), (b + nrm * wb).round(),
-					(a + nrm * wa).round()]), PackedColorArray([col, col, col, col]), PackedVector2Array())
-		if grow > 0.5:
-			draw_rect(Rect2(pts[SEGMENTS].round(), Vector2.ONE), Color(VeilParts.SILVER, 0.8 * fade))
+			mid.append(Vector2(0.0, -span * 1.15 * u * (1.0 - 0.5 * curl * u * u)) + inw * span * 1.15 * curl * pow(u, 2.4)
+				+ side * sin(u * 5.2 - clock * 1.7 + float(k)) * 7.5 * u * (1.0 - 0.35 * u))
+			# Broad at the foot, where it wells out of the dark, and drawn out long to the tip, which comes apart.
+			wide.append(maxf((lerpf(5.2, 1.1, pow(u, 0.85)) + 1.2 * exp(-u * 8.0)) * minf(1.0, span / 26.0), 0.8))
+			thick.append(1.0 - 0.6 * smoothstep(0.78, 1.0, u))
+		# It stands in a flat pool of its own on the stones (rows of whole pixels, not a ball).
+		var pool := 13.0 * minf(1.0, span / 26.0)
+		for row in range(-3, 5):
+			var half := roundf(pool * sqrt(maxf(1.0 - pow((float(row) - 0.5) / 4.5, 2.0), 0.0)))
+			draw_rect(Rect2(-half, float(row), half * 2.0, 1.0), Color(0.022, 0.020, 0.032, 0.9 * fade))
+		VeilCastLooks.strand(self, mid, wide, thick, clock, 17.0, float(k), fade, 0.75, 0.3)
+		# Shreds that have come off the tip.
+		for j in 4:
+			var go := fposmod(clock * 0.55 + float(j) * 0.25 + float(k) * 0.37, 1.0)
+			var p := (mid[SEGMENTS] + Vector2(sin(float(j) * 2.1 + float(k)) * 5.0 + 5.0 * go, -3.0 - 13.0 * go)).round()
+			draw_rect(Rect2(p, Vector2.ONE * (2.0 if go < 0.45 else 1.0)), Color(VeilCastLooks.SMOKE_BODY, (0.75 - 0.5 * go) * fade * grow))
 
 
 ## Bare dark earth where the dark closed: a shallow scorched bowl on the ground (its shader), kept for the mission. A lasting
@@ -664,8 +678,6 @@ class BareEarth extends Node2D:
 		add_to_group(SolarisPit.GROUP)
 		var mat := ShaderMaterial.new()
 		mat.shader = SHADER
-		mat.set_shader_parameter("dusk", VeilParts.DUSK)
-		mat.set_shader_parameter("veil", VeilParts.VEIL)
 		material = mat
 
 	func _draw() -> void:
@@ -674,5 +686,8 @@ class BareEarth extends Node2D:
 			img.fill(Color.WHITE)
 			_white = ImageTexture.create_from_image(img)
 		(material as ShaderMaterial).set_shader_parameter("seed", fposmod(at.x * 3.7 + at.y * 1.9, 50.0))
-		var span := r * 1.06
+		var span := r + 1.0
+		(material as ShaderMaterial).set_shader_parameter("reach", span)
+		VeilCastLooks.tell_ground(material, at)
+		(material as ShaderMaterial).set_shader_parameter("r", r)
 		draw_texture_rect(_white, Rect2(at - Vector2(span, span), Vector2(span, span) * 2.0), false)

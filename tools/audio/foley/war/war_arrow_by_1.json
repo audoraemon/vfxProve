@@ -1,0 +1,3 @@
+{"length": 0.7, "lufs": -19.0, "reverb": {"rt60": 0.5, "mix": 0.05, "predelay_ms": 18, "damp": 4200}, "layers": [
+  {"src": "lib:oga/medieval-sound-effects-weapon-textures/x/Scythian Recurve Arrow Pass.wav", "at": 0.0, "cut": [0.49, 1.04], "pitch": -1, "hp": 220, "lp": 8000, "fade_in": 40, "fade_out": 220}
+]}

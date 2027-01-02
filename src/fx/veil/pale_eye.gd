@@ -16,9 +16,9 @@ const EDGE_MARGIN := 12.0
 const HEAD := Vector2(0.0, -34.0)
 const FADE := 0.4
 const WHITE := Color("e9e4ff")
-const RIM := Color("5a2aa8")
-const IRIS := Color("b98cff")
-const PUPIL := Color("07050c")
+
+## The eye's three pictures, painted at the first look.
+static var _looks: Array[ImageTexture] = []
 
 ## Every eye ever opened: {"id": person instance id, "key": the power's key, "fx": the cast's (owner's) instance id, "at": crowd clock}.
 ## Kept after an eye closes (the ledger of who the dark saw).
@@ -288,33 +288,82 @@ func _draw() -> void:
 		var on := xf * local
 		var a := float(d["a"])
 		if view.has_point(on):
-			_eye(local, a, 1.0)
+			_eye(local, a, int(d["id"]) % 97)
 		else:
 			var at := edge_point(view, on)
 			var dir := (on - view.get_center()).normalized()
 			var l := inv * at
-			_eye(l, a, 1.0)
+			_eye(l, a, int(d["id"]) % 97)
 			var tip := l + (inv.basis_xform(dir)).normalized() * 11.0
 			var side := inv.basis_xform(dir).orthogonal().normalized() * 3.5
 			draw_colored_polygon(PackedVector2Array([tip, l + side + inv.basis_xform(dir).normalized() * 5.0, l - side + inv.basis_xform(dir).normalized() * 5.0]), Color(WHITE, 0.8 * a))
 			_edges += 1
 
 
-## One almond eye centred at `c`, `k` times its size, at alpha `a`.
-func _eye(c: Vector2, a: float, k: float) -> void:
-	var pulse := 0.85 + 0.15 * sin(_clock * 4.0)
-	var top := PackedVector2Array()
-	var bottom := PackedVector2Array()
-	for i in 9:
-		var x := lerpf(-6.0, 6.0, float(i) / 8.0)
-		var h := 3.0 * (1.0 - pow(x / 6.0, 2.0))
-		top.append(c + Vector2(x, -h) * k)
-		bottom.append(c + Vector2(x, h) * k)
-	bottom.reverse()
-	var outline := PackedVector2Array(top)
-	outline.append_array(bottom)
-	draw_colored_polygon(outline, Color(WHITE, 0.92 * a))
-	draw_polyline(top, Color(RIM, a), 1.0)
-	draw_polyline(bottom, Color(RIM, a), 1.0)
-	draw_circle(c, 2.2 * k, Color(IRIS, a * pulse))
-	draw_circle(c, 1.1 * k, Color(PUPIL, a))
+## One wet eye centred at `c`, at alpha `a`: it opens out of a little dark, looks down at him and blinks now and then (`own` keeps the eyes
+## from blinking together).
+func _eye(c: Vector2, a: float, own := 0) -> void:
+	var lid := 2
+	var beat := fposmod(_clock * 0.21 + float(own) * 0.618034, 1.0)
+	if a < 0.34 or beat < 0.012 or (beat > 0.030 and beat < 0.042):
+		lid = 1
+	elif beat < 0.030:
+		lid = 0
+	var tex := _look(lid)
+	draw_texture(tex, (c - tex.get_size() * 0.5).round(), Color(1.0, 1.0, 1.0, a))
+
+
+## The eye's picture with its lids shut (0), half open (1) or open (2), painted once, pixel by pixel: the white round as a ball, in shade
+## under the upper lid and toward the right; the iris with its dark rim, lighter low down where the light comes through; the drop of light;
+## the lids' dark edges, and a little of the Dark round it.
+static func _look(lid: int) -> ImageTexture:
+	if _looks.is_empty():
+		for k in 3:
+			_looks.append(ImageTexture.create_from_image(_paint([0.0, 0.5, 1.0][k])))
+	return _looks[lid]
+
+
+## One such picture, its upper lid `open` (0..1), `k` times as large as the eye over a man's head.
+static func _paint(open: float, k := 1.0) -> Image:
+	var img := Image.create(roundi(20.0 * k) + 1, roundi(14.0 * k) + 1, false, Image.FORMAT_RGBA8)
+	for y in img.get_height():
+		for x in img.get_width():
+			var p := Vector2(float(x) / k - 10.0, float(y) / k - 7.0)
+			var arch := maxf(1.0 - pow(p.x / 7.4, 2.0), 0.0)
+			var top := -lerpf(-0.6, 4.1, open) * arch
+			var low := 2.9 * arch
+			var c := Color(0, 0, 0, 0)
+			if open <= 0.0 and arch > 0.0 and p.y > -2.9 * arch and p.y < low + 0.3:
+				# Shut: the lid itself, dim, round over the ball, and the black line where it lies on the lower one.
+				var skin := 0.47 - 0.020 * (p.x + 7.0) - 0.030 * absf(p.y + 1.2)
+				c = Color(skin, skin * 0.93, skin * 1.12)
+				if p.y < -2.9 * arch + 0.95:
+					c = c.darkened(0.62)  # the fold over it
+				elif p.y > low - 0.6:
+					c = Color(0.02, 0.018, 0.03)
+			elif open <= 0.0 and arch > 0.10 and p.y >= low + 0.3 and p.y < low + 2.0 * arch + 0.3:
+				# Its lashes, spread out over the shade under the eye.
+				var root := p.x - 0.16 * p.x * (p.y - low) / 2.0
+				c = Color(0.02, 0.018, 0.03) if absf(fposmod(root + 1.3, 2.6) - 1.3) < 0.45 else Color(0.185, 0.17, 0.225)
+			elif arch > 0.0 and p.y > top and p.y < low:
+				# The ball of the eye.
+				var v := 0.86 - 0.030 * (p.x + 7.0) - 0.05 * absf(p.y)
+				if p.y < top + 1.4:
+					v -= 0.30
+				c = Color(v, v * 0.985, minf(v * 1.07, 1.0))
+				var d := Vector2(p.x, p.y - 0.3).length()
+				if d < 3.1:
+					c = Color("231c33") if d > 2.4 else Color("6c5f92") if p.y < 0.5 else Color("a092c8")
+					if absf(p.x) < 0.8 and absf(p.y - 0.2) < 2.1:
+						c = Color("08060d")
+					if absf(p.x + 1.0) < 0.5 and absf(p.y + 1.0) < 0.5 and open > 0.9:
+						c = Color("ffffff")
+			elif arch > 0.0 and p.y > top - 1.2 and p.y < low + 1.2:
+				c = Color(0.05, 0.045, 0.075) if p.y < 0.0 or open <= 0.0 else Color(0.20, 0.18, 0.27)
+			else:
+				# The Dark it looks out of.
+				var e := Vector2(p.x / 9.6, p.y / 6.2).length() + 0.14 * sin(float(x) * 0.95 + float(y) * 0.6) * cos(float(y) * 0.8 - float(x) * 0.3)
+				if e < 1.0:
+					c = Color(0.03, 0.03, 0.05, 0.62 if e < 0.84 else 0.34)
+			img.set_pixel(x, y, c)
+	return img

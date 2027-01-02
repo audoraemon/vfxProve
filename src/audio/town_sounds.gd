@@ -31,11 +31,16 @@ const LOOPS := {
 	&"rain_roof": {"voices": 2, "reach": 0.9, "night": 0.0},
 	&"cart_loop": {"voices": 2, "reach": 0.95, "night": 0.0},
 	&"market_loop": {"voices": 1, "reach": 1.2, "night": -4.0},
+	&"street_lute": {"voices": 1, "reach": 0.95, "night": -2.0},
+	&"street_fiddle": {"voices": 1, "reach": 0.95, "night": -2.0},
+	&"street_drum": {"voices": 1, "reach": 0.95, "night": -2.0},
 }
+## What plays the music of the street (StreetLife.shows()): the act, and its tune.
+const TUNES := {&"lute": &"street_lute", &"fiddle": &"street_fiddle", &"drum": &"street_drum", &"ring": &"street_drum"}
 ## The market is heard from the middle of its people, when this many stand calm before its stalls or behind them; within so far of a stall.
 const MARKET_FROM := 6
 const MARKET_NEAR := 1.6
-## A donkey's hooves are heard within this; four beats to its walk (CartTraffic.STRIDE), and one so softer than the next (dB).
+## A donkey's hooves are heard within this; four beats to its walk (CartTraffic.stride_of()), and one so softer than the next (dB).
 const HOOF_REACH := 0.8
 const HOOF_REST := 0.09
 const RAINS := [&"rain_river", &"rain_roof"]
@@ -66,7 +71,18 @@ const CALLS := {
 	&"rooster_crow": {"day": Vector2(55.0, 120.0), "night": Vector2.ZERO, "reach": 2.2},
 	&"sheep_baa": {"day": Vector2(5.0, 14.0), "night": Vector2(25.0, 60.0), "reach": 1.3},
 	&"cow_moo": {"day": Vector2(9.0, 24.0), "night": Vector2(40.0, 90.0), "reach": 1.4},
+	&"goose_honk": {"day": Vector2(9.0, 26.0), "night": Vector2.ZERO, "reach": 1.1},
+	&"goat_bleat": {"day": Vector2(8.0, 22.0), "night": Vector2(50.0, 110.0), "reach": 1.1},
+	&"pig_grunt": {"day": Vector2(4.0, 11.0), "night": Vector2(30.0, 80.0), "reach": 0.8},
+	&"raven_caw": {"day": Vector2(12.0, 34.0), "night": Vector2.ZERO, "reach": 1.3},
+	&"dove_coo": {"day": Vector2(6.0, 18.0), "night": Vector2.ZERO, "reach": 0.8},
+	&"kids_play": {"day": Vector2(3.0, 8.0), "night": Vector2.ZERO, "reach": 1.0},
 }
+## Whose call it is (Critters.KINDS).
+const CRIES := {&"goose_honk": "goose", &"goat_bleat": "goat", &"pig_grunt": "pig", &"raven_caw": "raven", &"dove_coo": "pigeon"}
+## Birds that fly up together are heard once, and what it sounds like.
+const RISES := {"pigeon": &"pigeon_flush", "raven": &"raven_caw"}
+const CHEER_REACH := 1.2
 ## A duck that dips its head is heard within this, and not another for so many seconds.
 const DIP_REACH := 0.8
 const DIP_REST := 1.6
@@ -133,6 +149,9 @@ var _steps := {}
 var _yards: Array[Vector2] = []
 var _bolting := {}
 var _flushed := false
+var _risen := {}
+## Who was last asked for the street's cheers.
+var _street: StreetLife
 ## The ducks that have their heads under now (instance ids).
 var _dipped := {}
 
@@ -220,6 +239,10 @@ func step(delta: float) -> void:
 ## The town as heard from `centre` (a screen point) with `reach` px to the screen's corner at `zoom`.
 func hear(delta: float, centre: Vector2, reach: float, zoom: float) -> void:
 	_clock += delta
+	if _crowd.street != _street:
+		_street = _crowd.street
+		if is_instance_valid(_street):
+			_street.cheered.connect(_on_cheered)
 	_turn = (_turn + 1) % (_cues.size() + 1)
 	if _turn < _cues.size():
 		_assign(_cues[_turn], centre, reach)
@@ -281,6 +304,11 @@ func sources(cue: StringName, g: Vector2) -> Array:
 			var there := market()
 			if there != Vector2.INF:
 				out.append(["market", Iso.ground_to_screen(there)])
+		&"street_lute", &"street_fiddle", &"street_drum":
+			if is_instance_valid(_crowd.street):
+				for s: Array in _crowd.street.shows():
+					if TUNES.get(s[0], &"") == cue:
+						out.append(["%s %s" % s, Iso.ground_to_screen(s[1])])
 		_:
 			for s: Variant in _stands.get(cue, []):
 				if is_instance_valid(s) and not s.destroyed:
@@ -492,7 +520,7 @@ func _hooves(centre: Vector2, reach: float, zoom: float) -> void:
 		for c in _crowd.carts.carts:
 			if c.kind != CartTraffic.Kind.DONKEY or not c.walks:
 				continue
-			var beat := int(c.walked / CartTraffic.STRIDE * 4.0)
+			var beat := int(c.walked / CartTraffic.stride_of(c) * 4.0)
 			var id := c.get_instance_id()
 			now[id] = beat
 			if beat != int(_steps.get(id, beat)) and Iso.ground_to_screen(c.beast).distance_to(centre) / reach < HOOF_REACH:
@@ -519,12 +547,34 @@ func callers(cue: StringName) -> PackedVector2Array:
 		&"hen_cluck", &"rooster_crow":
 			for y in _yards:
 				out.append(y)
+			if _has_critters():
+				out.append_array(town.critters.where("hen" if cue == &"hen_cluck" else "cock"))
+		&"kids_play":
+			if is_instance_valid(_crowd.street):
+				out.append_array(_crowd.street.playing())
 		&"sheep_baa", &"cow_moo":
 			if town != null and is_instance_valid(town.herds):
 				for b in town.herds.beasts():
 					if b.cow == (cue == &"cow_moo") and b.state < Herds.BOLTING:
 						out.append(b.at)
+		_:
+			if CRIES.has(cue) and _has_critters():
+				out.append_array(town.critters.where(CRIES[cue]))
 	return out
+
+
+func _has_critters() -> bool:
+	return town != null and is_instance_valid(town.critters)
+
+
+## The street cheers when a show it liked is over.
+func _on_cheered(at: Vector2) -> void:
+	var cam := get_viewport().get_camera_2d() if is_inside_tree() else null
+	if not on or cam == null:
+		return
+	var reach := maxf((get_viewport().get_visible_rect().size * 0.5 / cam.zoom).length(), 1.0)
+	if Iso.ground_to_screen(at).distance_to(cam.get_screen_center_position()) / reach < CHEER_REACH:
+		_strike(&"street_cheer", at, zoom_db(cam.zoom.x), 0.5)
 
 
 static func gap(cue: StringName, night: bool, hour: int) -> Vector2:
@@ -591,3 +641,9 @@ func _frights(centre: Vector2, reach: float, zoom: float) -> void:
 	if not up.is_empty() and not _flushed:
 		_strike(&"duck_flush", up[0], zoom_db(zoom), FRIGHT_REST)
 	_flushed = not up.is_empty()
+	if _has_critters():
+		for kind: String in RISES:
+			var risen := _nearest(town.critters.rising(kind), centre, reach, 1.1)
+			if not risen.is_empty() and not _risen.get(kind, false):
+				_strike(RISES[kind], risen[0], zoom_db(zoom), FRIGHT_REST)
+			_risen[kind] = not risen.is_empty()

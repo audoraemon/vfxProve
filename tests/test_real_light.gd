@@ -154,6 +154,8 @@ static func _falls(t) -> void:
 	t.check(relief.share_of(fires[0]) == 0.0, "its fire is out")
 	s.restore()
 	t.check(TownRelief.shows(d) and is_equal_approx(relief.share_of(fires[0]), 1.0), "a rebuilt one has both again")
+	env.remove(s, true, true)
+	t.check(is_instance_valid(s) and not TownRelief.shows(d), "one taken away whole (The Swallowing Dark) leaves no light in its shape")
 	_free(parts)
 
 

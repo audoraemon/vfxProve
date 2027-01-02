@@ -78,6 +78,8 @@ const PLACES := {
 ## The moves in which the axe and the broom are drawn in the hands: they go to those who have them. In the old art (`-- --sprites=today`) nobody has, and
 ## the tool is painted over the move of PLACES (Bits).
 const WITH_TOOL := {HouseYards.FIREWOOD: [&"chop"], DOORSTEP: [&"sweep", &"trade"]}
+## What those do there who are drawn in it (PeopleArt.act_of()): the farmer's wife throws the hens their corn.
+const ACTS := {HouseYards.HENS: &"feed"}
 ## A blow of the axe every so many seconds, and when in it the wood flies.
 const BLOW := 1.5
 const SPLITS := 0.42
@@ -739,7 +741,8 @@ func _work(w: Worker, p: Person, delta: float) -> void:
 	var was := w.blow
 	w.blow = fmod(w.blow + delta, BLOW)
 	if w.yard.kind != HouseYards.FIREWOOD:
-		p.act_on(move)
+		if not (StreetLife.on() and ACTS.has(w.yard.kind) and p.perform(ACTS[w.yard.kind])):
+			p.act_on(move)
 		if w.bits != null and w.yard.kind == DOORSTEP and held < 0:
 			w.bits.hold(w.blow if w.time > 0.0 else -1.0)
 		if w.bits != null and w.blow < was:

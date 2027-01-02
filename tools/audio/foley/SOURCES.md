@@ -172,5 +172,18 @@ end (`dom_close`), the shove of Eminent Domain (`ed_tear`), a church's and a bel
   `Rusty metal door clasp.ogg`, `Rusty metal door clasp 02.ogg`, `Springlocked cellar door.ogg`, `Writing with inkpen.ogg`.
 - The organ and the choirs (`church_*`, `voice_dominion_*`, `voice_decree_*` in `tools/audio/music/render/`) are VSCO 2 CE's organ and Sonatina's
   choirs, rendered by music_render.py from the scores beside them. Wordless.
-- The Crusade battle and the Cube's rite had borrowed four of the old cues. They keep them as they were, now as `mission/war_ratchet_*`,
-  `mission/war_unbar_*`, `mission/cube_rise_*` and `mission/cube_hum`.
+- The Crusade battle and the Cube's rite had borrowed four of the old cues. They kept them as they were, as `mission/war_unbar_*`,
+  `mission/cube_rise_*`, `mission/cube_hum` and a ratchet, which the battle's own winch has since replaced.
+
+## The Crusade battle (2027-01-01)
+
+`tools/audio/battle.py` writes these recipes and checks them (`--check`; the design: docs/superpowers/specs/2027-01-01-battle-sound.md). They are all
+in `assets/audio/war/`: single blows, arrows, the men, horses, the engines, the horns, and what never stops (`war_field`, `war_host`, `war_roar`,
+`war_fray`, `war_gallop`, `war_tower_roll`). `war_roar` and `war_fray` are made of the built files, so they are built last. Every recording is CC0 or in
+the public domain.
+
+- New here, OpenGameArt (all CC0): `medieval-sound-effects-weapon-impacts` and `medieval-sound-effects-weapon-textures` (StillNorthMedia),
+  `fantasy-weapons-and-apparel-sfx-library` (Jan Schupke), `15-vocal-male-strainhurtpainjump-sounds` (qubodup).
+- New here, Wikimedia Commons (CC0): `Six Horses Galloping By.ogg` (Bruno Auzet).
+- The horns (`war_horn_*` in `tools/audio/music/render/`) are Sonatina's horns, trombones and tuba, rendered by music_render.py from the scores beside them.
+- Voices have no words: where many men cry out, a dozen single cries lie over each other at different pitches over a distant riot.

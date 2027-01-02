@@ -1,10 +1,11 @@
 {
- "hash": "603857f42a4a41ed",
- "updated": "2027-01-02T20:19:42+07:00",
+ "hash": "f4893b63d112c92b",
+ "updated": "2027-01-02T22:51:36+07:00",
  "changes": {
-  "date": "<t:1798895982:f>",
+  "date": "<t:1798905096:f>",
   "items": [
-   "New: Crusade War: a more dramatic battle"
+   "New: Veil's ten powers: the dark eats the town's sound",
+   "New: The Crusade war is heard in a man's ears"
   ]
  },
  "snapshot": {
@@ -2793,6 +2794,15 @@
     "updated": "2026-11-27",
     "order": 6
    },
+   "veil-sounds": {
+    "title": "Veil's ten powers: the dark eats the town's sound",
+    "status": "done",
+    "area": "Sound",
+    "needs_you": true,
+    "branch": "feat/veil-sounds",
+    "updated": "2027-01-02",
+    "order": 988
+   },
    "veil-twists-2": {
     "title": "Veil twists, second round: Dread, Swallowing Dark, Evernight",
     "status": "done",
@@ -3058,6 +3068,15 @@
     "updated": "2027-01-02",
     "order": 1
    },
+   "war-in-a-mans-ears": {
+    "title": "The Crusade war is heard in a man's ears",
+    "status": "done",
+    "area": "Sound",
+    "needs_you": true,
+    "branch": "feat/war-sound-2",
+    "updated": "2027-01-02",
+    "order": 987
+   },
    "war-marks": {
     "title": "Crusade War: the army marks the land",
     "status": "done",
@@ -3224,6 +3243,30 @@
   },
   "branches": [
    {
+    "name": "feat/war-siege-look",
+    "ahead": 18,
+    "behind": 0,
+    "date": "2027-01-02",
+    "subject": "test: the great moments are off again before each suite",
+    "pushed": false
+   },
+   {
+    "name": "ci/claude-power-visuals-death",
+    "ahead": 16,
+    "behind": 0,
+    "date": "2027-01-02",
+    "subject": "fix: the sickness colours the face only, not the neck, shoulders and spear",
+    "pushed": true
+   },
+   {
+    "name": "claude/power-visuals-death",
+    "ahead": 16,
+    "behind": 0,
+    "date": "2027-01-02",
+    "subject": "fix: the sickness colours the face only, not the neck, shoulders and spear",
+    "pushed": false
+   },
+   {
     "name": "war-sound-2-wip",
     "ahead": 11,
     "behind": 0,
@@ -3232,43 +3275,27 @@
     "pushed": false
    },
    {
-    "name": "feat/war-siege-look",
+    "name": "feat/staging",
     "ahead": 10,
     "behind": 0,
     "date": "2027-01-02",
-    "subject": "fix: no broken gear on the roofs by the wall, no fallen block on its stairs",
-    "pushed": false
-   },
-   {
-    "name": "ci/claude-power-visuals-death",
-    "ahead": 8,
-    "behind": 5,
-    "date": "2027-01-02",
-    "subject": "docs: how Death is made, and what was checked",
-    "pushed": true
-   },
-   {
-    "name": "claude/power-visuals-death",
-    "ahead": 8,
-    "behind": 5,
-    "date": "2027-01-02",
-    "subject": "docs: how Death is made, and what was checked",
-    "pushed": false
-   },
-   {
-    "name": "feat/staging",
-    "ahead": 6,
-    "behind": 0,
-    "date": "2027-01-02",
-    "subject": "docs: the war drama cost, measured at one pace of powers",
+    "subject": "fix: Veil's held sounds have air in them",
     "pushed": true
    },
    {
     "name": "feat/veil-sounds",
-    "ahead": 2,
+    "ahead": 10,
     "behind": 0,
     "date": "2027-01-02",
-    "subject": "feat: Veil's powers sound like the dark that eats the town's sound",
+    "subject": "fix: Veil's held sounds have air in them",
+    "pushed": false
+   },
+   {
+    "name": "feat/war-sound-2",
+    "ahead": 10,
+    "behind": 0,
+    "date": "2027-01-02",
+    "subject": "fix: Veil's held sounds have air in them",
     "pushed": false
    },
    {

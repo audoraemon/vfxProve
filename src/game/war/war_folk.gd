@@ -411,6 +411,15 @@ func ended(won: bool) -> void:
 			_flee(o)
 
 
+## An hour after the battle (WarAftermath): the square and both camps are empty, the horses are led away. What they worked at stands there still.
+func gone_home() -> void:
+	set_process(false)
+	for o in people:
+		o.visible = false
+	for t in things:
+		t.visible = t.visible and t.horse == ""
+
+
 func _duck(o: One, from: Vector2) -> void:
 	o.does = Does.DUCK
 	o.wait = COWER.x + (COWER.y - COWER.x) * fposmod(float(o.n) * 0.618, 1.0)

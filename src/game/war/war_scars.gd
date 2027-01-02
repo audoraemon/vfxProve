@@ -386,6 +386,18 @@ func _end_field() -> void:
 	_crow_layer.queue_redraw()
 
 
+## Where the fallen lie whom it keeps.
+func fallen() -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	for b in _bodies:
+		out.append(b.pos)
+	return out
+
+
+func crow_layer() -> CanvasItem:
+	return _crow_layer
+
+
 ## How many crows fly or sit (the tests read it).
 func crows() -> int:
 	return _crows.size()

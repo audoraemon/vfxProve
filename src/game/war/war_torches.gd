@@ -860,6 +860,20 @@ func _set_boxes() -> void:
 
 
 ## What burns now.
+func pools() -> TownPools:
+	return _pools
+
+
+## Every torch leaves the field with those who carry it (WarAftermath).
+func put_away() -> void:
+	set_process(false)
+	visible = false
+	if is_instance_valid(light):
+		light.visible = false
+	if is_instance_valid(_pools):
+		_pools.touch()
+
+
 func counts() -> Dictionary:
 	var carried := 0
 	for id: int in _blocks:

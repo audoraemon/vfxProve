@@ -67,9 +67,11 @@ The eleven lines of batch 1 hold. For Veil above all:
 
 - The bare earth the Swallowing Dark leaves is painted far paler than it is meant to look: the dark ground that every Veil power leaves, and the day's own tint, darken it to about a quarter.
 
-## Seen on the way, not changed here
+## Two old town faults, mended with the user's yes (2027-01-02)
 
-After the Swallowing Dark has taken a house, two of the town's own layers do not know it is gone, in the old version as well: by night the light on its walls stays in the picture in the house's shape (`TownRelief.shows()` asks only for `destroyed`), and its chimney goes on smoking (`ChimneySmoke._smokes()`). Both need `not taken`. Eminent Domain takes houses the same way.
+After a house was taken away whole (The Swallowing Dark, Eminent Domain), by night the light on its walls stayed in the picture in the house's shape, and its chimney went on smoking. `TownRelief.shows()` and `ChimneySmoke._smokes()` now ask for `taken` as well as `destroyed`; `test_real_light` and `test_town_decor` hold it.
+
+Seen, not changed: a lamp post taken away whole leaves its pool of light on the ground, because `EnvironmentField.remove_decor()` does not send `Decor.fell`, which the pools listen to. `PaleEye` prints an error when the whole town is freed in the middle of a power (the old version does too).
 
 ## Speed
 
@@ -93,3 +95,5 @@ The Swallowing Dark was 12% slower at first (6.98 against 7.88 by day, 6.94 agai
 ## Checks
 
 Dice digest old against new; the Veil and Death suites and those of batch 1; frame times and draw calls old against new; day, night, `--mood=2`, `--mood=3`, levels 1 and 5. Before landing a full GitHub check in which every recorded mission is the same.
+
+Veil, done on 2027-01-02: the dice digest is the same as the old version's in all 11 runs; no new call wakes the battle's sleeping ranks; nothing stays behind when a power is cut short or the town is started again; frame times above. Photographed by day and by night, under both moods, at level 5, and on the river. Not photographed: every power in every combination of these.

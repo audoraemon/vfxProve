@@ -85,6 +85,7 @@ func _build() -> void:
 	var light := FxParts.ground_light(self, origin, 1.6, DeathParts.GRAVE_GREEN, 0.0)
 	light.tween_param("intensity", 0.0, 0.7, T_RISE, 0.0, Tween.TRANS_QUAD, Tween.EASE_IN)
 	light.tween_param("intensity", 0.7, 0.0, 1.0, T_RISE)
+	OpenGrave.dig(self, origin, T_RISE)
 	FxParts.smoke(self, Iso.ground_to_screen(origin), 12.0, 20.0, T_RISE, Vector2(8, 18), Vector2(2, 4), Vector2(0.5, 1.0), Color(DeathParts.GRAVE_GREEN, 0.2), DUST)
 
 
@@ -107,8 +108,9 @@ func _rise() -> void:
 			_glows[k] = FxParts.ground_light(self, at, 1.0, DeathParts.GRAVE_GREEN, GLOW, _light_at.bind(k))
 	if DominionParts.staged(self):
 		var sp := Iso.ground_to_screen(origin)
-		var burst := FxParts.bloom(self, sp + Vector2(0, -10), 26.0, DeathParts.PALE_FIRE, 1.0, 1.0)
-		burst.tween_param("intensity", 1.0, 0.0, 0.7, 0.0, Tween.TRANS_QUAD, Tween.EASE_OUT)
+		# The light comes up out of the grave and no longer blots out the street.
+		var burst := FxParts.bloom(self, sp + Vector2(0, -6), 26.0, DeathParts.PALE_FIRE, 1.0, 1.0)
+		burst.tween_param("intensity", 0.34, 0.0, 0.7, 0.0, Tween.TRANS_QUAD, Tween.EASE_OUT)
 		burst.life = 0.75
 		FxParts.sparks(self, ctx.overhead, sp + Vector2(0, -8), 12, PALE, Vector2(20, 80), Vector2(40, 120))
 
@@ -171,6 +173,7 @@ func _on_killed(e: DummyEnemy, _kind: StringName) -> void:
 	if DominionParts.staged(self):
 		_lit_at[k] = at
 		_glows[k] = FxParts.ground_light(self, at, 1.0, DeathParts.GRAVE_GREEN, GLOW, _light_at.bind(k))
+		OpenGrave.dig(self, at, 0.3, 0.6)
 		FxParts.smoke(self, Iso.ground_to_screen(at), 6.0, 20.0, 0.5, Vector2(8, 20), Vector2(2, 4), Vector2(0.5, 1.0), Color(DeathParts.GRAVE_GREEN, 0.2), DUST)
 
 

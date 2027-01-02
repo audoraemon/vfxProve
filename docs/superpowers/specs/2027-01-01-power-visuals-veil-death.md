@@ -50,7 +50,9 @@ The eleven lines of batch 1 hold. For Veil above all:
 |---|---|---|
 | Pestilence | a puff a victim, then nothing | a low yellow-grey miasma that crawls from one to the next, flies over the sick, a stain where they stood |
 | Gravecall | flat black dead, a pale blot of light | the ground opens in narrow graves with earth thrown up, the dead climb out in grey rags with light and shade, cold light comes out of the graves |
-| Raise, Walking Corpse, Death Mark, Corpse Guise, Pale Reign, Grave Tide | good or nearly | small touches only where they gain something |
+| Raise the Dead, Walking Corpse, Death Mark | good or nearly | the cold of the grave: a pale breath low on the stones where a body gets up or falls |
+| Corpse Guise | a grey tint, a bar over the head | old grave linen wound round each of them, a shut eye on the plate the watch's open eye has |
+| Pale Reign, Grave Tide | good | unchanged (falling ash was tried for Pale Reign: first it looked like fog, then like puddles; dropped) |
 | The Pale Serpent, The Gate Below | approved by the user | not touched |
 
 ## How Veil is made
@@ -66,6 +68,18 @@ The eleven lines of batch 1 hold. For Veil above all:
 - No picture asks `field.in_radius()`, `in_rect()`, `in_lane()` or `in_cone()` who stands somewhere: in a Crusade battle these wake the ranks, and the recorded battle runs another way (found by the Passage session). `field.fighters_in_radius()` and `field.alive()` wake nobody. `tests/test_veil_looks.gd` guards the files that only draw.
 
 - The bare earth the Swallowing Dark leaves is painted far paler than it is meant to look: the dark ground that every Veil power leaves, and the day's own tint, darken it to about a quarter.
+
+## How Death is made
+
+The drafts stand on a branch of their own and wait for the user's word (the look, and the landing).
+
+- The common sign is **the cold of the grave**: `LowAir.breath()` (`low_air.gdshader`), a pale low bank of cold air on the stones, heaped like the other smokes of this work, light from the upper left. Raise the Dead, Walking Corpse and Death Mark each lay one. Thinner and shorter it could not be seen at all in the photographs.
+- Pestilence uses the same shader in other colours (`LowAir.lay()`): foul yellow-grey air wells up at the aim, crawls over the stones to each one it makes sick, lies round his feet and thins. Flies find the sick and stay with them (`LowAir.Flies`). Its old green puffs are now small square spores, as many as before. Darker, the air looked like moss on the paving.
+- The sick (`Person`, with the user's yes) keep their own clothes: the sickness colours the face as strongly as before (`SICK_SKIN` 0.7) and the clothes only lightly (`SICK_CLOTH` 0.35, was 0.7). A sprite has no map of its skin, so a small patch over the face (`SICK_FACE`, `SICK_FACE_WIDE`, measured over all the designs) is drawn a second time, only for those who face us. The ring at the feet, which tells how near death is, is unchanged.
+- Gravecall's dead come out of a real grave (`OpenGrave`, `open_grave.gdshader`): the paving breaks, earth is thrown up on both sides, cold light stands in the pit; then the earth runs back in, so that nobody walks over a hole for long, and the turned soil wears away when the haunt is over. Nothing is dug in the river.
+- Corpse Guise winds a sheet of old linen round each of the guised, from the head down, open at the face, in rags below (`winding_sheet.gdshader`).
+- The bright green tint and the coloured rings of the sick belong to `plague_manager.gd` and `person.gd`; they are not touched.
+- The air and the graves outlive their cast, so they are in `SolarisPit.GROUP` (a restart frees them). The flies lie on `ctx.overhead_back`: a test wants `ctx.overhead` empty when a cast is freed.
 
 ## Two old town faults, mended with the user's yes (2027-01-02)
 
@@ -97,3 +111,5 @@ The Swallowing Dark was 12% slower at first (6.98 against 7.88 by day, 6.94 agai
 Dice digest old against new; the Veil and Death suites and those of batch 1; frame times and draw calls old against new; day, night, `--mood=2`, `--mood=3`, levels 1 and 5. Before landing a full GitHub check in which every recorded mission is the same.
 
 Veil, done on 2027-01-02: the dice digest is the same as the old version's in all 11 runs; no new call wakes the battle's sleeping ranks; nothing stays behind when a power is cut short or the town is started again; frame times above. Photographed by day and by night, under both moods, at level 5, and on the river. Not photographed: every power in every combination of these.
+
+Death, done and approved by the user from a before-and-now film on 2027-01-02: the dice digest is the same as the old version's in all 7 runs (levels 1 and 5); no new call wakes the battle's ranks; when powers are cut short the grave and the air end by themselves within seconds and the flies leave at 16 s, and a restart frees them at once. Photographed by day and by night, under both moods, at level 5, and on the river. Frame times, old against new in turns, three pairs by day and three by night: by night within 0.1 ms, by day up to 0.3 ms more for Pestilence, Walking Corpse and Death Mark, with the same number of draw calls. A second run by day was disturbed by a virus scan and proves nothing. So one mist was measured by itself, in one window, blocks of frames with twelve of them and without in turns: 0.03 ms a frame for one at the most, which does not explain the 0.3 ms; the rest is the computer's own noise. The time limits in the suites of Pale Reign and Grave Tide (5 ms and 8 ms) fail now and then on this computer with the old version as well.

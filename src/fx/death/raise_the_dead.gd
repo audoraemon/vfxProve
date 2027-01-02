@@ -120,6 +120,7 @@ func _build() -> void:
 		var light := FxParts.ground_light(self, r.pos, 1.1, DeathParts.GRAVE_GREEN, 0.0)
 		light.tween_param("intensity", 0.0, 0.7, T_RISE, 0.0, Tween.TRANS_QUAD, Tween.EASE_IN)
 		light.tween_param("intensity", 0.7, 0.0, 0.8, T_RISE)
+		LowAir.breath(self, r.pos, 0.75, T_RISE, 0.8)
 		var sp := Iso.ground_to_screen(r.pos)
 		FxParts.smoke(self, sp, 8.0, 18.0, T_RISE, Vector2(6, 16), Vector2(2, 4), Vector2(0.5, 1.0), Color(DeathParts.GRAVE_GREEN, 0.2), DUST)
 

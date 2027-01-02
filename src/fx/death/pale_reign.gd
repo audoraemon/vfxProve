@@ -145,8 +145,7 @@ func _build() -> void:
 		_drain = FxParts.quad(self, SHADER, Iso.radius_to_screen(lv_radius) * 2.0, ctx.distort)
 		_drain.position = sp
 		_drain.set_param("amount", 0.0)
-	# Ash drifting down over the district for the span, and what of it has settled.
-	AshBed.lay(self, lv_radius)
+	# Ash drifting down over the district for the span.
 	var ash := FxParts.emitter(self, ctx.overhead, sp, PixelParticles.Shape.SQUARE, ASH_FALL, 14.0, lv_span - 1.0,
 		{"radius": FxParts.particle_radius(lv_radius) * 0.8, "speed": Vector2(1, 4), "alt": Vector2(20, 50),
 		"alt_speed": Vector2(-8, -3), "life": Vector2(2.0, 3.5), "size": Vector2(1, 1)})

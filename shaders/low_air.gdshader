@@ -15,9 +15,9 @@ uniform float crawl = 1.0;
 uniform float left = 1.0;
 uniform float seed = 0.0;
 // Its colours, from its own shade to where the light falls on it, and how thick it is.
-uniform vec3 low = vec3(0.235, 0.240, 0.145);
-uniform vec3 mid = vec3(0.520, 0.520, 0.300);
-uniform vec3 high = vec3(0.780, 0.765, 0.520);
+uniform vec3 low = vec3(0.370, 0.395, 0.205);
+uniform vec3 mid = vec3(0.640, 0.665, 0.345);
+uniform vec3 high = vec3(0.870, 0.880, 0.560);
 uniform float thick = 1.0;
 // How wide the well in the middle is (ground units).
 uniform float well = 0.80;

@@ -10,6 +10,7 @@ enum Row { THEIRS, OURS, FALLEN, STUCK, BOWL, LANTERN, SMOKE }
 
 const CAP := 384
 const ANCHORS := 128
+const FLOATS := 16
 const DARKS := 16
 ## Out of the picture.
 const FAR := Vector2(-20000.0, -20000.0)
@@ -87,6 +88,10 @@ class Man:
 	var spent := false  # his torch has fallen: he has no other
 
 
+## What the slots are, as the MultiMesh holds them (a 2D transform: 8 floats, the place the 4th and the 8th; the colour; the custom data): it goes over once a frame, which costs as much as
+## a dozen slots told one by one.
+var _buf := PackedFloat32Array()
+var _told := true
 ## The light of them, in the towns' light map.
 var light: MultiMeshInstance2D
 ## How many slots were written so far (the tests read that a block that goes on costs none).
@@ -141,8 +146,12 @@ func setup(d: CrusadeDirector, pools: TownPools) -> WarTorches:
 		multimesh.mesh = quad
 		multimesh.custom_aabb = AABB(Vector3(-4096.0, -2048.0, -1.0), Vector3(8192.0, 4096.0, 2.0))  # (or it is reckoned anew for every slot that moves)
 		multimesh.instance_count = CAP
+		_buf.resize(CAP * FLOATS)
 		for i in CAP:
-			multimesh.set_instance_custom_data(i, Color(0.0, 0.0, -1.0, 0.0))
+			_buf[i * FLOATS] = 1.0
+			_buf[i * FLOATS + 5] = 1.0
+			_buf[i * FLOATS + 14] = -1.0
+		_told = false
 		_dress(self, preload("res://src/game/war/war_torches.gdshader"))
 		texture = sheet()
 		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -199,8 +208,9 @@ func _give(slot: int) -> void:
 		return
 	_free.append(slot)
 	_dirty = true
+	_told = false
 	if multimesh != null:
-		multimesh.set_instance_custom_data(slot, Color(0.0, 0.0, -1.0, 0.0))
+		_buf[slot * FLOATS + 14] = -1.0
 
 
 ## Slot `slot` burns at `at` off its anchor: `hand` is where it is held, off the feet (ZERO: it stands on the ground itself); `life` how long (0: until it is given back).
@@ -209,17 +219,28 @@ func _write(slot: int, anchor: int, at: Vector2, row: Row, hand: Vector2, fade: 
 	_dirty = true
 	if multimesh == null:
 		return
-	multimesh.set_instance_transform_2d(slot, Transform2D(0.0, at))
-	multimesh.set_instance_color(slot, Color(life, hand.x, hand.y, fade))
-	multimesh.set_instance_custom_data(slot, Color(float(anchor), float(slot * 37 % 64) / 64.0 + (1.0 if walks else 0.0) + (2.0 if aloft else 0.0), float(row), fposmod(_clock, ROUND)))
+	_told = false
+	var o := slot * FLOATS
+	_buf[o + 3] = at.x
+	_buf[o + 7] = at.y
+	_buf[o + 8] = life
+	_buf[o + 9] = hand.x
+	_buf[o + 10] = hand.y
+	_buf[o + 11] = fade
+	_buf[o + 12] = anchor
+	_buf[o + 13] = float(slot * 37 % 64) / 64.0 + (1.0 if walks else 0.0) + (2.0 if aloft else 0.0)
+	_buf[o + 14] = row
+	_buf[o + 15] = fposmod(_clock, ROUND)
 
 
 ## Slot `slot` is as it was, in another place.
 func _move(slot: int, at: Vector2) -> void:
 	written += 1
 	_dirty = true
+	_told = false
 	if multimesh != null:
-		multimesh.set_instance_transform_2d(slot, Transform2D(0.0, at))
+		_buf[slot * FLOATS + 3] = at.x
+		_buf[slot * FLOATS + 7] = at.y
 
 
 # ---- the ranks
@@ -657,6 +678,9 @@ func _show(delta: float, all := false) -> void:
 		_dirty = true  # (their light is told at its next turn, if not now)
 	if multimesh == null:
 		return
+	if not _told:
+		_told = true
+		multimesh.buffer = _buf
 	var mat := material as ShaderMaterial
 	mat.set_shader_parameter("clock", fposmod(_clock, ROUND))
 	if _moved:

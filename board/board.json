@@ -1,9 +1,11 @@
 {
- "hash": "b4601f1445c16b15",
- "updated": "2027-01-02T19:57:14+07:00",
+ "hash": "603857f42a4a41ed",
+ "updated": "2027-01-02T20:19:42+07:00",
  "changes": {
-  "date": "<t:1798894634:f>",
-  "items": []
+  "date": "<t:1798895982:f>",
+  "items": [
+   "New: Crusade War: a more dramatic battle"
+  ]
  },
  "snapshot": {
   "project": {
@@ -3026,6 +3028,16 @@
     "updated": "2026-11-05",
     "order": 200
    },
+   "war-drama": {
+    "title": "Crusade War: a more dramatic battle",
+    "status": "done",
+    "area": "Soldiers",
+    "version": "CW4",
+    "needs_you": false,
+    "branch": "feat/war-drama",
+    "updated": "2027-01-02",
+    "order": 984
+   },
    "war-engines-look": {
     "title": "Crusade War: larger, detailed siege engines (visual round 1 of 6)",
     "status": "done",
@@ -3220,6 +3232,14 @@
     "pushed": false
    },
    {
+    "name": "feat/war-siege-look",
+    "ahead": 10,
+    "behind": 0,
+    "date": "2027-01-02",
+    "subject": "fix: no broken gear on the roofs by the wall, no fallen block on its stairs",
+    "pushed": false
+   },
+   {
     "name": "ci/claude-power-visuals-death",
     "ahead": 8,
     "behind": 5,
@@ -3236,28 +3256,12 @@
     "pushed": false
    },
    {
-    "name": "feat/war-siege-look",
-    "ahead": 8,
+    "name": "feat/staging",
+    "ahead": 6,
     "behind": 0,
     "date": "2027-01-02",
-    "subject": "fix: falling blocks lie scattered and off the roofs; a blanket that shows on the paving",
-    "pushed": false
-   },
-   {
-    "name": "ci/feat-war-drama",
-    "ahead": 5,
-    "behind": 0,
-    "date": "2027-01-02",
-    "subject": "docs: what the war drama costs, and what was learned",
+    "subject": "docs: the war drama cost, measured at one pace of powers",
     "pushed": true
-   },
-   {
-    "name": "feat/war-drama",
-    "ahead": 5,
-    "behind": 0,
-    "date": "2027-01-02",
-    "subject": "docs: what the war drama costs, and what was learned",
-    "pushed": false
    },
    {
     "name": "feat/veil-sounds",
@@ -3300,11 +3304,11 @@
     "pushed": true
    },
    {
-    "name": "feat/staging",
-    "ahead": 0,
+    "name": "ci/war-siege-lab-siege2",
+    "ahead": 1,
     "behind": 0,
     "date": "2027-01-02",
-    "subject": "docs: what the night costs, and what made it cheap",
+    "subject": "ci: battle lab siege2",
     "pushed": true
    },
    {

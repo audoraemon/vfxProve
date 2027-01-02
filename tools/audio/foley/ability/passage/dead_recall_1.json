@@ -1,5 +1,7 @@
-{"length": 3.0, "rms_db": -17.0, "reverb": {"rt60": 3.0, "mix": 0.24, "predelay_ms": 26, "damp": 5000}, "layers": [
-  {"src": "lib:oga/wind1/wind1.wav", "at": 0.0, "from": 40.0, "dur": 2.8, "reverse": true, "hp": 200, "lp": 7000, "fade_in": 800, "fade_out": 300},
-  {"src": "lib:oga/ghost-monster-voice-moaning-growling/qubodup-GhostMoans/qubodup-GhostMoans/wav/qubodup-GhostMoan01.wav", "at": 0.2, "onset": true, "dur": 2.4, "reverse": true, "pitch": -4, "hp": 200, "lp": 5000, "gain_db": -6, "fade_in": 400, "fade_out": 300},
-  {"src": "lib:oga/ghost-monster-voice-moaning-growling/qubodup-GhostMoans/qubodup-GhostMoans/wav/qubodup-GhostMoan04.wav", "at": 0.8, "onset": true, "dur": 2.0, "reverse": true, "pitch": -3, "hp": 200, "lp": 6000, "gain_db": -8, "fade_in": 300, "fade_out": 200}
+{"length": 4.4, "lufs": -16.8, "reverb": {"rt60": 3.8, "mix": 0.3, "predelay_ms": 18, "damp": 4200}, "layers": [
+  {"src": "lib:wikimedia/Howling_wind.ogg", "at": 0.0, "cut": [60, 63.2], "pitch": -4, "hp": 80, "lp": 2600, "fade_in": 900, "fade_out": 900, "reverse": true},
+  {"src": "lib:oga/ghost-monster-voice-moaning-growling/qubodup-GhostMoans/qubodup-GhostMoans/wav/qubodup-GhostMoan01.wav", "at": 0.3, "onset": true, "pitch": -4, "gain_db": -5, "hp": 90, "lp": 2800, "fade_in": 300, "fade_out": 800},
+  {"src": "lib:oga/ghost-monster-voice-moaning-growling/qubodup-GhostMoans/qubodup-GhostMoans/wav/qubodup-GhostMoan04.wav", "at": 1.5, "onset": true, "pitch": -6, "gain_db": -6, "hp": 80, "lp": 2400, "fade_in": 300, "fade_out": 900},
+  {"src": "lib:oga/ghost-breath/ghostbreath.flac", "at": 0.5, "cut": [0.2, 2.8], "pitch": -5, "gain_db": -5, "hp": 90, "lp": 4000, "fade_in": 600, "fade_out": 900, "reverse": true},
+  {"src": "lib:wikimedia/Gong_or_bell_vibrant/Gong_or_bell_vibrant.wav", "at": 0.6, "cut": [30.13, 31.424], "pitch": -16.73, "gain_db": -10, "hp": 45, "lp": 900, "fade_in": 1, "fade_out": 2400}
 ]}

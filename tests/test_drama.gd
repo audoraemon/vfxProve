@@ -225,7 +225,7 @@ static func _moment(t) -> void:
 	g.step(0.1, GreatMoment.FRESH + 0.1)
 	t.check(g.last_place() == Vector2.INF, "and is forgotten soon")
 	for key: String in GreatMoment.OF_SIGHT:
-		t.check(key == "bell" or GreatMoment.is_great(key), "%s has a way of being shown, and is shown" % key)
+		t.check(key == "bell" or key in GreatMoment.WAR.values() or GreatMoment.is_great(key), "%s has a way of being shown, and is shown" % key)
 	var rises := Dragon.T_RISE - Dragon.T_ERUPT
 	var dragon: Dictionary = GreatMoment.OF_SIGHT.dragon
 	t.check(float(dragon.late) <= rises and float(dragon.late) > rises - 0.2 and (GreatMoment.IN + float(dragon.hold)) * float(dragon.slow) >= Dragon.RISE_TIME,

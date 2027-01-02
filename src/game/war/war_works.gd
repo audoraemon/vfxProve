@@ -47,6 +47,7 @@ var field: WarField
 var deploy := {"works": {}}
 
 var _spots := {}
+var cold := false  # looks only: an hour after the battle no pot burns any more (WarAftermath)
 var _stakes := false
 var _uses := 0
 ## Crusade War 4 (D3): how far each work is built, 0..1 (setup() lays them all at `progress`, lay() raises one). A half-built work is weaker: the stakes' uses are STAKE_USES x p
@@ -492,16 +493,16 @@ func _draw_stakes() -> void:
 
 func _draw_pot(pot: Dictionary) -> void:
 	var foot := Iso.ground_to_screen(pot.at)
-	if float(pot.lit) > 0.0:
+	var burning := float(pot.lit) > 0.0 and not cold
+	if burning:
 		_draw_burn(pot, foot)
 	if WarFieldAtlas.has("oil_pot_lit"):
 		# Unlit until a cast or a fire arrow lights it; lit while it burns (the wick's flame is in the sprite); a spent pot is the unlit one, scorched.
-		var burning := float(pot.lit) > 0.0
-		WarFieldAtlas.draw(self, "oil_pot_lit" if burning else "oil_pot_unlit", foot, false, SPENT_TINT if bool(pot.spent) or float(pot.lit) == 0.0 else Color.WHITE)
+		WarFieldAtlas.draw(self, "oil_pot_lit" if burning else "oil_pot_unlit", foot, false, SPENT_TINT if bool(pot.spent) or float(pot.lit) == 0.0 or (cold and float(pot.lit) > 0.0) else Color.WHITE)
 		return
 	draw_rect(Rect2(foot + Vector2(-4.0, -7.0), Vector2(8.0, 7.0)), WOOD)
 	draw_rect(Rect2(foot + Vector2(-4.0, -7.0), Vector2(8.0, 2.0)), PITCH)
-	if float(pot.lit) > 0.0:
+	if burning:
 		var f := 5.0 + sin(Time.get_ticks_msec() * 0.014 + foot.x) * 1.5
 		draw_circle(foot + Vector2(0.0, -9.0), f, Color(FLAME, 0.85))
 		draw_circle(foot + Vector2(0.0, -10.0), f * 0.55, Color(1.0, 0.9, 0.5, 0.9))

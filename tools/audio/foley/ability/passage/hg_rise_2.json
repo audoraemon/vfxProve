@@ -1,7 +1,20 @@
-{"length": 2.6, "rms_db": -14.41, "reverb": {"rt60": 2.2, "mix": 0.18, "predelay_ms": 20, "damp": 5000}, "layers": [
-  {"src": "lib:oga/35-wooden-crackshitsdestructions/wood_impact/crack10.mp3.flac", "at": 0.0, "onset": true, "pitch": -7.5, "hp": 80, "lp": 4000, "fade_out": 100},
-  {"src": "lib:oga/35-wooden-crackshitsdestructions/wood_impact/crack08.mp3.flac", "at": 0.157, "onset": true, "pitch": -8.0, "hp": 80, "lp": 3500, "gain_db": -3, "fade_out": 100},
-  {"src": "lib:oga/stone-door/stone_door.ogg", "at": 0.105, "from": 0.0, "dur": 1.6, "pitch": -10.0, "hp": 40, "lp": 2500, "fade_in": 60, "fade_out": 300},
-  {"src": "lib:wikimedia/Earthquake.wav", "at": 0.0, "from": 38.82, "dur": 2.4, "hp": 30, "lp": 1200, "gain_db": -5, "fade_in": 200, "fade_out": 800, "pitch": -0.75},
-  {"src": "lib:oga/fire-staff-sound-effects/legit_audio_fire_staff_-_free_0/LEGIT Audio_FIRE STAFF - FREE/Wavs/LEGIT_FIR_Fire_Staff 13-Audio.wav", "at": 0.328, "from": 0.18, "dur": 2.0, "pitch": -7.0, "hp": 50, "lp": 1500, "gain_db": -8, "fade_in": 400, "fade_out": 800}
+{"length": 2.8, "lufs": -16.0, "reverb": {"rt60": 1.8, "mix": 0.14, "predelay_ms": 18, "damp": 4200}, "drive": 2, "layers": [
+  {"src": "lib:wikimedia/Grinding_and_tapping_ro/Grinding_and_tapping_ro.wav", "at": 0.0, "cut": [21.406, 21.556], "pitch": -4.0, "gain_db": -8, "hp": 90, "fade_in": 1, "fade_out": 70},
+  {"src": "lib:wikimedia/Grinding_and_tapping_ro/Grinding_and_tapping_ro.wav", "at": 0.193, "cut": [25.546, 25.696], "pitch": -5.0, "gain_db": -7, "hp": 90, "fade_in": 1, "fade_out": 70},
+  {"src": "lib:wikimedia/Grinding_and_tapping_ro/Grinding_and_tapping_ro.wav", "at": 0.336, "cut": [30.886, 31.036], "pitch": -6.0, "gain_db": -6, "hp": 90, "fade_in": 1, "fade_out": 70},
+  {"src": "lib:wikimedia/Grinding_and_tapping_ro/Grinding_and_tapping_ro.wav", "at": 0.465, "cut": [11.985, 12.135], "pitch": -3.0, "gain_db": -5, "hp": 90, "fade_in": 1, "fade_out": 70},
+  {"src": "lib:wikimedia/Grinding_and_tapping_ro/Grinding_and_tapping_ro.wav", "at": 0.586, "cut": [12.505, 12.655], "pitch": -4.0, "gain_db": -4, "hp": 90, "fade_in": 1, "fade_out": 70},
+  {"src": "lib:oga/75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_rock_breaking_02.ogg", "at": 0.14, "onset": true, "pitch": -5.0, "gain_db": -5.0, "hp": 55, "lp": 6500, "fade_in": 3.0, "fade_out": 300},
+  {"src": "lib:oga/75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_rock_breaking_03.ogg", "at": 0.373, "onset": true, "pitch": -6.0, "gain_db": -4.33, "hp": 55, "lp": 6500, "fade_in": 3.0, "fade_out": 300},
+  {"src": "lib:oga/75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_rock_breaking_01.ogg", "at": 0.607, "onset": true, "pitch": -4.0, "gain_db": -3.67, "hp": 55, "lp": 6500, "fade_in": 3.0, "fade_out": 300},
+  {"src": "lib:oga/stone-door/stone_door.ogg", "at": 0.0, "cut": [0.13, 1.42], "pitch": -5, "gain_db": -3, "hp": 50, "lp": 2600, "fade_in": 60, "fade_out": 300},
+  {"src": "lib:oga/75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_rock_falling_05.ogg", "at": 0.49, "onset": true, "pitch": -2.0, "gain_db": -12.0, "hp": 60, "lp": 7000.0, "fade_in": 3.0, "fade_out": 180},
+  {"src": "lib:oga/75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_rock_falling_07.ogg", "at": 0.683, "onset": true, "pitch": -1.0, "gain_db": -15.0, "hp": 60, "lp": 6000.0, "fade_in": 3.0, "fade_out": 180},
+  {"src": "lib:oga/75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_rock_falling_09.ogg", "at": 1.0, "onset": true, "pitch": -3.0, "gain_db": -18.0, "hp": 60, "lp": 5000.0, "fade_in": 3.0, "fade_out": 180},
+  {"src": "lib:oga/75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_rock_falling_02.ogg", "at": 1.39, "onset": true, "pitch": -2.0, "gain_db": -21.0, "hp": 60, "lp": 4000.0, "fade_in": 3.0, "fade_out": 180},
+  {"src": "lib:oga/earthquake-and-open-sesame/shake.flac", "at": 0.0, "cut": [1.57, 4.067], "pitch": 3.0, "gain_db": -1, "hp": 72, "lp": 420, "fade_in": 250, "fade_out": 800},
+  {"src": "lib:oga/stone-door/stone_door.ogg", "at": 0.25, "cut": [0.13, 1.42], "pitch": -9, "gain_db": 1, "hp": 45, "lp": 1800, "fade_in": 150, "fade_out": 500},
+  {"src": "lib:oga/cave-in/cave_in_-_starninjas_0.ogg", "at": 0.1, "cut": [0.4, 2.2], "pitch": -6, "gain_db": -5, "hp": 55, "lp": 3500, "fade_in": 200, "fade_out": 900},
+  {"src": "lib:oga/fire-staff-sound-effects/legit_audio_fire_staff_-_free_0/LEGIT Audio_FIRE STAFF - FREE/Wavs/LEGIT_FIR_Fire_Staff 24-Audio.wav", "at": 0.3, "cut": [4, 6], "pitch": -3, "gain_db": -14, "hp": 500, "fade_in": 500, "fade_out": 900},
+  {"src": "lib:oga/80-cc0-rpg-sfx/80-CC0-RPG-SFX_0/chain_02.ogg", "at": 0.55, "onset": true, "pitch": -5, "gain_db": -15, "hp": 300, "fade_in": 3.0, "fade_out": 400}
 ]}

@@ -4,6 +4,9 @@ extends MultiMeshInstance2D
 ## every fire, DAY: fewer). Every flame, puff and ember is a slot of one MultiMesh, written once; war_fire.gdshader moves them all from one clock. Put together from little boxes in every picture, as it was until
 ## 2027-01-02, this cost 1.1 ms fifteen times a second.
 ##
+## With the war's mood (WarMood, grow()) a burning barn's smoke grows into a tall column, and two haystacks and a farmhouse away from the roads catch fire, each with a column of its own. Only north of the
+## field: there the smoke rises off the picture of the battle, and from the south it would hang before the men.
+##
 ## Pure drawing: it reads nothing of the battle.
 
 ## How many pictures of a flame are shown in a second.
@@ -19,13 +22,27 @@ const SIZES: Array[float] = [1.0, 1.1, 1.3, 2.1]
 ## What the near-grey puffs (PuffArt) are tinted with (war_fire.gdshader has the same two).
 const SMOKE_DAY := Color(0.40, 0.375, 0.38)
 const SMOKE_NIGHT := Color(0.17, 0.165, 0.21)
-const PICTURES := 16
-const SEEDS := 4
+## A drawn flame's three colours (the torches are painted with them).
 const RIM := Color(0.84, 0.20, 0.07)
 const BODY := Color(1.0, 0.52, 0.10)
 const CORE := Color(1.0, 0.86, 0.34)
+const PICTURES := 10
+const SEEDS := 3
+## The flames are the towns' own (FireArt): for each of SIZES the height (px) of the one it takes.
+const TALLS: Array[float] = [15.0, 15.0, 22.0, 32.0]
 
-enum Kind { PUFF, FLAME, EMBER }
+## The tall columns: so many puffs each, and how far the mood has to go (0-1) before each begins. HAY: which of WarFarm.HAYSTACKS burn, and from where on; STEADS: which of WarFarm.STEADS.
+const TALL := 26
+const BARN_FROM := 0.15
+const HAY := {5: 0.5, 4: 0.9}
+const STEADS := {0: 0.72}
+const HAY_FLAMES: Array[Vector2] = [Vector2(-7.0, -9.0), Vector2(6.0, -11.0), Vector2(0.0, -17.0)]
+const HAY_TOP := Vector2(0.0, -24.0)
+## A haystack is charred after so many seconds, to this.
+const CHARS := 22.0
+const CHARRED := Color(0.30, 0.25, 0.23)
+
+enum Kind { PUFF, FLAME, EMBER, TALL }
 
 static var _sheet: ImageTexture
 
@@ -37,6 +54,16 @@ var _t := 0.0
 var _flames: Array[Dictionary] = []
 ## {at: screen point of the column's root, seed: int}
 var _smokes: Array[Dictionary] = []
+## {at, seed, from: how far the mood goes before it begins}
+var _tall: Array[Dictionary] = []
+## A steading has caught fire: its picture is another (WarFieldArt).
+signal caught(stead: int)
+
+## How far the mood has let them grow (0-1); the haystacks' pictures by their number; the clock's second at which each haystack and steading caught fire.
+var grown := 0.0
+var hay_nodes: Array[CanvasItem] = []
+var _hay_lit := {}
+var _steads_lit := {}
 
 
 func setup(field: WarField, is_night: bool) -> WarFire:
@@ -54,6 +81,20 @@ func setup(field: WarField, is_night: bool) -> WarFire:
 		for off: Vector2 in WarFarm.BURN_FLAMES[s.set]:
 			_flames.append({"at": foot + off, "size": 2.1, "seed": _seed(s.at) + int(off.x), "embers": true})
 		_smokes.append({"at": foot + WarFarm.SMOKE_ROOT, "seed": _seed(s.at)})
+	for s: Dictionary in WarFarm.STEADS:
+		if s.burn and (s.at as Vector2).y < 0.0:
+			_tall.append({"at": Iso.ground_to_screen(s.at) + WarFarm.SMOKE_ROOT + Vector2(0.0, 14.0), "seed": _seed(s.at) + 7, "from": BARN_FROM})
+	for k: int in HAY:
+		var at := Iso.ground_to_screen(WarFarm.HAYSTACKS[k])
+		for off in HAY_FLAMES:
+			_flames.append({"at": at + off, "size": 1.3, "seed": _seed(WarFarm.HAYSTACKS[k]) + int(off.x), "embers": true, "hay": k, "out": true})
+		_tall.append({"at": at + HAY_TOP, "seed": _seed(WarFarm.HAYSTACKS[k]), "from": HAY[k]})
+	for k: int in STEADS:
+		var s: Dictionary = WarFarm.STEADS[k]
+		var foot := Iso.ground_to_screen(s.at)
+		for off: Vector2 in WarFarm.BURN_FLAMES[s.set]:
+			_flames.append({"at": foot + off, "size": 2.1, "seed": _seed(s.at) + int(off.x), "embers": true, "stead": k, "out": true})
+		_tall.append({"at": foot + WarFarm.SMOKE_ROOT + Vector2(0.0, 14.0), "seed": _seed(s.at), "from": STEADS[k]})
 	# the bridge's baskets, the wall's beacons, and the brackets by the gate while they hang
 	var posts := WarStoneBridge.fires(field)
 	for i in posts.size():
@@ -70,7 +111,11 @@ func setup(field: WarField, is_night: bool) -> WarFire:
 
 ## Every slot, in the order they are drawn: the smoke, the flames before it, the embers over all.
 func _lay() -> void:
-	var slots: Array[Array] = []  # [at, kind, seed, number, which flame]
+	var slots: Array[Array] = []  # [at, kind, seed, number, which flame, and a tall column's beginning]
+	if PuffArt.on():
+		for s in _tall:
+			for i in TALL:
+				slots.append([s.at, Kind.TALL, int(s.seed) % 89, i, -1, s.from])
 	for s in _smokes:
 		for i in PUFFS:
 			slots.append([s.at, Kind.PUFF, int(s.seed) % 89, i, -1])
@@ -105,7 +150,8 @@ func _lay() -> void:
 			(_flames[s[4]].slots as Array).append(n)
 		if multimesh != null:
 			multimesh.set_instance_transform_2d(n, Transform2D(0.0, (s[0] as Vector2).round()))
-			multimesh.set_instance_custom_data(n, Color(float(s[1]), float(s[2]), float(s[3]), 1.0))
+			var burns := 0.0 if int(s[4]) >= 0 and _flames[s[4]].get("out", false) else 1.0
+			multimesh.set_instance_custom_data(n, Color(float(s[1]), float(s[2]), float(s[3]), burns + (float(s[5]) if s.size() > 5 else 0.0)))
 		written += 1
 
 
@@ -136,6 +182,51 @@ func _put_out(f: Dictionary, out: bool) -> void:
 			multimesh.set_instance_custom_data(n, c)
 
 
+## The mood lets the smoke grow to `share` (0-1) of its height. What has caught fire burns on, whatever the mood does.
+func grow(share: float) -> void:
+	if absf(share - grown) < 0.004:
+		return
+	grown = share
+	if material != null:
+		(material as ShaderMaterial).set_shader_parameter("grown", grown)
+	_catch("hay", HAY, _hay_lit)
+	_catch("stead", STEADS, _steads_lit)
+
+
+func _catch(what: String, all: Dictionary, lit: Dictionary) -> void:
+	for k: int in all:
+		if grown < float(all[k]) or lit.has(k):
+			continue
+		lit[k] = _t
+		for f in _flames:
+			if f.get(what, -1) == k:
+				_put_out(f, false)
+		if what == "stead":
+			caught.emit(k)
+
+
+## Whether steading `k` burns: from the start, or since the mood said so.
+func stead_burns(k: int) -> bool:
+	return WarFarm.STEADS[k].burn or _steads_lit.has(k)
+
+
+## The haystacks and the steadings that caught fire in this battle: [screen px x, y, how bright 0-1].
+func hay_burns() -> Array[Vector3]:
+	return _burning(_hay_lit, WarFarm.HAYSTACKS)
+
+
+func stead_fires() -> Array[Vector3]:
+	return _burning(_steads_lit, WarFarm.STEADS.map(func(s: Dictionary) -> Vector2: return s.at))
+
+
+func _burning(lit: Dictionary, places: Array) -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	for k: int in lit:
+		var at := Iso.ground_to_screen(places[k])
+		out.append(Vector3(at.x, at.y, clampf((_t - lit[k]) / 5.0, 0.0, 1.0)))
+	return out
+
+
 static func _seed(g: Vector2) -> int:
 	return absi(hash([roundi(g.x * 10.0), roundi(g.y * 10.0)]))
 
@@ -144,6 +235,10 @@ func _process(delta: float) -> void:
 	_t += delta
 	if material != null:
 		(material as ShaderMaterial).set_shader_parameter("clock", _t)
+	for k: int in _hay_lit:
+		var burnt: float = (_t - _hay_lit[k]) / CHARS
+		if burnt <= 1.1 and k < hay_nodes.size() and is_instance_valid(hay_nodes[k]):
+			hay_nodes[k].modulate = Color.WHITE.lerp(CHARRED, clampf(burnt, 0.0, 1.0))
 
 
 ## How many flames and smoke columns burn, and the puffs of those (the budget the tests read).
@@ -160,9 +255,23 @@ static func size_row(size: float) -> int:
 	return best
 
 
-## The cell of one picture of a flame `size` large: its foot is in the middle of its lower edge.
+## Rows of a cell that lie before the foot: a flame is round below (war_fire.gdshader has the same number).
+const UNDER := 4
+
+
+## The cell of one picture of a flame `size` large: its foot is in the middle, UNDER above its lower edge.
 static func cell(size: float) -> Vector2i:
-	return Vector2i(ceili(9.0 * size) * 2, ceili(14.0 * size))
+	var wide := 0.0
+	var high := 0.0
+	for s in SEEDS:
+		for c in _pictures(size, s):
+			wide = maxf(wide, maxf(-c[2].x, c[2].x + c[1].x))
+			high = maxf(high, -c[2].y)
+	return Vector2i((ceili(wide) + 1) * 2, ceili(high) + 1 + UNDER)
+
+
+static func _pictures(size: float, s: int) -> Array[PackedVector2Array]:
+	return FireArt.frames_of("flames", TALLS[size_row(size)], (float(s) + 0.5) / float(SEEDS))
 
 
 ## For the shader, a size each: where its rows begin (y) and its cell.
@@ -179,39 +288,24 @@ static func rows() -> PackedVector3Array:
 static func sheet() -> ImageTexture:
 	if _sheet != null:
 		return _sheet
+	FireArt.ready()
+	var from := FireArt.sheet.get_image()
+	if from.is_compressed():
+		from.decompress()
+	from.convert(Image.FORMAT_RGBA8)
 	var last := cell(SIZES.back())
 	var img := Image.create_empty(last.x * PICTURES, int(rows()[SIZES.size() - 1].x) + last.y * SEEDS, false, Image.FORMAT_RGBA8)
 	for i in SIZES.size():
 		var c := cell(SIZES[i])
 		for s in SEEDS:
+			var pictures := _pictures(SIZES[i], s)
 			for p in PICTURES:
-				flame(img, Vector2i(p * c.x + c.x / 2, int(rows()[i].x) + (s + 1) * c.y), SIZES[i], s * 23 + 7, float(p) / RATE)
+				var one := pictures[p % pictures.size()]
+				var foot := Vector2i(p * c.x + c.x / 2, int(rows()[i].x) + (s + 1) * c.y - UNDER)
+				var size := Vector2i(int(one[1].x), mini(int(one[1].y), int(-one[2].y) + UNDER))
+				img.blit_rect(from, Rect2i(Vector2i(one[0]), size), foot + Vector2i(one[2]))
 	_sheet = ImageTexture.create_from_image(img)
 	return _sheet
-
-
-## A flame of size `sz` whose foot is at `p`, painted into `img` as it is at the time `t_`.
-static func flame(img: Image, p: Vector2i, sz: float, sd: int, t_: float) -> void:
-	var tongues := 3 if sz >= 1.5 else 2
-	var step := 2 if sz >= 1.5 else 1
-	for k in tongues:
-		var phase := t_ * (9.0 + float(k)) + float(sd) + float(k) * 2.1
-		var h := maxi(roundi((8.0 + 3.0 * sin(phase) + 2.0 * sin(phase * 1.9)) * sz), 4)
-		var w := maxi(roundi(5.0 * sz), 3)
-		var cx := roundi(float(p.x) + (float(k) - float(tongues - 1) * 0.5) * 3.2 * sz + sin(phase * 0.7) * sz)
-		# a tapered tongue, row by row from its foot up (a leaning tip), three layers: red rim, orange, yellow core
-		var r := 0
-		while r < h:
-			var t := float(r) / float(h)
-			var rw := maxi(roundi(float(w) * (1.0 - pow(t, 1.5))), 1)
-			var lean := roundi(sin(phase + t * 2.5) * t * 2.0 * sz)
-			var y := p.y - r - step
-			img.fill_rect(Rect2i(cx - rw / 2 + lean, y, rw, step), RIM)
-			if t < 0.8 and rw > 2:
-				img.fill_rect(Rect2i(cx - (rw - 2) / 2 + lean, y, rw - 2, step), BODY)
-			if t < 0.5 and rw > 3:
-				img.fill_rect(Rect2i(cx - (rw - 4) / 2 + lean, y, rw - 4, step), CORE)
-			r += step
 
 
 ## A column of smoke that rises from `root`, drawn on `ci` at the time `t_`, `thick` of its full darkness (an engine's wreck: war_fire.gdshader draws the field's own by the same rule).

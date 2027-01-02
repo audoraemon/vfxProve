@@ -181,7 +181,7 @@ func advance(real: float) -> void:
 		if _bf != null:
 			_bf.camera.add_trauma(0.7)
 		_cue(&"jg_rise", 0.0)
-		_cue(&"hd_swell", 0.0)
+		_cue(&"cube_swell", 0.0)
 	if not _bowed_once and t >= BOW:
 		_bowed_once = true
 		_cue(&"msn_chant", 0.0)

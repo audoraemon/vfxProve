@@ -33,6 +33,10 @@ const IN_WOOD := 14.0
 const COVER_SECONDS := 1.5
 const COVER_LOOK := 0.12
 const COVERS_A_LOOK := 8
+## A god's power that lands frightens men at so many places at once at most; who stands out of the ranks ducks this far beyond its reach, for so long.
+const FEARS_AT_ONCE := 6
+const FEAR_DUCKS := 4.0
+const FEAR_SECONDS := 2.2
 ## Whose front is further off than this has nobody beside it (a front's men stand within half of it).
 const COVER_FAR := 16.0
 ## A won battle's view stays on our line until FOLLOW_FROM real seconds after the win, and by FOLLOW_TO has the fleeing host's rear third as near the middle as it may: it stops where our line's front
@@ -48,6 +52,8 @@ var flags: WarFlags
 var sparks: WarSparks
 ## The kinds of cue answered, newest last (a test reads it).
 var heard: Array[StringName] = []
+
+static var fear := not "--fear=off" in OS.get_cmdline_user_args()
 
 var _dref: WeakRef
 var _ctx: FxContext
@@ -92,6 +98,7 @@ func setup(d: CrusadeDirector, ctx: FxContext) -> WarMoments:
 	if d.crowd != null and is_instance_valid(d.crowd._field):
 		_field_ref = weakref(d.crowd._field)
 		d.crowd._field.enemy_struck.connect(_on_struck)
+		d.crowd.danger_landed.connect(_feared)
 	return self
 
 
@@ -152,6 +159,27 @@ func _cover(d: CrusadeDirector) -> void:
 				sq.cover_near(near, COVER_REACH, COVER_SECONDS)
 
 
+## A god's power has landed (Crowd.danger_landed): who lives round it is thrown down, driven back or stares at it (WarRankLayer.fright_at()), and men out of the ranks duck. For the eye alone.
+## `--fear=off`: they stand as before.
+func _feared(_key: String, points: Array[Vector2], radius: float) -> void:
+	var d := _director()
+	if d == null or not PeopleArt.war_looks or not fear:
+		return
+	var at := PackedVector2Array()
+	for g in points:
+		if at.size() < FEARS_AT_ONCE and not (not at.is_empty() and at[-1].distance_to(g) < radius):
+			at.append(g)
+	for list: Array in [d.halcyon, d.ours, d.host_reserve]:
+		for sq: WarSquad in list:
+			var theirs := sq.side == WarSquad.SIDE_HALCYON
+			for g in at:
+				if is_instance_valid(sq.rank_layer):
+					sq.rank_layer.fright_at(g, radius, theirs)
+				if is_instance_valid(sq.rest_layer):
+					sq.rest_layer.fright_at(g, radius, theirs)
+			sq.cover_near(at, radius + FEAR_DUCKS, FEAR_SECONDS)
+
+
 func _on_struck(e: DummyEnemy, by: DummyEnemy) -> void:
 	var a := e as Person
 	var b := by as Person
@@ -198,7 +226,7 @@ func _on_cue(kind: StringName, at: Vector2) -> void:
 				fx.plume(_on_horizon(at), TELEGRAPH_SECONDS)
 			_nudge_toward(at)
 		&"champion":
-			if _real() and not d.benching:
+			if _real() and not d.benching and not GreatMoment.on():  # (else it is a great moment, with its own view and clock)
 				_stop_in = 0.7  # the slow-down starts as the view arrives on him
 				_shot(at, [0.7, 1.0, 0.7], true)
 			if not d.benching:

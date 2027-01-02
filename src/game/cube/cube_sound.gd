@@ -30,14 +30,14 @@ const BURN := &"fire_burn"
 const BURN_DB := -8.0
 ## The gate stones: grinding up, sinking down.
 const RISE := &"cube_rise"
-const SINK := &"hg_sink"
+const SINK := &"cube_sink"
 const GATE_DB := -4.0
 ## The tree's next form, and a quarter of its growth passed.
 const FORM := &"msn_relight"
 const QUARTER := [&"chamber_chime", &"chamber_swell"]
 const QUARTER_DB := 9.0
 ## The end: dawn with the tree ripe, or dawn with it unripe.
-const WON := [&"hd_swell", &"sky_clear"]
+const WON := [&"cube_swell", &"sky_clear"]
 const LOST := [&"msn_light_out", &"msn_doom"]
 
 var _dref: WeakRef

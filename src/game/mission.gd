@@ -1087,6 +1087,8 @@ func _hear_moments() -> void:
 		add_child(_moments)
 		_bf.ui_parent().add_child(_moments.bars)
 	_moments.listen(_crowd, _bf.ctx.field, _bf.ctx.env)
+	if _director is CrusadeDirector:
+		_moments.listen_war(_director as CrusadeDirector)
 
 
 func _drop_moments() -> void:
@@ -1105,6 +1107,10 @@ func moment_allowed() -> bool:
 
 func battlefield() -> Battlefield:
 	return _bf
+
+
+func moments() -> GreatMoment:
+	return _moments
 
 
 func crowd() -> Crowd:
@@ -1641,15 +1647,21 @@ func _ends_quietly(ended: Rules) -> bool:
 		and (ended.director == null or ended.director.ending_seconds() <= 0.0)
 
 
+## A battle has an ending of its own (WarMoments, WarRout): it keeps its view, its pace and its sounds, in the bars; then comes the field an hour later (WarAftermath).
+func _ends_on_field(ended: Rules) -> bool:
+	return is_instance_valid(_moments) and GreatMoment.on() and ended.director is CrusadeDirector
+
+
 ## The quiet last view (Aftermath) of a night in a town. False when another night began meanwhile: this one has nothing left to say.
 func _show_aftermath(ended: Rules) -> bool:
-	if not _ends_quietly(ended):
+	var field := _ends_on_field(ended)
+	if not field and not _ends_quietly(ended):
 		if is_instance_valid(_moments):
 			_moments.release()
 		return true
 	var blow := _moments.last_place()
 	_moments.release(true)  # (the bars stay, and the HUD away: only the town is left to see)
-	_aftermath = Aftermath.new().setup(self, ended.stability.total(), blow)
+	_aftermath = WarAftermath.new().setup_field(self, ended.director as CrusadeDirector, ended.won) if field else Aftermath.new().setup(self, ended.stability.total(), blow)
 	var over: Node = _bf.ctx.env.fx_back
 	over.add_child(_aftermath)
 	if is_instance_valid(_aftermath.smokes):
@@ -1691,6 +1703,9 @@ func _play_ending(reason: String) -> void:
 	_aim.unfocus()
 	if _ends_quietly(_rules):
 		_moments.last_blow(_moments.last_place())
+		_moments.say(ResultsScreen.title_for(_rules.won, reason, _def))
+	elif _ends_on_field(_rules):
+		_moments.last_blow(Vector2.INF, false)
 		_moments.say(ResultsScreen.title_for(_rules.won, reason, _def))
 	elif is_instance_valid(_moments):
 		_moments.release()

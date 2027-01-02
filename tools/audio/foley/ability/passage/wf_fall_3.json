@@ -1,6 +1,8 @@
-{"length": 1.1, "rms_db": -18.6, "reverb": {"rt60": 2.2, "mix": 0.18, "predelay_ms": 20, "damp": 5000}, "layers": [
-  {"src": "lib:oga/wierd-whooshes/weird_whoosh_sounds_-_whoosh_12_0.mp3", "at": 0.0, "onset": true, "dur": 1.0, "pitch": -5.25, "hp": 80, "lp": 7000, "fade_in": 300, "fade_out": 150},
-  {"src": "lib:oga/space-winds/space-wind_0.mp3", "at": 0.0, "from": 5.71, "dur": 1.1, "pitch": -1.75, "hp": 60, "lp": 5000, "gain_db": -4, "fade_in": 400, "fade_out": 150},
-  {"src": "lib:oga/teleport-spell/teleport.wav", "at": 0.0, "onset": true, "dur": 0.9, "pitch": -7.0, "hp": 100, "lp": 6000, "gain_db": -10, "fade_out": 200},
-  {"src": "lib:oga/breaking-rock/rock_break_0.ogg", "at": 0.057, "onset": true, "dur": 0.9, "reverse": true, "pitch": -7.0, "hp": 60, "lp": 3000, "gain_db": -8, "fade_in": 300, "fade_out": 40}
+{"length": 1.5, "lufs": -17.6, "eq": [["highshelf", 2200, 5], ["hp", 30]], "reverb": {"rt60": 1.2, "mix": 0.1, "predelay_ms": 18, "damp": 4200}, "env": [[0, -16], [0.5775000000000001, -10], [0.9500000000000001, 0], [1.05, 0], [1.21, -13], [1.85, -18]], "layers": [
+  {"src": "lib:oga/fire-staff-sound-effects/legit_audio_fire_staff_-_free_0/LEGIT Audio_FIRE STAFF - FREE/Wavs/LEGIT_FIR_Fire_Staff 25-Audio.wav", "at": 0.0, "cut": [7.0, 8.2], "pitch": -2, "hp": 45, "fade_in": 250, "fade_out": 80, "env": [[0, -12], [1.05, 0]]},
+  {"src": "lib:wikimedia/Thunderstorm_after_hot_summer_day_17_minutes_01_of_04.flac", "at": 0.0, "cut": [100, 101.2], "pitch": 4, "gain_db": -4, "hp": 60, "lp": 2500, "fade_in": 300, "fade_out": 120},
+  {"src": "lib:wikimedia/Howling_wind.ogg", "at": 0.0, "cut": [104, 105.873], "pitch": 7, "gain_db": -1, "hp": 110, "lp": 4500, "fade_in": 180, "fade_out": 120, "env": [[0, -12], [1.05, 0]]},
+  {"src": "lib:wikimedia/Killiney_Hill_Storm_Floris_20250804_1537.ogg", "at": 0.0, "cut": [5, 6.873], "pitch": 8, "gain_db": -7, "hp": 300, "lp": 9000, "fade_in": 200, "fade_out": 120, "env": [[0, -12], [1.05, 0]]},
+  {"src": "lib:oga/steam-release-sounds/steam hisses - Marker #3.wav", "at": 0.3, "onset": true, "pitch": -7, "gain_db": -10, "hp": 500, "fade_in": 300, "fade_out": 100},
+  {"src": "lib:wikimedia/Bones_breaking_wood_fire_ice_crackling.wav", "at": 0.35, "cut": [64.0, 64.8], "gain_db": -12, "hp": 400, "fade_in": 150, "fade_out": 80}
 ]}

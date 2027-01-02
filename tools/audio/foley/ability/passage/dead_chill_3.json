@@ -1,5 +1,21 @@
-{"length": 3.0, "rms_db": -17.0, "reverb": {"rt60": 3.0, "mix": 0.24, "predelay_ms": 26, "damp": 5000}, "layers": [
-  {"src": "lib:oga/wind1/wind2.wav", "at": 0.0, "from": 30.51, "dur": 2.9, "pitch": 3.25, "hp": 300, "lp": 8000, "fade_in": 600, "fade_out": 900},
-  {"src": "lib:oga/ghost-breath/ghostbreath.flac", "at": 0.331, "from": 0.67, "dur": 2.2, "pitch": -4.5, "hp": 200, "lp": 5000, "gain_db": -5, "fade_in": 400, "fade_out": 800},
-  {"src": "lib:oga/droning-sound-effects/drone53.wav", "at": 0.0, "from": 15.31, "dur": 2.8, "hp": 40, "lp": 800, "gain_db": -10, "fade_in": 600, "fade_out": 900, "pitch": 1.0}
+{"length": 4.6, "lufs": -16.3, "reverb": {"rt60": 3.4, "mix": 0.26, "predelay_ms": 18, "damp": 4200}, "layers": [
+  {"src": "lib:wikimedia/Howling_wind.ogg", "at": 0.0, "cut": [72, 75.146], "pitch": -5, "hp": 110, "lp": 2600, "fade_in": 180, "fade_out": 1200, "env": [[0, -12], [1.4, 0], [4.2, -6]]},
+  {"src": "lib:wikimedia/Killiney_Hill_Storm_Floris_20250804_1537.ogg", "at": 0.0, "cut": [10, 13.146], "pitch": -4, "gain_db": -6, "hp": 300, "lp": 9000, "fade_in": 200, "fade_out": 1200, "env": [[0, -12], [1.4, 0], [4.2, -6]]},
+  {"src": "lib:oga/ghost-breath/ghostbreath.flac", "at": 0.3, "cut": [0.2, 2.4], "pitch": -6, "gain_db": -5, "hp": 90, "lp": 3500, "fade_in": 500, "fade_out": 1000},
+  {"src": "lib:wikimedia/Bones_breaking_wood_fire_ice_crackling.wav", "at": 0.25, "cut": [24.1, 24.26], "pitch": 5, "gain_db": -9.0, "hp": 900, "fade_in": 1, "fade_out": 90},
+  {"src": "lib:wikimedia/Bones_breaking_wood_fire_ice_crackling.wav", "at": 0.673, "cut": [44.2, 44.36], "pitch": 7, "gain_db": -8.7, "hp": 900, "fade_in": 1, "fade_out": 90},
+  {"src": "lib:wikimedia/Bones_breaking_wood_fire_ice_crackling.wav", "at": 0.962, "cut": [21.3, 21.46], "pitch": 4, "gain_db": -8.4, "hp": 900, "fade_in": 1, "fade_out": 90},
+  {"src": "lib:wikimedia/Bones_breaking_wood_fire_ice_crackling.wav", "at": 1.215, "cut": [10.3, 10.46], "pitch": 6, "gain_db": -8.1, "hp": 900, "fade_in": 1, "fade_out": 90},
+  {"src": "lib:wikimedia/Bones_breaking_wood_fire_ice_crackling.wav", "at": 1.448, "cut": [24.6, 24.76], "pitch": 3, "gain_db": -7.8, "hp": 900, "fade_in": 1, "fade_out": 90},
+  {"src": "lib:wikimedia/Bones_breaking_wood_fire_ice_crackling.wav", "at": 1.666, "cut": [27.9, 28.06], "pitch": 5, "gain_db": -7.5, "hp": 900, "fade_in": 1, "fade_out": 90},
+  {"src": "lib:wikimedia/Bones_breaking_wood_fire_ice_crackling.wav", "at": 1.873, "cut": [43.4, 43.56], "pitch": 7, "gain_db": -7.2, "hp": 900, "fade_in": 1, "fade_out": 90},
+  {"src": "lib:wikimedia/Bones_breaking_wood_fire_ice_crackling.wav", "at": 2.072, "cut": [19.4, 19.56], "pitch": 4, "gain_db": -6.9, "hp": 900, "fade_in": 1, "fade_out": 90},
+  {"src": "lib:wikimedia/Bones_breaking_wood_fire_ice_crackling.wav", "at": 2.264, "cut": [48.2, 48.36], "pitch": 6, "gain_db": -6.6, "hp": 900, "fade_in": 1, "fade_out": 90},
+  {"src": "lib:wikimedia/Bones_breaking_wood_fire_ice_crackling.wav", "at": 2.45, "cut": [24.9, 25.06], "pitch": 3, "gain_db": -6.3, "hp": 900, "fade_in": 1, "fade_out": 90},
+  {"src": "lib:oga/ice-spells/icespells/coldsnap.wav", "at": 0.8, "onset": true, "pitch": -5, "gain_db": -13, "hp": 1200, "fade_in": 60, "fade_out": 800},
+  {"src": "lib:oga/ice-breakingshattering/IceShatters_0/IceShatters/LedasLuzta5.ogg", "at": 0.9, "onset": true, "pitch": -7, "gain_db": -13, "hp": 250, "lp": 7000, "fade_in": 2, "fade_out": 300},
+  {"src": "lib:oga/ice-breakingshattering/IceShatters_0/IceShatters/LedasLuzta.ogg", "at": 1.45, "onset": true, "pitch": -8, "gain_db": -14, "hp": 250, "lp": 7000, "fade_in": 2, "fade_out": 300},
+  {"src": "lib:oga/ice-breakingshattering/IceShatters_0/IceShatters/LedasLuzta33.ogg", "at": 2.0, "onset": true, "pitch": -9, "gain_db": -15, "hp": 250, "lp": 7000, "fade_in": 2, "fade_out": 300},
+  {"src": "lib:oga/ghost-monster-voice-moaning-growling/qubodup-GhostMoans/qubodup-GhostMoans/wav/qubodup-GhostMoan03.wav", "at": 1.2, "onset": true, "pitch": -5, "gain_db": -15, "hp": 90, "lp": 1800, "fade_in": 500, "fade_out": 1000},
+  {"src": "lib:oga/earthquake-and-open-sesame/shake.flac", "at": 0.0, "cut": [1.489, 4.937], "pitch": 3.0, "gain_db": -11, "hp": 72, "lp": 180, "fade_in": 900, "fade_out": 1200}
 ]}

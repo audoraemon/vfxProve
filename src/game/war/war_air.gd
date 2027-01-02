@@ -65,6 +65,11 @@ func setup(f: WarField, town: Town, river: WarRiver, bridge: WarStoneBridge, tow
 	return self
 
 
+## Whether clouds drift over the field.
+func clouded() -> bool:
+	return _clouds
+
+
 func _process(delta: float) -> void:
 	if _clouds:
 		drift += TownAir.WIND * delta

@@ -1,5 +1,28 @@
-{"length": 2.0, "rms_db": -17.0, "reverb": {"rt60": 1.8, "mix": 0.28, "predelay_ms": 12, "damp": 8000}, "layers": [
-  {"src": "lib:oga/theremin-laser-sfx/theremin_lasers/Zane's Theremin Lasers/Long/Spirit 1.wav", "at": 0.0, "pitch": 9, "dur": 1.4, "hp": 600, "lp": 9000, "fade_in": 250, "fade_out": 300, "gain_db": -6},
-  {"src": "lib:orchestra/VSCO-2-CE-1.1.0/Percussion/susCymb1-cresc-Short_v1.wav", "at": 0.2, "dur": 1.0, "hp": 800, "lp": 9000, "fade_in": 200, "fade_out": 60, "gain_db": -8},
-  {"src": "lib:oga/cure-magic/curemagic/Cure3.wav", "at": 1.15, "pitch": 5, "gain_db": -4, "lp": 9000, "fade_out": 400},
-  {"src": "lib:oga/bell-dingschimes/bell_ding3.wav", "at": 1.2, "pitch": 12, "gain_db": -9, "dur": 0.8, "fade_out": 300}]}
+{"length": 3.0, "lufs": -14.6, "eq": [["highshelf", 2200, 3], ["hp", 30]], "reverb": {"rt60": 2.6, "mix": 0.2, "predelay_ms": 18, "damp": 4200}, "env": [[0, -16], [0.77, -10], [1.2999999999999998, 0], [1.4, 0], [1.5599999999999998, -13], [2.2, -18]], "layers": [
+  {"src": "lib:wikimedia/SingingBowl2.ogg", "at": 0.16, "cut": [2.49, 2.985], "pitch": -0.22, "gain_db": -13.0, "hp": 200, "fade_in": 1, "fade_out": 320},
+  {"src": "lib:wikimedia/Grinding_and_tapping_ro/Grinding_and_tapping_ro.wav", "at": 0.16, "cut": [19.066, 19.166], "pitch": 2, "gain_db": -13, "hp": 400, "fade_in": 1, "fade_out": 60},
+  {"src": "lib:wikimedia/SingingBowl2.ogg", "at": 0.265, "cut": [2.91, 3.602], "pitch": 6.78, "gain_db": -12.1, "hp": 200, "fade_in": 1, "fade_out": 320},
+  {"src": "lib:wikimedia/Grinding_and_tapping_ro/Grinding_and_tapping_ro.wav", "at": 0.265, "cut": [19.376, 19.476], "pitch": 2, "gain_db": -13, "hp": 400, "fade_in": 1, "fade_out": 60},
+  {"src": "lib:wikimedia/SingingBowl2.ogg", "at": 0.37, "cut": [3.41, 4.3], "pitch": 11.78, "gain_db": -11.2, "hp": 200, "fade_in": 1, "fade_out": 320},
+  {"src": "lib:wikimedia/Grinding_and_tapping_ro/Grinding_and_tapping_ro.wav", "at": 0.37, "cut": [20.056, 20.156], "pitch": 2, "gain_db": -13, "hp": 400, "fade_in": 1, "fade_out": 60},
+  {"src": "lib:wikimedia/SingingBowl2.ogg", "at": 0.475, "cut": [4.13, 4.673], "pitch": 1.78, "gain_db": -10.3, "hp": 200, "fade_in": 1, "fade_out": 320},
+  {"src": "lib:wikimedia/Grinding_and_tapping_ro/Grinding_and_tapping_ro.wav", "at": 0.475, "cut": [21.406, 21.506], "pitch": 2, "gain_db": -13, "hp": 400, "fade_in": 1, "fade_out": 60},
+  {"src": "lib:wikimedia/SingingBowl2.ogg", "at": 0.58, "cut": [4.7, 5.392], "pitch": 6.78, "gain_db": -9.4, "hp": 200, "fade_in": 1, "fade_out": 320},
+  {"src": "lib:wikimedia/Grinding_and_tapping_ro/Grinding_and_tapping_ro.wav", "at": 0.58, "cut": [23.976, 24.076], "pitch": 2, "gain_db": -13, "hp": 400, "fade_in": 1, "fade_out": 60},
+  {"src": "lib:wikimedia/SingingBowl2.ogg", "at": 0.685, "cut": [5.3, 6.19], "pitch": 11.78, "gain_db": -8.5, "hp": 200, "fade_in": 1, "fade_out": 320},
+  {"src": "lib:wikimedia/Grinding_and_tapping_ro/Grinding_and_tapping_ro.wav", "at": 0.685, "cut": [25.546, 25.646], "pitch": 2, "gain_db": -13, "hp": 400, "fade_in": 1, "fade_out": 60},
+  {"src": "lib:wikimedia/SingingBowl2.ogg", "at": 0.79, "cut": [5.85, 6.837], "pitch": 13.78, "gain_db": -7.6, "hp": 200, "fade_in": 1, "fade_out": 320},
+  {"src": "lib:wikimedia/Grinding_and_tapping_ro/Grinding_and_tapping_ro.wav", "at": 0.79, "cut": [25.926, 26.026], "pitch": 2, "gain_db": -13, "hp": 400, "fade_in": 1, "fade_out": 60},
+  {"src": "lib:wikimedia/SingingBowl2.ogg", "at": 0.895, "cut": [6.41, 7.694], "pitch": 18.78, "gain_db": -6.7, "hp": 200, "fade_in": 1, "fade_out": 320},
+  {"src": "lib:wikimedia/Grinding_and_tapping_ro/Grinding_and_tapping_ro.wav", "at": 0.895, "cut": [30.886, 30.986], "pitch": 2, "gain_db": -13, "hp": 400, "fade_in": 1, "fade_out": 60},
+  {"src": "lib:wikimedia/Howling_wind.ogg", "at": 0.0, "cut": [40, 41.598], "pitch": -3, "gain_db": -1, "hp": 110, "lp": 4500, "fade_in": 180, "fade_out": 400, "env": [[0, -16], [0.7, -8], [1.35, 0], [1.6, -12], [3, -24]]},
+  {"src": "lib:wikimedia/Killiney_Hill_Storm_Floris_20250804_1537.ogg", "at": 0.0, "cut": [6, 7.598], "pitch": -2, "gain_db": -7, "hp": 300, "lp": 9000, "fade_in": 200, "fade_out": 400, "env": [[0, -16], [0.7, -8], [1.35, 0], [1.6, -12], [3, -24]]},
+  {"src": "lib:wikimedia/Howling_wind.ogg", "at": 0.45, "cut": [56, 57.735], "pitch": 5, "hp": 110, "lp": 7000, "fade_in": 180, "fade_out": 250, "env": [[0, -14], [0.93, 0], [1.1, -12]]},
+  {"src": "lib:wikimedia/Killiney_Hill_Storm_Floris_20250804_1537.ogg", "at": 0.45, "cut": [8, 9.735], "pitch": 6, "gain_db": -6, "hp": 300, "lp": 9000, "fade_in": 200, "fade_out": 250, "env": [[0, -14], [0.93, 0], [1.1, -12]]},
+  {"src": "lib:wikimedia/SingingBowl1.ogg", "at": 0.0, "cut": [0.18, 1.266], "pitch": -12.22, "gain_db": -6, "hp": 90, "fade_in": 500, "fade_out": 900.0, "env": [[0, -16], [0.7, -8], [1.35, 0], [1.6, -12], [3, -24]]},
+  {"src": "lib:wikimedia/SingingBowl1.ogg", "at": 0.3, "cut": [0.18, 1.585], "pitch": -5.22, "gain_db": -9, "hp": 90, "fade_in": 500, "fade_out": 900.0, "env": [[0, -12], [1.05, 0], [1.9, -12]]},
+  {"src": "repo:tools/audio/music/render/pass_rise_1.wav", "at": 0.0, "cut": [0.0, 3.2], "gain_db": -1, "hp": 140, "fade_in": 30, "fade_out": 900},
+  {"src": "lib:oga/sand-spell/sand-spell.flac", "at": 0.2, "onset": true, "pitch": 2, "gain_db": -15, "hp": 900, "fade_in": 200, "fade_out": 500},
+  {"src": "lib:wikimedia/Rainstick_1_/Rainstick_1_.wav", "at": 0.35, "cut": [4, 5.3], "pitch": 3, "gain_db": -19, "hp": 1500, "fade_in": 400, "fade_out": 200},
+  {"src": "lib:oga/earthquake-and-open-sesame/shake.flac", "at": 0.2, "cut": [0.2, 1.687], "pitch": 3.0, "gain_db": -9, "hp": 72, "lp": 200, "fade_in": 500, "fade_out": 300}
+]}

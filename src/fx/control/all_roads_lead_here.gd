@@ -101,6 +101,8 @@ func _build() -> void:
 	if last_mile:
 		at(maxf(lv_span - LAST_MILE, 0.0), _open_last_mile)
 	at(lv_span, _release)
+	if not last_mile:
+		at(lv_span, func() -> void: ctx.play(&"ar_end", spot))
 	ctx.play(&"q_allroads", origin, 0.0)
 	if not DominionParts.staged(self):
 		return

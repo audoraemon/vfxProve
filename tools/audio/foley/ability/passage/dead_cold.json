@@ -1,0 +1,20 @@
+{"length": 20.0, "lufs": -24.0, "loop": true, "reverb": {"rt60": 3.4, "mix": 0.26, "predelay_ms": 18, "damp": 4200}, "layers": [
+  {"src": "lib:wikimedia/Howling_wind.ogg", "at": 0.0, "cut": [40, 55], "pitch": -7, "hp": 60, "lp": 1100, "fade_in": 1800, "fade_out": 1800},
+  {"src": "lib:wikimedia/Howling_wind.ogg", "at": 11.5, "cut": [88, 96], "pitch": -8, "gain_db": -1, "hp": 60, "lp": 1000, "fade_in": 1800, "fade_out": 1800},
+  {"src": "lib:oga/wind1/wind3.wav", "at": 0.0, "cut": [10, 30], "pitch": -3, "gain_db": -9, "hp": 250, "lp": 2500, "fade_in": 900, "fade_out": 900},
+  {"src": "lib:oga/ghost-breath/ghostbreath.flac", "at": 3.0, "cut": [0.2, 2.8], "pitch": -8, "gain_db": -7, "hp": 70, "lp": 1800, "fade_in": 900, "fade_out": 1100},
+  {"src": "lib:oga/ghost-breath/ghostbreath.flac", "at": 13.0, "cut": [0.2, 2.8], "pitch": -9, "gain_db": -7, "hp": 70, "lp": 1800, "fade_in": 900, "fade_out": 1100},
+  {"src": "lib:wikimedia/Bones_breaking_wood_fire_ice_crackling.wav", "at": 0.9, "cut": [24.1, 24.26], "pitch": 2, "gain_db": -15, "hp": 900, "fade_in": 1, "fade_out": 90},
+  {"src": "lib:wikimedia/Bones_breaking_wood_fire_ice_crackling.wav", "at": 3.05, "cut": [44.2, 44.36], "pitch": 5, "gain_db": -20, "hp": 900, "fade_in": 1, "fade_out": 90},
+  {"src": "lib:wikimedia/Bones_breaking_wood_fire_ice_crackling.wav", "at": 4.55, "cut": [21.3, 21.46], "pitch": 2, "gain_db": -19, "hp": 900, "fade_in": 1, "fade_out": 90},
+  {"src": "lib:wikimedia/Bones_breaking_wood_fire_ice_crackling.wav", "at": 6.15, "cut": [10.3, 10.46], "pitch": 5, "gain_db": -18, "hp": 900, "fade_in": 1, "fade_out": 90},
+  {"src": "lib:wikimedia/Bones_breaking_wood_fire_ice_crackling.wav", "at": 8.3, "cut": [27.9, 28.06], "pitch": 2, "gain_db": -17, "hp": 900, "fade_in": 1, "fade_out": 90},
+  {"src": "lib:wikimedia/Bones_breaking_wood_fire_ice_crackling.wav", "at": 9.8, "cut": [43.4, 43.56], "pitch": 5, "gain_db": -16, "hp": 900, "fade_in": 1, "fade_out": 90},
+  {"src": "lib:wikimedia/Bones_breaking_wood_fire_ice_crackling.wav", "at": 11.4, "cut": [19.4, 19.56], "pitch": 2, "gain_db": -15, "hp": 900, "fade_in": 1, "fade_out": 90},
+  {"src": "lib:wikimedia/Bones_breaking_wood_fire_ice_crackling.wav", "at": 13.55, "cut": [48.2, 48.36], "pitch": 5, "gain_db": -20, "hp": 900, "fade_in": 1, "fade_out": 90},
+  {"src": "lib:wikimedia/Bones_breaking_wood_fire_ice_crackling.wav", "at": 15.05, "cut": [30.9, 31.06], "pitch": 2, "gain_db": -19, "hp": 900, "fade_in": 1, "fade_out": 90},
+  {"src": "lib:wikimedia/Bones_breaking_wood_fire_ice_crackling.wav", "at": 16.65, "cut": [39.2, 39.36], "pitch": 5, "gain_db": -18, "hp": 900, "fade_in": 1, "fade_out": 90},
+  {"src": "lib:wikimedia/Bones_breaking_wood_fire_ice_crackling.wav", "at": 18.8, "cut": [24.9, 25.06], "pitch": 2, "gain_db": -17, "hp": 900, "fade_in": 1, "fade_out": 90},
+  {"src": "lib:oga/ice-breakingshattering/IceShatters_0/IceShatters/LedasLuzta4.ogg", "at": 6.4, "onset": true, "pitch": -9, "gain_db": -19, "hp": 200, "lp": 5000, "fade_in": 3.0, "fade_out": 400},
+  {"src": "lib:oga/ice-breakingshattering/IceShatters_0/IceShatters/LedasLuzta5.ogg", "at": 16.2, "onset": true, "pitch": -10, "gain_db": -20, "hp": 200, "lp": 5000, "fade_in": 3.0, "fade_out": 400}
+]}

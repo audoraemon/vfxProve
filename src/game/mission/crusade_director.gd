@@ -3980,6 +3980,20 @@ func _ride_look() -> void:
 		var n := _count_knights()
 		if last_charge.look(elapsed, int(n.touching), int(n.able), maxi(_knights_all, int(n.able))):
 			morale.open_lock()
+			if last_charge.how == "strike":
+				cue.emit(WarLastCharge.STRIKE, _strike_place())
+
+
+## Where the knights strike our line: the middle of those who fight, or the head of the first squad of them.
+func _strike_place() -> Vector2:
+	var sum := Vector3.ZERO
+	var head := Vector2.INF
+	for sq in halcyon:
+		if String(_role[sq]) == "flank" and sq.any_alive():
+			sum += sq.fight_sum()
+			if head == Vector2.INF:
+				head = sq.lead()
+	return Vector2(sum.x, sum.y) / sum.z if sum.z > 0.0 else head
 
 
 ## The fighters of our own line, by instance id: nobody of a squad that came over to us, no archer on the wall, nobody who stands more than LINE_DEEP before our front. They alone are struck by the last charge: the riders
@@ -5263,6 +5277,15 @@ func ending_step(delta: float) -> void:
 	if rout == null:
 		rout = WarRout.new().setup(self)
 	rout.step(delta)
+
+
+## What the war's light reads of the battle (WarMood): whether the second wave's horn has sounded, and whether our line is broken somewhere or the gate half down.
+func second_called() -> bool:
+	return _told.has(1)
+
+
+func breached() -> bool:
+	return not _line_broken.is_empty() or _gate <= WarRam.GATE_BLOWS / 2
 
 
 ## The music's heat for the situation (Mission takes the greater of it and the city's own): the tiers of the battle.

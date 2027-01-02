@@ -97,6 +97,11 @@ def cold(at: float, secs: float, take: int, g: float = 0.0, p: float = -3.0, lp:
     return [S(MOANING, at, 2.5 + (take * 7.3) % 12, secs, p, g, hp=70, lp=lp * 0.6, fi=fi, fo=fo, **more), S(LOWWIND, at, 11 + (take * 5.1) % 9, secs, p, g - 4, hp=160, lp=lp, fi=fi, fo=fo, **more)]
 
 
+def air(at: float, secs: float, a: float, g: float = 0.0, p: float = -3.0, lp: float = 4200, fi: float = 1000, fo: float = 1000, gust: float = 0.11) -> dict:
+    """The upper part of cold air alone, close by, in gusts: what keeps a dark sound clear."""
+    return S(LOWWIND, at, a, secs, p, g, hp=750, lp=lp, fi=fi, fo=fo, wobble=[gust, 7])
+
+
 def earth(at: float, secs: float, take: int, g: float = 0.0, p: float = 2.0, lp: float = 300, **more) -> dict:
     """The deep ground, far under."""
     return S(MUFFLED, at, 28 + (take * 23) % 70, secs, p, g, hp=more.pop("hp", 52), lp=lp, fi=more.pop("fi", 300), fo=more.pop("fo", 800), **more)
@@ -173,8 +178,8 @@ def unseen() -> None:
         cue(QUIET + f"q_unseen_off_{i + 1}", 2.4, -21.5, [S(RUSTLE, 0.0, 12.5 - i, 1.1, -4, -1, hp=90, lp=3000, fi=350, fo=300), sweep(0.3, 1.0, i, p=-3, g=-4, fi=250, fo=300), *let_out(0.9, 1.4, i, p=1, g=-3, lp=5000), S(LOWWIND, 0.8, 14 + i * 4, 1.6, 4, -8, hp=300, lp=6000, fi=500, fo=800)], room=(1.8, 0.16))
     # Under it: air that does not move, and now and then the cloth, which does.
     cue(QUIET + "q_unseen_hold", 20.0, -27.5, [
-        *cold(0.0, 21.7, 2, g=0, p=-7, lp=700, fi=1000, fo=1000), *cold(9.0, 21.7, 0, g=-3, p=-8, lp=650, fi=1000, fo=1000), *[S(FLUTTER, 1.4 + 4.6 * k, 1.5 + 5 * k, 2.6, -8, -9 - k % 2 * 2, hp=60, lp=600, fi=1100, fo=1200) for k in range(4)],
-        *[S(MOVED, 3.3 + 5.9 * k, [0.5, 14.0, 29.0][k], 1.3, -6, -14, hp=150, lp=1700, fi=300, fo=600) for k in range(3)], earth(5.0, 21.7, 1, -10, p=0, fi=1000, fo=1000)], room=(2.2, 0.2), loop=True)
+        *cold(0.0, 21.7, 2, g=0, p=-7, lp=2400, fi=1000, fo=1000), *cold(9.0, 21.7, 0, g=-3, p=-8, lp=2000, fi=1000, fo=1000), *[S(FLUTTER, 1.4 + 4.6 * k, 1.5 + 5 * k, 2.6, -8, -6 - k % 2 * 2, hp=60, lp=2600, fi=1100, fo=1200) for k in range(4)],
+        *[S(MOVED, 3.3 + 5.9 * k, [0.5, 14.0, 29.0][k], 1.3, -6, -9, hp=150, lp=3200, fi=300, fo=600) for k in range(3)], air(6.0, 21.7, 13.0, g=-6, p=-5), earth(5.0, 21.7, 1, -10, p=0, fi=1000, fo=1000)], room=(2.2, 0.2), loop=True)
 
 
 def dreamless() -> None:
@@ -195,7 +200,7 @@ def dread() -> None:
         cue(VEIL + f"v_dread_sink_{i + 1}", 1.9, -23.5, [sweep(0.0, 1.0, i, p=-8, g=-1, fi=60, fo=500), earth(0.0, 1.5, i + 1, -2, p=1, fi=60, fo=1100), *let_out(0.2, 1.3, i, p=-7, g=-4, lp=1200), *crumbs(0.5, 3, 0.6, i + 2, g=-16)], room=(1.6, 0.14))
     # As long as it stands it breathes, and something in it has a heart.
     cue(VEIL + "v_dread_hold", 21.0, -27.5, [
-        S(MONSTER, 0.0, 0.5, 22.7, 0, 0, hp=55, lp=650, fi=1000, fo=1000), S(FLUTTER, 7.0, 1.0, 22.7, -8, -7, hp=60, lp=700, fi=1000, fo=1000, wobble=[0.19, 5]), *[S(QUIETLY, t, a, 1.6, -5, -15, hp=80, lp=1200, fi=200, fo=600) for t, a in ((4.3, 23.6), (12.1, 32.4), (17.9, 58.4))]], room=(1.8, 0.16), loop=True)
+        S(MONSTER, 0.0, 0.5, 22.7, 0, 0, hp=55, lp=2200, fi=1000, fo=1000), air(3.0, 22.7, 12.0, g=-18, p=-6, lp=3200, gust=0.19), S(FLUTTER, 7.0, 1.0, 22.7, -8, -6, hp=60, lp=2000, fi=1000, fo=1000, wobble=[0.19, 5]), *[S(QUIETLY, t, a, 1.6, -5, -7, hp=80, lp=3200, fi=200, fo=600) for t, a in ((4.3, 23.6), (12.1, 32.4), (17.9, 58.4))]], room=(1.8, 0.16), loop=True)
 
 
 def shadowplay() -> None:
@@ -250,8 +255,8 @@ def evernight() -> None:
         cue(VEIL + f"v_night_take_{i + 1}", 1.5, -25.5, [*drawn_in(0.0, 0.5 + 0.05 * (i % 3), i, p=-2 - i % 3, g=0, lp=2600), flap(0.5, i + 1, p=-8, g=-5, lp=1500), L(RENDER + f"veil_gone_{1 + i % 4}.wav", 0.0, (0.0, 1.3), p=[0, 0, 0, 0, -2][i], g=-9, hp=100, lp=1300, fi=60, fo=300), S(MOVED, 0.1, [12.0, 16.2, 25.4, 20.2, 33.4][i], 0.5, -4, -8, hp=130, lp=2600, fi=100, fo=120)], room=(2.4, 0.22))
     # The held night, heard wherever one looks: they hum, the cold goes by, and far down something turns over.
     cue(VEIL + "v_evernight_loop", 27.0, -26.5, [
-        L(RENDER + "veil_hum.wav", 0.0, (0.0, 27.0), g=-2, hp=70, lp=1100, fi=900, fo=900), *cold(21.0, 28.8, 0, g=-2, p=-5, lp=1000, fi=1100, fo=1100), *cold(10.0, 28.8, 1, g=-5, p=-6, lp=900, fi=1100, fo=1100), earth(5.0, 28.8, 1, -6, p=1, fi=1100, fo=1100),
-        S(TREE, 5.5, 0.6, 5.0, -8, -15, hp=55, lp=600, fi=1400, fo=1800), S(BEAST, 18.0, 24.72, 4.5, -9, -15, hp=50, lp=450, fi=1500, fo=1800), *[S(FLUTTER, t, a, 2.4, -8, -13, hp=60, lp=700, fi=900, fo=1100) for t, a in ((2.0, 3.0), (11.2, 12.0), (22.4, 20.0))]], room=(3.0, 0.24), loop=True)
+        L(RENDER + "veil_hum.wav", 0.0, (0.0, 27.0), g=-2, hp=70, lp=1100, fi=900, fo=900), *cold(21.0, 28.8, 0, g=-1, p=-5, lp=2800, fi=1100, fo=1100), *cold(10.0, 28.8, 1, g=-4, p=-6, lp=2400, fi=1100, fo=1100), air(14.0, 28.8, 11.0, g=-3, p=-4, fi=1100, fo=1100, gust=0.09), earth(5.0, 28.8, 1, -6, p=1, fi=1100, fo=1100),
+        S(TREE, 5.5, 0.6, 5.0, -8, -15, hp=55, lp=600, fi=1400, fo=1800), S(BEAST, 18.0, 24.72, 4.5, -9, -15, hp=50, lp=450, fi=1500, fo=1800), *[S(FLUTTER, t, a, 2.4, -8, -8, hp=60, lp=2600, fi=900, fo=1100) for t, a in ((2.0, 3.0), (11.2, 12.0), (22.4, 20.0))]], room=(3.0, 0.24), loop=True)
 
 
 def far() -> None:

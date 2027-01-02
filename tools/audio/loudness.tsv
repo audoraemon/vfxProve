@@ -233,7 +233,7 @@ v_dreamless_end	res://assets/audio/ability/veil/v_dreamless_end_3.wav	-23.50	-6.
 v_dread	res://assets/audio/ability/veil/v_dread_1.wav	-20.40	-3.90
 v_dread	res://assets/audio/ability/veil/v_dread_2.wav	-20.40	-5.63
 v_dread	res://assets/audio/ability/veil/v_dread_3.wav	-20.40	-2.27
-v_dread_hold	res://assets/audio/ability/veil/v_dread_hold.wav	-27.50	-8.38
+v_dread_hold	res://assets/audio/ability/veil/v_dread_hold.wav	-27.50	-8.77
 v_dread_sink	res://assets/audio/ability/veil/v_dread_sink_1.wav	-23.50	-8.99
 v_dread_sink	res://assets/audio/ability/veil/v_dread_sink_2.wav	-23.50	-8.52
 v_dread_sink	res://assets/audio/ability/veil/v_dread_sink_3.wav	-23.50	-10.42
@@ -243,7 +243,7 @@ v_shadowplay	res://assets/audio/ability/veil/v_shadowplay_3.wav	-19.18	-0.99
 v_shadow_down	res://assets/audio/ability/veil/v_shadow_down_1.wav	-23.00	-7.83
 v_shadow_down	res://assets/audio/ability/veil/v_shadow_down_2.wav	-23.00	-8.53
 v_shadow_down	res://assets/audio/ability/veil/v_shadow_down_3.wav	-23.00	-7.10
-q_unseen_hold	res://assets/audio/ability/quiet/q_unseen_hold.wav	-27.50	-13.04
+q_unseen_hold	res://assets/audio/ability/quiet/q_unseen_hold.wav	-27.50	-12.31
 q_unseen_off	res://assets/audio/ability/quiet/q_unseen_off_1.wav	-21.50	-6.81
 q_unseen_off	res://assets/audio/ability/quiet/q_unseen_off_2.wav	-21.50	-6.36
 q_unseen_off	res://assets/audio/ability/quiet/q_unseen_off_3.wav	-21.49	-7.89
@@ -254,7 +254,7 @@ v_swallow_take	res://assets/audio/ability/veil/v_swallow_take.wav	-17.41	-0.99
 v_evernight	res://assets/audio/ability/veil/v_evernight_1.wav	-21.10	-6.32
 v_evernight	res://assets/audio/ability/veil/v_evernight_2.wav	-21.10	-7.04
 v_evernight	res://assets/audio/ability/veil/v_evernight_3.wav	-21.10	-7.28
-v_evernight_loop	res://assets/audio/ability/veil/v_evernight_loop.wav	-26.50	-12.16
+v_evernight_loop	res://assets/audio/ability/veil/v_evernight_loop.wav	-26.50	-11.95
 v_night_take	res://assets/audio/ability/veil/v_night_take_1.wav	-25.50	-9.87
 v_night_take	res://assets/audio/ability/veil/v_night_take_2.wav	-25.50	-10.15
 v_night_take	res://assets/audio/ability/veil/v_night_take_3.wav	-25.50	-9.93

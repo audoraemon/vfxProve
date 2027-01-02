@@ -1,7 +1,8 @@
 {"length": 21.0, "lufs": -27.5, "loop": true, "reverb": {"rt60": 1.8, "mix": 0.16, "predelay_ms": 18, "damp": 4200}, "layers": [
-  {"src": "lib:usc/SSE_Library_CREATURES/CREAMnstr_Monster breathing and heartbeat; mystery_CS_USC.flac", "at": 0.0, "cut": [0.5, 23.2], "hp": 55, "lp": 650, "fade_in": 1000, "fade_out": 1000},
-  {"src": "lib:usc/Red_Library_Foley_Props_5/R27-32-Heavy Cloth Fluttering or Torch.flac", "at": 7.0, "cut": [1.0, 15.3], "pitch": -8, "gain_db": -7, "hp": 60, "lp": 700, "fade_in": 1000, "fade_out": 1000, "wobble": [0.19, 5]},
-  {"src": "lib:usc/GOLD_TAPE_27_Creaks/G27-12-Quiet Wooden Creak.flac", "at": 4.3, "cut": [23.6, 24.799], "pitch": -5, "gain_db": -15, "hp": 80, "lp": 1200, "fade_in": 200, "fade_out": 600},
-  {"src": "lib:usc/GOLD_TAPE_27_Creaks/G27-12-Quiet Wooden Creak.flac", "at": 12.1, "cut": [32.4, 33.599], "pitch": -5, "gain_db": -15, "hp": 80, "lp": 1200, "fade_in": 200, "fade_out": 600},
-  {"src": "lib:usc/GOLD_TAPE_27_Creaks/G27-12-Quiet Wooden Creak.flac", "at": 17.9, "cut": [58.4, 59.599], "pitch": -5, "gain_db": -15, "hp": 80, "lp": 1200, "fade_in": 200, "fade_out": 600}
+  {"src": "lib:usc/SSE_Library_CREATURES/CREAMnstr_Monster breathing and heartbeat; mystery_CS_USC.flac", "at": 0.0, "cut": [0.5, 23.2], "hp": 55, "lp": 2200, "fade_in": 1000, "fade_out": 1000},
+  {"src": "lib:usc/GOLD_TAPE_55_56_Weather-Wind/G56-25-Low Wind.flac", "at": 3.0, "cut": [12.0, 28.051], "pitch": -6, "gain_db": -18, "hp": 750, "lp": 3200, "fade_in": 1000, "fade_out": 1000, "wobble": [0.19, 7]},
+  {"src": "lib:usc/Red_Library_Foley_Props_5/R27-32-Heavy Cloth Fluttering or Torch.flac", "at": 7.0, "cut": [1.0, 15.3], "pitch": -8, "gain_db": -6, "hp": 60, "lp": 2000, "fade_in": 1000, "fade_out": 1000, "wobble": [0.19, 5]},
+  {"src": "lib:usc/GOLD_TAPE_27_Creaks/G27-12-Quiet Wooden Creak.flac", "at": 4.3, "cut": [23.6, 24.799], "pitch": -5, "gain_db": -7, "hp": 80, "lp": 3200, "fade_in": 200, "fade_out": 600},
+  {"src": "lib:usc/GOLD_TAPE_27_Creaks/G27-12-Quiet Wooden Creak.flac", "at": 12.1, "cut": [32.4, 33.599], "pitch": -5, "gain_db": -7, "hp": 80, "lp": 3200, "fade_in": 200, "fade_out": 600},
+  {"src": "lib:usc/GOLD_TAPE_27_Creaks/G27-12-Quiet Wooden Creak.flac", "at": 17.9, "cut": [58.4, 59.599], "pitch": -5, "gain_db": -7, "hp": 80, "lp": 3200, "fade_in": 200, "fade_out": 600}
 ]}

@@ -58,6 +58,9 @@ are not touched: the player needs them. It only reads; it draws from no dice and
 
 A cue keeps the loudness it had, as the game plays it, within 0.2 dB. New cues lie under their cast: ends 2 dB or more, held loops 6 dB or more.
 
+With the town gone, a held loop is all there is to hear. The first films of Unseen Hour, Dread and Evernight were a blanket over the speaker: next to nothing above 1 kHz. Now
+cold air lies over the cloth, the breath and the hum, 15 to 25 dB under the body, in slow gusts. A steady hiss hid Dread's single breaths, so its air lies lowest.
+
 ## How it is checked
 
 `python tools/audio/veil_powers.py --check`: the blows' weight and edge, loops of 18 s or longer without a seam, later moments on their frame. Then the

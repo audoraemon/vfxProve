@@ -22,13 +22,14 @@ const STUCK := 4.0
 const STUCK_MOST := 40
 const SMOKE := 3.0
 ## The bearers among the fighters are looked up so often (one who wakes out of the ranks is told at once: take()).
-const SCAN := 0.25
+const SCAN := 0.5
 ## The light map is drawn again for torches that move at most this often (seconds).
 const LIGHT_EVERY := 1.0 / 30.0
 ## A dark power that leaves a fire less than this of its light has put it out.
 const OUT_BELOW := 0.35
-## A fighter on his way is looked at every frame; which way he faces, every so many.
+## Where a fighter is, is looked at every frame; which way he faces, every so many, and what may hide a flame.
 const FACE_EVERY := 6
+const BOXES_EVERY := 12
 ## A man lifted higher than this (px) tumbles (DummyEnemy): his torch is out of his hand.
 const LIFTED := 8.0
 ## The figures' pixel, in world pixels.
@@ -57,6 +58,7 @@ class Block:
 	var anchor := 0
 	var size := -1
 	var changes := -1
+	var facing := -1
 	var row := Row.THEIRS
 	var hands: Array[Vector2] = []
 	var who := PackedInt32Array()
@@ -71,11 +73,14 @@ class Man:
 	extends RefCounted
 	var p: Variant
 	var r: WarRout.Man  # (the battle is won: the man WarRout draws)
+	var id := 0
 	var look := -1
+	var hands: Array[Vector2] = []  # (by the way he faces)
 	var slot := -1
 	var at := Vector2.INF
 	var face := -1
 	var goes := false
+	var aloft := false
 	var fade := 1.0
 	var spent := false  # his torch has fallen: he has no other
 
@@ -132,6 +137,7 @@ func setup(d: CrusadeDirector, pools: TownPools) -> WarTorches:
 		multimesh.use_colors = true
 		multimesh.use_custom_data = true
 		multimesh.mesh = quad
+		multimesh.custom_aabb = AABB(Vector3(-4096.0, -2048.0, -1.0), Vector3(8192.0, 4096.0, 2.0))  # (or it is reckoned anew for every slot that moves)
 		multimesh.instance_count = CAP
 		for i in CAP:
 			multimesh.set_instance_custom_data(i, Color(0.0, 0.0, -1.0, 0.0))
@@ -206,10 +212,18 @@ func _write(slot: int, anchor: int, at: Vector2, row: Row, hand: Vector2, fade: 
 	multimesh.set_instance_custom_data(slot, Color(float(anchor), float(slot * 37 % 64) / 64.0 + (1.0 if walks else 0.0) + (2.0 if aloft else 0.0), float(row), fposmod(_clock, ROUND)))
 
 
+## Slot `slot` is as it was, in another place.
+func _move(slot: int, at: Vector2) -> void:
+	written += 1
+	_dirty = true
+	if multimesh != null:
+		multimesh.set_instance_transform_2d(slot, Transform2D(0.0, at))
+
+
 # ---- the ranks
 
-## The layer of a block, or of a front at rest, has drawn its men anew (WarRankLayer.tick).
-func layer_laid(layer: WarRankLayer) -> void:
+## The layer of a block, or of a front at rest, has drawn its men anew (WarRankLayer.tick); `placed`: their places are made anew too, and not only their step and their light.
+func layer_laid(layer: WarRankLayer, placed := true) -> void:
 	if _routed and not layer.visible:
 		return
 	var b: Block = _blocks.get(layer.get_instance_id())
@@ -218,10 +232,13 @@ func layer_laid(layer: WarRankLayer) -> void:
 		if b == null:
 			return
 	var ranks := b.ranks
+	var walks := layer._anim != WarRankLayer.ANIM_IDLE
+	if not placed and walks == b.walks and b.changes == ranks.changes and b.size == ranks.size() and b.facing == layer._face_idx and layer._fade.is_empty():
+		return
+	b.facing = layer._face_idx
 	if b.size != ranks.size() or (b.changes != ranks.changes and layer.rigid):  # (in a front at rest a row is now one man, now another)
 		_muster(b)
 	b.changes = ranks.changes
-	var walks := layer._anim != WarRankLayer.ANIM_IDLE
 	var all := walks != b.walks
 	b.walks = walks
 	var state := ranks.state
@@ -337,7 +354,10 @@ func take(p: Person, from: WarRankLayer = null, rank := -1) -> void:
 		return
 	var m := Man.new()
 	m.p = p
+	m.id = id
 	m.look = p.war_look
+	for face in 4:
+		m.hands.append(WarNight.hand(p.design_wanted, face))
 	_men[id] = m
 
 
@@ -347,9 +367,9 @@ func _feet(p: Person) -> Vector2:
 
 func _step_men() -> void:
 	_turn += 1
-	for id: int in _men.keys():
-		var m: Man = _men[id]
+	for m: Man in _men.values():
 		var p: Variant = m.p
+		var id := m.id
 		if not is_instance_valid(p) or p.war_look != m.look:  # (he left, or the figure is another man now)
 			_give(m.slot)
 			_men.erase(id)
@@ -376,11 +396,20 @@ func _step_men() -> void:
 			m.spent = true
 			continue
 		var at: Vector2 = p.position
-		var moved: bool = at != m.at or p.modulate.a != m.fade
-		if not moved and (_turn + id) % FACE_EVERY != 0:
+		var fade: float = p.modulate.a
+		var aloft: bool = p.deck_h > 0.0
+		var moved := at != m.at
+		var other := fade != m.fade or aloft != m.aloft or m.slot < 0
+		var face := m.face
+		if other or (_turn + id) % FACE_EVERY == 0:
+			face = p.drawn_facing()
+			other = other or face != m.face or moved != m.goes
+		elif not moved:
 			continue
-		var face: int = p.drawn_facing()
-		if not moved and face == m.face and not m.goes:
+		if not other:
+			if moved:
+				m.at = at
+				_move(m.slot, _feet(p) - Vector2(0.0, p.deck_h))
 			continue
 		if m.slot < 0:
 			m.slot = _take_slot()
@@ -389,8 +418,9 @@ func _step_men() -> void:
 		m.at = at
 		m.face = face
 		m.goes = moved
-		m.fade = p.modulate.a
-		_write(m.slot, 0, _feet(p) - Vector2(0.0, p.deck_h), Row.OURS if p.side == WarSquad.SIDE_OURS else Row.THEIRS, WarNight.hand(p.design_wanted, face), m.fade, moved, p.deck_h > 0.0)
+		m.fade = fade
+		m.aloft = aloft
+		_write(m.slot, 0, _feet(p) - Vector2(0.0, p.deck_h), Row.OURS if p.side == WarSquad.SIDE_OURS else Row.THEIRS, m.hands[face & 3], fade, moved, aloft)
 
 
 ## The battle is won and WarRout draws the men: ours keep their torches as they cheer, and of those who flee every other one throws his down as he turns to run.
@@ -566,15 +596,20 @@ func step(delta: float) -> void:
 	if _scan_in <= 0.0:
 		_scan_in = SCAN
 		_scan()
-	for id: int in _blocks.keys():
-		var b: Block = _blocks[id]
-		if not is_instance_valid(b.layer):
-			_drop_block(id)
+	var gone := false
+	for b: Block in _blocks.values():
+		var layer: Variant = b.layer
+		if not is_instance_valid(layer):
+			gone = true
 			continue
-		var at: Vector2 = b.layer.position if b.layer.visible else FAR
+		var at: Vector2 = layer.position if layer.visible else FAR
 		if at != _anchors[b.anchor]:
 			_anchors[b.anchor] = at
 			_moved = true
+	if gone:
+		for id: int in _blocks.keys():
+			if not is_instance_valid((_blocks[id] as Block).layer):
+				_drop_block(id)
 	for id: int in _engines:
 		var e: Array = _engines[id]
 		if is_instance_valid(e[0]) and e[0].position != _anchors[e[1]]:
@@ -603,7 +638,7 @@ func _show(delta: float) -> void:
 		mat.set_shader_parameter("anchors", _anchors)
 	if dark:
 		_tell_dark(mat)
-	if _turn % 4 == 0:
+	if _turn % BOXES_EVERY == 0:
 		_set_boxes()
 	if light == null or not (_moved or _dirty or timed) or _light_in > 0.0:
 		return

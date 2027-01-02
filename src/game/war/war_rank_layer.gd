@@ -523,7 +523,8 @@ func tick(delta: float) -> void:
 				_pending = true  # (a light flickers, moves and fades: the block under it records at every turn, and once more when it is gone)
 	if (_geom_dirty or _pending) and (_force or turn):
 		_force = false
-		if _geom_dirty:
+		var placed := _geom_dirty
+		if placed:
 			_rebuild()
 		_light_ranks(glow, shown)
 		_look_rec = TownLook.active
@@ -534,7 +535,7 @@ func tick(delta: float) -> void:
 		last_record_tick = _tick
 		_redraw_changed()
 		if WarTorches.here != null:
-			WarTorches.here.layer_laid(self)
+			WarTorches.here.layer_laid(self, placed)
 	_set_asides()
 
 

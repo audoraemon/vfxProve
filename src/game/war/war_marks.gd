@@ -237,7 +237,7 @@ func _collect(all := true) -> void:
 		if s.offstage:
 			continue  # (Crusade War 4: a body still beyond the map's edge has no mark)
 		var id := s.get_instance_id()
-		if not all and (at_squad + _look) % LOOK_EVERY != 0 and _found.has(id):
+		if not all and (at_squad + _look) % LOOK_EVERY != 0 and _found.has(id) and not _lays_ranks(s):
 			_as_found(s, _found[id], clash)
 			continue
 		var ringed: Array = []
@@ -327,6 +327,12 @@ func _collect(all := true) -> void:
 		_ring_px.append(RING_PX_FIGURE)
 		_ring_col.append(WarPalette.side_colour(side))
 		_ring_outline.append(1 if clash and side == WarSquad.SIDE_OURS else 0)
+
+
+## Whether the marks lay `s`'s ranks on their places when they ask it (shown_centre(), rank_world()). The battle has its squads' ranks laid by this at every picture and plays otherwise without it:
+## such a squad is asked every time.
+static func _lays_ranks(s: WarSquad) -> bool:
+	return s.ranks != null and (s._members.is_empty() or not s.none_out())
 
 
 ## The marks of a squad that was last asked a moment ago (its row of `_found`).

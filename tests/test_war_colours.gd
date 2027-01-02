@@ -350,6 +350,20 @@ static func _between_two_looks(t) -> void:
 	for i in WarMarks.LOOK_EVERY:
 		marks._collect(false)
 	t.check(marks.ring_count() == 1, "he has come back: his ring is gone after the next look")
+	# A squad of ranks alone is asked every time: to ask it lays its ranks on their places, and the battle plays by them (57 of the 258 battles went another way while it was asked now and then).
+	var r := WarRanks.new()
+	r.setup("H1", WarSquad.SIDE_HALCYON, "crusader_footman", 2, 10, 5, 2.0)
+	sq.ranks = r
+	var men := sq.roster().duplicate()
+	sq.roster().clear()
+	var laid := 0
+	for i in WarMarks.LOOK_EVERY * 2:
+		sq._lead += Vector2(0.5, 0.0)
+		marks._collect(false)
+		laid += int(r._lead == sq._lead)
+	t.check(laid == WarMarks.LOOK_EVERY * 2, "ranks without a fighter are laid on their places at every picture (%d of %d)" % [laid, WarMarks.LOOK_EVERY * 2])
+	sq.roster().assign(men)
+	sq.ranks = null
 	marks.free()
 	_done(s)
 

@@ -643,7 +643,8 @@ func add_bowls(at: PackedVector2Array, aloft: bool) -> void:
 ## The helpers with a stretcher have a lantern on it.
 func _step_lanterns(d: CrusadeDirector) -> void:
 	var strays: WarStrays = d.strays if d != null and is_instance_valid(d.strays) else null
-	if _lanterns.is_empty() and (strays == null or strays.strays.is_empty()):
+	var folk: WarFolk = d.folk if d != null and is_instance_valid(d.folk) else null
+	if _lanterns.is_empty() and (strays == null or strays.strays.is_empty()) and (folk == null or folk.lamps.is_empty()):
 		return
 	var seen := {}
 	if strays != null:
@@ -660,6 +661,20 @@ func _step_lanterns(d: CrusadeDirector) -> void:
 				mine[1] = s.position
 				mine[2] = s.left
 				_write(mine[0], 0, s.position, Row.LANTERN, Vector2(0.0, -7.0), clampf(s.left, 0.0, 1.0), false, false)
+	if folk != null:
+		for o in folk.lamps:
+			if not o.visible or not (o.get_parent() as Node2D).visible:
+				continue
+			var id := o.get_instance_id()
+			seen[id] = true
+			var its: Array = _lanterns.get(id, [])
+			if its.is_empty():
+				its = [_take_slot(), Vector2.INF, 1.0]
+				_lanterns[id] = its
+			if its[0] >= 0 and (its[1] != o.position or its[2] != o.left):
+				its[1] = o.position
+				its[2] = o.left
+				_write(its[0], 0, o.position, Row.LANTERN, Vector2(-5.0 if o.facing % 2 == 0 else 5.0, -6.0), clampf(o.left, 0.0, 1.0), false, false)
 	for id: int in _lanterns.keys():
 		if not seen.has(id):
 			_give(int(_lanterns[id][0]))

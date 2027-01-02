@@ -8,7 +8,14 @@ const COMES := 0.8
 const RUNS := 2.6
 const LIES := 26.0
 
+static var _pushes := PeopleArt.ANIMS.find(&"push")
+static var _rests := PeopleArt.ANIMS.find(&"idle")
+
 var _k := 0
+## What he wears, and how many pictures the move `_of` (its index and the way he faces) has in it.
+var _look := ""
+var _n := 1
+var _of := -1
 var _t := 0.0
 var _anim := 0
 var _face := 0
@@ -25,6 +32,7 @@ var _lit := Color.WHITE
 
 func setup(k: int) -> WarEngineHand:
 	_k = k
+	_look = PeopleArt.look_name(DESIGN, k * 7 + 2)
 	name = "Hand%d" % k
 	_t = float(k) * 0.37
 	material = WarPalette.material()
@@ -33,11 +41,12 @@ func setup(k: int) -> WarEngineHand:
 	return self
 
 
-## He stands at `at` (px from the engine's foot), pushing if it is `rolling`.
+## He stands at `at` (whole px from the engine's foot), pushing if it is `rolling`.
 func stand(at: Vector2, left: bool, rolling: bool, delta: float) -> void:
-	position = at.round()
+	if at != position:
+		position = at
 	_face = PeopleArt.Facing.SW if left else PeopleArt.Facing.SE
-	_anim = PeopleArt.ANIMS.find(&"push" if rolling else &"idle")
+	_anim = _pushes if rolling else _rests
 	_t += delta
 	if _in < COMES:
 		_in += delta
@@ -81,9 +90,11 @@ func _go(world: Node, how: StringName, clip: StringName, lights: LightField) -> 
 	_show()
 
 
+func _ready() -> void:
+	set_process(fate != &"")  # (at work the engine's body moves him: stand())
+
+
 func _process(delta: float) -> void:
-	if fate == &"":
-		return
 	if _high > 0.0:
 		_drop += 260.0 * delta
 		_high = maxf(_high - _drop * delta, 0.0)
@@ -104,9 +115,12 @@ func _process(delta: float) -> void:
 
 
 func _frame() -> int:
-	var n: int = PeopleArt.info(_worn())[4][_anim * 4 + _face]
+	var row := _anim * 4 + _face
+	if row != _of:
+		_of = row
+		_n = PeopleArt.info(_worn())[4][row]
 	var f := int(_t * PeopleArt.FPS_AT[_anim])
-	return mini(f, n - 1) if fate == &"falls" else f % n
+	return mini(f, _n - 1) if fate == &"falls" else f % _n
 
 
 func _show() -> void:
@@ -121,7 +135,7 @@ func _draw() -> void:
 
 
 func _worn() -> String:
-	return PeopleArt.look_name(DESIGN, _k * 7 + 2)
+	return _look
 
 
 ## A figure of `design` with its feet at `at`: frame `frame` of the move `anim` (PeopleArt.ANIMS), and the shadow under him unless he lies.

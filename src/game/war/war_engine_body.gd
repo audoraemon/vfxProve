@@ -24,6 +24,8 @@ const LAMP_R := 4.2
 const LAMP := 0.85
 const GOES_DOWN := 1.4
 const FPS := 15.0
+## How often (s) the men at work are counted for those who are only drawn.
+const COUNT_EVERY := 0.07
 ## The engines on the field and their wrecks by their instance ids, for the squads whose men are drawn in one batch (WarRankLayer._set_asides); and the part of the screen where a man's feet are when the
 ## picture and he may meet.
 static var standing := {}
@@ -82,6 +84,11 @@ var _fore := 0.0
 ## The crew as they last were (instance ids): when helpers go, as many fall as men of the crew died; the others only leave.
 var _crew := PackedInt64Array()
 var _crew_in := 0.0
+var _count_in := 0.0
+## What is the same as long as it shows this side: where its near side stands on the ground (column by column), and the helpers' places (whole px).
+var _line: Array = []
+var _places := PackedVector2Array()
+var _tops := 0
 
 
 ## One upright slice of the engine.
@@ -233,6 +240,11 @@ func _cut() -> void:
 	_slices.clear()
 	var e := WarEngineArt.engine(kind, side)
 	var ground: Array = e.ground
+	_line = ground
+	_places = PackedVector2Array()
+	for k in WarEngineArt.crew_count(kind, side, &"help"):
+		_places.append(WarEngineArt.crew_px(kind, side, &"help", k).round())
+	_tops = WarEngineArt.crew_count(kind, side, &"top")
 	var x := float(ground[0][0]) - 1.0
 	var end := float(ground[-1][0]) + 3.0
 	for f: Array in e.frames.wreck:
@@ -261,6 +273,7 @@ func _cut() -> void:
 	for a: Array in arrows:
 		a[2] = _nearest_column(a[0], a[1])
 	_shade.queue_redraw()
+	_behind.position.y = minf(ground_y(-4096.0), ground_y(4096.0)) - 12.0
 	if _top != null:
 		_top.position.y = _fore + 0.5
 	if _ready_stones != null:
@@ -276,8 +289,7 @@ func lean(origin: Vector2) -> Transform2D:
 
 ## How far below its foot the engine's near side stands on the ground at column `x` (px): what a slice is sorted by.
 func ground_y(x: float) -> float:
-	var ground: Array = WarEngineArt.engine(kind, side).ground
-	return roundf(float(ground[clampi(int((x - float(ground[0][0])) * 0.5), 0, ground.size() - 1)][1]))
+	return roundf(float(_line[clampi(int((x - float(_line[0][0])) * 0.5), 0, _line.size() - 1)][1]))
 
 
 ## The same on the screen, for a man whose feet are at column `x` of it: he stands behind the engine if they are higher.
@@ -447,7 +459,6 @@ func follow(delta := 0.0) -> void:
 			_flying.at = at
 			_flying.queue_redraw()
 	_cover(not up)
-	_behind.position.y = minf(ground_y(-4096.0), ground_y(4096.0)) - 12.0
 	var rope: Variant = _eng.get("rope")
 	var roped := [(rope as WarRope).signature(), rope_at()] if rope != null else []
 	if roped != _roped:
@@ -472,8 +483,24 @@ func tint(c: Color) -> void:
 
 ## The helpers stand for the crew: as many of their places are filled as the crew's own.
 func _men(delta: float) -> void:
-	var places := WarEngineArt.crew_count(kind, side, &"help")
-	var want := roundi(float(places) * clampf(float(_eng.call("engine_hands")), 0.0, 1.0))
+	_count_in -= delta
+	if delta <= 0.0 or _count_in <= 0.0:
+		_count_in = COUNT_EVERY
+		_count(delta)
+	if _top != null and int(_t * 4.0) != int((_t - delta) * 4.0):
+		_top.queue_redraw()
+	if helpers.is_empty():
+		return
+	var rolling: bool = _eng.call("engine_rolls")
+	var left := side == "sw"
+	for i in helpers.size():
+		helpers[i].stand(_places[i % _places.size()], left, rolling, delta)
+
+
+func _count(delta: float) -> void:
+	var places := _places.size()
+	var hands := float(_eng.call("engine_hands"))
+	var want := roundi(float(places) * clampf(hands, 0.0, 1.0))
 	if helpers.size() > want:
 		var dead := 0
 		for id: int in _crew:
@@ -488,7 +515,7 @@ func _men(delta: float) -> void:
 				h.run_off(get_parent().get_parent(), side == "sw", _eng.lights)
 			falls -= 1
 		_crew_in = 0.0
-	_crew_in -= delta
+	_crew_in -= maxf(delta, COUNT_EVERY)
 	if _crew_in <= 0.0:
 		_crew_in = 0.25
 		_crew.clear()
@@ -499,14 +526,11 @@ func _men(delta: float) -> void:
 		var h := WarEngineHand.new().setup(helpers.size())
 		helpers.append(h)
 		add_child(h)
-	var rolling: bool = _eng.call("engine_rolls")
 	if _top != null:
-		var tops := roundi(float(WarEngineArt.crew_count(kind, side, &"top")) * clampf(float(_eng.call("engine_hands")) * 1.5, 0.0, 1.0))
-		if tops != lookouts or int(_t * 4.0) != int((_t - delta) * 4.0):
+		var tops := roundi(float(_tops) * clampf(hands * 1.5, 0.0, 1.0))
+		if tops != lookouts:
 			lookouts = tops
 			_top.queue_redraw()
-	for i in helpers.size():
-		helpers[i].stand(WarEngineArt.crew_px(kind, side, &"help", i), side == "sw", rolling, delta)
 
 
 # --- its end -------------------------------------------------------------------------------------------------------------------------

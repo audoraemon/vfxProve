@@ -109,9 +109,7 @@ func _real() -> bool:
 
 func _arrow_landed(from: Vector2, to: Vector2, kind: int) -> void:
 	var d := _director()
-	if not WarFight.on:
-		fx.arrow_hit(to, kind == WarShots.Kind.BOLT)
-	elif not WarLand.wet(to):
+	if not WarLand.wet(to):
 		sparks.struck(to, WarWallWalk.deck_h(to.y) if WarWallWalk.on_walk(to) else 0.0)
 		_clash_n += 1
 		if d != null and is_instance_valid(d.dust) and _clash_n % CLASH_EVERY == 0 and not WarWallWalk.on_walk(to):
@@ -157,13 +155,7 @@ func _on_struck(e: DummyEnemy, by: DummyEnemy) -> void:
 	var b := by as Person
 	if a == null or b == null or a.side == 0 or b.side == 0 or a.side == b.side:
 		return
-	if WarFight.on:
-		_blow(a, b)
-		return
-	_clash_n += 1
-	if _clash_n % CLASH_EVERY != 0:
-		return
-	fx.clash((a.ground_pos + b.ground_pos) * 0.5)
+	_blow(a, b)
 
 
 ## `b` has struck `a`: what flies of it, where the camera sees it. An arrow tells for itself (_arrow_landed).

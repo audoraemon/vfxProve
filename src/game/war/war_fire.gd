@@ -45,6 +45,8 @@ func setup(field: WarField, is_night: bool) -> WarFire:
 	z_index = 2
 	for g: Vector2 in WarFieldArt.fires(field):
 		_flames.append({"at": Iso.ground_to_screen(g) + Vector2(0.0, -5.0), "size": 1.0, "seed": _seed(g), "embers": true})
+	for f in WarFolk.fires():
+		_flames.append({"at": Iso.ground_to_screen(f.g) - Vector2(0.0, f.up), "size": f.size, "seed": _seed(f.g), "embers": float(f.size) > 0.8})
 	for g: Vector2 in WarFarm.TORCH_POSTS:
 		_flames.append({"at": Iso.ground_to_screen(g) + WarFarm.POST_FLAME, "size": 1.1, "seed": _seed(g), "embers": false})
 	for s: Dictionary in WarFarm.STEADS:

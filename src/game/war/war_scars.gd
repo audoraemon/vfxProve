@@ -73,7 +73,7 @@ var _ended := false
 var _crows: Array[Dictionary] = []
 var _ground: Node2D
 var _flat: Layer
-## The blood under those whom a blade or an arrow killed (WarFight); null with --fight=old.
+## The blood under those whom a blade or an arrow killed (WarFight).
 var stains: WarStains
 var _body_layer: Layer
 var _crow_layer: Layer
@@ -98,9 +98,8 @@ func setup(f: WarField, d: MissionDirector, c: Crowd) -> WarScars:
 	_ground.name = "ground"
 	add_child(_ground)
 	_flat = _layer(&"flat")
-	if WarFight.on:
-		stains = WarStains.new()
-		add_child(stains)
+	stains = WarStains.new()
+	add_child(stains)
 	_body_layer = _layer(&"bodies")
 	_crow_layer = _layer(&"crows")
 	_crow_layer.z_index = 1
@@ -110,7 +109,7 @@ func setup(f: WarField, d: MissionDirector, c: Crowd) -> WarScars:
 	if is_instance_valid(crowd) and is_instance_valid(crowd._field):
 		crowd._field.enemy_killed.connect(_on_killed)
 		if crowd.remains != null:
-			crowd.remains.stirs = WarFight.on
+			crowd.remains.stirs = true
 	return self
 
 
@@ -146,6 +145,22 @@ func cast(key: String, at: Vector2) -> void:
 	if BLIGHT_KEYS.has(key):
 		_add(_blight, {"at": at, "r": 1.1 + float(h % 4) * 0.14, "seed": h}, CAP_BLIGHT)
 		_paint_blight(_blight[-1])
+
+
+## A catapult's stone fell at `at`: its hollow.
+func hollow(at: Vector2) -> void:
+	var h := absi(hash(Vector2i((at * 64.0).round())))
+	var r := 0.30 + float(h % 4) * 0.03
+	_blob(at, r * 1.5, h, Color(0.44, 0.35, 0.23, 0.45), 0.9)  # the earth thrown out
+	_blob(at + Vector2(0.04, 0.04), r * 1.1, h + 5, Color(0.50, 0.40, 0.27, 0.55), 0.9)  # the lip, lit
+	_blob(at, r * 0.9, h + 9, Color(0.25, 0.18, 0.12, 0.75), 0.9)
+	_blob(at - Vector2(0.05, 0.05), r * 0.55, h + 7, Color(0.17, 0.12, 0.08, 0.7), 0.9)
+	for k in 12:
+		var g := TownFloor._hash(h + k * 7, k * 3 + 4)
+		var a := float(g % 628) / 100.0
+		var p := Iso.ground_to_screen(at + Vector2(cos(a), sin(a)) * r * (1.3 + float(g % 9) * 0.16)).round()
+		_r(Rect2(p, Vector2(2 + g % 2, 1)), Color(0.27, 0.20, 0.13, 0.8))
+		_r(Rect2(p - Vector2(0.0, 1.0), Vector2(1 + g % 2, 1)), Color(0.55, 0.45, 0.32, 0.8))
 
 
 ## Whether `max_n` of the list's pieces already lie within CROWD_REACH of `at`.
@@ -324,7 +339,7 @@ func _remains() -> void:
 
 ## The world's light on the fallen, as the living have it (WarRankLayer): at night they do not lie there as by day.
 func _light() -> void:
-	if not WarFight.on or not is_instance_valid(crowd) or not is_instance_valid(crowd._field) or crowd._field.lights == null:
+	if not is_instance_valid(crowd) or not is_instance_valid(crowd._field) or crowd._field.lights == null:
 		return
 	var l: LightField = crowd._field.lights
 	var c := Color(l.ambient * l.tint.r, l.ambient * l.tint.g, l.ambient * l.tint.b)

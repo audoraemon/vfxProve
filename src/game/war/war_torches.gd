@@ -8,8 +8,9 @@ extends MultiMeshInstance2D
 
 enum Row { THEIRS, OURS, FALLEN, STUCK, BOWL, LANTERN, SMOKE }
 
-const CAP := 384
-const ANCHORS := 128
+## How many fires there are room for, and blocks and engines (the largest battle has 130 torches in 34 blocks and 40 more in fighters' hands). Both go to the graphics card at every frame.
+const CAP := 288
+const ANCHORS := 64
 const FLOATS := 16
 const DARKS := 16
 ## Out of the picture.
@@ -103,6 +104,10 @@ var _clock := 0.0
 var _free := PackedInt32Array()
 var _blocks := {}  # layer's instance id -> Block
 var _men := {}  # the fighter's instance id -> Man
+var _list: Array[Man] = []  # the same, to go through in turns; old when one came or went
+var _list_old := false
+var _fresh: Array[Man] = []  # who came since the last frame
+var _goers: Array[Man] = []  # who was on his way when he was looked at last
 var _runners: Array[Man] = []  # the bearers among those WarRout draws
 var _routed := false
 var _engines := {}  # an engine's body's instance id -> [the body, its anchor]
@@ -418,67 +423,103 @@ func take(p: Person, from: WarRankLayer = null, rank := -1) -> void:
 	for face in 4:
 		m.hands.append(WarNight.hand(p.design_wanted, face))
 	_men[id] = m
+	_list_old = true
+	_fresh.append(m)
 
 
 func _feet(p: Person) -> Vector2:
 	return p.position - Vector2(0.0, roundf(p.sort_bias))
 
 
+## Who is new or whose turn it is, is looked at; who goes takes his torch with him; and of those who stand a third is asked whether they still do.
 func _step_men(all: bool) -> void:
-	for m: Man in _men.values():
-		var p: Variant = m.p
-		var id := m.id
-		var turn := (_turn + id) % LOOK_EVERY
-		if not all and turn != 0 and m.slot >= 0:
-			if (m.goes or (turn & 1) == 0) and is_instance_valid(p):  # (who stands is looked at every other frame)
-				var to: Vector2 = p.position
-				if to != m.at:
-					m.at = to
-					m.goes = true
-					_move(m.slot, to - Vector2(0.0, roundf(p.sort_bias) + p.deck_h))
+	if _list_old:
+		_list_old = false
+		_list.assign(_men.values())
+	if not _fresh.is_empty():
+		for m in _fresh:
+			_look_at(m)
+		_fresh.clear()
+	var n := _list.size()
+	var i := 0 if all else _turn % PLACE_EVERY
+	while i < n:
+		var m := _list[i]
+		if all or (i + LOOK_EVERY - _turn % LOOK_EVERY) % LOOK_EVERY == 0:
+			_look_at(m)
+		elif m.slot < 0:
+			if not m.spent:
+				_look_at(m)
+		elif not m.goes and is_instance_valid(m.p) and m.p.position != m.at:
+			m.goes = true
+			_goers.append(m)
+		i += 1 if all else PLACE_EVERY
+	for k in range(_goers.size() - 1, -1, -1):
+		var m := _goers[k]
+		if not m.goes or m.slot < 0 or not is_instance_valid(m.p):
+			m.goes = false
+			_goers.remove_at(k)
 			continue
-		if not is_instance_valid(p) or p.war_look != m.look:  # (he left, or the figure is another man now)
-			_give(m.slot)
-			_men.erase(id)
-			continue
-		if not p.is_alive():
-			if not m.spent and p.deck_h <= 0.0 and p.visible and p.modulate.a >= 0.5:  # (a power may wake and kill him in one call, before he has a slot)
-				drop(_feet(p))
-			_give(m.slot)
-			_men.erase(id)
-			continue
-		if m.spent:
-			continue
-		if p.parked or not p.visible:
-			if m.slot >= 0:
-				_give(m.slot)
-				m.slot = -1
-				m.at = Vector2.INF
-			continue
-		if p.is_down() or p._lift > LIFTED:
-			if p.deck_h <= 0.0:
-				drop(_feet(p))
+		var p: Person = m.p
+		var to := p.position
+		if to != m.at:
+			m.at = to
+			_move(m.slot, to - Vector2(0.0, roundf(p.sort_bias) + p.deck_h))
+
+
+func _look_at(m: Man) -> void:
+	var p: Variant = m.p
+	if not is_instance_valid(p) or p.war_look != m.look:  # (he left, or the figure is another man now)
+		_lose(m)
+		return
+	if not p.is_alive():
+		if not m.spent and p.deck_h <= 0.0 and p.visible and p.modulate.a >= 0.5:  # (a power may wake and kill him in one call, before he has a slot)
+			drop(_feet(p))
+		_lose(m)
+		return
+	if m.spent:
+		_give(m.slot)  # (he may have thrown it away as one of WarRout's men)
+		m.slot = -1
+		return
+	if p.parked or not p.visible:
+		if m.slot >= 0:
 			_give(m.slot)
 			m.slot = -1
-			m.spent = true
-			continue
-		var at: Vector2 = p.position
-		var fade: float = p.modulate.a
-		var aloft: bool = p.deck_h > 0.0
-		var moved := at != m.at
-		var face: int = p._pose_drawn & 3 if p._pose_drawn >= 0 else p.drawn_facing()
-		if not moved and face == m.face and not m.goes and fade == m.fade and aloft == m.aloft and m.slot >= 0:
-			continue
+			m.at = Vector2.INF
+		return
+	if p.is_down() or p._lift > LIFTED:
+		if p.deck_h <= 0.0:
+			drop(_feet(p))
+		_give(m.slot)
+		m.slot = -1
+		m.spent = true
+		return
+	var at: Vector2 = p.position
+	var fade: float = p.modulate.a
+	var aloft: bool = p.deck_h > 0.0
+	var moved := at != m.at
+	var face: int = p._pose_drawn & 3 if p._pose_drawn >= 0 else p.drawn_facing()
+	if not moved and face == m.face and not m.goes and fade == m.fade and aloft == m.aloft and m.slot >= 0:
+		return
+	if m.slot < 0:
+		m.slot = _take_slot()
 		if m.slot < 0:
-			m.slot = _take_slot()
-			if m.slot < 0:
-				continue
-		m.at = at
-		m.face = face
-		m.goes = moved
-		m.fade = fade
-		m.aloft = aloft
-		_write(m.slot, 0, _feet(p) - Vector2(0.0, p.deck_h), Row.OURS if p.side == WarSquad.SIDE_OURS else Row.THEIRS, m.hands[face & 3], fade, moved, aloft)
+			return
+	m.at = at
+	m.face = face
+	if moved and not m.goes:
+		_goers.append(m)
+	m.goes = moved
+	m.fade = fade
+	m.aloft = aloft
+	_write(m.slot, 0, _feet(p) - Vector2(0.0, p.deck_h), Row.OURS if p.side == WarSquad.SIDE_OURS else Row.THEIRS, m.hands[face & 3], fade, moved, aloft)
+
+
+## `m` is no bearer any more.
+func _lose(m: Man) -> void:
+	_give(m.slot)
+	m.slot = -1
+	_men.erase(m.id)
+	_list_old = true
 
 
 ## The battle is won and WarRout draws the men: ours keep their torches as they cheer, and of those who flee every other one throws his down as he turns to run.
@@ -488,6 +529,7 @@ func _step_rout(d: CrusadeDirector) -> void:
 		return
 	if not _routed:
 		_routed = true
+		_step_men(true)  # (the figures WarRout draws now have their torches from it, in this very frame)
 		for id: int in _blocks.keys():
 			var layer: Variant = (_blocks[id] as Block).layer
 			if not is_instance_valid(layer) or not layer.visible:
@@ -697,7 +739,7 @@ func _step_blocks() -> void:
 func _show(delta: float, all := false) -> void:
 	var timed := not _fallen.is_empty() or not _stuck.is_empty()
 	_light_in -= delta
-	var dark := _look_for_dark()
+	var dark := (all or _turn % PLACE_EVERY == 0) and _look_for_dark()
 	if dark:
 		_dirty = true  # (their light is told at its next turn, if not now)
 	if multimesh == null:

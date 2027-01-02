@@ -1,7 +1,7 @@
 // What a slot of WarTorches is, for its two shaders (the flames and their light). Transform: where the man's feet are, off his block's anchor. COLOR: how long it burns (0: until
 // it is taken), the hand off the feet (x, y), how far he has faded in. INSTANCE_CUSTOM: the anchor, chance (+1: he walks, +2: he stands aloft), the row (WarTorches.Row; -1: nobody),
 // when it was lit.
-uniform vec2 anchors[128];
+uniform vec2 anchors[64];
 uniform float clock = 0.0;
 // Dark powers: ground point, radius, how much they take (-1: all of it, up to the edge). And whether everywhere is dark.
 uniform vec4 dark[16];

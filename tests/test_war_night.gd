@@ -310,8 +310,8 @@ static func _sparing(t) -> void:
 	for k in 40:
 		p.position.x += 1.0
 		w.step(0.001)
-		behind += int(k > 1 and m.at != p.position)
-	t.check(behind == 0, "a torch is never behind the man who goes (%d of 38 frames)" % behind)
+		behind += int(k >= WarTorches.PLACE_EVERY and m.at != p.position)
+	t.check(behind == 0, "a torch is never behind the man who goes (%d frames of 40)" % behind)
 	p.position.x += 1.0
 	w.step(0.001)
 	for k in WarTorches.LOOK_EVERY + 1:

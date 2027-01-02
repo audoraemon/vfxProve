@@ -1,9 +1,11 @@
 {
- "hash": "7a1def1401734903",
- "updated": "2027-01-02T23:33:28+07:00",
+ "hash": "4140bc4cb1f0e626",
+ "updated": "2027-01-03T00:07:47+07:00",
  "changes": {
-  "date": "<t:1798907608:f>",
-  "items": []
+  "date": "<t:1798909667:f>",
+  "items": [
+   "Done: Death's powers redrawn (power visuals 6 of 6)"
+  ]
  },
  "snapshot": {
   "project": {
@@ -1634,11 +1636,12 @@
     "order": 980
    },
    "power-visuals-rest": {
-    "title": "Power visuals 6: Death",
-    "status": "doing",
+    "title": "Death's powers redrawn (power visuals 6 of 6)",
+    "status": "done",
     "area": "Powers",
-    "needs_you": false,
-    "updated": "2027-01-02",
+    "needs_you": true,
+    "branch": "feat/staging",
+    "updated": "2027-01-03",
     "order": 978
    },
    "power-visuals-ruin": {
@@ -3241,10 +3244,26 @@
   "branches": [
    {
     "name": "feat/war-siege-look",
-    "ahead": 12,
+    "ahead": 17,
     "behind": 0,
     "date": "2027-01-02",
     "subject": "test: the great moments are off again before each suite",
+    "pushed": false
+   },
+   {
+    "name": "feat/staging",
+    "ahead": 15,
+    "behind": 0,
+    "date": "2027-01-02",
+    "subject": "fix: the sickness colours the face only, not the neck, shoulders and spear",
+    "pushed": true
+   },
+   {
+    "name": "claude/power-visuals-death",
+    "ahead": 15,
+    "behind": 0,
+    "date": "2027-01-02",
+    "subject": "fix: the sickness colours the face only, not the neck, shoulders and spear",
     "pushed": false
    },
    {
@@ -3253,62 +3272,6 @@
     "behind": 6,
     "date": "2027-01-02",
     "subject": "docs: the recorded battles replay exactly with the new war sound",
-    "pushed": false
-   },
-   {
-    "name": "ci/claude-power-visuals-death",
-    "ahead": 10,
-    "behind": 0,
-    "date": "2027-01-02",
-    "subject": "fix: the sickness colours the face only, not the neck, shoulders and spear",
-    "pushed": true
-   },
-   {
-    "name": "claude/power-visuals-death",
-    "ahead": 10,
-    "behind": 0,
-    "date": "2027-01-02",
-    "subject": "fix: the sickness colours the face only, not the neck, shoulders and spear",
-    "pushed": false
-   },
-   {
-    "name": "feat/staging",
-    "ahead": 4,
-    "behind": 0,
-    "date": "2027-01-02",
-    "subject": "fix: Veil's held sounds have air in them",
-    "pushed": true
-   },
-   {
-    "name": "feat/death-sounds",
-    "ahead": 4,
-    "behind": 0,
-    "date": "2027-01-02",
-    "subject": "fix: Veil's held sounds have air in them",
-    "pushed": false
-   },
-   {
-    "name": "feat/veil-sounds",
-    "ahead": 4,
-    "behind": 0,
-    "date": "2027-01-02",
-    "subject": "fix: Veil's held sounds have air in them",
-    "pushed": false
-   },
-   {
-    "name": "feat/war-sound-2",
-    "ahead": 4,
-    "behind": 0,
-    "date": "2027-01-02",
-    "subject": "fix: Veil's held sounds have air in them",
-    "pushed": false
-   },
-   {
-    "name": "fix/strange-spots",
-    "ahead": 4,
-    "behind": 0,
-    "date": "2027-01-02",
-    "subject": "fix: Veil's held sounds have air in them",
     "pushed": false
    },
    {

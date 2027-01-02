@@ -30,6 +30,8 @@ var _full := 0.0
 var _share := 1.0
 ## The fires that are out: the ground point of each one's pool -> the dim laid over it (TownPools.dim()).
 var _dark := {}
+## The same dims by who laid them: fires that are out, not darkness that puts others out (WarTorches).
+static var doused := {}
 
 
 func setup(f: WarField, town: Town, river: WarRiver, bridge: WarStoneBridge, town_name: String) -> WarAir:
@@ -52,6 +54,8 @@ func setup(f: WarField, town: Town, river: WarRiver, bridge: WarStoneBridge, tow
 		_bridge = bridge
 		if _grade != null:
 			_full = float(_grade.get_shader_parameter("light_gain"))
+			if WarNight.on:
+				_grade.set_shader_parameter("light_knee", WarNight.KNEE)
 		if river != null:
 			_water = river.material as ShaderMaterial
 		if bridge != null:
@@ -76,6 +80,7 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE:
 		for g: Vector2 in _dark:
 			TownPools.undim(_dark[g])
+			doused.erase(_dark[g])
 
 
 ## The gate has `blows_left` left: the light of a bracket that fell goes with it.
@@ -98,9 +103,11 @@ func _on_fires() -> void:
 func _douse(g: Vector2, out: bool) -> void:
 	if out and not _dark.has(g):
 		_dark[g] = hash([get_instance_id(), g])
+		doused[_dark[g]] = true
 		TownPools.dim(_dark[g], g, POOL, 1.0)
 	elif not out and _dark.has(g):
 		TownPools.undim(_dark[g])
+		doused.erase(_dark[g])
 		_dark.erase(g)
 
 

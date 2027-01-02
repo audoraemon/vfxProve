@@ -155,6 +155,8 @@ func wake(sq: WarSquad, i: int, why: int) -> Person:
 	var r := ranks.take(i) if why == WarSquad.Wake.STEP_UP else ranks.send_out(i)
 	var p := _figure(sq, at)
 	p.war_look = ranks.look[i]
+	if WarTorches.here != null:
+		WarTorches.here.take(p, layer, i)
 	if p.ground_pos != at:  # (a figure is made on open ground; the men of a block stand where their slots are, a tree's edge or not, and he takes the rank's own place)
 		p.ground_pos = at
 		p.post = at

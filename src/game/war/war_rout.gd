@@ -95,6 +95,7 @@ class Man:
 	var figure := false
 	var info: Array
 	var design := ""
+	var look := -1  # his number (Person.war_look)
 	var at := Vector2.ZERO
 	var from := Vector2.ZERO  # where the rout took him
 	var does := 0
@@ -414,6 +415,7 @@ func _take_figure(p: Person) -> void:
 	m.p = p
 	m.figure = true
 	m.design = p._design()
+	m.look = p.war_look
 	m.runs = p._own_art(RUN)
 	m.at = p.ground_pos
 	m.pace = p.pace
@@ -446,6 +448,7 @@ func _take_ranks(sq: WarSquad) -> void:
 			continue
 		var m := _new_man(sq.index * 1009 + i * 7 + (0 if theirs else 500009))
 		m.design = PeopleArt.look_name(layer._design, ranks.look[i])
+		m.look = ranks.look[i]
 		m.info = PeopleArt.info(m.design)
 		m.runs = (int(m.info[5]) >> RUN) & 1 == 1
 		m.at = ranks.pos[i]

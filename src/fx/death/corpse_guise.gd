@@ -285,9 +285,9 @@ class GuiseMark extends Node2D:
 	const SHADER := preload("res://shaders/winding_sheet.gdshader")
 	const SPAN_PX := Vector2(28, 40)
 	const FEET := Vector2(14, 34)
-	## The shut eye, row by row: b the bone curve of the lid and its lashes, l the dark tile under it (the watch's open eyes lie on the same), so that it reads on any ground.
-	const EYE: Array[String] = ["lllllllllll", "lblllllllbl", "lbblllllbbl", "llbbbbbbbll", "lblllblllbl", "lllllllllll"]
-	const LID := Color(0.1, 0.1, 0.12, 1.0)
+	## The shut eye, row by row: b the bone curve of the lid and its lashes, l the dark plate under it, as under the watch's open eye (Person._glyph()), so that it reads on any ground.
+	const EYE: Array[String] = ["lllllllll", "lllllllll", "lllllllll", "lbblllbbl", "llbbbbbll", "lbllbllbl", "lllllllll"]
+	const LID := Color(0.12, 0.08, 0.02)
 	## How long the sheet takes to wind round him (seconds).
 	const WIND := 0.7
 	var who: Person
@@ -336,7 +336,7 @@ class GuiseMark extends Node2D:
 	func _draw() -> void:
 		if fx == null or not is_instance_valid(fx) or not fx._keeps(who):
 			return
-		var at := Vector2(-5, -_head - 7.0 - EYE.size())
+		var at := Vector2(-4, -_head - 6.0 - EYE.size())
 		# The closed eye.
 		for y in EYE.size():
 			for x in EYE[y].length():

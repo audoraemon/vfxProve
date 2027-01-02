@@ -165,6 +165,8 @@ var strays: WarStrays
 var dust: WarDust
 ## The torches in the men's hands and every other small fire (WarNight): null by day and with --night=old.
 var torches: WarTorches
+## The engine an arrow struck last (arrow_in_engine()). For the eye only.
+var struck_wood: WarEngineBody
 var banners: WarBanners
 var champion: Person
 var prophet: Person
@@ -6287,6 +6289,8 @@ func _wall_refill() -> void:
 		_max_hp[p] = p.health
 		sq.adopt(p, -1, float(r.phase))
 		_perch(p, stairs)
+		if is_instance_valid(torches):
+			torches.take(p)
 		_wall_slot[p.get_instance_id()] = slot
 		_gliding[p.get_instance_id()] = slot
 		sq.set_reach_bonus(float(_perks.get("wall_reach", 0.0)))
@@ -7920,6 +7924,7 @@ func arrow_in_engine(from: Vector2, to: Vector2) -> bool:
 		for k in 4:
 			if e.body.covers(to + last * float(k) / 3.0, 0.4):
 				e.body.stick(from)
+				struck_wood = e.body
 				return true
 	return false
 

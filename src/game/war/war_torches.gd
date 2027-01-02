@@ -29,6 +29,8 @@ const LIGHT_EVERY := 1.0 / 30.0
 const OUT_BELOW := 0.35
 ## A fighter on his way is looked at every frame; which way he faces, every so many.
 const FACE_EVERY := 6
+## A man lifted higher than this (px) tumbles (DummyEnemy): his torch is out of his hand.
+const LIFTED := 8.0
 ## The figures' pixel, in world pixels.
 const PIXEL := 0.65025
 const CELL := Vector2i(20, 34)
@@ -68,10 +70,14 @@ class Block:
 class Man:
 	extends RefCounted
 	var p: Variant
+	var r: WarRout.Man  # (the battle is won: the man WarRout draws)
+	var look := -1
 	var slot := -1
 	var at := Vector2.INF
 	var face := -1
 	var goes := false
+	var fade := 1.0
+	var spent := false  # his torch has fallen: he has no other
 
 
 ## The light of them, in the towns' light map.
@@ -84,6 +90,9 @@ var _clock := 0.0
 var _free := PackedInt32Array()
 var _blocks := {}  # layer's instance id -> Block
 var _men := {}  # the fighter's instance id -> Man
+var _runners: Array[Man] = []  # the bearers among those WarRout draws
+var _routed := false
+var _engines := {}  # an engine's body's instance id -> [the body, its anchor]
 var _anchors := PackedVector2Array()
 var _free_anchors := PackedInt32Array()
 var _fallen: Array[Vector2] = []  # [slot, when it is over], the oldest first
@@ -105,6 +114,7 @@ var _boxes := []
 func setup(d: CrusadeDirector, pools: TownPools) -> WarTorches:
 	name = "WarTorches"
 	z_index = 2
+	process_priority = 1  # after the men have stepped and the blocks are laid, or a torch trails its man by a frame
 	_dref = weakref(d)
 	_pools = pools
 	here = self
@@ -200,6 +210,8 @@ func _write(slot: int, anchor: int, at: Vector2, row: Row, hand: Vector2, fade: 
 
 ## The layer of a block, or of a front at rest, has drawn its men anew (WarRankLayer.tick).
 func layer_laid(layer: WarRankLayer) -> void:
+	if _routed and not layer.visible:
+		return
 	var b: Block = _blocks.get(layer.get_instance_id())
 	if b == null:
 		b = _block_for(layer)
@@ -312,7 +324,7 @@ func _drop_block(id: int) -> void:
 
 ## `p` is a fighter with a number of his own: if it is a bearer's he carries his torch from now on. `from` and `rank`: he has just woken out of that rank.
 func take(p: Person, from: WarRankLayer = null, rank := -1) -> void:
-	if not WarNight.bears(p.war_look):
+	if not WarNight.bears(p.war_look) or not p.is_alive():
 		return
 	if from != null:
 		var b: Block = _blocks.get(from.get_instance_id())
@@ -325,7 +337,12 @@ func take(p: Person, from: WarRankLayer = null, rank := -1) -> void:
 		return
 	var m := Man.new()
 	m.p = p
+	m.look = p.war_look
 	_men[id] = m
+
+
+func _feet(p: Person) -> Vector2:
+	return p.position - Vector2(0.0, roundf(p.sort_bias))
 
 
 func _step_men() -> void:
@@ -333,15 +350,17 @@ func _step_men() -> void:
 	for id: int in _men.keys():
 		var m: Man = _men[id]
 		var p: Variant = m.p
-		if not is_instance_valid(p) or not WarNight.bears(p.war_look):  # (he left, or the figure is another man now)
+		if not is_instance_valid(p) or p.war_look != m.look:  # (he left, or the figure is another man now)
 			_give(m.slot)
 			_men.erase(id)
 			continue
 		if not p.is_alive():
-			if m.slot >= 0 and p.deck_h <= 0.0 and p.visible:
-				drop(m.at)
+			if not m.spent and p.deck_h <= 0.0 and p.visible and p.modulate.a >= 0.5:  # (a power may wake and kill him in one call, before he has a slot)
+				drop(_feet(p))
 			_give(m.slot)
 			_men.erase(id)
+			continue
+		if m.spent:
 			continue
 		if p.parked or not p.visible:
 			if m.slot >= 0:
@@ -349,8 +368,15 @@ func _step_men() -> void:
 				m.slot = -1
 				m.at = Vector2.INF
 			continue
+		if p.is_down() or p._lift > LIFTED:
+			if p.deck_h <= 0.0:
+				drop(_feet(p))
+			_give(m.slot)
+			m.slot = -1
+			m.spent = true
+			continue
 		var at: Vector2 = p.position
-		var moved := at != m.at
+		var moved: bool = at != m.at or p.modulate.a != m.fade
 		if not moved and (_turn + id) % FACE_EVERY != 0:
 			continue
 		var face: int = p.drawn_facing()
@@ -363,7 +389,53 @@ func _step_men() -> void:
 		m.at = at
 		m.face = face
 		m.goes = moved
-		_write(m.slot, 0, at - Vector2(0.0, p.deck_h + roundf(p.sort_bias)), Row.OURS if p.side == WarSquad.SIDE_OURS else Row.THEIRS, WarNight.hand(p.design_wanted, face), 1.0, moved, p.deck_h > 0.0)
+		m.fade = p.modulate.a
+		_write(m.slot, 0, _feet(p) - Vector2(0.0, p.deck_h), Row.OURS if p.side == WarSquad.SIDE_OURS else Row.THEIRS, WarNight.hand(p.design_wanted, face), m.fade, moved, p.deck_h > 0.0)
+
+
+## The battle is won and WarRout draws the men: ours keep their torches as they cheer, and of those who flee every other one throws his down as he turns to run.
+func _step_rout() -> void:
+	var d := _director()
+	var rout: WarRout = d.rout if d != null else null
+	if rout == null:
+		return
+	if not _routed:
+		_routed = true
+		for id: int in _blocks.keys():
+			var layer: Variant = (_blocks[id] as Block).layer
+			if not is_instance_valid(layer) or not layer.visible:
+				_drop_block(id)
+		for r in rout._men:
+			if WarNight.bears(r.look) and WarNight.carries(r.design):
+				var new := Man.new()
+				new.r = r
+				_runners.append(new)
+	for m in _runners:
+		var r := m.r
+		if m.spent or not r.drawn or r.does == WarRout.Do.GONE:  # (who shows himself is a fighter: _step_men)
+			_give(m.slot)
+			m.slot = -1
+			m.at = Vector2.INF
+			continue
+		var flees := r.does == WarRout.Do.FLEE
+		if flees and r.h < 0.5 and rout._t >= r.wait:
+			drop(r.px)
+			m.spent = true
+			if r.figure and is_instance_valid(r.p) and _men.has(r.p.get_instance_id()):
+				(_men[r.p.get_instance_id()] as Man).spent = true
+			continue
+		var at := r.px.round() + Vector2(0.0, r.hop)
+		var moved := at != m.at
+		if not moved and r.face == m.face and not m.goes:
+			continue
+		if m.slot < 0:
+			m.slot = _take_slot()
+			if m.slot < 0:
+				continue
+		m.at = at
+		m.face = r.face
+		m.goes = moved
+		_write(m.slot, 0, at, Row.THEIRS if flees else Row.OURS, WarNight.hand(r.design, r.face), 1.0, moved, false)
 
 
 ## Looks for bearers among the fighters of every squad.
@@ -387,21 +459,37 @@ func drop(at: Vector2) -> void:
 	_burn_down(_fallen, FALLEN_MOST, at, Row.FALLEN, FALLEN)
 
 
-## An arrow that burns stands at the ground point `g`, or `up` px over it in an engine's wood.
-func stuck(g: Vector2, up := 0.0) -> void:
-	if WarLand.wet(g):
+## An arrow that burns stands at the ground point `g`, or `up` px over it in the wood of the engine `on`, and goes with it.
+func stuck(g: Vector2, up := 0.0, on: Node2D = null) -> void:
+	if on == null and WarLand.wet(g):
 		return
-	_burn_down(_stuck, STUCK_MOST, Iso.ground_to_screen(g).round() - Vector2(0.0, up), Row.STUCK, STUCK, up > 0.0)
+	var anchor := _anchor_on(on)
+	_burn_down(_stuck, STUCK_MOST, Iso.ground_to_screen(g).round() - Vector2(0.0, up) - _anchors[anchor], Row.STUCK, STUCK, up > 0.0, anchor)
 
 
-func _burn_down(list: Array[Vector2], most: int, at: Vector2, row: Row, life: float, aloft := false) -> void:
+func _anchor_on(on: Node2D) -> int:
+	if on == null:
+		return 0
+	var id := on.get_instance_id()
+	if not _engines.has(id):
+		if _free_anchors.is_empty():
+			return 0
+		var a := _free_anchors[_free_anchors.size() - 1]
+		_free_anchors.remove_at(_free_anchors.size() - 1)
+		_engines[id] = [on, a]
+		_anchors[a] = on.position
+		_moved = true
+	return int(_engines[id][1])
+
+
+func _burn_down(list: Array[Vector2], most: int, at: Vector2, row: Row, life: float, aloft := false, anchor := 0) -> void:
 	if list.size() >= most:
 		_give(int(list.pop_front().x))
 	var slot := _take_slot()
 	if slot < 0:
 		return
 	list.append(Vector2(slot, _clock + life + SMOKE))
-	_write(slot, 0, at, row, Vector2.ZERO, 1.0, false, aloft, life)
+	_write(slot, anchor, at, row, Vector2.ZERO, 1.0, false, aloft, life)
 
 
 func _step_ground() -> void:
@@ -432,11 +520,12 @@ func _step_lanterns() -> void:
 			seen[id] = true
 			var mine: Array = _lanterns.get(id, [])
 			if mine.is_empty():
-				mine = [_take_slot(), Vector2.INF]
+				mine = [_take_slot(), Vector2.INF, 1.0]
 				_lanterns[id] = mine
-			if mine[0] >= 0 and mine[1] != s.position:
+			if mine[0] >= 0 and (mine[1] != s.position or mine[2] != s.left):
 				mine[1] = s.position
-				_write(mine[0], 0, s.position, Row.LANTERN, Vector2(0.0, -7.0), s.left, false, false)
+				mine[2] = s.left
+				_write(mine[0], 0, s.position, Row.LANTERN, Vector2(0.0, -7.0), clampf(s.left, 0.0, 1.0), false, false)
 	for id: int in _lanterns.keys():
 		if not seen.has(id):
 			_give(int(_lanterns[id][0]))
@@ -486,7 +575,13 @@ func step(delta: float) -> void:
 		if at != _anchors[b.anchor]:
 			_anchors[b.anchor] = at
 			_moved = true
+	for id: int in _engines:
+		var e: Array = _engines[id]
+		if is_instance_valid(e[0]) and e[0].position != _anchors[e[1]]:
+			_anchors[e[1]] = e[0].position
+			_moved = true
 	_step_men()
+	_step_rout()
 	_step_ground()
 	_step_lanterns()
 	_step_arrows()
@@ -498,6 +593,8 @@ func _show(delta: float) -> void:
 	var timed := not _fallen.is_empty() or not _stuck.is_empty()
 	_light_in -= delta
 	var dark := _look_for_dark()
+	if dark:
+		_dirty = true  # (their light is told at its next turn, if not now)
 	if multimesh == null:
 		return
 	var mat := material as ShaderMaterial
@@ -508,7 +605,7 @@ func _show(delta: float) -> void:
 		_tell_dark(mat)
 	if _turn % 4 == 0:
 		_set_boxes()
-	if light == null or not (_moved or _dirty or timed or dark) or _light_in > 0.0:
+	if light == null or not (_moved or _dirty or timed) or _light_in > 0.0:
 		return
 	_light_in = LIGHT_EVERY
 	var lit := light.material as ShaderMaterial
@@ -601,6 +698,8 @@ func counts() -> Dictionary:
 	var fighters := 0
 	for id: int in _men:
 		fighters += int((_men[id] as Man).slot >= 0)
+	for m in _runners:
+		carried += int(m.slot >= 0)
 	return {"carried": carried + fighters, "fighters": fighters, "fallen": _fallen.size(), "stuck": _stuck.size(), "bowls": _bowls, "lanterns": _lanterns.size(), "free": _free.size()}
 
 

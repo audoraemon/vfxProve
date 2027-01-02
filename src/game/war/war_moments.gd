@@ -119,7 +119,7 @@ func _arrow_landed(from: Vector2, to: Vector2, kind: int) -> void:
 	var burns := d != null and is_instance_valid(d.torches) and d.shots != null and d.shots.volley != null and d.shots.volley.last_burnt
 	if d != null and d.arrow_in_engine(from, to):
 		if burns:
-			d.torches.stuck(to, IN_WOOD)
+			d.torches.stuck(to, IN_WOOD, d.struck_wood)
 		return
 	if PeopleArt.war_looks and _fell.size() < COVERS_A_LOOK:
 		_fell.append(to)

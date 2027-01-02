@@ -12,6 +12,8 @@ static func run(t) -> void:
 	_carried(t)
 	_same_man(t)
 	_falls(t)
+	_out_of_hand(t)
+	_won(t)
 	_light(t)
 	_arrows_burn(t)
 	_bowls(t)
@@ -216,6 +218,15 @@ static func _falls(t) -> void:
 			p.state = DummyEnemy.State.DEAD
 			w.step(0.0)
 			t.check(w.counts().fallen == 2, "and so does one killed as a fighter")
+			w.step(WarTorches.SCAN)
+			w.step(0.0)
+			t.check(w.counts().fallen == 2, "once, however long he lies there")
+		next = _bearer(d)
+		if not next.is_empty():
+			var p := d.war_host.wake(next[0], next[1], WarSquad.Wake.POWER)
+			p.state = DummyEnemy.State.DEAD
+			w.step(0.0)
+			t.check(w.counts().fallen == 3, "and one whom a power wakes and kills in one call")
 		w.step(WarTorches.FALLEN + WarTorches.SMOKE + 0.1)
 		t.check(w.counts().fallen == 0, "they burn out")
 	for k in 60:
@@ -240,26 +251,91 @@ static func _falls(t) -> void:
 	CDT._done(s)
 
 
+## Who is thrown to the ground or into the air has no torch in his hand, and finds it no more.
+static func _out_of_hand(t) -> void:
+	var s := CDT._world(1)
+	var d := s.d as CrusadeDirector
+	var w := d.torches
+	CDT._run(s, 2.0, func() -> void: w.step(DT))
+	t.check(w.process_priority > 0, "the torches follow the men's step of the same frame")
+	for how: String in ["up", "down"]:
+		var who := _bearer(d)
+		t.check(not who.is_empty(), "(a bearer)")
+		if who.is_empty():
+			continue
+		var p := d.war_host.wake(who[0], who[1], WarSquad.Wake.POWER)
+		p.modulate.a = 0.25
+		w.step(0.0)
+		var m: WarTorches.Man = w._men.get(p.get_instance_id())
+		t.check(m != null and m.slot >= 0 and m.fade == 0.25, "%s: a man who fades in brings his torch with him, as faint as he is" % how)
+		p.modulate.a = 1.0
+		w.step(0.0)
+		t.check(m.fade == 1.0, "and as bright")
+		var was: int = w.counts().fallen
+		if how == "up":
+			p._lift = 20.0
+		else:
+			p._down_left = 1.0
+		w.step(0.0)
+		t.check(m.slot < 0 and w.counts().fallen == was + 1, "%s: his torch falls" % how)
+		p._lift = 0.0
+		p._down_left = 0.0
+		for k in 8:
+			p.position.x += 1.0
+			w.step(0.0)
+		t.check(m.slot < 0 and w.counts().fallen == was + 1, "%s: he fights on without" % how)
+	CDT._done(s)
+
+
+## The battle is won: ours cheer with their torches, half of those who flee throw theirs down.
+static func _won(t) -> void:
+	var s := CDT._world(1)
+	var d := s.d as CrusadeDirector
+	var w := d.torches
+	CDT._run(s, 2.0, func() -> void: w.step(DT))
+	d._end(CrusadeDirector.Phase.WON, "broken")
+	d.ending_step(0.0)
+	w.step(0.0)
+	var bearers := d.rout._men.filter(func(m: WarRout.Man) -> bool: return m.drawn and WarNight.bears(m.look) and WarNight.carries(m.design))
+	var theirs := bearers.filter(func(m: WarRout.Man) -> bool: return m.does == WarRout.Do.FLEE)
+	var c := w.counts()
+	t.check(not theirs.is_empty() and theirs.size() < bearers.size() and c.carried >= bearers.size() and c.carried + c.free <= WarTorches.CAP, "as the battle is won all torches are still there (%s for %d men)" % [c, bearers.size()])
+	t.check(w._blocks.values().all(func(b: WarTorches.Block) -> bool: return b.layer.visible), "none is left to a block that is drawn no more")
+	for i in 30:
+		d.ending_step(DT)
+		w.step(DT)
+	var thrown := theirs.filter(func(m: WarRout.Man) -> bool: return m.h < 0.5).size()
+	c = w.counts()
+	t.check(thrown > 0 and thrown < theirs.size() and c.fallen > 0 and c.fallen <= mini(thrown, WarTorches.FALLEN_MOST), "%d of the %d who flee throw theirs down (%s)" % [thrown, theirs.size(), c])
+	t.check(w._runners.all(func(m: WarTorches.Man) -> bool: return m.slot < 0 or (m.r.does != WarRout.Do.GONE and m.at == m.r.px.round() + Vector2(0.0, m.r.hop))), "the others' are where they run")
+	t.check(w._runners.any(func(m: WarTorches.Man) -> bool: return m.slot >= 0 and m.r.does != WarRout.Do.FLEE), "and ours hold theirs")
+	CDT._done(s)
+
+
 static func _light(t) -> void:
 	var at := []
 	for on: bool in [true, false]:
 		WarNight.on = on
 		var s := CDT._world(1)
 		var d := s.d as CrusadeDirector
+		(s.field as EnemyField).lights = LightField.new()
 		CDT._run(s, 3.0, func() -> void:
 			if d.torches != null:
 				d.torches.step(DT))
 		var spots := []
 		for sq: WarSquad in d.halcyon + d.ours:
 			spots.append([sq.lead(), sq.alive_count()])
-		at.append([(s.field as EnemyField).lights._lights.size() if (s.field as EnemyField).lights != null else 0, spots, (s.crowd as Crowd)._rng.state])
+		var lights := (s.field as EnemyField).lights
+		at.append([lights._lights.size(), spots, (s.crowd as Crowd)._rng.state])
 		if on and d.torches != null and d.torches._pools != null:
 			var buffer := d.torches._pools.buffer
 			var wet := d.torches._pools._wet
 			t.check(d.torches.light.get_parent() == buffer and (wet == null or d.torches.light.get_index() < wet.get_index()), "their light is in the towns' light map, and the river drinks it")
 		if on and d.torches != null:
 			_dark(t, d)
+		(s.field as EnemyField).lights = null
 		CDT._done(s)
+		lights.free()
 	WarNight.on = true
 	t.check(at[0] == at[1], "the battle's lights, its men and its dice know nothing of them")
 
@@ -268,8 +344,11 @@ static func _dark(t, d: CrusadeDirector) -> void:
 	var w := d.torches
 	var in_it := Vector2(10.0, 0.0)
 	var beside := Vector2(15.0, 0.0)
+	w._dirty = false
+	w._light_in = 10.0
 	TownPools.dim(99, in_it, 4.0, 1.0)
 	w.step(0.0)
+	t.check(w._dirty, "a darkness that falls between two turns of the light is not forgotten")
 	t.check(w.strength_at(in_it) == 0.0 and w.strength_at(beside) == 1.0, "a darkness over the lamps puts out what is in it, and nothing else")
 	WarAir.doused[99] = true
 	w.step(0.0)
@@ -335,6 +414,25 @@ static func _arrows_burn(t) -> void:
 	t.check(w.counts().stuck == 1 and not WarLand.wet(dry), "an arrow burns in the grass")
 	w.step(WarTorches.STUCK + WarTorches.SMOKE)
 	t.check(w.counts().stuck == 0, "%d seconds, and some smoke" % int(WarTorches.STUCK))
+	var wood := Node2D.new()
+	wood.position = Vector2(100.0, 50.0)
+	w.stuck(dry, 14.0, wood)
+	var anchor := w._anchor_on(wood)
+	wood.position.x += 30.0
+	w.step(0.0)
+	t.check(anchor > 0 and w._anchors[anchor] == wood.position and w.counts().stuck == 1, "one in an engine's wood goes with the engine")
+	wood.free()
+	w.step(WarTorches.STUCK + WarTorches.SMOKE + 0.1)
+	t.check(w.counts().stuck == 0, "and burns out when the engine is gone")
+	var ctx := FxContext.new()
+	var m := WarMoments.new().setup(d, ctx)
+	d.shots.loose(Vector2(20.0, 0.0), Vector2(10.0, 0.0), WarShots.Kind.ARROW, 0.1)  # (the first makes the volley)
+	for k in 200:
+		d.shots.volley.last_burnt = true
+		m._arrow_landed(Vector2(20.0, float(k % 20) - 10.0), Vector2(8.0 + float(k / 20), float(k % 20) - 10.0), WarShots.Kind.ARROW)
+	d.shots.volley.last_burnt = false
+	t.check(w.counts().stuck > 0 and w.counts().stuck <= WarTorches.STUCK_MOST, "of 200 that come down burning some burn in the ground (%s)" % w.counts())
+	m.free()
 	t.check(was == [d.elapsed, d.morale.ours, d.morale.theirs, (s.env as EnvironmentField)._structures.size(), (s.field as EnemyField).lights, (s.field as EnemyField)._enemies.size()], "and sets nothing on fire")
 	CDT._done(s)
 

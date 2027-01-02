@@ -121,6 +121,12 @@ static func _wall(t) -> void:
 	for i in 400:
 		m._fall.step(DT)
 	t.check(m._fall.things.is_empty(), "and are gone after a while")
+	m.stone_fell(Vector2(WarWallWalk.FRONT_X, -11.2))
+	var lie: Array[Vector2] = []
+	for f: Dictionary in m._fall.things:
+		if f.kind == WarSiegeMarks.Fall.Kind.BLOCK:
+			lie.append(Iso.screen_to_ground(f.to))
+	t.check(lie.size() >= 7 and not lie.any(func(at: Vector2) -> bool: return WarCurtain.on_stairs(at) or at.x < WarCurtain.FACE or at.x > WarCurtain.FACE + 1.06), "blocks by the stairs lie before them, and short of the houses")
 	m.free()
 
 

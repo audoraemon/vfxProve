@@ -213,7 +213,8 @@ func _on_killed(e: DummyEnemy, kind: StringName) -> void:
 	if kind == &"frenzy" and p.deck_h <= 0.0:
 		bleed(at, WarFight.rides(p.design_worn()))
 	var h := absi(hash([_deaths, roundi(at.x * 10.0)]))
-	if _deaths % DEBRIS_EVERY == 0 and not WarLand.wet(at) and not _crowded(_debris, "at", at, 1):
+	var by_houses := at.x > WarCurtain.FACE and at.y < WarSiegeMarks.HOUSES  # (their roofs stand before that street, and what lies on the ground is drawn over them)
+	if _deaths % DEBRIS_EVERY == 0 and not by_houses and not WarLand.wet(at) and not _crowded(_debris, "at", at, 1):
 		var ours := p.side == WarSquad.SIDE_OURS
 		_add(_debris, {"set": "debris_ours" if ours else "debris_halcyon", "at": at + Vector2(float(h % 7) - 3.0, float((h / 7) % 7) - 3.0) * 0.16}, CAP_DEBRIS)
 		_dirty_flat = true

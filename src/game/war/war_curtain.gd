@@ -20,6 +20,8 @@ const TOWERS: Array[float] = [-22.625, -14.0, 15.0, 24.625]
 ## The stairs, STAIR long: [picture, y of their top]: where WarWallWalk.STAIRS brings the reserve up (the one by the north side of the gate is inside the gatehouse).
 const STAIRS: Array[Array] = [["curtain_stair_n", -12.0], ["curtain_stair_n", 2.375], ["curtain_stair_s", 12.0]]
 const STAIR := 1.6
+## How far they stand out of the wall into the town.
+const STAIR_OUT := 0.6
 ## How far south the wall runs: past what the camera can show.
 const SOUTH := 33.0
 
@@ -58,13 +60,26 @@ static func north() -> Array[Dictionary]:
 	return out
 
 
+## Whether the ground point `at` lies under one of the stairs.
+static func on_stairs(at: Vector2) -> bool:
+	for s: Array in STAIRS:
+		var low := _stair_low(s)
+		if at.x > FACE and at.x < FACE + STAIR_OUT and at.y > low and at.y < low + STAIR:
+			return true
+	return false
+
+
+static func _stair_low(s: Array) -> float:
+	return s[1] if s[0] == "curtain_stair_n" else s[1] - STAIR
+
+
 ## The run whose south end is `y`.
 static func _run(y: float) -> String:
 	for t in TOWERS:
 		if t > y - LONG and t - THICK < y:
 			return RUNS[0]
 	for s: Array in STAIRS:
-		var low: float = s[1] if s[0] == "curtain_stair_n" else s[1] - STAIR
+		var low := _stair_low(s)
 		if low + STAIR > y - LONG and low < y:
 			return RUNS[0]
 	return RUNS[posmod(floori(y / LONG) * 5, 7) % 3]

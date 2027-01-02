@@ -307,6 +307,8 @@ func _blocks(y: float, level: int) -> void:
 		var to := Vector2(WarCurtain.FACE + far, y + 3.0 * (_share(i, 2) - 0.5))
 		if TENT.has_point(to):
 			to.x = TENT.position.x  # (before the tent, not on it)
+		elif WarCurtain.on_stairs(to):
+			to.x = WarCurtain.FACE + WarCurtain.STAIR_OUT + 0.15 + 0.3 * _share(i, 8)  # (before the stairs, not on their steps)
 		var size := 3.0 + roundf(2.0 * _share(i, 3))
 		_fall.throw_(Fall.Kind.BLOCK, top + Vector2(18.0 * (_share(i, 4) - 0.5), -4.0 * _share(i, 5)), Iso.ground_to_screen(to), 14.0 + 26.0 * _share(i, 6), 0.55 + 0.45 * _share(i, 7), size, Color.WHITE)
 		_fall.throw_(Fall.Kind.PUFF, Iso.ground_to_screen(to), Iso.ground_to_screen(to) - Vector2(-3.0, 5.0), 0.35, 0.9, 4.0 + size, DUST, 0.55 + 0.45 * _share(i, 7))

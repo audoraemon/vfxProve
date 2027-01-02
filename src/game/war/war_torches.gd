@@ -433,13 +433,13 @@ func _feet(p: Person) -> Vector2:
 
 ## Who is new or whose turn it is, is looked at; who goes takes his torch with him; and of those who stand a third is asked whether they still do.
 func _step_men(all: bool) -> void:
-	if _list_old:
-		_list_old = false
-		_list.assign(_men.values())
 	if not _fresh.is_empty():
 		for m in _fresh:
 			_look_at(m)
 		_fresh.clear()
+	if _list_old:  # (after them: who is lost already is not looked at again)
+		_list_old = false
+		_list.assign(_men.values())
 	var n := _list.size()
 	var i := 0 if all else _turn % PLACE_EVERY
 	while i < n:

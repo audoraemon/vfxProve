@@ -27,8 +27,9 @@ const SCAN := 0.5
 const LIGHT_EVERY := 1.0 / 30.0
 ## A dark power that leaves a fire less than this of its light has put it out.
 const OUT_BELOW := 0.35
-## Where a fighter is, is looked at every frame; which way he faces, every so many, and what may hide a flame.
-const FACE_EVERY := 6
+## Where a bearer is, is looked at every frame, so that his torch stays in his hand; all else about him (which way he faces, whether he still stands) every so many, and what may hide a flame.
+## A step of no time (step(0.0)) looks at everything.
+const LOOK_EVERY := 4
 const BOXES_EVERY := 12
 ## A man lifted higher than this (px) tumbles (DummyEnemy): his torch is out of his hand.
 const LIFTED := 8.0
@@ -59,6 +60,7 @@ class Block:
 	var size := -1
 	var changes := -1
 	var facing := -1
+	var owed := false  # (its men were only moved: who faces where is to be looked at yet)
 	var row := Row.THEIRS
 	var hands: Array[Vector2] = []
 	var who := PackedInt32Array()
@@ -233,8 +235,13 @@ func layer_laid(layer: WarRankLayer, placed := true) -> void:
 			return
 	var ranks := b.ranks
 	var walks := layer._anim != WarRankLayer.ANIM_IDLE
-	if not placed and walks == b.walks and b.changes == ranks.changes and b.size == ranks.size() and b.facing == layer._face_idx and layer._fade.is_empty():
-		return
+	if walks == b.walks and b.changes == ranks.changes and b.size == ranks.size() and b.facing == layer._face_idx and layer._fade.is_empty():
+		if not placed:
+			return
+		if (_turn + b.anchor) % LOOK_EVERY != 0 and _only_moved(b, layer._rel):
+			b.owed = true
+			return
+	b.owed = false
 	b.facing = layer._face_idx
 	if b.size != ranks.size() or (b.changes != ranks.changes and layer.rigid):  # (in a front at rest a row is now one man, now another)
 		_muster(b)
@@ -276,6 +283,24 @@ func layer_laid(layer: WarRankLayer, placed := true) -> void:
 		b.faces[k] = face
 		b.fades[k] = here_is
 		_write(slot, b.anchor, rel[i], b.row, b.hands[face], here_is, walks, false)
+
+
+## The torches of `b` go with their men, whose places are `rel` now. False: a man has fallen or is no more in the rank, which is for layer_laid().
+func _only_moved(b: Block, rel: PackedVector2Array) -> bool:
+	var state := b.ranks.state
+	var who := b.who
+	var slots := b.slots
+	for k in who.size():
+		if slots[k] < 0:
+			continue
+		var i := who[k]
+		if i >= rel.size() or state[i] > WarRanks.State.STEPPING:
+			return false
+		var at := rel[i]
+		if at != b.offs[k]:
+			b.offs[k] = at
+			_move(slots[k], at)
+	return true
 
 
 func _block_for(layer: WarRankLayer) -> Block:
@@ -365,11 +390,16 @@ func _feet(p: Person) -> Vector2:
 	return p.position - Vector2(0.0, roundf(p.sort_bias))
 
 
-func _step_men() -> void:
-	_turn += 1
+func _step_men(all: bool) -> void:
 	for m: Man in _men.values():
 		var p: Variant = m.p
 		var id := m.id
+		if not all and (_turn + id) % LOOK_EVERY != 0 and m.slot >= 0 and is_instance_valid(p):
+			var to: Vector2 = p.position
+			if to != m.at:
+				m.at = to
+				_move(m.slot, to - Vector2(0.0, roundf(p.sort_bias) + p.deck_h))
+			continue
 		if not is_instance_valid(p) or p.war_look != m.look:  # (he left, or the figure is another man now)
 			_give(m.slot)
 			_men.erase(id)
@@ -399,17 +429,8 @@ func _step_men() -> void:
 		var fade: float = p.modulate.a
 		var aloft: bool = p.deck_h > 0.0
 		var moved := at != m.at
-		var other := fade != m.fade or aloft != m.aloft or m.slot < 0
-		var face := m.face
-		if other or (_turn + id) % FACE_EVERY == 0:
-			face = p.drawn_facing()
-			other = other or face != m.face or moved != m.goes
-		elif not moved:
-			continue
-		if not other:
-			if moved:
-				m.at = at
-				_move(m.slot, _feet(p) - Vector2(0.0, p.deck_h))
+		var face: int = p.drawn_facing()
+		if not moved and face == m.face and not m.goes and fade == m.fade and aloft == m.aloft and m.slot >= 0:
 			continue
 		if m.slot < 0:
 			m.slot = _take_slot()
@@ -592,6 +613,8 @@ func _process(delta: float) -> void:
 
 func step(delta: float) -> void:
 	_clock += delta
+	_turn += 1
+	var all := delta <= 0.0
 	_scan_in -= delta
 	if _scan_in <= 0.0:
 		_scan_in = SCAN
@@ -602,6 +625,8 @@ func step(delta: float) -> void:
 		if not is_instance_valid(layer):
 			gone = true
 			continue
+		if b.owed and (all or (_turn + b.anchor) % LOOK_EVERY == 0):
+			layer_laid(layer)
 		var at: Vector2 = layer.position if layer.visible else FAR
 		if at != _anchors[b.anchor]:
 			_anchors[b.anchor] = at
@@ -615,16 +640,16 @@ func step(delta: float) -> void:
 		if is_instance_valid(e[0]) and e[0].position != _anchors[e[1]]:
 			_anchors[e[1]] = e[0].position
 			_moved = true
-	_step_men()
+	_step_men(all)
 	_step_rout()
 	_step_ground()
 	_step_lanterns()
 	_step_arrows()
-	_show(delta)
+	_show(delta, all)
 
 
 ## What moved is told to the two shaders: the flames at once, their light at most LIGHT_EVERY.
-func _show(delta: float) -> void:
+func _show(delta: float, all := false) -> void:
 	var timed := not _fallen.is_empty() or not _stuck.is_empty()
 	_light_in -= delta
 	var dark := _look_for_dark()
@@ -638,7 +663,7 @@ func _show(delta: float) -> void:
 		mat.set_shader_parameter("anchors", _anchors)
 	if dark:
 		_tell_dark(mat)
-	if _turn % BOXES_EVERY == 0:
+	if all or _turn % BOXES_EVERY == 0:
 		_set_boxes()
 	if light == null or not (_moved or _dirty or timed) or _light_in > 0.0:
 		return

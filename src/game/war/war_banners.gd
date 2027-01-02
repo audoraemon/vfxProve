@@ -35,6 +35,10 @@ var _still := {}
 var _rows := {}
 ## How many banners the last draw carried (a test reads it).
 var drawn := 0
+## Who carries a banner is asked at every ASK_EVERY-th picture, and at once when one of them falls: [he, his block or squad, whether he is Halcyon's, its number, how large].
+const ASK_EVERY := 6
+var _carried: Array = []
+var _ask_in := 0
 
 
 func _init() -> void:
@@ -60,20 +64,14 @@ func _draw() -> void:
 		return
 	_at.resize(0)
 	_cols.resize(0)
-	for b: WarBattalion in _d.battalions:
-		var m := b.members()
-		var p := b.banner_carrier()
-		if p == null or m.is_empty() or (_d.rout != null and m[0].side == WarSquad.SIDE_HALCYON):
+	_ask_in -= 1
+	if _ask_in <= 0 or _carried.any(_gone):
+		_ask()
+	for c: Array in _carried:
+		if c[2] and _d.rout != null:
 			continue  # (a broken host's standards have fallen)
 		drawn += 1
-		_banner(p, b.facing, m[0].side == WarSquad.SIDE_HALCYON, m[0].index, BATTALION_BANNER_SCALE)
-	for list: Array in [_d.halcyon, _d.ours]:
-		for sq: WarSquad in list:
-			var p := sq.banner_carrier()  # (null for a squad in a battalion: its block carries the banner)
-			if p == null or (_d.rout != null and sq.side == WarSquad.SIDE_HALCYON):
-				continue
-			drawn += 1
-			_banner(p, sq.facing, sq.side == WarSquad.SIDE_HALCYON, sq.index, BATTALION_BANNER_SCALE if sq.in_company() else 1.0)  # (P19: a company shows one, as a block does)
+		_banner(c[0], c[1].facing, c[2], c[3], c[4])
 	if _at.is_empty():
 		return
 	var one := _cuts() if _tris.is_empty() else _tris.slice(0, _tri_n)
@@ -83,6 +81,25 @@ func _draw() -> void:
 		for k in one:
 			_tris.append(i * CORNERS + k)
 	RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), _tris.slice(0, n * _tri_n), _at, _cols)
+
+
+func _gone(c: Array) -> bool:
+	return not is_instance_valid(c[0]) or not c[0].is_alive() or c[0].is_down() or c[0].parked
+
+
+func _ask() -> void:
+	_ask_in = ASK_EVERY
+	_carried.clear()
+	for b: WarBattalion in _d.battalions:
+		var m := b.members()
+		var p := b.banner_carrier()
+		if p != null and not m.is_empty():
+			_carried.append([p, b, m[0].side == WarSquad.SIDE_HALCYON, m[0].index, BATTALION_BANNER_SCALE])
+	for list: Array in [_d.halcyon, _d.ours]:
+		for sq: WarSquad in list:
+			var p := sq.banner_carrier()  # (null for a squad in a battalion: its block carries the banner)
+			if p != null:
+				_carried.append([p, sq, sq.side == WarSquad.SIDE_HALCYON, sq.index, BATTALION_BANNER_SCALE if sq.in_company() else 1.0])  # (P19: a company shows one, as a block does)
 
 
 ## One banner's corners and colours at the end of the draw's lists: every banner is the same number of triangles in one draw (the Battle Line, Task 14: a banner was three polygons and up to five lines, each a

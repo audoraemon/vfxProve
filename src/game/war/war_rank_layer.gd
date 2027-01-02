@@ -148,6 +148,8 @@ var _strips: Array[Strip] = []  # left to right across the company; empty for ev
 ## Those drawn apart beside an engine: two for each engine near (behind it, before it), and per rank the one he is in (0: none). `_aside_of` is empty while nobody is.
 var _asides: Array[Aside] = []
 var _aside_of := PackedByteArray()
+## Where the block and the engines near it stood when they were last sorted out.
+var _asides_as := []
 ## What the last record was made from (_rebuild: a record of the same men on the same ground is the same record), and the strip each man is in.
 var _pos_rec := PackedVector2Array()
 var _state_rec := PackedByteArray()
@@ -287,7 +289,14 @@ func _set_asides() -> void:
 		for b: WarEngineBody in WarEngineBody.standing.values():
 			if b.cover.intersects(seen):
 				near.append(b)
-	if not near.is_empty() or not _aside_of.is_empty():
+	if near.is_empty() and _aside_of.is_empty():
+		return
+	var as_it_is := [position, records]  # (a block that stands beside an engine that stands: nobody has gone round it since)
+	for b in near:
+		as_it_is.append(b.cover)
+		as_it_is.append(b.side)
+	if as_it_is != _asides_as:
+		_asides_as = as_it_is
 		_sort_out(near)
 
 
@@ -299,19 +308,23 @@ func _sort_out(near: Array[WarEngineBody]) -> void:
 	if not near.is_empty():
 		of.resize(_rel.size())
 		var any := false
-		for i in _order:
-			var at := position + _rel[i]
-			var home := position.y + (_strips[_strip_of[i]].position.y if not _strips.is_empty() else 0.0)
-			for k in near.size():
-				if not near[k].cover.has_point(at):
+		var rel := _rel
+		var whole := _strips.is_empty()
+		for k in near.size():
+			var box := Rect2(near[k].cover.position - position, near[k].cover.size)
+			var from := box.position
+			var to_ := box.end
+			for i in _order:
+				var at := rel[i]
+				if at.y < from.y or at.y >= to_.y or at.x < from.x or at.x >= to_.x or of[i] != 0:
 					continue
-				var line := near[k].line_y(at.x)
-				if (at.y < line) != (home < line):
-					var to := k * 2 + (0 if at.y < line else 1)
+				var line := near[k].line_y(position.x + at.x) - position.y
+				var before := at.y < line
+				if before != ((0.0 if whole else _strips[_strip_of[i]].position.y) < line):
+					var to := k * 2 + (0 if before else 1)
 					of[i] = to + 1
 					lists[to].append(i)
 					any = true
-					break
 		if not any:
 			of = PackedByteArray()
 	while _asides.size() < lists.size() and not of.is_empty():
@@ -1218,7 +1231,7 @@ func _draw_rows(ci: CanvasItem, order: PackedInt32Array, off: Vector2) -> void:
 	if covered and _covers.size() < looks.size():  # (men of another body have joined them since)
 		_covers.resize(looks.size())
 	var turns := 4 if held and many > 0 and _anim == ANIM_IDLE else n
-	var lame := many > 0 and _ranks.lame and WarFight.on
+	var lame := many > 0 and _ranks.lame
 	var hp := _ranks.hp
 	var half := _ranks.hp_full * 0.5
 	if not tinted and not walk_step and not covered and not lame and not loose.has(1) and faces.count(0) == faces.size():  # (every man in step and to the front, in the world's own light: most blocks, most of the time)
@@ -1332,7 +1345,7 @@ func src_of(i: int) -> Rect2:
 	var block: Vector2 = _info[0]
 	if not _look_at.is_empty():
 		block += _look_at[_ranks.look[i] % _look_at.size()]
-		if a == ANIM_WALK and WarFight.on and _ranks.hp[i] <= _ranks.hp_full * 0.5:
+		if a == ANIM_WALK and _ranks.hp[i] <= _ranks.hp_full * 0.5:
 			a = PeopleArt.LIMP
 		elif covers(i):
 			frame = PeopleArt.Alive.COVER if a == ANIM_IDLE else frame

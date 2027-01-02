@@ -54,6 +54,11 @@ var _shadow_until := PackedFloat32Array()
 var _poly := PackedVector2Array()
 ## One squad's figures that may carry a ring of their own, while its roster is walked (reused).
 var _fig_who: Array[Person] = []
+## Who of a squad carries a mark is asked at every LOOK_EVERY-th picture, squad by squad in turn; between two of them its marks go with its lead, and a man's ring with him. By the squad's instance id:
+## [its middle off its lead (INF: it has no mark), whether the squad itself has one, the men with a ring of their own].
+const LOOK_EVERY := 4
+var _found := {}
+var _look := 0
 var _fig_out := PackedInt32Array()  # (his rank place, -1 for a man of the front, -2 for a ring whatever: whether he straggles is asked once the squad is known to have a mark)
 
 ## The pennant glyphs: the sun-cross on Halcyon's, the diamond on ours under a clashing god colour, none otherwise.
@@ -80,6 +85,7 @@ func add_figure(p: Variant, side_of: Callable) -> void:
 func remove(x: Variant) -> void:
 	if x is WarSquad:
 		_squads.erase(x)
+		_found.erase((x as WarSquad).get_instance_id())
 		return
 	for i in _figs.size():
 		if _figs[i] == x:
@@ -90,6 +96,7 @@ func remove(x: Variant) -> void:
 
 func clear() -> void:
 	_squads.clear()
+	_found.clear()
 	_figs.clear()
 	_sides.clear()
 	_shadow_at.clear()
@@ -213,8 +220,8 @@ func pennant_colour(i: int) -> Color:
 	return _pen_col[i]
 
 
-## Work out this frame's rings and pennants into the reused buffers.
-func _collect() -> void:
+## Work out this frame's rings and pennants into the reused buffers: everybody is asked (`all`), or a quarter of the squads (LOOK_EVERY).
+func _collect(all := true) -> void:
 	_ring_pos.resize(0)
 	_ring_px.resize(0)
 	_ring_col.resize(0)
@@ -224,9 +231,17 @@ func _collect() -> void:
 	_pen_outline.resize(0)
 	_pen_glyph.resize(0)
 	var clash := WarPalette.clashes(WarPalette.god_colour())
-	for s in _squads:
+	_look += 1
+	for at_squad in _squads.size():
+		var s := _squads[at_squad]
 		if s.offstage:
 			continue  # (Crusade War 4: a body still beyond the map's edge has no mark)
+		var id := s.get_instance_id()
+		if not all and (at_squad + _look) % LOOK_EVERY != 0 and _found.has(id) and not _lays_ranks(s):
+			_as_found(s, _found[id], clash)
+			continue
+		var ringed: Array = []
+		_found[id] = [Vector2.INF, false, ringed]
 		var men := s.roster()
 		# A block's member has no ring or pennant of its own: the block's one banner (WarBanners) is its mark (CW2 round 2), and so is a company's; a column of one squad on the road keeps its own (CW4).
 		var marked := (not s.in_battalion() or s.solo_block) and not s.in_company()
@@ -282,17 +297,11 @@ func _collect() -> void:
 		var c := sum / float(n) if n > 0 else (s.shown_centre() if men.is_empty() else Vector2.INF)  # (a column of ranks alone is marked at the middle of those on the map)
 		if c == Vector2.INF:
 			continue  # (before any straggler is weighed: his place is not read for a squad with no mark, A5 review)
-		if marked and not WarWallWalk.on_walk(c):  # (Crusade War 4 A4 fix 1: men up on the wall walk have no mark: drawn on the ground it lay on the plaza at the foot of the wall, under nobody)
-			var col := WarPalette.side_colour(s.side)
-			var ours := s.side == WarSquad.SIDE_OURS
-			_ring_pos.append(Iso.ground_to_screen(c))
-			_ring_px.append(RING_PX_SQUAD)
-			_ring_col.append(col)
-			_pen_pos.append(Iso.ground_to_screen(c))
-			_pen_col.append(col)
-			_pen_outline.append(1 if clash and ours else 0)
-			_pen_glyph.append(Glyph.SUN_CROSS if s.side == WarSquad.SIDE_HALCYON else (Glyph.DIAMOND if clash and ours else Glyph.NONE))
-			_ring_outline.append(1 if clash and ours else 0)
+		marked = marked and not WarWallWalk.on_walk(c)  # (Crusade War 4 A4 fix 1: men up on the wall walk have no mark: drawn on the ground it lay on the plaza at the foot of the wall, under nobody)
+		_found[id][0] = c - lead
+		_found[id][1] = marked
+		if marked:
+			_mark_squad(s, c, clash)
 		var laid := false  # (whether the squad's ranks have been laid on their places for this frame: the first rank_world() does it for all of them)
 		for j in _fig_who.size():
 			var p := _fig_who[j]
@@ -304,11 +313,8 @@ func _collect() -> void:
 				laid = laid or place != Vector2.INF
 				if p.ground_pos.distance_to(place) <= WarSquad.STRAGGLE:
 					continue  # (a man out of the ranks straggles from his own place)
-			_ring_pos.append(p.foot_px())
-			_ring_px.append(RING_PX_FIGURE)
-			var a := allegiance(p)
-			_ring_col.append(WarPalette.side_colour(a))
-			_ring_outline.append(1 if clash and a == WarSquad.SIDE_OURS else 0)
+			ringed.append(p)
+			_mark_man(p, clash)
 	for i in _figs.size():
 		var f: Variant = _figs[i]
 		if not is_instance_valid(f) or not ("ground_pos" in f):
@@ -321,6 +327,46 @@ func _collect() -> void:
 		_ring_px.append(RING_PX_FIGURE)
 		_ring_col.append(WarPalette.side_colour(side))
 		_ring_outline.append(1 if clash and side == WarSquad.SIDE_OURS else 0)
+
+
+## Whether the marks lay `s`'s ranks on their places when they ask it (shown_centre(), rank_world()). The battle has its squads' ranks laid by this at every picture and plays otherwise without it:
+## such a squad is asked every time.
+static func _lays_ranks(s: WarSquad) -> bool:
+	return s.ranks != null and (s._members.is_empty() or not s.none_out())
+
+
+## The marks of a squad that was last asked a moment ago (its row of `_found`).
+func _as_found(s: WarSquad, row: Array, clash: bool) -> void:
+	var off: Vector2 = row[0]
+	if off == Vector2.INF:
+		return
+	if row[1]:
+		_mark_squad(s, s.lead() + off, clash)
+	for p: Variant in row[2]:
+		if is_instance_valid(p) and p.state != DummyEnemy.State.DEAD and not p.parked:
+			_mark_man(p, clash)
+
+
+func _mark_squad(s: WarSquad, at: Vector2, clash: bool) -> void:
+	var col := WarPalette.side_colour(s.side)
+	var ours := s.side == WarSquad.SIDE_OURS
+	var px := Iso.ground_to_screen(at)
+	_ring_pos.append(px)
+	_ring_px.append(RING_PX_SQUAD)
+	_ring_col.append(col)
+	_pen_pos.append(px)
+	_pen_col.append(col)
+	_pen_outline.append(1 if clash and ours else 0)
+	_pen_glyph.append(Glyph.SUN_CROSS if s.side == WarSquad.SIDE_HALCYON else (Glyph.DIAMOND if clash and ours else Glyph.NONE))
+	_ring_outline.append(1 if clash and ours else 0)
+
+
+func _mark_man(p: Person, clash: bool) -> void:
+	_ring_pos.append(p.foot_px())
+	_ring_px.append(RING_PX_FIGURE)
+	var a := allegiance(p)
+	_ring_col.append(WarPalette.side_colour(a))
+	_ring_outline.append(1 if clash and a == WarSquad.SIDE_OURS else 0)
 
 
 ## The world radius ring `i` is drawn at: its screen pixels over the zoom (what _draw uses).
@@ -409,7 +455,7 @@ func _draw_shadows(c: CanvasItem, wall: bool) -> void:
 
 
 func _draw() -> void:
-	_collect()
+	_collect(false)
 	var z := _zoom()
 	if not _shadow_at.is_empty():
 		_draw_shadows(self, false)
@@ -418,25 +464,13 @@ func _draw() -> void:
 		if lying or _over_drawn:  # (CW3 fix wave: the layer over the wall redraws only while something lies on the wall, and once more to clear)
 			_over.queue_redraw()
 		_over_drawn = lying
-	# Each mark is a shape laid out once in screen pixels, shrunk by the zoom and set down where it belongs: all rings are one draw, all pennants another (the Battle Line, Task 14: a line of its own for
-	# every ring was a draw call and a buffer each, half a hundred of them a frame). What lies outside the picture is recorded too: the info panel's pictures (InfoShot) and the descent's dive look at
-	# this same record with another camera while the mission is frozen and nothing is drawn anew.
+	# Each mark is a shape laid out once in screen pixels, shrunk by the zoom and set down where it belongs: the rings of one size are copies of one mesh, all pennants one draw (the Battle Line, Task 14:
+	# a line of its own for every ring was a draw call and a buffer each, half a hundred of them a frame). What lies outside the picture is recorded too: the info panel's pictures (InfoShot) and the
+	# descent's dive look at this same record with another camera while the mission is frozen and nothing is drawn anew.
+	for k in 2:
+		_draw_rings(RING_PX_FIGURE if k == 0 else RING_PX_SQUAD, k, 1.0 / z)
 	var at := PackedVector2Array()
 	var cols := PackedColorArray()
-	for i in _ring_pos.size():
-		var xf := Transform2D(Vector2(1.0 / z, 0.0), Vector2(0.0, RING_FLAT / z), _ring_pos[i])
-		if _ring_outline[i] != 0:
-			at.append_array(xf * _ring_shape(_ring_px[i], RING_LINE_PX + 2.0))
-			cols.append_array(_one_colour(OUTLINE, RING_CORNERS))
-		at.append_array(xf * _ring_shape(_ring_px[i], RING_LINE_PX))
-		cols.append_array(_one_colour(_ring_col[i], RING_CORNERS))
-	if not at.is_empty():
-		var n := at.size() / RING_CORNERS
-		if _ring_tris.size() < n * RING_CORNERS * 3:
-			_ring_tris = _enough(_ring_tris, _ring_band(), RING_CORNERS, n)
-		RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), _ring_tris.slice(0, n * RING_CORNERS * 3), at, cols)
-	at = PackedVector2Array()
-	cols = PackedColorArray()
 	for i in _pen_pos.size():
 		at.append_array(Transform2D(Vector2(1.0 / z, 0.0), Vector2(0.0, 1.0 / z), _pen_pos[i]) * _pennant_shape(_pen_outline[i] != 0, _pen_glyph[i]))
 		cols.append_array(_pennant_colours(_pen_col[i]))
@@ -455,8 +489,64 @@ const PEN_TRIS: Array[int] = [0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7, 8, 9, 10, 11, 
 ## The shapes and the rows of one colour, made once each; and the triangles of as many rings and pennants as were ever drawn at once.
 static var _shapes := {}
 static var _colours := {}
-var _ring_tris := PackedInt32Array()
 var _pen_tris := PackedInt32Array()
+## The rings of one size (the men's, the squads'), and what stands in them: a 2D transform of eight numbers and the colour of four for each.
+var _bands: Array[MultiMesh] = [null, null]
+const ROW := 12
+
+
+## Draws the rings of `px` screen pixels (`k`: which of the bands), a pixel being `s` of the world. An outlined one is two: the dark one comes first.
+func _draw_rings(px: float, k: int, s: float) -> void:
+	var n := 0
+	for i in _ring_px.size():
+		if _ring_px[i] == px:
+			n += 1 + 2 * _ring_outline[i]
+	if n == 0:
+		return
+	var mm := _bands[k]
+	if mm == null:
+		mm = MultiMesh.new()
+		mm.use_colors = true
+		mm.mesh = _ring_mesh(px)
+		mm.custom_aabb = AABB(Vector3(-4096.0, -2048.0, -1.0), Vector3(8192.0, 4096.0, 2.0))
+		_bands[k] = mm
+	if mm.instance_count < n:
+		mm.instance_count = nearest_po2(maxi(n, 16))
+	var buf := PackedFloat32Array()
+	buf.resize(mm.instance_count * ROW)
+	var o := 0
+	for dark in 2:  # (a dark edge is the same ring a little wider and a little narrower, under the coloured ones)
+		for i in _ring_px.size():
+			if _ring_px[i] != px or (dark == 0 and _ring_outline[i] == 0):
+				continue
+			var at := _ring_pos[i]
+			var col := OUTLINE if dark == 0 else _ring_col[i]
+			for wide: float in ([(px + 1.0) / px, (px - 1.0) / px] if dark == 0 else [1.0]):
+				buf[o] = s * wide
+				buf[o + 3] = at.x
+				buf[o + 5] = s * wide * RING_FLAT
+				buf[o + 7] = at.y
+				buf[o + 8] = col.r
+				buf[o + 9] = col.g
+				buf[o + 10] = col.b
+				buf[o + 11] = col.a
+				o += ROW
+	mm.buffer = buf
+	mm.visible_instance_count = n
+	draw_multimesh(mm, null)
+
+
+static func _ring_mesh(px: float) -> ArrayMesh:
+	var key := [px]
+	if not _shapes.has(key):
+		var rows := []
+		rows.resize(Mesh.ARRAY_MAX)
+		rows[Mesh.ARRAY_VERTEX] = _ring_shape(px, RING_LINE_PX)
+		rows[Mesh.ARRAY_INDEX] = _ring_band()
+		var mesh := ArrayMesh.new()
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, rows, [], {}, Mesh.ARRAY_FLAG_USE_2D_VERTICES)
+		_shapes[key] = mesh
+	return _shapes[key]
 
 
 ## The corners of a ring of `px` screen pixels drawn with a line of `line` pixels, about its centre (inner and outer by turns, the joints mitred as a closed line's are).
@@ -507,17 +597,6 @@ static func _pennant_shape(edged: bool, glyph: int) -> PackedVector2Array:
 				out.append_array([m, m, m, m, m, m, m, m])
 		_shapes[key] = out
 	return _shapes[key]
-
-
-## `n` corners of one colour (made once a colour).
-static func _one_colour(col: Color, n: int) -> PackedColorArray:
-	var key := Vector2i(col.to_rgba32(), n)
-	if not _colours.has(key):
-		var row := PackedColorArray()
-		row.resize(n)
-		row.fill(col)
-		_colours[key] = row
-	return _colours[key]
 
 
 ## A pennant's corners in the colour of its side: the edge and the glyph are dark.

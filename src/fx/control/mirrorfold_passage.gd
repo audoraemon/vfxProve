@@ -163,6 +163,7 @@ func _build() -> void:
 			_within[e.get_instance_id()] = true
 	ctx.field.portals.append(self)
 	ctx.play(&"q_mirror", origin)
+	at(maxf(lv_mirror_time - LIFT, 0.0), func() -> void: ctx.play(&"mf_lift", origin))
 	if not DominionParts.staged(self):
 		return
 	var night := PassageParts.by_night()

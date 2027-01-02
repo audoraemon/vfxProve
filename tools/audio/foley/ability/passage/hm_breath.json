@@ -1,5 +1,7 @@
-{"length": 4.0, "loop": true, "rms_db": -18.0, "reverb": {"rt60": 1.4, "mix": 0.14, "predelay_ms": 14, "damp": 6000}, "layers": [
-  {"src": "lib:oga/fire-staff-sound-effects/legit_audio_fire_staff_-_free_0/LEGIT Audio_FIRE STAFF - FREE/Wavs/LEGIT_FIR_Fire_Staff 24-Audio.wav", "at": 0.0, "from": 4.0, "dur": 4.4, "pitch": -6, "hp": 50, "lp": 3000, "fade_in": 400, "fade_out": 400},
-  {"src": "lib:oga/ghost-breath/ghostbreath.flac", "at": 0.0, "from": 0.2, "dur": 3.1, "pitch": -12, "hp": 40, "lp": 1500, "gain_db": -6, "fade_in": 400, "fade_out": 600},
-  {"src": "lib:oga/steam-release-sounds/steam hisses - Marker #2.wav", "at": 1.6, "onset": true, "dur": 1.8, "hp": 2500, "lp": 9000, "gain_db": -14, "fade_in": 300, "fade_out": 600}
+{"length": 10.0, "lufs": -18.7, "loop": true, "eq": [["highshelf", 2200, 6], ["hp", 30]], "reverb": {"rt60": 1.4, "mix": 0.1, "predelay_ms": 18, "damp": 4200}, "drive": 3, "layers": [
+  {"src": "lib:oga/fire-staff-sound-effects/legit_audio_fire_staff_-_free_0/LEGIT Audio_FIRE STAFF - FREE/Wavs/LEGIT_FIR_Fire_Staff 25-Audio.wav", "at": 0.0, "cut": [3.15, 13.3], "pitch": -1, "hp": 42, "fade_in": 300, "fade_out": 500},
+  {"src": "lib:oga/fire-staff-sound-effects/legit_audio_fire_staff_-_free_0/LEGIT Audio_FIRE STAFF - FREE/Wavs/LEGIT_FIR_Fire_Staff 22-Audio.wav", "at": 0.0, "cut": [0.5, 10.7], "pitch": -3, "gain_db": -4, "hp": 60, "fade_in": 300, "fade_out": 500},
+  {"src": "lib:wikimedia/Windy_breath/Windy_breath.wav", "at": 0.5, "cut": [0.2, 2.6], "pitch": -9, "gain_db": -6, "hp": 60, "lp": 1500, "fade_in": 500, "fade_out": 900},
+  {"src": "lib:wikimedia/Windy_breath/Windy_breath.wav", "at": 5.0, "cut": [12.3, 15], "pitch": -9, "gain_db": -6, "hp": 60, "lp": 1500, "fade_in": 500, "fade_out": 900},
+  {"src": "lib:wikimedia/Bones_breaking_wood_fire_ice_crackling.wav", "at": 0.0, "cut": [40, 50], "gain_db": -14, "hp": 450, "fade_in": 300, "fade_out": 500}
 ]}

@@ -1,0 +1,11 @@
+{"length": 2.4, "lufs": -19.0, "reverb": {"rt60": 2.2, "mix": 0.2, "predelay_ms": 18, "damp": 4200}, "layers": [
+  {"src": "lib:oga/rpg-sound-pack/rpg_sound_pack/RPG Sound Pack/inventory/cloth-heavy.wav", "at": 0.0, "onset": true, "pitch": -3.0, "gain_db": -3, "hp": 90, "lp": 6000, "fade_in": 5, "fade_out": 300},
+  {"src": "lib:oga/rpg-sound-pack/rpg_sound_pack/RPG Sound Pack/inventory/cloth-heavy.wav", "at": 0.14, "onset": true, "pitch": -4.5, "gain_db": -5, "hp": 90, "lp": 6000, "fade_in": 5, "fade_out": 300},
+  {"src": "lib:oga/rpg-sound-pack/rpg_sound_pack/RPG Sound Pack/inventory/cloth-heavy.wav", "at": 0.28, "onset": true, "pitch": -6.0, "gain_db": -7, "hp": 90, "lp": 6000, "fade_in": 5, "fade_out": 300},
+  {"src": "lib:oga/rpg-sound-pack/rpg_sound_pack/RPG Sound Pack/inventory/cloth-heavy.wav", "at": 0.42, "onset": true, "pitch": -7.5, "gain_db": -9, "hp": 90, "lp": 6000, "fade_in": 5, "fade_out": 300},
+  {"src": "lib:oga/wind-hit-time-morph/qubodup-timehitwind/qubodup-slomo1.wav", "at": 0.0, "onset": true, "pitch": -5, "gain_db": -4, "hp": 70, "fade_in": 3.0, "fade_out": 300},
+  {"src": "lib:wikimedia/Howling_wind.ogg", "at": 0.05, "cut": [104, 105.782], "pitch": -2, "gain_db": -4, "hp": 110, "lp": 4500, "fade_in": 180, "fade_out": 900.0},
+  {"src": "lib:wikimedia/Killiney_Hill_Storm_Floris_20250804_1537.ogg", "at": 0.05, "cut": [5, 6.782], "pitch": -1, "gain_db": -10, "hp": 300, "lp": 9000, "fade_in": 200, "fade_out": 900.0},
+  {"src": "lib:wikimedia/SingingBowl1.ogg", "at": 0.0, "cut": [0.18, 2.056], "pitch": -0.22, "gain_db": -6, "hp": 90, "fade_in": 1, "fade_out": 1600},
+  {"src": "lib:oga/75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_glass_falling_01.ogg", "at": 0.2, "onset": true, "pitch": -3, "gain_db": -16, "hp": 900, "fade_in": 3.0, "fade_out": 500}
+]}

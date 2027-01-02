@@ -65,6 +65,9 @@ const ECHO := {
 	&"q_noleave": [&"echo_bell", 1.1, -4.0], &"br_return": [&"echo_wind", 0.4, -6.0], &"er_crash": [&"echo_stone", 0.4, 0.0], &"di_bell": [&"echo_bell", 1.35, 0.0],
 	&"ed_tear": [&"echo_stone", 0.4, 1.0], &"fe_posts": [&"echo_stone", 1.2, -5.0], &"cg_rise": [&"echo_bell", 1.3, -2.0], &"cg_shut": [&"echo_bell", 0.5, -1.0],
 	&"q_sealed_hit": [&"echo_bell", 0.5, 0.0],
+	&"lift_take": [&"echo_wind", 0.4, -2.0], &"wf_land": [&"echo_stone", 0.35, -2.0], &"wf_impact": [&"echo_blast", 0.3, 1.0], &"wf_erupt": [&"echo_fire", 0.35, 1.0],
+	&"hg_doors": [&"echo_stone", 1.6, -2.0], &"hm_open": [&"echo_fire", 0.35, 2.0], &"deep_burst": [&"echo_water", 0.4, -2.0], &"dead_door": [&"echo_wind", 0.5, -8.0],
+	&"hd_land": [&"echo_blast", 0.45, 1.0], &"hd_shut": [&"echo_bell", 0.5, -2.0],
 }
 const ECHO_REST := 1.2
 ## The god's voice under a great blow: cue -> [the god's choir, seconds later, dB on top of the blow's call], far under the blow (12 dB or more as
@@ -76,6 +79,8 @@ const VOICE := {
 	&"dom_wall": [&"voice_dominion", 0.3, -5.0], &"dom_speak": [&"voice_dominion", 0.3, 0.0], &"dom_break": [&"voice_dominion", 0.3, 0.0],
 	&"er_crash": [&"voice_decree", 0.3, 0.0], &"di_bell": [&"voice_decree", 1.1, 0.0], &"ed_tear": [&"voice_decree", 0.3, 0.0], &"cg_shut": [&"voice_decree", 0.3, -1.0],
 	&"q_sealed_hit": [&"voice_decree", 0.3, 0.0],
+	&"lift_take": [&"voice_passage", 0.15, -2.0], &"wf_impact": [&"voice_passage", 0.3, 0.0], &"hg_doors": [&"voice_passage", 1.3, -1.0], &"hm_open": [&"voice_passage", 0.25, 1.0],
+	&"deep_burst": [&"voice_passage", 0.3, -1.0], &"dead_door": [&"voice_passage", 0.3, -4.0], &"hd_land": [&"voice_passage", 0.35, 0.0], &"hd_shut": [&"voice_passage", 0.3, -2.0],
 }
 const VOICE_REST := 4.0
 ## A blow with an echo that ducks at least so much shakes the town: `shook` tells whoever answers for it (Ambience).
@@ -226,7 +231,7 @@ const CATALOG := {
 	&"q_allroads": {"path": "res://assets/audio/ability/quiet/q_allroads_%d.wav", "variants": 3, "db": 0.0, "voices": 2},
 	&"q_yesterday": {"path": "res://assets/audio/ability/quiet/q_yesterday.wav", "db": 0.0},
 	&"q_everydoor": {"path": "res://assets/audio/ability/quiet/q_everydoor.wav", "db": 0.0},
-	&"q_fargate": {"path": "res://assets/audio/ability/quiet/q_fargate.wav", "db": 0.0},
+	&"q_fargate": {"path": "res://assets/audio/ability/quiet/q_fargate_%d.wav", "variants": 3, "db": 0.0, "voices": 2},
 	&"q_foldward": {"path": "res://assets/audio/ability/quiet/q_foldward_%d.wav", "variants": 3, "db": 0.0, "voices": 2},
 	&"q_saint": {"path": "res://assets/audio/ability/quiet/q_saint_%d.wav", "variants": 3, "db": 0.3},
 	&"q_curfew": {"path": "res://assets/audio/ability/quiet/q_curfew.wav", "db": 0.0},
@@ -360,11 +365,11 @@ const CATALOG := {
 	&"quake_settle": {"path": "res://assets/audio/ability/ruin/quake_settle_%d.wav", "variants": 3, "db": -5.4, "voices": 2, "jitter": 0.05},
 	# Passage's own (skill-tree sound audit): Skylift, Windfall, Hound Gate, Hellmouth Spark, Door to the Deep, Doors of the
 	# Dead, Heaven's Door, and the hellhounds, demons and ghosts that come through them.
-	&"lift_beam": {"path": "res://assets/audio/ability/passage/lift_beam_%d.wav", "variants": 3, "db": -2.8, "voices": 2, "jitter": 0.05},
-	&"lift_take": {"path": "res://assets/audio/ability/passage/lift_take_%d.wav", "variants": 3, "db": -4.0, "voices": 2, "jitter": 0.05},
+	&"lift_beam": {"path": "res://assets/audio/ability/passage/lift_beam_%d.wav", "variants": 3, "db": -2.8, "voices": 2},
+	&"lift_take": {"path": "res://assets/audio/ability/passage/lift_take_%d.wav", "variants": 3, "db": 4.0, "voices": 2},
 	&"lift_drop": {"path": "res://assets/audio/ability/passage/lift_drop_%d.wav", "variants": 3, "db": 0.3, "voices": 2, "jitter": 0.05},
 	&"wf_portal": {"path": "res://assets/audio/ability/passage/wf_portal_%d.wav", "variants": 3, "db": -6.7, "voices": 2, "jitter": 0.05},
-	&"wf_land": {"path": "res://assets/audio/ability/passage/wf_land_%d.wav", "variants": 3, "db": -1.4, "voices": 2, "jitter": 0.05},
+	&"wf_land": {"path": "res://assets/audio/ability/passage/wf_land_%d.wav", "variants": 3, "db": -0.5, "voices": 2, "jitter": 0.05},
 	&"wf_settle": {"path": "res://assets/audio/ability/passage/wf_settle_%d.wav", "variants": 3, "db": -2.8, "voices": 4, "jitter": 0.08},
 	&"wf_burst": {"path": "res://assets/audio/ability/passage/wf_burst_%d.wav", "variants": 3, "db": -0.4, "voices": 2, "jitter": 0.05},
 	&"wf_loot": {"path": "res://assets/audio/ability/passage/wf_loot_%d.wav", "variants": 3, "db": -2.0, "voices": 2, "jitter": 0.05},
@@ -404,6 +409,14 @@ const CATALOG := {
 	&"hd_take": {"path": "res://assets/audio/ability/passage/hd_take_%d.wav", "variants": 3, "db": -1.9, "voices": 4, "jitter": 0.08},
 	&"hd_shut": {"path": "res://assets/audio/ability/passage/hd_shut_%d.wav", "variants": 3, "db": -2.0, "voices": 2},
 	&"hd_rise": {"path": "res://assets/audio/ability/passage/hd_rise_%d.wav", "variants": 3, "db": -4.6, "voices": 2},
+	# What is heard when Mirrorfold's glass lifts, when the roads and the Ward are over, when the Pocket Square folds shut, and for as long as the Ward and the
+	# Doors of the Dead stand.
+	&"mf_lift": {"path": "res://assets/audio/ability/passage/mf_lift_%d.wav", "variants": 3, "db": -1.0, "voices": 2},
+	&"ar_end": {"path": "res://assets/audio/ability/passage/ar_end_%d.wav", "variants": 3, "db": -1.0, "voices": 2, "jitter": 0.05},
+	&"fw_open": {"path": "res://assets/audio/ability/passage/fw_open_%d.wav", "variants": 3, "db": -1.0, "voices": 2},
+	&"fw_shut": {"path": "res://assets/audio/ability/passage/fw_shut_%d.wav", "variants": 3, "db": -1.0, "voices": 2},
+	&"fw_hold": {"path": "res://assets/audio/ability/passage/fw_hold.wav", "db": -5.0, "voices": 2, "loop": true},
+	&"dead_cold": {"path": "res://assets/audio/ability/passage/dead_cold.wav", "db": -2.0, "voices": 2, "loop": true},
 	# The visitors heard while they roam (VisitorVoices): what each says, and its bite, claws or touch.
 	&"hound_roam": {"path": "res://assets/audio/ability/passage/hound_roam_%d.wav", "variants": 5, "db": -7.4, "voices": 4, "jitter": 0.08},
 	&"hound_bite": {"path": "res://assets/audio/ability/passage/hound_bite_%d.wav", "variants": 3, "db": -4.9, "voices": 4, "jitter": 0.08},
@@ -553,6 +566,8 @@ const CATALOG := {
 	&"war_lose": {"path": "res://assets/audio/war/war_lose.wav", "db": -1.0, "voices": 1},
 	# What the Crusade battle and the Cube's rite once borrowed from the Closing Cage and the Will-o'-Wisp, kept as it was when those got new sounds.
 	&"war_unbar": {"path": "res://assets/audio/mission/war_unbar_%d.wav", "variants": 3, "db": 3.0, "voices": 2, "jitter": 0.05},
+	&"cube_sink": {"path": "res://assets/audio/mission/cube_sink_%d.wav", "variants": 3, "db": -6.1, "voices": 2, "jitter": 0.05},
+	&"cube_swell": {"path": "res://assets/audio/mission/cube_swell_%d.wav", "variants": 3, "db": 1.0, "voices": 2},
 	&"cube_rise": {"path": "res://assets/audio/mission/cube_rise_%d.wav", "variants": 3, "db": 3.0, "voices": 2, "jitter": 0.05},
 	&"cube_hum": {"path": "res://assets/audio/mission/cube_hum.wav", "db": -4.9, "voices": 2, "loop": true},
 	# == skill-tree sound pass: Death ==
@@ -699,6 +714,7 @@ const CATALOG := {
 	&"voice_ruin": {"path": "res://assets/audio/ability/echo/voice_ruin_%d.wav", "variants": 3, "db": -8.0, "voices": 2},
 	&"voice_death": {"path": "res://assets/audio/ability/echo/voice_death_%d.wav", "variants": 3, "db": -8.0, "voices": 2},
 	&"voice_dominion": {"path": "res://assets/audio/ability/echo/voice_dominion_%d.wav", "variants": 3, "db": -8.0, "voices": 2},
+	&"voice_passage": {"path": "res://assets/audio/ability/echo/voice_passage_%d.wav", "variants": 3, "db": -8.0, "voices": 2},
 	&"voice_decree": {"path": "res://assets/audio/ability/echo/voice_decree_%d.wav", "variants": 3, "db": -8.0, "voices": 2},
 	# The drama (docs/superpowers/specs/2026-12-31-drama.md, heard): the breath held before a sight that comes late and the toll of the last blow
 	# (GreatMoment), what the town answers a great blow with, the beds of its mood and of the aftermath, and the aftermath's crows and one far bell (Ambience).

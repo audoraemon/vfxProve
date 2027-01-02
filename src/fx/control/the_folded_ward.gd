@@ -105,6 +105,8 @@ var pocket_shut := false
 var pocket_at := Vector2.INF
 var pocket_set_t := -1.0
 var pocket_moved := 0
+## The wind that leans on the folds while they stand (fw_hold, a loop).
+var _air: Node
 ## [body, its offset from the centre] for everyone folded in it; [body, spot, seconds left] for each body held still.
 var _folded: Array = []
 var _held: Array = []
@@ -120,6 +122,7 @@ func _build() -> void:
 	ward = FoldWard.new(origin, lv_half, FoldWard.Mode.IN if mode == IN else FoldWard.Mode.OUT, _grid(), ctx.env)
 	at(T_FOLD, _fold)
 	at(T_FOLD + lv_span, _unfold)
+	at(T_FOLD + lv_span, _fall_silent)
 	if pocket:
 		at(T_FOLD + lv_span, _fold_shut)
 		at(T_FOLD + lv_span + POCKET_WAIT, func() -> void: _set_down(origin))
@@ -205,6 +208,7 @@ func _on_wall(g: Vector2) -> Array:
 ## The fold takes: from now until the span is over, whoever walks across the edge the forbidden way is folded across.
 func _fold() -> void:
 	holding = true
+	_air = ctx.play(&"fw_hold", origin)
 	if not DominionParts.staged(self):
 		return
 	_flare(origin, 0.8, 1.0)
@@ -227,7 +231,27 @@ func _unfold() -> void:
 	ward.forget()
 
 
+## The wind that leans on the folds dies; they fall open, unless the square is about to fold shut (that has a sound of its own).
+func _fall_silent() -> void:
+	_hush(0.8)
+	if not pocket:
+		ctx.play(&"fw_open", origin)
+
+
+## The held wind fades over `seconds`, if the voice is still this ward's.
+func _hush(seconds: float) -> void:
+	if _air != null and is_instance_valid(_air) and _air.get_meta(&"cue", &"") == &"fw_hold":
+		ctx.fade_out(_air, seconds)
+	_air = null
+
+
+func _exit_tree() -> void:
+	_hush(0.3)
+	super()
+
+
 func _finish() -> void:
+	_hush(0.3)
 	_unfold()
 	if pocket_shut:
 		_set_down(origin)
@@ -278,7 +302,7 @@ func _fold_shut() -> void:
 		var at_ground: Vector2 = body.ground_pos
 		_folded.append([body, at_ground - origin])
 		_hold(body, at_ground, POCKET_WAIT + 0.5)
-	ctx.play(&"q_mirror", origin, -3.0)
+	ctx.play(&"fw_shut", origin)
 	if not DominionParts.staged(self):
 		return
 	_sheet = _ground_quad(true)
@@ -328,7 +352,7 @@ func _set_down(centre: Vector2) -> void:
 		_hold(body, spot, DAZE)
 	_folded.clear()
 	duration = t + UNFOLD + FADE
-	ctx.play(&"q_foldward", centre, -3.0)
+	ctx.play(&"fw_open", centre, 2.0)
 	if DominionParts.staged(self):
 		_flare(centre, 0.6, 0.8)
 

@@ -1,5 +1,6 @@
-{"length": 1.2, "rms_db": -16.0, "reverb": {"rt60": 1.4, "mix": 0.14, "predelay_ms": 14, "damp": 6000}, "layers": [
-  {"src": "lib:oga/6-short-water-splashes/ezwa-water_splash/water_splash-02.flac", "at": 0.0, "onset": true, "pitch": -7, "hp": 60, "lp": 7000, "fade_out": 300},
-  {"src": "lib:oga/sound-effects-from-monster-rpg-2/Monster RPG 2 Sound Effects - OGG/Monster RPG 2 Sound Effects - OGG/Swallow.ogg", "at": 0.05, "onset": true, "pitch": -5, "hp": 60, "lp": 5000, "gain_db": -3, "fade_out": 200},
-  {"src": "lib:oga/skippy-fish-water-sound-collection/waterReentry.wav", "at": 0.2, "onset": true, "pitch": -6, "hp": 80, "lp": 5000, "gain_db": -8, "fade_out": 300}
+{"length": 1.6, "lufs": -17.2, "reverb": {"rt60": 1.6, "mix": 0.14, "predelay_ms": 18, "damp": 4200}, "layers": [
+  {"src": "lib:oga/6-short-water-splashes/ezwa-water_splash/water_splash-02.flac", "at": 0.0, "onset": true, "pitch": -5, "hp": 90, "fade_in": 3.0, "fade_out": 300},
+  {"src": "lib:oga/ocean-splash/cannon_miss_0.ogg", "at": 0.0, "cut": [0.03, 0.9], "pitch": -1, "gain_db": -5, "hp": 90, "fade_in": 1, "fade_out": 500},
+  {"src": "lib:oga/40-cc0-water-splash-slime-sfx/water-splash-slime-sfx/bubble_01.ogg", "at": 0.25, "onset": true, "pitch": -8, "gain_db": -2, "hp": 55, "fade_in": 3.0, "fade_out": 250},
+  {"src": "lib:oga/40-cc0-water-splash-slime-sfx/water-splash-slime-sfx/bubble_02.ogg", "at": 0.5, "onset": true, "pitch": -10, "gain_db": -6, "hp": 50, "fade_in": 3.0, "fade_out": 250}
 ]}

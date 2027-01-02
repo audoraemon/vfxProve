@@ -1,4 +1,6 @@
-{"length": 2.4, "rms_db": -17.44, "reverb": {"rt60": 2.2, "mix": 0.18, "predelay_ms": 20, "damp": 5000}, "layers": [
-  {"src": "lib:oga/water-waves/wave_04_cc0-11505__transitking__wavesound.flac", "at": 0.0, "onset": true, "pitch": -3.0, "hp": 80, "lp": 7000, "fade_out": 600},
-  {"src": "lib:oga/water-waves/wave_03_cc0-11505__transitking__wavesound.flac", "at": 0.52, "onset": true, "pitch": -3.75, "hp": 80, "lp": 6000, "gain_db": -3, "fade_out": 600}
+{"length": 3.2, "lufs": -16.5, "reverb": {"rt60": 1.6, "mix": 0.12, "predelay_ms": 18, "damp": 4200}, "layers": [
+  {"src": "lib:oga/sea-and-river-wave-sounds/VistulaShort_0.mp3", "at": 0.0, "cut": [108, 110.6], "pitch": -2, "hp": 90, "fade_in": 250, "fade_out": 1500},
+  {"src": "lib:oga/australwaves-nature/australwaves_cc0_ambience_pack/AustralWaves_CC0_Ambience_Pack/02_River_High_Flow.mp3", "at": 0.0, "cut": [22, 25], "pitch": 1, "gain_db": -5, "hp": 300, "fade_in": 500, "fade_out": 1500},
+  {"src": "lib:oga/100-cc0-sfx-2/sfx_100_v2/sfx100v2_loop_water_03.ogg", "at": 0.3, "cut": [0.2, 2.8], "gain_db": -9, "hp": 300, "fade_in": 400, "fade_out": 1300},
+  {"src": "lib:wikimedia/Assorted_gravel_rock_and_stones/Assorted_gravel_rock_and_stones.wav", "at": 0.5, "cut": [17.3, 17.7], "pitch": -3, "gain_db": -16, "hp": 300, "fade_in": 40, "fade_out": 250}
 ]}

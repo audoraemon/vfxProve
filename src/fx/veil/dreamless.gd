@@ -16,10 +16,10 @@ const REST_SHARE := 0.5
 const WALL_REACH := 2.0
 ## How far off the wall the sitter's back is.
 const WALL_GAP := 0.3
-const BREATH := [Color("3a2a55"), Color("1a1030"), Color("0b0716"), Color(0.03, 0.02, 0.06, 0.5)]
+const BREATH := [Color("4d5068"), Color("262838"), Color("101018"), Color(0.03, 0.03, 0.05, 0.5)]
 
 ## The cast's look (Veil review): the dark breath sinking at the click.
-const SINK := [Color("4a3470"), Color("2a1a48"), Color("140c24"), Color(0.05, 0.03, 0.09, 0.4)]
+const SINK := [Color(0.16, 0.16, 0.20, 0.20), Color(0.11, 0.11, 0.14, 0.30), Color(0.07, 0.07, 0.10, 0.26), Color(0.05, 0.05, 0.08, 0.14)]
 
 ## The look's pieces while they play (tests): the breath on the ground, the threads.
 var breath: Node2D
@@ -84,12 +84,10 @@ func _cast_look(r: float) -> void:
 		VeilCastLooks.seed_of(origin, 31))
 	sink.drag = 0.7
 	sink.burst(18, {"radius": 7.0, "speed": Vector2(4, 16), "dir": PixelParticles.Dir.OUTWARD, "alt": Vector2(30, 46),
-		"alt_speed": Vector2(-44, -24), "life": Vector2(0.8, 1.1), "size": Vector2(3, 5), "size_end_mul": 1.5})
+		"alt_speed": Vector2(-44, -24), "life": Vector2(0.8, 1.1), "size": Vector2(2, 4), "size_end_mul": 1.5})
 	var wave := VeilCastLooks.Wave.new()
 	wave.r = r
-	wave.rim = Color(VeilParts.BLACK, 0.5)
-	wave.fill = Color(VeilParts.BLACK, 0.2)
-	wave.edge = Color(VeilParts.SILVER, 0.4)
+	wave.deep = 0.78
 	wave.grow = T_SIT
 	wave.hold = 0.5
 	wave.fade = 1.0
@@ -99,6 +97,10 @@ func _cast_look(r: float) -> void:
 	var th := VeilCastLooks.Threads.new()
 	th.fx_id = get_instance_id()
 	threads = track(th, ctx.overhead) as VeilCastLooks.Threads
+	var shade := VeilCastLooks.Gather.new()
+	shade.threads = threads
+	shade.z_index = 2
+	track(shade, ctx.ground)
 
 
 ## Seconds of the rest still to run (0 once he is found).

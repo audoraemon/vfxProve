@@ -262,6 +262,8 @@ func _build() -> void:
 			if is_instance_valid(s) and not s.destroyed:
 				var r := VeilParts.size(self, "blight", "DUSK_R")
 				plant(ctx.crowd, ctx.env, s, r)
+				if DominionParts.staged(self):
+					RotCreep.grow_on(ctx.world, s)  # its mould comes up the walls
 				if _twist:
 					_watch(s, r)
 		elif picked != null:

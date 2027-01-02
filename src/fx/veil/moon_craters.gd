@@ -19,10 +19,9 @@ const TICK := 0.25
 const EYE_KEY := "crater"
 const TRIES := 60
 const GAP := 0.15
-const SPIN := 0.35
-const RIM_COL := Color(0.17, 0.12, 0.19, 0.92)
-const LIP_COL := Color(0.30, 0.23, 0.30, 0.85)
-const SWIRL_COL := Color(0.725, 0.549, 1.0, 0.22)
+const SHADER := preload("res://shaders/moon_crater.gdshader")
+## Ground units of room round a crater for its thrown earth.
+const ROOM := 0.7
 
 ## [[centre: Vector2, radius: float], ...], in ground units.
 var circles: Array = []
@@ -34,7 +33,6 @@ var field: EnemyField
 var eye_layer: Node
 var _acc := 0.0
 var _eyed := {}  # instance id -> Person, eyed at the last tick
-var _swirls: Array[Swirl] = []
 
 
 ## The craters of a cast at `origin`: `count` of them, each of radius R_MIN..R_MAX, inside `full_r`, clear of one another and of every
@@ -76,18 +74,10 @@ static func _clear(centre: Vector2, r: float, placed: Array, keep_out: Array) ->
 func _init() -> void:
 	z_index = 1
 	add_to_group(SolarisPit.GROUP)
-
-
-func _ready() -> void:
-	for i in circles.size():
-		var s := Swirl.new()
-		s.position = circles[i][0]
-		s.r = float(circles[i][1])
-		s.k = i
-		s.z_index = 1
-		add_child(s)
-		_swirls.append(s)
-	queue_redraw()
+	var mat := ShaderMaterial.new()
+	mat.shader = SHADER
+	mat.set_shader_parameter(&"room", ROOM)
+	material = mat
 
 
 func covers(at: Vector2) -> bool:
@@ -103,9 +93,6 @@ func _physics_process(delta: float) -> void:
 
 ## Advances the craters' clock; every TICK the hurt is dealt.
 func step(delta: float) -> void:
-	for s in _swirls:
-		if is_instance_valid(s):
-			s.rotation += delta * SPIN * (1.0 if s.k % 2 == 0 else -1.0)
 	_drop_leavers()
 	_acc += delta
 	if _acc < TICK - 0.001:
@@ -180,43 +167,11 @@ func _close_eyes() -> void:
 	_eyed.clear()
 
 
-## The pits and their slumped rims, drawn once (no per-frame cost: only the swirls turn).
+## The craters, one quad each in one batch (moon_crater.gdshader): the quad's colour tells the shader its radius and its own pattern.
 func _draw() -> void:
 	for i in circles.size():
 		var centre: Vector2 = circles[i][0]
 		var r: float = circles[i][1]
-		var rng := RandomNumberGenerator.new()
-		rng.seed = i * 7919 + 13
-		var lip := PackedVector2Array()
-		var rim := PackedVector2Array()
-		var pit := PackedVector2Array()
-		var n := 28
-		for j in n:
-			var a := float(j) / float(n) * TAU
-			var slump := 1.0 + rng.randf_range(-0.07, 0.10)
-			var dir := Vector2.from_angle(a)
-			lip.append(centre + dir * r * 1.16 * slump)
-			rim.append(centre + dir * r * 1.02 * slump)
-			pit.append(centre + dir * r * 0.82 * (1.0 + rng.randf_range(-0.05, 0.05)))
-		draw_colored_polygon(lip, LIP_COL)
-		draw_colored_polygon(rim, RIM_COL)
-		draw_colored_polygon(pit, Color(VeilParts.BLACK, 0.96))
-		var deep := PackedVector2Array()
-		for q in pit:
-			deep.append(centre + (q - centre) * 0.55)
-		draw_colored_polygon(deep, Color(VeilParts.DUSK, 0.35))
-
-
-## A faint swirl turning in a pit (look only; the node's rotation is all that moves).
-class Swirl extends Node2D:
-	var r := 1.0
-	var k := 0
-
-	func _draw() -> void:
-		for arm in 2:
-			var pts := PackedVector2Array()
-			var base := float(arm) * PI
-			for j in 13:
-				var u := float(j) / 12.0
-				pts.append(Vector2.from_angle(base + u * 3.2) * r * (0.12 + 0.62 * u))
-			draw_polyline(pts, SWIRL_COL, 0.14)
+		var half := r + ROOM
+		draw_texture_rect(EvernightSky.white(), Rect2(centre - Vector2(half, half), Vector2(half, half) * 2.0), false,
+			Color(r / 8.0, fposmod(centre.x * 3.7 + centre.y * 1.9, 61.0) / 64.0, 0.0, 1.0))

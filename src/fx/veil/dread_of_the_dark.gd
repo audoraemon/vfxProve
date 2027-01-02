@@ -112,6 +112,10 @@ func _build() -> void:
 			back.z_as_relative = false
 			back.z_index = 4
 			shade.back = track(back, ctx.overhead_back) as Node2D
+		if ctx.ground != null:
+			var pool := Pool.new()
+			pool.position = origin
+			shade.pool = track(pool, ctx.ground) as Pool
 		shade.refresh(ctx.crowd)
 
 
@@ -371,7 +375,7 @@ func _notification(what: int) -> void:
 		_release()
 
 
-## The god's look of a Dread (screen space, the overhead layer): the dark ground inside the reach thickens, in rows of ground cells,
+## The god's look of a Dread (screen space, the overhead layer): the dark ground inside the reach thickens (Pool, on the ground),
 ## spreading from the click as a front over SPREAD; behind the front, at the border of the dreaded ground (its edge cells: where the
 ## dark ends, or the reach), a wall of tall shifting pillars of darkness rises, the far ones tall and the near ones low so the frozen
 ## inside stay in sight, with pale eyes blinking slowly in it; under each frozen person a hard dark mark, standing rigid. It sinks as
@@ -389,7 +393,6 @@ class DreadShade extends Node2D:
 	const PILLARS := 72
 	const HIGH := 58.0
 	const NEAR := 0.28
-	const THICK := 0.42
 	## A tongue's rungs (the shader's unit strip has these plus the soft foot below the ground line).
 	const TONGUE_STEPS := 6
 	const FOOT := 6.0
@@ -408,8 +411,8 @@ class DreadShade extends Node2D:
 	var _near_mm: MultiMeshInstance2D
 	var _near_top: WallTop
 	var _mat: ShaderMaterial
-	## What the dark rows were last drawn with (the front and the strength): they are redrawn only when one moves.
-	var _rows_key := Vector2(-1.0, -1.0)
+	## The thickened dark on the ground (null in a bare context).
+	var pool: Pool
 
 	var fx_id := 0
 	var center := Vector2.ZERO
@@ -464,10 +467,8 @@ class DreadShade extends Node2D:
 		if _mat != null:
 			_mat.set_shader_parameter(&"clock", _clock)
 			_mat.set_shader_parameter(&"shown", k)
-		var key := Vector2(minf(front(), _d_max + CELL * 2.0), k)
-		if key != _rows_key:
-			_rows_key = key
-			queue_redraw()
+		if is_instance_valid(pool):
+			pool.stand(front(), _d_max + CELL * 2.0, k, _clock)
 		if _near_top != null:
 			_near_top.queue_redraw()
 		if is_instance_valid(back):
@@ -527,8 +528,8 @@ class DreadShade extends Node2D:
 		_dark = dark
 		_lay_wall(dark, edge)
 		_recut()
-		_rows_key = Vector2(-1.0, -1.0)
-		queue_redraw()
+		if is_instance_valid(pool):
+			pool.read(dark, n)
 
 	## The front's span and the wall's pillars, from the dark cells and their edge (sorted round the click).
 	func _lay_wall(dark: Dictionary, edge: Array[Vector2]) -> void:
@@ -622,7 +623,6 @@ class DreadShade extends Node2D:
 		if _mat == null:
 			_mat = ShaderMaterial.new()
 			_mat.shader = WALL_SHADER
-			_mat.set_shader_parameter(&"rim_color", VeilParts.VEIL)
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_2D
 		mm.use_colors = true
@@ -652,18 +652,17 @@ class DreadShade extends Node2D:
 		var near_buf := PackedFloat32Array()
 		var far_buf := PackedFloat32Array()
 		var span := maxf(_d_max - _d_min + CELL * 2.0, 0.01)
-		var haze := VeilParts.DUSK.lerp(VeilParts.VEIL, 0.35)
 		for i in _p_order:
 			var far := _p_far[i]
 			var a := 0.85 if far else 0.62
 			if i < _p_thin.size() and _p_thin[i]:
 				a *= 0.45
-			var foot := Iso.ground_to_screen(pillars[i])
+			var foot := Iso.ground_to_screen(pillars[i]).round()
 			var at := SPREAD * (pillars[i].distance_to(center) - _d_min) / span
 			var tall := HIGH * share(i)
 			var ph := _p_phase[i]
 			var buf := far_buf if split and far else near_buf
-			_instance(buf, foot, Color(haze, 0.34 * a), ph + 1.3, at, tall, _p_wide[i], 0)
+			_instance(buf, foot, Color(VeilParts.BLACK, a), ph + 1.3, at, tall, _p_wide[i], 0)
 			for t in 3:
 				_instance(buf, foot, Color(VeilParts.BLACK, a), ph + float(t) * 2.1, at, tall, _p_wide[i], t + 1)
 		_fill(_near_mm.multimesh, near_buf)
@@ -730,14 +729,6 @@ class DreadShade extends Node2D:
 	func share(i: int) -> float:
 		return _p_cap[i] if i < _p_cap.size() else _p_high[i]
 
-	func _draw() -> void:
-		var k := _shown()
-		if k <= 0.0:
-			return
-		# The dark rows here; over them (children, in order) the near half of the wall (all of it with no back node), then its eyes and
-		# wisps and the frozen's marks (WallTop).
-		_draw_ground(k)
-
 	## The frozen stand rigid: a hard dark mark under each (drawn over the near wall).
 	func draw_marks(on: CanvasItem, k: float) -> void:
 		for id in held:
@@ -746,7 +737,8 @@ class DreadShade extends Node2D:
 				continue
 			var f := p.foot_px()
 			on.draw_rect(Rect2(f + Vector2(-4, -1), Vector2(8, 2)), Color(VeilParts.BLACK, 0.7 * k))
-			on.draw_rect(Rect2(f + Vector2(-3, -2), Vector2(6, 1)), Color(VeilParts.VEIL, 0.35 * k))
+			on.draw_rect(Rect2(f + Vector2(-6, 0), Vector2(3, 1)), Color(VeilParts.BLACK, 0.5 * k))
+			on.draw_rect(Rect2(f + Vector2(3, 1), Vector2(4, 1)), Color(VeilParts.BLACK, 0.5 * k))
 
 	## Spreading and holding at full strength; sinking with it once the dread has lifted.
 	func _shown() -> float:
@@ -777,67 +769,50 @@ class DreadShade extends Node2D:
 			if ph < 0.08 or up <= 0.2:
 				continue
 			var s := (Iso.ground_to_screen(eyes[e]) + Vector2(0.0, -_eye_h[e] * up)).round()
-			var c := Color(VeilParts.SILVER, 0.9 * up)
-			on.draw_rect(Rect2(s + Vector2(-4, -1), Vector2(8, 3)), Color(VeilParts.VEIL, 0.18 * up))
-			on.draw_rect(Rect2(s + Vector2(-3, 0), Vector2(2, 1)), c)
-			on.draw_rect(Rect2(s + Vector2(1, 0), Vector2(2, 1)), c)
+			# Two wet eyes deep in the smoke: a dark hollow round each, the white grey in the shade, one bright drop where the light finds it.
+			on.draw_rect(Rect2(s + Vector2(-4, -1), Vector2(9, 3)), Color(VeilParts.BLACK, 0.85 * up))
+			for side: float in [-3.0, 2.0]:
+				on.draw_rect(Rect2(s + Vector2(side, 0), Vector2(2, 1)), Color(0.56, 0.57, 0.66, 0.95 * up))
+				on.draw_rect(Rect2(s + Vector2(side, 0), Vector2.ONE), Color(0.93, 0.94, 1.0, up))
 
-	## The thickened dark: each run cut to the front's circle. While it spreads, the front is a soft band (three steps of fading dusk
-	## on half rows, strongest at the leading edge) with a faint pale line along the circle wherever it crosses dark ground.
-	func _draw_ground(k: float) -> void:
-		var f := front()
-		var band := CELL * 2.0
-		var spreading := f < _d_max + band
-		var thick := Color(VeilParts.BLACK, THICK * k)
-		for r: Array in runs:
-			var a: Vector2 = r[0]
-			var b: Vector2 = r[1]
-			var dy := a.y + CELL * 0.5 - center.y
-			if absf(dy) >= f:
-				continue
-			var w := sqrt(f * f - dy * dy)
-			var x0 := maxf(a.x, center.x - w)
-			var x1 := minf(b.x, center.x + w)
-			if x0 >= x1:
-				continue
-			_strip(x0, x1, a.y, CELL, thick)
-			if not spreading:
-				continue
-			for h in 2:
-				var y := a.y + CELL * 0.5 * float(h)
-				var dh := y + CELL * 0.25 - center.y
-				for j in 3:
-					var outer := f - band * float(j) / 3.0
-					var inner := f - band * float(j + 1) / 3.0
-					if absf(dh) >= outer:
-						continue
-					var wo := sqrt(outer * outer - dh * dh)
-					var wi := sqrt(inner * inner - dh * dh) if absf(dh) < inner else 0.0
-					var col := Color(VeilParts.DUSK, (0.5 - 0.15 * float(j)) * k)
-					for side in 2:
-						var s0 := center.x - wo if side == 0 else center.x + wi
-						var s1 := center.x - wi if side == 0 else center.x + wo
-						s0 = maxf(s0, a.x)
-						s1 = minf(s1, b.x)
-						if s0 < s1:
-							_strip(s0, s1, y, CELL * 0.5, col)
-		if not spreading:
-			return
-		var seg := PackedVector2Array()
-		var line := Color(VeilParts.VEIL, 0.35 * k)
-		for n in 97:
-			var g := center + Vector2.from_angle(TAU * float(n) / 96.0) * f
-			var on := _dark.has(Vector2i(floori((g.x - center.x) / CELL), floori((g.y - center.y) / CELL)))
-			if on:
-				seg.append(Iso.ground_to_screen(g))
-			if (not on or n == 96) and seg.size() > 1:
-				draw_polyline(seg, line, 2.0)
-			if not on:
-				seg = PackedVector2Array()
 
-	func _strip(x0: float, x1: float, y: float, tall: float, c: Color) -> void:
-		draw_primitive(PackedVector2Array([Iso.ground_to_screen(Vector2(x0, y)), Iso.ground_to_screen(Vector2(x1, y)),
-			Iso.ground_to_screen(Vector2(x1, y + tall)), Iso.ground_to_screen(Vector2(x0, y + tall))]), PackedColorArray([c]), PackedVector2Array())
+## The ground a Dread holds, thickened (dread_pool.gdshader; ground units, on ctx.ground under the people): one quad round the click, and a small
+## picture of which cells are dark, laid again only when they change.
+class Pool extends Node2D:
+	const SHADER := preload("res://shaders/dread_pool.gdshader")
+	## Cells of room round the reach for the torn border.
+	const ROOM := 3
+	var mat := ShaderMaterial.new()
+	var _span := 0.0
+
+	func _init() -> void:
+		mat.shader = SHADER
+		material = mat
+		z_index = 1
+		visible = false
+
+	## The dark cells (Vector2i -> true), from -n to n round the click.
+	func read(dark: Dictionary, n: int) -> void:
+		var side := (n + ROOM) * 2
+		var img := Image.create(side, side, false, Image.FORMAT_L8)
+		for c: Vector2i in dark:
+			img.set_pixel(c.x + n + ROOM, c.y + n + ROOM, Color.WHITE)
+		mat.set_shader_parameter(&"dark", ImageTexture.create_from_image(img))
+		_span = float(side) * DreadShade.CELL
+		mat.set_shader_parameter(&"span", _span)
+		VeilCastLooks.tell_ground(mat, position)
+		mat.set_shader_parameter(&"seed", fposmod(position.x * 3.7 + position.y * 1.9, 61.0))
+		queue_redraw()
+
+	func stand(front: float, far: float, shown: float, clock: float) -> void:
+		visible = shown > 0.0 and _span > 0.0
+		mat.set_shader_parameter(&"front", front)
+		mat.set_shader_parameter(&"far", far)
+		mat.set_shader_parameter(&"shown", shown)
+		mat.set_shader_parameter(&"clock", clock)
+
+	func _draw() -> void:
+		draw_texture_rect(EvernightSky.white(), Rect2(-_span * 0.5, -_span * 0.5, _span, _span), false)
 
 
 ## The far half of a Dread's wall (screen space, overhead_back, as the Cage and Fence stand): its pillars are a MultiMesh child drawn

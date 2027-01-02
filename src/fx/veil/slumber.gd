@@ -8,21 +8,20 @@ extends FxTimeline
 
 const SLEEP_TIME := 20.0
 const T_FALL := 0.6
-const LID := [Color("b98cff"), Color("5a2aa8"), Color("2a1050"), Color(0.04, 0.02, 0.09, 0.5)]
+const LID := [Color("8d90a6"), Color("4d5068"), Color("262838"), Color(0.05, 0.05, 0.09, 0.5)]
 
-## The cast's look (Veil review): how long the mist wave lies at the edge after the landing and fades; the eye's life and height
-## over the click; how long the dust takes to sink.
+## The cast's look (2027-01-01): how long the closed shade lies after the landing and sinks away; the hush's life over the place; how long the
+## dust takes to sink.
 const WAVE_HOLD := 0.35
 const WAVE_FADE := 0.75
-const EYE_LIFE := 1.6
-const EYE_UP := -30.0
-const DUST_LIFE := 1.1
+const HUSH_LIFE := 1.6
+const DUST_LIFE := 1.2
 ## Heavy Air polls the circle this often (seconds).
 const TICK := 0.25
 
 ## How many fell asleep.
 var asleep := 0
-## The look's pieces while they play (tests): the mist wave, the eye, the dust.
+## The look's pieces while they play (tests): the closing shade, the hush, the dust.
 var waves: Array[Node2D] = []
 var glyph: Node2D
 var dust: Node2D
@@ -57,10 +56,6 @@ func _build() -> void:
 	ctx.play(&"v_slumber", origin)
 	if not DominionParts.staged(self):
 		return
-	var mark := FxParts.rings(self, origin, _r, VeilParts.VEIL, 2, 30.0)
-	mark.set_param("scan", 0.0)
-	mark.tween_param("reveal", 0.0, 1.0, T_FALL, 0.0, Tween.TRANS_SINE, Tween.EASE_OUT)
-	mark.life = T_FALL + 0.1
 	# Dusk settles from above, slowly.
 	var down := FxParts.particles(self, ctx.overhead, Iso.ground_to_screen(origin) + Vector2(0, -34), PixelParticles.Shape.PUFF, LID)
 	down.drag = 1.4
@@ -78,25 +73,24 @@ func _build() -> void:
 		heavy_ring = track(ring, ctx.ground) as Node2D
 
 
-## The cast's look (Veil review, spec 5): a low wave of violet mist rolls out from the click to the edge of the reach (the true
-## reach, light or dark), and an eye over the middle that blinks shut at the landing. The dust onto each sleeper is _fall()'s.
+## The cast's look: the place closes like an eye. Shade comes in from the far side and the near side of the reach (the true reach, light or
+## dark) and meets at the landing, and the evening sinks over it. The dust onto each sleeper is _fall()'s.
 func _cast_look() -> void:
 	var wave := VeilCastLooks.Wave.new()
+	wave.kind = VeilCastLooks.Wave.Kind.LIDS
 	wave.r = _r
-	wave.rim = Color(VeilParts.VEIL, 0.6)
-	wave.fill = Color(VeilParts.DUSK, 0.18)
-	wave.edge = Color(VeilParts.SILVER, 0.35)
 	wave.grow = T_FALL
 	wave.hold = WAVE_HOLD
 	wave.fade = WAVE_FADE
 	wave.position = origin
 	wave.z_index = 2
 	waves.append(track(wave, ctx.ground) as Node2D)
-	var eye := VeilCastLooks.EyeGlyph.new()
-	eye.shut_at = T_FALL
-	eye.life = EYE_LIFE
-	eye.position = Iso.ground_to_screen(origin) + Vector2(0, EYE_UP)
-	glyph = track(eye, ctx.overhead) as Node2D
+	var hush := VeilCastLooks.Hush.new()
+	hush.r = _r
+	hush.down_at = T_FALL
+	hush.life = HUSH_LIFE
+	hush.position = Iso.ground_to_screen(origin)
+	glyph = track(hush, ctx.overhead) as Node2D
 
 
 ## The living out in the open within `r` of `at`, nearest first and then by instance id (no luck): who Slumber puts to sleep.
@@ -134,12 +128,6 @@ func _fall() -> void:
 		d.spots = spots
 		d.life = DUST_LIFE
 		dust = track(d, ctx.overhead) as Node2D
-	# A slow violet hush: a soft ring settles to the edge. No flash.
-	var w := FxParts.shockwave(self, origin, _r, FxParts.VOID)
-	w.set_param("thickness", 0.1)
-	w.tween_param("progress", 0.05, 1.0, 0.9, 0.0, Tween.TRANS_SINE, Tween.EASE_OUT)
-	w.tween_param("fade", 1.0, 0.0, 0.5, 0.5)
-	w.life = 1.05
 
 
 ## Heavy Air (level 5): from the fall to the end of the sleep, whoever walks into the circle sleeps the rest of it, is eyed and is caught
@@ -170,23 +158,38 @@ func _fx_process(delta: float) -> void:
 			PaleEye.mark(self, p, "slumber")
 
 
-## The ring Heavy Air keeps drawn on the ground for the whole cast: a slow breathing violet line at the circle's edge and a faint dusk
-## over it. Drawn only; it ends with its cast.
+## The ring Heavy Air keeps drawn on the ground for the whole cast: a band of shade that lies round the circle's true edge and breathes slowly,
+## thinner inside it (living_shadow.gdshader). Drawn only; it ends with its cast.
 class HeavyRing extends Node2D:
+	const ROOM := 0.5
 	var r := 1.5
 	var dark := false
 	var fx_id := 0
 	var _clock := 0.0
+	var _mat := ShaderMaterial.new()
+
+	func _ready() -> void:
+		_mat.shader = VeilCastLooks.Wave.SHADER
+		material = _mat
+		_mat.set_shader_parameter(&"r", r)
+		_mat.set_shader_parameter(&"room", ROOM)
+		_mat.set_shader_parameter(&"rag", 0.45)
+		_mat.set_shader_parameter(&"deep", 0.74)
+		_mat.set_shader_parameter(&"seed", fposmod(position.x * 3.7 + position.y * 1.9, 61.0))
+		_show()
 
 	func _process(delta: float) -> void:
 		if instance_from_id(fx_id) == null:
 			queue_free()
 			return
 		_clock += delta
-		queue_redraw()
+		_show()
+
+	func _show() -> void:
+		var breath := 0.5 + 0.5 * sin(_clock * 1.6)
+		_mat.set_shader_parameter(&"u_time", _clock)
+		_mat.set_shader_parameter(&"band", clampf(r * 0.16, 0.22, 0.5) * (0.85 + 0.3 * breath))
 
 	func _draw() -> void:
-		var breath := 0.5 + 0.5 * sin(_clock * 1.6)
-		draw_circle(Vector2.ZERO, r, Color(VeilParts.DUSK, 0.10 + 0.04 * breath))
-		draw_arc(Vector2.ZERO, r, 0.0, TAU, 72, Color(VeilParts.VEIL, 0.35 + 0.2 * breath), 0.07)
-		draw_arc(Vector2.ZERO, maxf(r - 0.12, 0.01), 0.0, TAU, 72, Color(VeilParts.SILVER, 0.12 + 0.08 * breath), 0.04)
+		var half := r + ROOM
+		draw_texture_rect(EvernightSky.white(), Rect2(-half, -half, half * 2.0, half * 2.0), false)

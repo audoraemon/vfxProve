@@ -7,12 +7,17 @@
    "embeds": [
     {
      "title": "KAK project board",
-     "description": "**v0.12** is the latest release (`kak-sight-calm`)\n**12** in progress · **44** to do · **292** done\n**352** active branches besides Develop-Main\n\n**Since the last update** (<t:1798909667:f>)\n• Done: Death's powers redrawn (power visuals 6 of 6)",
+     "description": "**v0.12** is the latest release (`kak-sight-calm`)\n**12** in progress · **44** to do · **292** done\n**352** active branches besides Develop-Main",
      "color": 15249483,
      "footer": {
       "text": "Updated"
      },
-     "timestamp": "2027-01-03T00:07:47+07:00"
+     "timestamp": "2027-01-03T00:22:04+07:00"
+    },
+    {
+     "title": "feat/death-sounds",
+     "description": "17 commits not in Develop-Main · last commit today · local only\n> fix(tests): every suite starts with the great moments off\n\n_No Ledger task points at this branch._",
+     "color": 5016537
     },
     {
      "title": "feat/war-siege-look",
@@ -22,11 +27,6 @@
     {
      "title": "feat/staging",
      "description": "15 commits not in Develop-Main · last commit yesterday\n> fix: the sickness colours the face only, not the neck, shoulders and spear\n\n**To do** (5)\n• Play test the three higher Awaken rites — **needs you**\n• Play test: sharper people in the town — **needs you**\n• Play test: the new UI font — **needs you**\n• Play test: Tarot Mission Cards (oil paintings) — **needs you**\n• Staging: wishes_t1.tsv rows stale (14 bad, 4 flips)",
-     "color": 5016537
-    },
-    {
-     "title": "claude/power-visuals-death",
-     "description": "15 commits not in Develop-Main · last commit yesterday · local only\n> fix: the sickness colours the face only, not the neck, shoulders and spear\n\n_No Ledger task points at this branch._",
      "color": 5016537
     },
     {

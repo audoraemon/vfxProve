@@ -1,11 +1,9 @@
 {
- "hash": "4140bc4cb1f0e626",
- "updated": "2027-01-03T00:07:47+07:00",
+ "hash": "a0739610de6362a2",
+ "updated": "2027-01-03T00:22:04+07:00",
  "changes": {
-  "date": "<t:1798909667:f>",
-  "items": [
-   "Done: Death's powers redrawn (power visuals 6 of 6)"
-  ]
+  "date": "<t:1798910524:f>",
+  "items": []
  },
  "snapshot": {
   "project": {
@@ -1639,7 +1637,7 @@
     "title": "Death's powers redrawn (power visuals 6 of 6)",
     "status": "done",
     "area": "Powers",
-    "needs_you": true,
+    "needs_you": false,
     "branch": "feat/staging",
     "updated": "2027-01-03",
     "order": 978
@@ -3243,6 +3241,14 @@
   },
   "branches": [
    {
+    "name": "feat/death-sounds",
+    "ahead": 17,
+    "behind": 0,
+    "date": "2027-01-03",
+    "subject": "fix(tests): every suite starts with the great moments off",
+    "pushed": false
+   },
+   {
     "name": "feat/war-siege-look",
     "ahead": 17,
     "behind": 0,
@@ -3257,14 +3263,6 @@
     "date": "2027-01-02",
     "subject": "fix: the sickness colours the face only, not the neck, shoulders and spear",
     "pushed": true
-   },
-   {
-    "name": "claude/power-visuals-death",
-    "ahead": 15,
-    "behind": 0,
-    "date": "2027-01-02",
-    "subject": "fix: the sickness colours the face only, not the neck, shoulders and spear",
-    "pushed": false
    },
    {
     "name": "war-sound-2-wip",

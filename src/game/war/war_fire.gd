@@ -16,6 +16,9 @@ const RISE := 150.0
 const LEAN := Vector2(46.0, 0.0)
 ## The flame sheet: a row for each size and seed, PICTURES in it.
 const SIZES: Array[float] = [1.0, 1.1, 1.3, 2.1]
+## What the near-grey puffs (PuffArt) are tinted with (war_fire.gdshader has the same two).
+const SMOKE_DAY := Color(0.40, 0.375, 0.38)
+const SMOKE_NIGHT := Color(0.17, 0.165, 0.21)
 const PICTURES := 16
 const SEEDS := 4
 const RIM := Color(0.84, 0.20, 0.07)
@@ -91,6 +94,9 @@ func _lay() -> void:
 		mat.shader = preload("res://src/game/war/war_fire.gdshader")
 		mat.set_shader_parameter("night", 1.0 if night else 0.0)
 		mat.set_shader_parameter("rows", rows())
+		if PuffArt.on():
+			mat.set_shader_parameter("puffs", PuffArt.sheet)
+			mat.set_shader_parameter("cells", PuffArt.cells())
 		material = mat
 		RenderingServer.canvas_item_set_custom_rect(get_canvas_item(), true, Rect2(-4096.0, -2048.0, 8192.0, 4096.0))
 	for n in slots.size():
@@ -217,6 +223,9 @@ static func smoke(ci: CanvasItem, root: Vector2, seed_: int, t_: float, by_night
 		var pos := root + Vector2(0.0, -ph * RISE) + LEAN * ph * ph + Vector2(sway, 0.0)
 		var size := roundi(6.0 + ph * 20.0)
 		var a := sin(ph * PI) * (0.62 if not by_night else 0.5) * thick
+		if PuffArt.on():
+			PuffArt.draw_puff(ci, pos.round(), float(size) * 0.5, fposmod(float(i * 7 + sd) * 0.618034, 1.0), ph * 0.9, Color(SMOKE_NIGHT if by_night else SMOKE_DAY, a))
+			continue
 		var col := Color(0.27, 0.25, 0.26, a) if not by_night else Color(0.10, 0.10, 0.14, a)
 		var light := Color(0.42, 0.40, 0.40, a * 0.6) if not by_night else Color(0.20, 0.19, 0.22, a * 0.6)
 		# rects, never circles: a rect shares one batch, a circle is a draw call of its own (13 puffs x 6 columns)

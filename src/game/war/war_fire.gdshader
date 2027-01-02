@@ -7,6 +7,9 @@ uniform float clock = 0.0;
 uniform float night = 0.0;
 // For each size of flame: where its rows begin on the sheet, and its cell.
 uniform vec3 rows[4];
+// The sheet of puffs (PuffArt) and, for each radius, its first cell (x, y), the cell's side and the radius.
+uniform sampler2D puffs : filter_nearest;
+uniform vec4 cells[22];
 
 const float RATE = 15.0;
 const float PICTURES = 16.0;
@@ -16,9 +19,7 @@ const float RISE = 150.0;
 const float LEAN = 46.0;
 
 varying flat int kind;
-varying flat float wide;
 varying flat vec4 tint;
-varying vec2 px;
 
 void vertex() {
 	vec2 corner = VERTEX;  // -0.5 to 0.5
@@ -26,7 +27,6 @@ void vertex() {
 	float seed = INSTANCE_CUSTOM.y;
 	float i = INSTANCE_CUSTOM.z;
 	tint = vec4(1.0);
-	wide = 0.0;
 	if (INSTANCE_CUSTOM.w < 0.5) {
 		VERTEX = vec2(0.0);
 	} else if (kind == 1) {
@@ -38,10 +38,17 @@ void vertex() {
 	} else if (kind == 0) {
 		float ph = fract(clock * 0.085 + i / PUFFS + seed * 0.013);
 		vec2 at = vec2(LEAN * ph * ph + sin(ph * 7.0 + i * 1.7) * 3.0, -ph * RISE);
-		wide = floor(6.5 + ph * 20.0);
-		tint.a = sin(ph * 3.14159265) * mix(0.62, 0.5, night);
-		px = (corner + 0.5) * wide;
-		VERTEX = floor(at + 0.5) - floor(vec2(wide * 0.5)) + px;
+		float r = floor(6.5 + ph * 20.0) * 0.5;
+		int best = 0;
+		for (int c = 1; c < 22; c++) {
+			best = abs(cells[c].w - r) < abs(cells[best].w - r) ? c : best;
+		}
+		float side = cells[best].z;
+		float k = ph * 0.9;
+		float n = floor(fract((i * 7.0 + seed) * 0.618034) * 3.99) * 4.0 + (k < 0.42 ? 0.0 : (k < 0.66 ? 1.0 : (k < 0.85 ? 2.0 : 3.0)));
+		UV = (vec2(cells[best].x + n * (side + 1.0), cells[best].y) + (corner + 0.5) * side) / vec2(textureSize(puffs, 0));
+		tint = vec4(mix(vec3(0.40, 0.375, 0.38), vec3(0.17, 0.165, 0.21), night) * 1.25, sin(ph * 3.14159265) * mix(0.62, 0.5, night));
+		VERTEX = floor(at + 0.5) - floor(vec2(side * 0.5)) + (corner + 0.5) * side;
 	} else {
 		float ph = fract(clock * (0.3 + mod(i, 3.0) * 0.07) + i * 0.37 + seed * 0.017);
 		vec2 at = vec2(sin(ph * 8.0 + i * 2.3) * 9.0 + ph * 26.0, -4.0 - ph * 78.0);
@@ -50,27 +57,12 @@ void vertex() {
 	}
 }
 
-// `over` laid on `under`, both with their own alpha.
-vec4 lay(vec4 under, vec4 over) {
-	float a = over.a + under.a * (1.0 - over.a);
-	return vec4(a > 0.0 ? (over.rgb * over.a + under.rgb * under.a * (1.0 - over.a)) / a : vec3(0.0), a);
-}
-
 void fragment() {
 	if (kind == 1) {
 		COLOR = texture(TEXTURE, UV);
 	} else if (kind == 0) {
-		// A puff is a cross of two boxes, and a lighter one in its upper middle.
-		vec2 p = floor(px);
-		float q = floor(wide / 4.0);
-		float h = floor(wide / 2.0);
-		float t = floor(wide / 3.0);
-		vec2 in_half = step(vec2(q), p) * (1.0 - step(vec2(q + h), p));
-		vec4 dark = vec4(mix(vec3(0.27, 0.25, 0.26), vec3(0.10, 0.10, 0.14), night), tint.a);
-		vec4 pale = vec4(mix(vec3(0.42, 0.40, 0.40), vec3(0.20, 0.19, 0.22), night), tint.a * 0.6);
-		vec4 c = vec4(dark.rgb, dark.a * in_half.y);
-		c = lay(c, vec4(dark.rgb, dark.a * in_half.x));
-		COLOR = lay(c, vec4(pale.rgb, pale.a * in_half.x * in_half.y * (1.0 - step(q + t, p.y))));
+		vec4 c = texture(puffs, UV);
+		COLOR = vec4(c.rgb * tint.rgb, c.a * tint.a);
 	} else {
 		COLOR = tint;
 	}

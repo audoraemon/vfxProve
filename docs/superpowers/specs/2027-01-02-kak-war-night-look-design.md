@@ -80,3 +80,17 @@ became so bright that the night is gone.
 - Men stand out from the ground at night at least as well as today, measured in photographs of the same second. The white army and the brown one stay as easy
   to tell apart beside a torch as away from it: in the first try the white men near one turned brownish.
 - The user sees a film before it lands.
+
+## Decided while it was built
+
+The user was asleep; each of these can be turned back in one place.
+
+- The torches' light is softer than in the first try (0.34 and 0.18 of a lamp's instead of 0.42 and 0.34), and by night on this field white cloth in firelight
+  is a little brighter (`WarNight.KNEE`), so that the white army does not turn brown.
+- Gold is dulled to seven tenths (`WarNight.DULL`), not taken away.
+- Six bowls of fire stand on the wall, every other gap between the archers' places.
+- In Veil's dusk no torch burns at all, and in Evernight none on the whole field. A torch does not go out where only a fire of the field's own is out.
+- A man who is thrown to the ground or into the air loses his torch for good.
+- At the win our men keep their torches, and every other bearer of those who flee throws his down.
+- A burning arrow in the wood of an engine goes with the engine.
+- The smoke of the burning farm and of the engines' wrecks is drawn in the game's round puffs instead of see-through boxes, by day too.

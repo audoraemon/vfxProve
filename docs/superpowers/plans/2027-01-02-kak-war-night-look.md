@@ -73,10 +73,10 @@
 
 ### Task 4: The light
 
-**Files:** Create `src/game/war/war_torch_light.gdshader`; Modify `src/game/war/war_torches.gd`, `src/game/town/town_pools.gd` (`add_lights(n: CanvasItem)`: a child of the buffer under the water's shade; `static func dims() -> Array`)
+**Files:** Create `src/game/war/war_torch_light.gdshader`; Modify `src/game/war/war_torches.gd`, `src/game/town/town_pools.gd` (`add_light(n: CanvasItem)`: a child of the buffer under the water's shade; `static func dims() -> Dictionary`)
 
 **Interfaces:**
-- Produces: `TownPools.add_lights(n: CanvasItem) -> void`, `TownPools.dims() -> Array` ([at, radius, amount] of each), `WarTorches.strength_at(g: Vector2) -> float` (1 without a dark power; the flame is out below 0.35).
+- Produces: `TownPools.add_light(n: CanvasItem) -> void`, `TownPools.dims() -> Dictionary` (who: [at, radius, amount]), `WarTorches.strength_at(g: Vector2) -> float` (1 without a dark power; the flame is out below 0.35).
 
 - [ ] Test `_light`: `d.crowd._field.lights` has the same number of lights with the torches as without; the light node is in the buffer, under `Wet`; with a dim of amount 1 over half a block `strength_at` is 0 in its middle and 1 outside, and after `undim` 1 everywhere.
 - [ ] Build: a pool on the ground and a weaker one up the men, in one quad a torch; sizes by kind (torch 54 px, fallen 40, stuck arrow 26, bowl 60, lantern 34); the buffer is drawn again at most 30 times a second for torches that move.

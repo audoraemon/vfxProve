@@ -119,7 +119,7 @@ var _told: Array[Vector4] = []
 var _chill: QuadFx
 ## The cold wind (a looping cue): played as the cold comes in and again at the call back, faded as the cold lifts.
 var _winds: Array[Node] = []
-const WIND_CUES: Array[StringName] = [&"dead_chill", &"dead_recall"]
+const WIND_CUES: Array[StringName] = [&"dead_chill", &"dead_cold", &"dead_recall"]
 
 
 func t_end() -> float:
@@ -152,6 +152,7 @@ func _build() -> void:
 		visitors.bitten.connect(_on_kill)
 	_pick_doors()
 	_wind(&"dead_chill", -2.0)
+	at(T_CHILL, func() -> void: _wind(&"dead_cold", 0.0))
 	for d in doors:
 		at(d.opens, _open.bind(d))
 	at(t_end(), _call_back)
@@ -406,7 +407,7 @@ func _warm(id: int) -> void:
 	(p as Person).free_pace(get_instance_id())
 
 
-## The cold blows (dead_chill as the doors open, dead_recall as the dead are called back), each voice kept to be faded.
+## The cold blows (dead_chill as the doors open, dead_cold while they stand, dead_recall as the dead are called back), each voice kept to be faded.
 func _wind(cue: StringName, db: float) -> void:
 	var w := ctx.play(cue, origin, db)
 	if w != null:

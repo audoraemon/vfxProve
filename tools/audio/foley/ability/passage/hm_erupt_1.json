@@ -1,7 +1,12 @@
-{"length": 2.0, "rms_db": -14.0, "reverb": {"rt60": 2.2, "mix": 0.18, "predelay_ms": 20, "damp": 5000}, "layers": [
-  {"src": "lib:oga/catching-fire/flame_0.ogg", "at": 0.0, "onset": true, "pitch": -7, "hp": 40, "lp": 7000, "fade_out": 300},
-  {"src": "lib:oga/dull-explosion/explosion_dull.flac", "at": 0.0, "onset": true, "pitch": -8, "hp": 25, "lp": 1200, "gain_db": -3, "fade_out": 500},
-  {"src": "lib:oga/fire-staff-sound-effects/legit_audio_fire_staff_-_free_0/LEGIT Audio_FIRE STAFF - FREE/Wavs/LEGIT_FIR_Fire_Staff 8-Audio.wav", "at": 0.02, "from": 0.0, "dur": 1.2, "pitch": -4, "hp": 60, "lp": 7000, "gain_db": -4, "fade_out": 500},
-  {"src": "lib:oga/steam-release-sounds/steam hisses - Marker #4.wav", "at": 0.1, "onset": true, "dur": 1.6, "hp": 1500, "lp": 9000, "gain_db": -8, "fade_out": 700},
-  {"src": "lib:oga/demon-voice/DL DEMON FIGHT GRUNT 3.wav", "at": 0.05, "onset": true, "dur": 1.5, "pitch": -6, "hp": 60, "lp": 2500, "gain_db": -12, "fade_out": 400}
+{"length": 3.0, "lufs": -17.5, "env": [[0, 0], [0.14, 0], [0.74, -6], [2.54, -9.0]], "reverb": {"rt60": 2.0, "mix": 0.14, "predelay_ms": 18, "damp": 4200}, "drive": 1.5, "layers": [
+  {"src": "lib:wikimedia/Explosion_10.ogg", "at": 0.0, "cut": [0.092, 2.2], "pitch": -3, "fade_in": 1, "fade_out": 900},
+  {"src": "lib:oga/fire-staff-sound-effects/legit_audio_fire_staff_-_free_0/LEGIT Audio_FIRE STAFF - FREE/Wavs/LEGIT_FIR_Fire_Staff 3-Audio.wav", "at": 0.0, "cut": [0.0, 2.3], "pitch": -5, "gain_db": -4, "hp": 38, "fade_in": 1, "fade_out": 1200},
+  {"src": "lib:oga/dynamite-sound-effect/Dynamite with sensor.wav", "at": 0.0, "cut": [1.626, 3.2], "pitch": -1.0, "gain_db": -2, "hp": 38, "lp": 260, "fade_in": 1, "fade_out": 700},
+  {"src": "lib:oga/breaking-rock/rock_break_0.ogg", "at": 0.0, "onset": true, "pitch": -5, "gain_db": -2, "fade_in": 1, "fade_out": 200},
+  {"src": "lib:oga/cave-in/cave_in_-_starninjas_0.ogg", "at": 0.2, "cut": [0.4, 2.2], "pitch": -4, "gain_db": -9, "hp": 70, "fade_in": 60, "fade_out": 1000},
+  {"src": "lib:oga/75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_rock_falling_01.ogg", "at": 0.4, "onset": true, "pitch": -4.0, "gain_db": -12.0, "hp": 60, "lp": 7000.0, "fade_in": 3.0, "fade_out": 180},
+  {"src": "lib:oga/75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_rock_falling_03.ogg", "at": 0.615, "onset": true, "pitch": -3.0, "gain_db": -14.25, "hp": 60, "lp": 6250.0, "fade_in": 3.0, "fade_out": 180},
+  {"src": "lib:oga/75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_rock_falling_05.ogg", "at": 0.968, "onset": true, "pitch": -2.0, "gain_db": -16.5, "hp": 60, "lp": 5500.0, "fade_in": 3.0, "fade_out": 180},
+  {"src": "lib:oga/75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_rock_falling_07.ogg", "at": 1.403, "onset": true, "pitch": -4.0, "gain_db": -18.75, "hp": 60, "lp": 4750.0, "fade_in": 3.0, "fade_out": 180},
+  {"src": "lib:oga/75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_rock_falling_09.ogg", "at": 1.9, "onset": true, "pitch": -3.0, "gain_db": -21.0, "hp": 60, "lp": 4000.0, "fade_in": 3.0, "fade_out": 180}
 ]}

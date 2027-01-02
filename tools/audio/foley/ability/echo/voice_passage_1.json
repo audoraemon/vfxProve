@@ -1,0 +1,3 @@
+{"length": 6.5, "lufs": -20.0, "stereo": true, "reverb": {"rt60": 5.0, "mix": 0.35, "predelay_ms": 18, "damp": 4200}, "layers": [
+  {"src": "repo:tools/audio/music/render/voice_passage_1.wav", "at": 0.0, "cut": [0.0, 6.4], "hp": 60, "lp": 5000, "fade_in": 60, "fade_out": 1800}
+]}

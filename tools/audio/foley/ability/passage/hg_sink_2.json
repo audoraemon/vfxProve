@@ -1,5 +1,12 @@
-{"length": 2.0, "rms_db": -16.0, "reverb": {"rt60": 2.2, "mix": 0.18, "predelay_ms": 20, "damp": 5000}, "layers": [
-  {"src": "lib:oga/stone-door/stone_door.ogg", "at": 0.0, "from": 0.0, "dur": 1.6, "reverse": true, "pitch": -11.5, "hp": 40, "lp": 2200, "fade_in": 200, "fade_out": 200},
-  {"src": "lib:wikimedia/Earthquake.wav", "at": 0.0, "from": 69.52, "dur": 1.9, "hp": 30, "lp": 1000, "gain_db": -5, "fade_in": 150, "fade_out": 700, "pitch": -1.25},
-  {"src": "lib:oga/100-cc0-sfx-2/sfx_100_v2/sfx100v2_stones_02.ogg", "at": 1.321, "onset": true, "pitch": -5.5, "hp": 150, "lp": 6000, "gain_db": -8, "fade_out": 300}
+{"length": 2.8, "lufs": -18.8, "reverb": {"rt60": 1.8, "mix": 0.14, "predelay_ms": 18, "damp": 4200}, "layers": [
+  {"src": "lib:oga/stone-door/stone_door.ogg", "at": 0.0, "cut": [0.13, 1.42], "pitch": -11, "hp": 45, "lp": 1800, "fade_in": 120, "fade_out": 600},
+  {"src": "lib:oga/earthquake-and-open-sesame/shake.flac", "at": 0.0, "cut": [1.57, 3.711], "pitch": 3.0, "gain_db": -2, "hp": 72, "lp": 400, "fade_in": 200, "fade_out": 900},
+  {"src": "lib:oga/cave-in/cave_in_-_starninjas_0.ogg", "at": 0.2, "cut": [0.5, 2.4], "pitch": -6, "gain_db": -4, "hp": 55, "lp": 3500, "fade_in": 200, "fade_out": 900},
+  {"src": "lib:oga/75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_rock_falling_05.ogg", "at": 0.6, "onset": true, "pitch": -3.0, "gain_db": -8.0, "hp": 60, "lp": 7000.0, "fade_in": 3.0, "fade_out": 180},
+  {"src": "lib:oga/75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_rock_falling_07.ogg", "at": 0.768, "onset": true, "pitch": -2.0, "gain_db": -9.8, "hp": 60, "lp": 6400.0, "fade_in": 3.0, "fade_out": 180},
+  {"src": "lib:oga/75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_rock_falling_09.ogg", "at": 1.044, "onset": true, "pitch": -4.0, "gain_db": -11.6, "hp": 60, "lp": 5800.0, "fade_in": 3.0, "fade_out": 180},
+  {"src": "lib:oga/75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_rock_falling_02.ogg", "at": 1.383, "onset": true, "pitch": -3.0, "gain_db": -13.4, "hp": 60, "lp": 5200.0, "fade_in": 3.0, "fade_out": 180},
+  {"src": "lib:oga/75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_rock_falling_04.ogg", "at": 1.771, "onset": true, "pitch": -2.0, "gain_db": -15.2, "hp": 60, "lp": 4600.0, "fade_in": 3.0, "fade_out": 180},
+  {"src": "lib:oga/75-cc0-breaking-falling-hit-sfx/sfx_breaking_and_falling/bfh1_rock_falling_06.ogg", "at": 2.2, "onset": true, "pitch": -4.0, "gain_db": -17.0, "hp": 60, "lp": 4000.0, "fade_in": 3.0, "fade_out": 180},
+  {"src": "lib:oga/moving-boulder/boulder_drop_0.ogg", "at": 1.25, "cut": [0.01, 0.55], "pitch": -4, "gain_db": -6, "hp": 45, "fade_in": 1, "fade_out": 300}
 ]}

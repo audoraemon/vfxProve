@@ -1,0 +1,8 @@
+{"length": 18.0, "lufs": -24.0, "loop": true, "reverb": {"rt60": 3.0, "mix": 0.22, "predelay_ms": 18, "damp": 4200}, "layers": [
+  {"src": "repo:tools/audio/music/render/pass_hold.wav", "at": 0.0, "cut": [0.0, 18.0], "hp": 120, "lp": 3500, "fade_in": 30, "fade_out": 30},
+  {"src": "lib:wikimedia/Howling_wind.ogg", "at": 0.0, "cut": [40, 52], "pitch": -5, "gain_db": -8, "hp": 90, "lp": 900, "fade_in": 1500, "fade_out": 1500},
+  {"src": "lib:wikimedia/Howling_wind.ogg", "at": 9.5, "cut": [88, 96], "pitch": -6, "gain_db": -8, "hp": 90, "lp": 900, "fade_in": 1500, "fade_out": 1500},
+  {"src": "lib:oga/wind1/wind3.wav", "at": 0.0, "cut": [4, 22], "gain_db": -12, "hp": 500, "lp": 4000, "fade_in": 900, "fade_out": 900},
+  {"src": "lib:wikimedia/SingingBowl1.ogg", "at": 2.0, "cut": [0.18, 3.142], "pitch": -12.22, "gain_db": -11, "hp": 90, "fade_in": 900, "fade_out": 4500},
+  {"src": "lib:wikimedia/SingingBowl1.ogg", "at": 10.5, "cut": [0.18, 4.618], "pitch": -5.22, "gain_db": -13, "hp": 90, "fade_in": 900, "fade_out": 4500}
+]}

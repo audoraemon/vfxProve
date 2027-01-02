@@ -182,6 +182,7 @@ const SUITES := [
 	"res://tests/test_anathema.gd",
 	"res://tests/test_passage_t1.gd",
 	"res://tests/test_passage_looks.gd",
+	"res://tests/test_passage_sounds.gd",
 	"res://tests/test_skylift.gd",
 	"res://tests/test_hellspark.gd",
 	"res://tests/test_pilgrim.gd",

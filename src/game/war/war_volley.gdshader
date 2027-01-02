@@ -1,4 +1,4 @@
-// Arrows in the air (WarVolley). INSTANCE_CUSTOM: when it was loosed, how long it flies, how high its arc is, whether it is a bolt. COLOR: its whole way in screen pixels,
+// Arrows in the air (WarVolley). INSTANCE_CUSTOM: when it was loosed, how long it flies, how high its arc is, what it is (1: a bolt, 2: an arrow that burns). COLOR: its whole way in screen pixels,
 // and how high over the ground its two ends are. The same instances drawn with `shadow` on are the shadows under them.
 shader_type canvas_item;
 render_mode unshaded;
@@ -31,7 +31,7 @@ void vertex() {
 		}
 		float turn = mod(round(atan(along.y, along.x) / 6.28318530718 * WAYS), WAYS);
 		wide = CELL;
-		UV = vec2((turn + corner.x + 0.5) / WAYS, (INSTANCE_CUSTOM.w + corner.y + 0.5) * 0.5);
+		UV = vec2((turn + corner.x + 0.5) / WAYS, ((INSTANCE_CUSTOM.w == 1.0 ? 1.0 : 0.0) + corner.y + 0.5) * 0.5);
 	}
 	COLOR = vec4(1.0);
 	VERTEX = corner * wide + floor(at + 0.5);

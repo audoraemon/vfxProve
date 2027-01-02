@@ -61,7 +61,7 @@ static func build(floor_node: WarFieldFloor, vp: SubViewport, origin: Vector2, o
 	skin.set_shader_parameter("flag_gap", GroundSkin._rgb(GroundSkin.FLAG_GAP_PALE))
 	for e: Array in [["grass_pal", TownFloor.GRASS], ["woods_pal", TownFloor.FOREST], ["block_pal", TownFloor.BLOCK], ["earth_pal", TownFloor.EARTH],
 			["road_pal", TownFloor.DIRT], ["sand_pal", TownFloor.SAND], ["cobble_pal", GroundSkin.COBBLE_GREY], ["flag_pal", GroundSkin.FLAG_PALE],
-			["pebble_pal", TownFloor.PEBBLE], ["flower_pal", TownFloor.FLOWERS]]:
+			["pebble_pal", TownFloor.PEBBLE], ["flower_pal", TownFloor.FLOWERS.map(WarNight.unlit)]]:
 		skin.set_shader_parameter(e[0], _colours(e[1]))
 	for e: Array in [["grass_pal", TownFloor.GRASS], ["earth_pal", TownFloor.EARTH], ["road_pal", TownFloor.DIRT], ["pebble_pal", TownFloor.PEBBLE],
 			["wheat_pal", WarFieldFloor.WHEAT_DAY], ["plow_pal", WarFieldFloor.PLOW_DAY], ["stubble_pal", WarFieldFloor.STUBBLE_DAY],

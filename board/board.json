@@ -1,10 +1,11 @@
 {
- "hash": "624470df9e1f475f",
- "updated": "2027-01-02T15:35:03+07:00",
+ "hash": "a1e200bc8224da80",
+ "updated": "2027-01-02T16:03:55+07:00",
  "changes": {
-  "date": "<t:1798878903:f>",
+  "date": "<t:1798880635:f>",
   "items": [
-   "Done: Crusade War: the night (visual round 4 of 6)"
+   "New: Passage's ten powers sound like openings onto the other place",
+   "New: Crusade War: the siege and life (visual round 5 of 6) (in progress)"
   ]
  },
  "snapshot": {
@@ -1498,6 +1499,15 @@
     "branch": "feat/god-progression",
     "updated": "2026-11-12",
     "order": 1
+   },
+   "passage-sounds": {
+    "title": "Passage's ten powers sound like openings onto the other place",
+    "status": "done",
+    "area": "Sound",
+    "needs_you": true,
+    "branch": "feat/passage-sounds",
+    "updated": "2027-01-02",
+    "order": 986
    },
    "people-anim-madness": {
     "title": "People animations phase 1: madness",
@@ -3034,9 +3044,9 @@
     "status": "done",
     "area": "Soldiers",
     "version": "CW4",
-    "needs_you": true,
+    "needs_you": false,
     "branch": "feat/war-fight-look",
-    "updated": "2027-01-01",
+    "updated": "2027-01-02",
     "order": 1
    },
    "war-marks": {
@@ -3064,8 +3074,18 @@
     "status": "done",
     "area": "Soldiers",
     "version": "CW4",
-    "needs_you": true,
+    "needs_you": false,
     "branch": "feat/war-night-look",
+    "updated": "2027-01-02",
+    "order": 1
+   },
+   "war-siege-look": {
+    "title": "Crusade War: the siege and life (visual round 5 of 6)",
+    "status": "doing",
+    "area": "Soldiers",
+    "version": "CW4",
+    "needs_you": false,
+    "branch": "feat/war-siege-look",
     "updated": "2027-01-02",
     "order": 1
    },
@@ -3195,6 +3215,14 @@
   },
   "branches": [
    {
+    "name": "feat/war-sound-2",
+    "ahead": 34,
+    "behind": 0,
+    "date": "2027-01-02",
+    "subject": "docs: the war in a man's ears, as built and measured",
+    "pushed": false
+   },
+   {
     "name": "ci/claude-power-visuals-death",
     "ahead": 27,
     "behind": 0,
@@ -3212,18 +3240,18 @@
    },
    {
     "name": "feat/staging",
-    "ahead": 19,
+    "ahead": 24,
     "behind": 0,
     "date": "2027-01-02",
     "subject": "docs: what the night costs, and what made it cheap",
     "pushed": true
    },
    {
-    "name": "feat/war-sound-2",
-    "ahead": 9,
+    "name": "feat/war-siege-look",
+    "ahead": 21,
     "behind": 0,
     "date": "2027-01-02",
-    "subject": "WIP: one voice at a time, blows in bursts, some nearer than others",
+    "subject": "docs: the user approved round 5's design",
     "pushed": false
    },
    {

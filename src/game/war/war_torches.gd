@@ -22,15 +22,15 @@ const FALLEN_MOST := 48
 const STUCK := 4.0
 const STUCK_MOST := 40
 const SMOKE := 3.0
-## The bearers among the fighters are looked up so often (one who wakes out of the ranks is told at once: take()).
-const SCAN := 0.5
+## The bearers among the fighters are looked up so often, one kind of squad at a time (one who wakes out of the ranks is told at once: take()).
+const SCAN := 0.25
 ## The light map is drawn again for torches that move at most this often (seconds).
 const LIGHT_EVERY := 1.0 / 30.0
 ## A dark power that leaves a fire less than this of its light has put it out.
 const OUT_BELOW := 0.35
 ## Where a bearer is, is looked at every frame, so that his torch stays in his hand; all else about him (which way he faces, whether he still stands) every so many, and what may hide a flame.
 ## A step of no time (step(0.0)) looks at everything.
-const LOOK_EVERY := 4
+const LOOK_EVERY := 8
 const BOXES_EVERY := 12
 ## A man lifted higher than this (px) tumbles (DummyEnemy): his torch is out of his hand.
 const LIFTED := 8.0
@@ -112,6 +112,7 @@ var _stuck: Array[Vector2] = []
 var _bowls := 0
 var _lanterns := {}  # the pair's instance id -> [slot, place]
 var _scan_in := 0.0
+var _scan_at := -1
 var _turn := 0
 var _moved := true
 var _dirty := true
@@ -245,8 +246,9 @@ func _move(slot: int, at: Vector2) -> void:
 
 # ---- the ranks
 
-## The layer of a block, or of a front at rest, has drawn its men anew (WarRankLayer.tick); `placed`: their places are made anew too, and not only their step and their light.
-func layer_laid(layer: WarRankLayer, placed := true) -> void:
+## The layer of a block, or of a front at rest, has drawn its men anew (WarRankLayer.tick); `placed`: their places are made anew too, and not only their step and their light;
+## `full`: every man of it is looked at now.
+func layer_laid(layer: WarRankLayer, placed := true, full := false) -> void:
 	if _routed and not layer.visible:
 		return
 	var b: Block = _blocks.get(layer.get_instance_id())
@@ -256,8 +258,8 @@ func layer_laid(layer: WarRankLayer, placed := true) -> void:
 			return
 	var ranks := b.ranks
 	var walks := layer._anim != WarRankLayer.ANIM_IDLE
-	if walks == b.walks and b.changes == ranks.changes and b.size == ranks.size() and b.facing == layer._face_idx and layer._fade.is_empty():
-		if not placed:
+	if walks == b.walks and b.size == ranks.size() and b.facing == layer._face_idx and (b.changes == ranks.changes or not layer.rigid) and not full:
+		if not placed and b.changes == ranks.changes:
 			return
 		if (_turn + b.anchor) % LOOK_EVERY != 0 and _only_moved(b, layer._rel):
 			b.owed = true
@@ -304,6 +306,14 @@ func layer_laid(layer: WarRankLayer, placed := true) -> void:
 		b.faces[k] = face
 		b.fades[k] = here_is
 		_write(slot, b.anchor, rel[i], b.row, b.hands[face], here_is, walks, false)
+
+
+## The layer of a block goes on.
+func layer_moved(layer: WarRankLayer) -> void:
+	var b: Block = _blocks.get(layer.get_instance_id())
+	if b != null and layer.visible:
+		_anchors[b.anchor] = layer.position
+		_moved = true
 
 
 ## The torches of `b` go with their men, whose places are `rel` now. False: a man has fallen or is no more in the rank, which is for layer_laid().
@@ -450,7 +460,7 @@ func _step_men(all: bool) -> void:
 		var fade: float = p.modulate.a
 		var aloft: bool = p.deck_h > 0.0
 		var moved := at != m.at
-		var face: int = p.drawn_facing()
+		var face: int = p._pose_drawn & 3 if p._pose_drawn >= 0 else p.drawn_facing()
 		if not moved and face == m.face and not m.goes and fade == m.fade and aloft == m.aloft and m.slot >= 0:
 			continue
 		if m.slot < 0:
@@ -510,13 +520,17 @@ func _step_rout() -> void:
 		_write(m.slot, 0, at, Row.THEIRS if flees else Row.OURS, WarNight.hand(r.design, r.face), 1.0, moved, false)
 
 
-## Looks for bearers among the fighters of every squad.
-func _scan() -> void:
+## Looks for bearers among the fighters of the squads, the next kind of them at each call (`all`: of every squad).
+func _scan(all: bool) -> void:
 	var d := _director()
 	if d == null:
 		return
-	for list: Array in [d.halcyon, d.ours, d.host_reserve, d.wall_archers]:
-		for sq: WarSquad in list:
+	var lists := [d.halcyon, d.ours, d.host_reserve, d.wall_archers]
+	_scan_at = (_scan_at + 1) % lists.size()
+	for i in lists.size():
+		if not all and i != _scan_at:
+			continue
+		for sq: WarSquad in lists[i]:
 			for p: Variant in sq.members():
 				if is_instance_valid(p) and p.war_look >= 0 and not _men.has(p.get_instance_id()):
 					take(p)
@@ -549,9 +563,10 @@ func _anchor_on(on: Node2D) -> int:
 		var a := _free_anchors[_free_anchors.size() - 1]
 		_free_anchors.remove_at(_free_anchors.size() - 1)
 		_engines[id] = [on, a]
-		_anchors[a] = on.position
-		_moved = true
-	return int(_engines[id][1])
+	var anchor: int = _engines[id][1]
+	_anchors[anchor] = on.position  # (no one looked where it is while nothing burned in it)
+	_moved = true
+	return anchor
 
 
 func _burn_down(list: Array[Vector2], most: int, at: Vector2, row: Row, life: float, aloft := false, anchor := 0) -> void:
@@ -583,6 +598,8 @@ func add_bowls(at: PackedVector2Array, aloft: bool) -> void:
 func _step_lanterns() -> void:
 	var d := _director()
 	var strays: WarStrays = d.strays if d != null and is_instance_valid(d.strays) else null
+	if _lanterns.is_empty() and (strays == null or strays.strays.is_empty()):
+		return
 	var seen := {}
 	if strays != null:
 		for s: WarStrays.Stray in strays.strays:
@@ -637,36 +654,39 @@ func step(delta: float) -> void:
 	_turn += 1
 	var all := delta <= 0.0
 	_scan_in -= delta
-	if _scan_in <= 0.0:
+	if _scan_in <= 0.0 or all:
 		_scan_in = SCAN
-		_scan()
-	var gone := false
-	for b: Block in _blocks.values():
-		var layer: Variant = b.layer
-		if not is_instance_valid(layer):
-			gone = true
-			continue
-		if b.owed and (all or (_turn + b.anchor) % LOOK_EVERY == 0):
-			layer_laid(layer)
-		var at: Vector2 = layer.position if layer.visible else FAR
-		if at != _anchors[b.anchor]:
-			_anchors[b.anchor] = at
-			_moved = true
-	if gone:
-		for id: int in _blocks.keys():
-			if not is_instance_valid((_blocks[id] as Block).layer):
-				_drop_block(id)
-	for id: int in _engines:
-		var e: Array = _engines[id]
-		if is_instance_valid(e[0]) and e[0].position != _anchors[e[1]]:
-			_anchors[e[1]] = e[0].position
-			_moved = true
+		_scan(all)
+	if all or _turn % LOOK_EVERY == 0:
+		_step_blocks()
+	if not _stuck.is_empty():
+		for id: int in _engines:
+			var e: Array = _engines[id]
+			if is_instance_valid(e[0]) and e[0].position != _anchors[e[1]]:
+				_anchors[e[1]] = e[0].position
+				_moved = true
 	_step_men(all)
 	_step_rout()
 	_step_ground()
 	_step_lanterns()
 	_step_arrows()
 	_show(delta, all)
+
+
+## Blocks that are gone or out of sight (one that goes on says so itself: layer_moved()), and those that stand still since their men were only moved.
+func _step_blocks() -> void:
+	for id: int in _blocks.keys():
+		var b: Block = _blocks[id]
+		if not is_instance_valid(b.layer):
+			_drop_block(id)
+			continue
+		var layer: WarRankLayer = b.layer
+		if b.owed:
+			layer_laid(layer, true, true)
+		var at := layer.position if layer.visible else FAR
+		if at != _anchors[b.anchor]:
+			_anchors[b.anchor] = at
+			_moved = true
 
 
 ## What moved is told to the two shaders: the flames at once, their light at most LIGHT_EVERY.
@@ -712,6 +732,8 @@ func _look_for_dark() -> bool:
 		for p: Dictionary in dusk._patches:
 			now.append(Vector4(p.at.x, p.at.y, p.r, -1.0))
 	var dims := TownPools.dims()
+	if now.is_empty() and dims.is_empty() and _darks.is_empty() and everywhere == _all_out:
+		return false
 	for who: int in dims:
 		if not WarAir.doused.has(who):
 			now.append(Vector4(dims[who][0].x, dims[who][0].y, dims[who][1], dims[who][2]))

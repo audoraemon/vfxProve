@@ -35,6 +35,7 @@ var shade: MultiMeshInstance2D
 var landed := Callable()
 ## By night every third arrow burns (ignite()); whether the one `landed` is told of now did.
 var burning := false
+var _burning_now := 0  # (how many of those in the air)
 var last_burnt := false
 var fire: MultiMeshInstance2D
 var glow: MultiMeshInstance2D
@@ -113,7 +114,7 @@ func _notification(what: int) -> void:
 
 ## How many arrows that burn are in the air.
 func burn() -> int:
-	return _flying.reduce(func(n: int, f: Dictionary) -> int: return n + int(f.burns), 0)
+	return _burning_now
 
 
 ## How long a shot over this way is in the air.
@@ -137,6 +138,7 @@ func loose(from: Vector2, to: Vector2, kind: int, seconds: float, up_from := 0.0
 		_serial += 1
 		burns = WarNight.arrow_burns(_serial)
 	_flying.append({"from": from, "to": to, "kind": kind, "ends": _clock + seconds, "burns": burns})
+	_burning_now += int(burns)
 	if multimesh != null:
 		multimesh.set_instance_transform_2d(_head, Transform2D(0.0, a.round()))
 		multimesh.set_instance_color(_head, Color(way.x, way.y, up_from + HAND, up_to + BREAST))
@@ -154,6 +156,7 @@ func step(delta: float) -> void:
 		var f := _flying[i]
 		if _clock >= float(f.ends):
 			_flying.remove_at(i)
+			_burning_now -= int(f.burns)
 			if landed.is_valid():
 				last_burnt = f.burns
 				landed.call(f.from, f.to, f.kind)

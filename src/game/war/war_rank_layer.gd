@@ -503,6 +503,8 @@ func tick(delta: float) -> void:
 	var at := Vector2((lead.x - lead.y) * 32.0, (lead.x + lead.y) * 16.0).round() + Vector2(0.0, _key_off)  # (Iso.ground_to_screen(lead))
 	if at != position:
 		position = at
+		if WarTorches.here != null:
+			WarTorches.here.layer_moved(self)
 	var turn := (_tick + _sq.index) % EVERY == 0
 	var glow := false
 	var shown := false

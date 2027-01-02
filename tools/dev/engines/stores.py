@@ -121,6 +121,8 @@ def made(name):
     if name.startswith("chunk"):
         out[..., 3] = 0
     on = pic[..., 3] > 0; out[on] = pic[on]
+    if name == "blanket_a":                                                     # (dyed red: undyed cloth is the colour of the town's paving)
+        dyed = on & (pic[..., 0] - pic[..., 2] > 34); pic[dyed, :3] *= (0.64, 0.43, 0.42); out[on] = pic[on]
     if name.startswith("blanket"):                                              # (cloth on the ground has no hard line round it)
         ink = on & (np.abs(pic[..., :3] - INK).sum(-1) < 24); out[ink, :3] = np.median(pic[on & ~ink][:, :3], 0) * 0.62
         gen = np.random.default_rng(ord(name[-1])); ys, xs = np.nonzero(on); wave = np.round(np.cumsum(gen.normal(0, 0.45, 90))) % 3  # (its edge lies as cloth lies)

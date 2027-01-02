@@ -18,6 +18,8 @@ const MERLON := 0.5
 const FIRST_MERLON := 0.25
 ## A place on the walk (WarWallWalk) is drawn on the wall this much farther north than its ground point says: its men are drawn WarWallWalk.WALK_H px up, the walk lies WALK px up.
 const WALK_SHIFT := (WarWallWalk.WALK_H - WarCurtain.WALK) / 32.0
+## North of this the houses' roofs stand before the street: what falls there stays by the wall.
+const HOUSES := -1.5
 ## The militia's tent inside the wall (WarTown).
 const TENT := Rect2(37.5, 2.6, 2.8, 2.7)
 ## The tower's bridge, as it is drawn, lies so far south of the dock's own y on the wall.
@@ -294,15 +296,15 @@ func draw_run(ci: CanvasItem, set: String, at: Vector2, org: Vector2) -> bool:
 
 ## A share of chance, the same every time: no number is drawn from the battle's dice.
 func _share(i: int, salt: int) -> float:
-	return float(posmod((_hits * 131 + i * 37) * 379 + salt * 7919, 1009)) / 1009.0
+	return float(hash(Vector3i(_hits, i, salt)) & 0xffff) / 65536.0
 
 
 func _blocks(y: float, level: int) -> void:
 	var top := Iso.ground_to_screen(Vector2(WarCurtain.FACE - WarCurtain.THICK + 0.2, y)) - Vector2(0.0, WarCurtain.WALK + 10.0)
 	var n := 7 if level < WORST else 12
 	for i in n:
-		var far := 0.25 + 1.3 * _share(i, 1)
-		var to := Vector2(WarCurtain.FACE + far, y + 2.6 * (_share(i, 2) - 0.5))
+		var far := 0.2 + (0.75 if y < HOUSES else 1.3) * _share(i, 1)
+		var to := Vector2(WarCurtain.FACE + far, y + 3.0 * (_share(i, 2) - 0.5))
 		if TENT.has_point(to):
 			to.x = TENT.position.x  # (before the tent, not on it)
 		var size := 3.0 + roundf(2.0 * _share(i, 3))

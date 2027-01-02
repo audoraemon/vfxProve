@@ -1,9 +1,11 @@
 {
- "hash": "629227fd378c7d61",
- "updated": "2027-01-02T07:51:11+07:00",
+ "hash": "d3cf8e467df631e5",
+ "updated": "2027-01-02T08:34:52+07:00",
  "changes": {
-  "date": "<t:1798851071:f>",
-  "items": []
+  "date": "<t:1798853692:f>",
+  "items": [
+   "New: Veil's ten powers redrawn (power visuals 5 of 6)"
+  ]
  },
  "snapshot": {
   "project": {
@@ -1625,12 +1627,12 @@
     "order": 980
    },
    "power-visuals-rest": {
-    "title": "Power visuals 5: Veil and Death",
+    "title": "Power visuals 6: Death",
     "status": "doing",
     "area": "Powers",
     "needs_you": false,
-    "updated": "2027-01-01",
-    "order": 979
+    "updated": "2027-01-02",
+    "order": 978
    },
    "power-visuals-ruin": {
     "title": "Ruin's seven powers redrawn (power visuals 1 of 5)",
@@ -1640,6 +1642,15 @@
     "branch": "claude/power-visuals-65ace4",
     "updated": "2027-01-01",
     "order": 978
+   },
+   "power-visuals-veil": {
+    "title": "Veil's ten powers redrawn (power visuals 5 of 6)",
+    "status": "done",
+    "area": "Powers",
+    "needs_you": false,
+    "branch": "feat/staging",
+    "updated": "2027-01-02",
+    "order": 979
    },
    "prayers-passage-decree-idle": {
     "title": "First Prayers x Passage and x Decree idle over the bar",
@@ -3184,28 +3195,36 @@
   },
   "branches": [
    {
-    "name": "claude/power-visuals-death",
-    "ahead": 27,
+    "name": "ci/feat-war-night-look",
+    "ahead": 37,
     "behind": 0,
     "date": "2027-01-02",
-    "subject": "wip: first drafts of Death's powers (a real grave, foul air, the grave's cold, a linen shroud, ash)",
-    "pushed": false
+    "subject": "docs: Veil's checks, and the two old town faults that were mended",
+    "pushed": true
    },
    {
-    "name": "claude/power-visuals-veil-death-b9661b",
-    "ahead": 27,
+    "name": "feat/war-night-look",
+    "ahead": 37,
     "behind": 0,
     "date": "2027-01-02",
     "subject": "docs: Veil's checks, and the two old town faults that were mended",
     "pushed": false
    },
    {
-    "name": "feat/war-night-look",
-    "ahead": 9,
-    "behind": 6,
+    "name": "claude/power-visuals-death",
+    "ahead": 29,
+    "behind": 0,
     "date": "2027-01-02",
-    "subject": "feat: smoke of farms and wrecks in round puffs, and what was decided while the night was built",
+    "subject": "docs: Veil's checks, and the two old town faults that were mended",
     "pushed": false
+   },
+   {
+    "name": "feat/staging",
+    "ahead": 27,
+    "behind": 0,
+    "date": "2027-01-02",
+    "subject": "docs: Veil's checks, and the two old town faults that were mended",
+    "pushed": true
    },
    {
     "name": "feat/passage-sounds",
@@ -3214,14 +3233,6 @@
     "date": "2027-01-02",
     "subject": "docs: Passage's sound, the levels as measured",
     "pushed": false
-   },
-   {
-    "name": "feat/staging",
-    "ahead": 0,
-    "behind": 0,
-    "date": "2027-01-02",
-    "subject": "test: the new townspeople's own trades, and the youth sweeps from behind too",
-    "pushed": true
    },
    {
     "name": "battle-sound-wip",

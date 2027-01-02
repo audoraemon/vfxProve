@@ -83,7 +83,7 @@ became so bright that the night is gone.
 
 ## Decided while it was built
 
-The user was asleep; each of these can be turned back in one place.
+Each of these can be turned back in one place.
 
 - The torches' light is softer than in the first try (0.34 and 0.18 of a lamp's instead of 0.42 and 0.34), and by night on this field white cloth in firelight
   is a little brighter (`WarNight.KNEE`), so that the white army does not turn brown.
@@ -94,3 +94,15 @@ The user was asleep; each of these can be turned back in one place.
 - At the win our men keep their torches, and every other bearer of those who flee throws his down.
 - A burning arrow in the wood of an engine goes with the engine.
 - The smoke of the burning farm and of the engines' wrecks is drawn in the game's round puffs instead of see-through boxes, by day too.
+
+The user approved the film on 2027-01-02.
+
+## What it costs
+
+Measured in one battle of the Capital at level 7, in which the whole night is switched off and on every 14 frames (221 rounds): 0.11 ms of 12.2 ms a frame, 0.9 % (give
+or take 0.2). The first build cost 3.4 %, all of it script and none of it light. What took it down, for whoever adds something like it:
+
+- A MultiMesh's slots are written into one array that goes over once a frame (`WarTorches._buf`); one engine call a slot costs nine times as much.
+- Where a bearer is, is looked at every frame; which way he faces and whether he still stands, every twelfth (`LOOK_EVERY`); a man's place in his block, every third.
+- A block says when it goes on (`layer_moved()`), and a squad when someone in it was dressed anew (`WarSquad.looks_new`): nothing is searched for.
+- Whole battles one after the other, with and without the night, scatter by more than the 1 % that was to be judged. Switching within one battle does not.

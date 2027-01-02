@@ -394,7 +394,7 @@ func record_now() -> void:
 	last_record_tick = _tick
 	_redraw()
 	if WarTorches.here != null:
-		WarTorches.here.layer_laid(self)
+		WarTorches.here.layer_laid(self, true, true)
 	_set_asides()
 
 

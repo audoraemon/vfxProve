@@ -117,6 +117,7 @@ var _turn := 0
 var _moved := true
 var _dirty := true
 var _light_in := 0.0
+var _light_dark := true
 ## The dark powers over the field, as the shaders read them (war_torches.gdshaderinc), and whether everywhere is dark (Evernight).
 var _darks := PackedVector4Array()
 var _all_out := false
@@ -173,9 +174,9 @@ func setup(d: CrusadeDirector, pools: TownPools) -> WarTorches:
 func _dress(on: MultiMeshInstance2D, shader: Shader) -> void:
 	var mat := ShaderMaterial.new()
 	mat.shader = shader
-	mat.set_shader_parameter("anchors", _anchors)
-	mat.set_shader_parameter("wall", Vector2(WarTown.WALK_IN, WALL_HIGH))
-	mat.set_shader_parameter("pool", PackedVector4Array(POOL))
+	mat.set_shader_parameter(&"anchors", _anchors)
+	mat.set_shader_parameter(&"wall", Vector2(WarTown.WALK_IN, WALL_HIGH))
+	mat.set_shader_parameter(&"pool", PackedVector4Array(POOL))
 	on.material = mat
 
 
@@ -261,7 +262,8 @@ func layer_laid(layer: WarRankLayer, placed := true, full := false) -> void:
 	if walks == b.walks and b.size == ranks.size() and b.facing == layer._face_idx and (b.changes == ranks.changes or not layer.rigid) and not full:
 		if not placed and b.changes == ranks.changes:
 			return
-		if (_turn + b.anchor) % LOOK_EVERY != 0 and _only_moved(b, layer._rel):
+		var turn := (_turn + b.anchor) % LOOK_EVERY
+		if turn != 0 and ((turn & 1) == 1 or _only_moved(b, layer._rel)):  # (the block's own way is its anchor's, told at every frame: his place in it, at every second)
 			b.owed = true
 			return
 	b.owed = false
@@ -702,20 +704,23 @@ func _show(delta: float, all := false) -> void:
 		_told = true
 		multimesh.buffer = _buf
 	var mat := material as ShaderMaterial
-	mat.set_shader_parameter("clock", fposmod(_clock, ROUND))
+	mat.set_shader_parameter(&"clock", fposmod(_clock, ROUND))
 	if _moved:
-		mat.set_shader_parameter("anchors", _anchors)
+		mat.set_shader_parameter(&"anchors", _anchors)
 	if dark:
 		_tell_dark(mat)
+		_light_dark = true
 	if all or _turn % BOXES_EVERY == 0:
 		_set_boxes()
 	if light == null or not (_moved or _dirty or timed) or _light_in > 0.0:
 		return
 	_light_in = LIGHT_EVERY
 	var lit := light.material as ShaderMaterial
-	lit.set_shader_parameter("clock", fposmod(_clock, ROUND))
-	lit.set_shader_parameter("anchors", _anchors)
-	_tell_dark(lit)
+	lit.set_shader_parameter(&"clock", fposmod(_clock, ROUND))
+	lit.set_shader_parameter(&"anchors", _anchors)
+	if _light_dark:
+		_light_dark = false
+		_tell_dark(lit)
 	_moved = false
 	_dirty = false
 	_pools.touch_once()
@@ -746,10 +751,10 @@ func _look_for_dark() -> bool:
 
 func _tell_dark(mat: ShaderMaterial) -> void:
 	var list := _darks.slice(0, DARKS)
-	mat.set_shader_parameter("darks", list.size())
-	mat.set_shader_parameter("all_out", _all_out)
+	mat.set_shader_parameter(&"darks", list.size())
+	mat.set_shader_parameter(&"all_out", _all_out)
 	list.resize(DARKS)
-	mat.set_shader_parameter("dark", list)
+	mat.set_shader_parameter(&"dark", list)
 
 
 ## How much of its light a fire at ground point `g` keeps now (as the shaders reckon it); it is out below OUT_BELOW.
@@ -790,9 +795,9 @@ func _set_boxes() -> void:
 	for on: CanvasItem in [self, light]:
 		if on != null:
 			var mat := on.material as ShaderMaterial
-			mat.set_shader_parameter("boxes", n)
-			mat.set_shader_parameter("box", boxes)
-			mat.set_shader_parameter("foot_line", feet)
+			mat.set_shader_parameter(&"boxes", n)
+			mat.set_shader_parameter(&"box", boxes)
+			mat.set_shader_parameter(&"foot_line", feet)
 
 
 ## What burns now.

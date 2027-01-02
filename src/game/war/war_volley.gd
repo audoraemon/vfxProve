@@ -76,8 +76,8 @@ static func _dress(on: MultiMeshInstance2D, shadow: bool) -> void:
 	on.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	var mat := ShaderMaterial.new()
 	mat.shader = preload("res://src/game/war/war_volley.gdshader")
-	mat.set_shader_parameter("shadow", shadow)
-	mat.set_shader_parameter("shade", SHADE)
+	mat.set_shader_parameter(&"shadow", shadow)
+	mat.set_shader_parameter(&"shade", SHADE)
 	on.material = mat
 	RenderingServer.canvas_item_set_custom_rect(on.get_canvas_item(), true, Rect2(-4096.0, -2048.0, 8192.0, 4096.0))
 
@@ -169,12 +169,12 @@ func step(delta: float) -> void:
 		_ends[k] = 0.0
 		multimesh.set_instance_custom_data(k, WarSparks.OVER)
 	var now := fposmod(_clock, ROUND)
-	(material as ShaderMaterial).set_shader_parameter("clock", now)
-	(shade.material as ShaderMaterial).set_shader_parameter("clock", now)
+	(material as ShaderMaterial).set_shader_parameter(&"clock", now)
+	(shade.material as ShaderMaterial).set_shader_parameter(&"clock", now)
 	if fire != null:
-		(fire.material as ShaderMaterial).set_shader_parameter("clock", now)
+		(fire.material as ShaderMaterial).set_shader_parameter(&"clock", now)
 	if glow != null:
-		(glow.material as ShaderMaterial).set_shader_parameter("clock", now)
+		(glow.material as ShaderMaterial).set_shader_parameter(&"clock", now)
 
 
 ## How many are in the air.

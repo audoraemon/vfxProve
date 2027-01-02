@@ -28,8 +28,8 @@ const STEADS: Array[Dictionary] = [
 ]
 ## Where a burning steading's flames rise from, in screen pixels off its foot (flames, then the smoke column's root).
 const BURN_FLAMES := {
-	"gpt_farmhouse": [Vector2(-18.0, -68.0), Vector2(8.0, -78.0), Vector2(30.0, -62.0), Vector2(-34.0, -56.0)],
-	"barn": [Vector2(-14.0, -70.0), Vector2(10.0, -76.0), Vector2(30.0, -64.0), Vector2(-30.0, -56.0)],
+	"gpt_farmhouse": [Vector2(-45.0, -74.0), Vector2(-24.0, -66.0), Vector2(-33.0, -55.0), Vector2(-3.0, -52.0)],
+	"barn": [Vector2(-7.0, -62.0), Vector2(9.0, -71.0), Vector2(25.0, -72.0), Vector2(27.0, -47.0)],
 }
 const SMOKE_ROOT := Vector2(0.0, -80.0)
 

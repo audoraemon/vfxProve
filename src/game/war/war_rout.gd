@@ -254,6 +254,11 @@ func in_trap(g: Vector2) -> bool:
 	return d != null and d.hazards != null and d.hazards.hole_at(g)
 
 
+## What it draws the men with (null before anyone has run).
+func holder() -> CanvasItem:
+	return _holder
+
+
 func step(delta: float) -> void:
 	_t += delta
 	_frame += 1

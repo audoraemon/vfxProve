@@ -12,6 +12,8 @@ const STEP := 0.004
 
 var grade: TownGrade
 var night := false
+## The war's mood, whose dials lie over the values here (WarMood.over()); null: none.
+var mood: WarMood
 var _first := {}
 var _mid := {}
 var _last_p := -1.0
@@ -95,7 +97,16 @@ func set_progress(p: float) -> void:
 	if grade == null or grade.mat == null or absf(p - _last_p) < STEP:
 		return
 	_last_p = p
-	var vals := values_at(p)
+	write()
+
+
+## Writes the light as it is now, the mood's dials over it.
+func write() -> void:
+	if not is_instance_valid(grade) or grade.mat == null:
+		return
+	var vals := values_at(progress())
+	if is_instance_valid(mood):
+		vals = mood.over(vals)
 	for k: String in vals:
 		grade.mat.set_shader_parameter(k, vals[k])
 

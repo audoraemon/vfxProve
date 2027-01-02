@@ -2997,6 +2997,15 @@ func fighting() -> int:
 	return n
 
 
+## The ground points of its living figures who are fighting now, added up, and how many they are: [x, y, n] (the war's light looks for the fight).
+func fight_sum() -> Vector3:
+	var out := Vector3.ZERO
+	for p in _members:
+		if is_instance_valid(p) and p.state != DummyEnemy.State.DEAD and p.mind == Person.Mind.FIGHT:
+			out += Vector3(p.ground_pos.x, p.ground_pos.y, 1.0)
+	return out
+
+
 ## How many of its fighters fight a foe at hand: one who shoots is not in contact with whom he shoots at.
 func at_blows() -> int:
 	var n := 0

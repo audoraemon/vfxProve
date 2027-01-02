@@ -9,6 +9,7 @@ extends Node2D
 ## The fps of the three clips (PeopleArt.FPS_AT of idle, walk, run) and the anims they are.
 const ANIM_IDLE := 0
 const ANIM_WALK := 1
+const RISE := 8  # (getup)
 const ANIM_RUN := 2
 ## The squad's lead moves faster than this: its ranks walk.
 const MOVE_EPS := 0.05
@@ -132,6 +133,10 @@ var _clock := 0.0
 var _look_at := PackedVector2Array()
 var _covers := PackedFloat32Array()
 var _covers_next := INF
+## Who a god's power has frightened (fright_at()): man -> [since (on `_clock`), how long he lies, crouches or stares, how (Fright), his way off it in px, the facing he looks at it with, how he is drawn now
+## (fright_of(), worked out once a picture)]. `_fright_beat`: the picture of it that was last drawn.
+var _frights := {}
+var _fright_beat := -1
 var _anim := ANIM_IDLE
 var _face_idx := 0
 var _base_frame := -1
@@ -445,6 +450,8 @@ func tick(delta: float) -> void:
 	_clock += delta
 	if _clock >= _covers_next:
 		_uncover()
+	if not _frights.is_empty():
+		_frighten()
 	if _soon:
 		_soon = false  # (record_soon: this tick records)
 		_geom_dirty = true
@@ -1186,6 +1193,16 @@ func _draw_rows(ci: CanvasItem, order: PackedInt32Array, off: Vector2) -> void:
 	var tinted := not _lit.is_empty() or not _fade.is_empty()
 	var at := off + under.position
 	var rel := _rel
+	var scared := {}  # (who a power has frightened: how he is drawn)
+	if not _frights.is_empty() and not _ranks.detached():
+		for i in order:
+			var fright: Array = _frights.get(i, [])
+			if fright.is_empty() or (fright[5] as Array).is_empty() or i >= _rel.size():
+				continue
+			if scared.is_empty():
+				rel = _rel.duplicate()
+			scared[i] = fright[5]
+			rel[i] += fright[5][0]
 	var foot_size := under.size
 	var loose := _ranks.loose
 	var state := _ranks.state
@@ -1221,7 +1238,7 @@ func _draw_rows(ci: CanvasItem, order: PackedInt32Array, off: Vector2) -> void:
 	var lame := many > 0 and _ranks.lame and WarFight.on
 	var hp := _ranks.hp
 	var half := _ranks.hp_full * 0.5
-	if not tinted and not walk_step and not covered and not lame and not loose.has(1) and faces.count(0) == faces.size():  # (every man in step and to the front, in the world's own light: most blocks, most of the time)
+	if not tinted and not walk_step and not covered and scared.is_empty() and not lame and not loose.has(1) and faces.count(0) == faces.size():  # (every man in step and to the front, in the world's own light: most blocks, most of the time)
 		if many == 0:
 			for i in order:
 				ci.draw_texture_rect_region(atlas, Rect2(rel[i] + at, body), cells[int(floorf((t + phase[i]) * fps)) % n], Color.WHITE, false, false)
@@ -1265,7 +1282,12 @@ func _draw_rows(ci: CanvasItem, order: PackedInt32Array, off: Vector2) -> void:
 			else:
 				beat = int(floorf((t + phase[i]) * fps))
 		var hurt := lame and hp[i] <= half
-		if many > 0:
+		var how: Array = scared.get(i, [])
+		if not how.is_empty() and how[1] >= 0:
+			a = how[1]
+			beat = how[2]
+			face = how[3]
+		elif many > 0:
 			if hurt and a == ANIM_WALK:
 				a = PeopleArt.LIMP
 			elif covered and _covers[i] > _clock:
@@ -1364,6 +1386,96 @@ func cover_at(g: Vector2, reach: float, seconds: float) -> void:
 			_stir(i)
 			hit = true
 	if hit:
+		_show_stirred()
+
+
+## How a god's power takes the men who live through it: thrown down, he gets up again; driven back a few steps, he crouches; or he turns to it and ducks.
+enum Fright { THROWN, DRIVEN, STARES }
+## Out to so far beyond the power's own reach (ground units) each of them happens; how fast the fright runs outward (units a second).
+const FRIGHT_REACH := [1.3, 3.2, 6.5]
+const FRIGHT_RUNS := 16.0
+## Pictures of it a second; the first and the last picture of the clip a man gets up by, as he lies and as he crouches.
+const FRIGHT_RATE := 12.0
+const LIES := 0
+const CROUCHES := 4
+## Seconds he falls, goes back, and gets up; px he is thrown and driven.
+const FALLS := 0.34
+const RISES := 0.75
+const THROWN_PX := 15.0
+const DRIVEN_PX := 10.0
+
+
+## A god's power struck at `g`, `near` ground units wide: the men round it who live are thrown down, driven back or stare (Fright), each in his own time; `all` is false for its own side, who know whose
+## power it is and do not stare. For the eye alone: where a man stands for the battle is not touched, and only how he is drawn moves. Men on the march, under a god's word or on their own feet are left out.
+func fright_at(g: Vector2, near: float, all := true) -> int:
+	if _look_at.is_empty() or _ranks == null or _lead_rec == Vector2.INF or _order.is_empty() or _ranks.detached() or _anim != ANIM_IDLE:
+		return 0
+	var far: float = near + FRIGHT_REACH[Fright.STARES if all else Fright.DRIVEN]
+	if not _box.grow(far).has_point(g - _sq.lead() + _lead_rec):
+		return 0
+	var pos := _ranks.pos
+	var n := 0
+	for i in _order:
+		var off := pos[i] - g
+		var d := off.length()
+		if d > far or _ranks.loose[i] == 1 or _ranks.state[i] == WarRanks.State.STEPPING or not _ranks.is_living(i):
+			continue
+		var own := float(posmod(_ranks.look[i] * 37 + i * 101, 97)) / 97.0
+		var how := Fright.THROWN if d < near + FRIGHT_REACH[0] * (0.7 + 0.6 * own) else (Fright.DRIVEN if d < near + FRIGHT_REACH[1] * (0.7 + 0.6 * own) else Fright.STARES)
+		if how == Fright.STARES and not all:
+			continue
+		var way := Iso.ground_to_screen(off / maxf(d, 0.01))
+		way = way / maxf(way.length(), 0.01) * (THROWN_PX if how == Fright.THROWN else (DRIVEN_PX if how == Fright.DRIVEN else 0.0)) * (0.7 + 0.5 * own)
+		var stays: float = [0.5 + 1.4 * own, 0.9 + 1.5 * own, 1.4 + 1.8 * own][how]
+		_frights[i] = [_clock + maxf(d - near, 0.0) / FRIGHT_RUNS + 0.12 * own, stays, how, way, facing_index(-off), []]
+		n += 1
+	_fright_beat = -1
+	return n
+
+
+## How a frightened man is drawn now: [px beside his place, the clip's row in ANIMS (-1: his own), its picture, the facing (-1: his own)]; empty once it is over.
+func fright_of(i: int) -> Array:
+	var f: Array = _frights[i]
+	var t: float = _clock - f[0]
+	var back: float = FALLS + f[1]
+	if t >= back + RISES:
+		return []
+	if t < 0.0:
+		return [Vector2.ZERO, -1, 0, -1]
+	var gone := minf(t / FALLS, 1.0)
+	gone = 1.0 - (1.0 - gone) * (1.0 - gone)
+	var home := clampf((t - back) / RISES, 0.0, 1.0)
+	var px: Vector2 = ((f[3] as Vector2) * gone * (1.0 - home)).round()
+	var last := int(_info[15][RISE * 4 + int(f[4])]) - 1
+	match int(f[2]):
+		Fright.THROWN:
+			var picture := roundi(lerpf(float(last), float(LIES), gone)) if t < FALLS else roundi(lerpf(float(LIES), float(last), home))
+			return [px, RISE, picture, f[4]]
+		Fright.DRIVEN:
+			if t < FALLS:
+				return [px, ANIM_WALK, int(t * 16.0), f[4]]
+			return [px, RISE, roundi(lerpf(float(CROUCHES), float(last), home)), f[4]]
+	return [Vector2.ZERO, ANIM_IDLE, PeopleArt.Alive.COVER if fmod(t, 1.7) < 1.1 else 0, f[4]]
+
+
+## The frightened are drawn again when their picture changes, and who is over it stands as he stood.
+func _frighten() -> void:
+	var beat := int(_clock * FRIGHT_RATE)
+	if beat == _fright_beat:
+		return
+	_fright_beat = beat
+	var changed := false
+	for i: int in _frights.keys():
+		var how: Array = [] if i >= _ranks.size() or not _ranks.is_living(i) or _ranks.detached() or _anim != ANIM_IDLE else fright_of(i)
+		if how.is_empty():
+			_frights.erase(i)
+		elif how == _frights[i][5]:
+			continue
+		else:
+			_frights[i][5] = how
+		changed = true
+		_stir(i)
+	if changed:
 		_show_stirred()
 
 

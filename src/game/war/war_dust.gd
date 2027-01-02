@@ -8,6 +8,8 @@ extends MultiMeshInstance2D
 enum Kind { PUFF, CLOD, DROP, RING }
 
 const CAP := 1200
+## A puff of a dust bank (WarArrival) is this many px wide at most: fract(size / WIDEST) has to hold it.
+const CLOUD_MOST := 40.0
 ## The longest that anything lives.
 const LIFE := 3.4
 ## A squad leaves a puff this often (seconds) when no feet are told; a charge or a mounted squad twice as often.
@@ -52,11 +54,14 @@ var _to_sweep := 0.0
 var _next := {}
 var _d: CrusadeDirector
 var _floor: WarFieldFloor
+## How much it holds at once.
+var _cap := CAP
 
 
-func _init() -> void:
-	_born.resize(CAP)
-	_life.resize(CAP)
+func _init(cap := CAP) -> void:
+	_cap = cap
+	_born.resize(_cap)
+	_life.resize(_cap)
 	if DisplayServer.get_name() == "headless" or not PuffArt.on():
 		return
 	var quad := QuadMesh.new()
@@ -65,8 +70,8 @@ func _init() -> void:
 	multimesh.use_colors = true
 	multimesh.use_custom_data = true
 	multimesh.mesh = quad
-	multimesh.instance_count = CAP
-	for i in CAP:
+	multimesh.instance_count = _cap
+	for i in _cap:
 		multimesh.set_instance_custom_data(i, OVER)
 	texture = PuffArt.sheet
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -93,8 +98,8 @@ func _put(kind: Kind, at: Vector2, size: float, tint: Color, life: float, wait :
 		multimesh.set_instance_transform_2d(_head, Transform2D(0.0, at.round()))
 		multimesh.set_instance_color(_head, tint)
 		multimesh.set_instance_custom_data(_head, Color(fposmod(_clock + wait, ROUND), life, float(posmod(_serial * 167, 997)) / 997.0, float(kind) + size / WIDEST))
-	_head = (_head + 1) % CAP
-	_count = mini(_count + 1, CAP)
+	_head = (_head + 1) % _cap
+	_count = mini(_count + 1, _cap)
 
 
 func _share(salt: int) -> float:
@@ -105,6 +110,11 @@ func _share(salt: int) -> float:
 func add(at: Vector2, big := false) -> void:
 	var jitter := Vector2(float(posmod(_serial * 37, 11)) - 5.0, float(posmod(_serial * 53, 7)) - 3.0) * 0.06
 	_put(Kind.PUFF, Iso.ground_to_screen(at + jitter), 9.0 if big else 6.0, Color(colour, 0.50), 1.5)
+
+
+## A wide soft puff at the screen point `at`, as thick as `thick`: one of a dust bank (WarArrival).
+func cloud(at: Vector2, size: float, thick: float, life: float, wait := 0.0) -> void:
+	_put(Kind.PUFF, at, minf(size, CLOUD_MOST), Color(colour, thick), life, wait)
 
 
 ## A wave is on its way: dust goes up at ground point `at` for `seconds`.
@@ -178,11 +188,11 @@ func splash(at: Vector2, moves := true) -> void:
 ## Age everything, and let each marching squad leave its trail when nobody tells of feet.
 func step(delta: float) -> void:
 	_clock += delta
-	_to_sweep = minf(_to_sweep + delta / SWEEP * float(CAP), float(CAP))
+	_to_sweep = minf(_to_sweep + delta / SWEEP * float(_cap), float(_cap))
 	while _to_sweep >= 1.0:
 		_to_sweep -= 1.0
 		_wipe(_swept)
-		_swept = (_swept + 1) % CAP
+		_swept = (_swept + 1) % _cap
 	if multimesh != null:
 		(material as ShaderMaterial).set_shader_parameter("clock", fposmod(_clock, ROUND))
 	if _d == null or fed:

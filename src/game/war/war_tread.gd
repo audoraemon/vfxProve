@@ -27,6 +27,8 @@ var _since := 0.0
 var _director: WeakRef
 ## Told of every man who walks or fights: the dust, the clods and the water he throws up.
 var dust: WarDust
+## Told of every squad as it is counted: the dust bank and the steel of a host on its way.
+var arrival: WarArrival
 ## Whose turn it is, and the share of a squad's turn left over from the last frame.
 var _turn := 0
 var _due := 0.0
@@ -49,6 +51,11 @@ func _init() -> void:
 func watch(d: CrusadeDirector) -> WarTread:
 	_director = weakref(d)
 	return self
+
+
+## Whose men these are.
+func director() -> CrusadeDirector:
+	return _director.get_ref() if _director != null else null
 
 
 ## The picture for the ground's shader.
@@ -96,7 +103,7 @@ func _process(delta: float) -> void:
 
 ## Counts the squads whose turn it is, so that everyone's comes once in ROUND seconds.
 func step(delta: float) -> void:
-	var d: CrusadeDirector = _director.get_ref() if _director != null else null
+	var d := director()
 	if d == null:
 		return
 	var hosts := d.halcyon.size()
@@ -114,6 +121,8 @@ func step(delta: float) -> void:
 func count(sq: WarSquad) -> void:
 	if sq.offstage:
 		return
+	if is_instance_valid(arrival):
+		arrival.passed(sq)
 	var weight := HORSE if sq.mounted() else FOOT
 	for p: Variant in sq.roster():
 		if not is_instance_valid(p) or not p.is_alive():

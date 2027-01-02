@@ -184,8 +184,10 @@ const SICK_STAGES := 5
 ## How strongly the sickness colours the skin, and the clothes (and a soldier's mail), which show through (2027-01-02).
 const SICK_SKIN := 0.7
 const SICK_CLOTH := 0.35
-## Where a standing sprite's face is, as shares of its height from the feet up: those rows take the skin's strength.
-const SICK_FACE := Vector2(0.5, 0.78)
+## Where a standing sprite's face is (measured over all the designs, 2027-01-02): the shares of its height from the feet up, and the
+## pixels of its cell before and behind the feet's middle, toward the side he looks to. That patch takes the skin's strength.
+const SICK_FACE := Vector2(0.6, 0.8)
+const SICK_FACE_WIDE := Vector2i(5, 2)
 ## A compulsion (Divine Congregation, and any Dominion power after it): one at least WILL_FIRM strong is not broken by
 ## an evacuation, a duty or a regrouping; one of WILL_ABSOLUTE or more is not broken even by a danger on top of it.
 const WILL_FIRM := 0.75
@@ -5000,9 +5002,10 @@ func _draw_sprite(lift: int, top_only: int) -> void:
 			# His face, once more over the clothes' tint, up to the skin's strength.
 			var tall := float(-SPRITE_CROWN.y - 1 + _design_taller) * own_scale / sk
 			var high := floorf(foot.y - tall * SICK_FACE.y)
-			var rows := ceilf(foot.y - tall * SICK_FACE.x) - high
-			draw_texture_rect_region(atlas, Rect2(dst.position + Vector2(0.0, high * sk), Vector2(dst.size.x, rows * sk)),
-				Rect2(sil.position + Vector2(0.0, high), Vector2(sil.size.x, rows)), Color(tint, 1.0 - (1.0 - SICK_SKIN) / (1.0 - SICK_CLOTH)), false, false)
+			var at := Vector2(floorf(foot.x) - float(SICK_FACE_WIDE.y if code & 3 == PeopleArt.Facing.SE else SICK_FACE_WIDE.x), high)
+			var face := Vector2(float(SICK_FACE_WIDE.x + SICK_FACE_WIDE.y), ceilf(foot.y - tall * SICK_FACE.x) - high)
+			draw_texture_rect_region(atlas, Rect2(dst.position + at * sk, face * sk), Rect2(sil.position + at, face),
+				Color(tint, 1.0 - (1.0 - SICK_SKIN) / (1.0 - SICK_CLOTH)), false, false)
 	if state == State.DEAD:
 		return
 	if in_front:

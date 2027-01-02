@@ -64,6 +64,7 @@ static func run(t) -> void:
 	_zoom(t)
 	_clash(t)
 	_budget(t)
+	_between_two_looks(t)
 	await _outside_the_picture(t)
 	WarPalette.reset()
 
@@ -328,6 +329,31 @@ static func _budget(t) -> void:
 	_done(s)
 
 
+## Who carries a mark is asked now and then (WarMarks.LOOK_EVERY); between, the marks go with the squad and with the man.
+static func _between_two_looks(t) -> void:
+	var s := _world()
+	var marks := WarMarks.new()
+	marks.zoom = 1.0
+	var sq := _squad(s, WarSquad.SIDE_HALCYON, [_melee("H1", "crusader_footman", 6)], Vector2(-20.0, -20.0), marks)
+	var away: Person = sq.roster()[2]
+	away.ground_pos += Vector2(WarSquad.STRAGGLE + 3.0, 0.0)
+	marks._collect()
+	var rings := marks.ring_count()
+	var middle := marks._ring_pos[0]
+	away.ground_pos += Vector2(1.0, 0.0)
+	var right := true
+	for i in WarMarks.LOOK_EVERY - 1:
+		marks._collect(false)
+		right = right and marks.ring_count() == rings and marks.pennant_count() == 1 and marks._ring_pos[rings - 1] == away.foot_px()
+	t.check(rings == 2 and right and marks._ring_pos[0].distance_to(middle) < 16.0, "the squad and the one who strayed are marked at every picture (%d rings)" % rings)
+	away.ground_pos = sq.roster()[1].ground_pos
+	for i in WarMarks.LOOK_EVERY:
+		marks._collect(false)
+	t.check(marks.ring_count() == 1, "he has come back: his ring is gone after the next look")
+	marks.free()
+	_done(s)
+
+
 ## The marks and the banners record every mark, those far outside the main picture too (the Battle Line, Task 14): the Mission Info Panel's pictures (InfoShot) and the descent's dive look at the same record with
 ## another camera while the mission is frozen, so what was left out would be missing there. The picture here is a small one, far from both squads.
 static func _outside_the_picture(t) -> void:
@@ -348,9 +374,12 @@ static func _outside_the_picture(t) -> void:
 	var rings := marks.ring_count()
 	for i in marks.ring_count():
 		out = out and not picture.has_point(marks._ring_pos[i])
-		rings += 1 if marks.ring_outlined(i) else 0
+		rings += 2 if marks.ring_outlined(i) else 0  # (its dark edge is two rings more)
 	t.check(out and marks.ring_count() >= 2 and marks.pennant_count() == 2, "both squads and all their marks lie far outside the picture (%d rings, %d pennants)" % [marks.ring_count(), marks.pennant_count()])
-	t.check(marks._ring_tris.size() == rings * WarMarks.RING_CORNERS * 3, "every ring is recorded all the same (%d of %d corners)" % [marks._ring_tris.size(), rings * WarMarks.RING_CORNERS * 3])
+	var recorded := 0
+	for band: MultiMesh in marks._bands:
+		recorded += band.visible_instance_count if band != null else 0
+	t.check(recorded == rings, "every ring is recorded all the same (%d of %d)" % [recorded, rings])
 	t.check(marks._pen_tris.size() == 2 * WarMarks.PEN_TRIS.size(), "and every pennant (%d of %d corners)" % [marks._pen_tris.size(), 2 * WarMarks.PEN_TRIS.size()])
 	var d := CrusadeDirector.new()
 	d.ours.append(ours)

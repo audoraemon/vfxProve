@@ -72,7 +72,7 @@ static func _bearers(t) -> void:
 			n += 1
 			heads[look % 5] = true
 			others[look % 4] = true
-	t.check(WarNight.on and n * 10 == WarNight.NUMBERS, "one man in ten carries a torch (%d of %d)" % [n, WarNight.NUMBERS])
+	t.check(n * 10 == WarNight.NUMBERS, "one man in ten carries a torch (%d of %d)" % [n, WarNight.NUMBERS])
 	t.check(heads.size() == 5 and others.size() == 4 and not WarNight.bears(-1), "under every headgear, and nobody without a number")
 	var dealt := 0
 	for salt in 40:
@@ -164,7 +164,7 @@ static func _carried(t) -> void:
 	CDT._done(day)
 	WarNight.on = false
 	var old := CDT._world(1)
-	t.check((old.d as CrusadeDirector).torches == null, "nor with --night=old")
+	t.check((old.d as CrusadeDirector).torches == null, "nor with the night's look off")
 	CDT._done(old)
 	WarNight.on = true
 

@@ -54,7 +54,7 @@ static func _sheet(t) -> void:
 
 ## Who only draws a soldier (an engine's crew, the raised dead, a man who waits in the ending) sees him breathe: never a shield held up for nothing.
 static func _by_others(t) -> void:
-	var hand := WarEngineHand.new()
+	var hand := WarEngineHand.new().setup(0)
 	hand._anim = 0
 	var most := 0
 	for k in 200:

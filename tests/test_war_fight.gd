@@ -24,7 +24,6 @@ static func run(t) -> void:
 
 
 static func _given(t) -> void:
-	t.check(WarFight.on, "the fight is shown the new way unless --fight=old")
 	t.check(WarFight.given(-0.1) == 0.0 and WarFight.given(WarFight.REEL) == 0.0 and WarFight.given(WarFight.OUT) == 1.0 and WarFight.given(0.2) > 0.0 and WarFight.given(0.2) < 1.0,
 		"he is thrown back at once and comes forward again")
 	for design: String in WarFight.GUARD:

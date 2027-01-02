@@ -3,9 +3,6 @@ extends RefCounted
 ## How the Crusade's fight is shown (docs/superpowers/specs/2027-01-01-kak-war-fight-look-design.md): what the blow was struck with, what it lands on, when the blade is down. For the eye alone: a blow
 ## falls, a man dies and an arrow strikes when they always did, and nothing here is read by a rule.
 
-## `-- --fight=old` shows the fight as it was: flat white men, arrows as lines.
-static var on := not "--fight=old" in OS.get_cmdline_user_args()
-
 ## The swing's clip runs 0.35 s from the blow (Person.SWING_SHOW), and its sixth picture of eight has the blade down: then the sparks fly and the struck man gives way.
 const BLADE_DOWN := 0.22
 ## So long he gives way, and this far at the most (world pixels).

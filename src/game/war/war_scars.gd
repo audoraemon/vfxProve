@@ -73,7 +73,7 @@ var _ended := false
 var _crows: Array[Dictionary] = []
 var _ground: Node2D
 var _flat: Layer
-## The blood under those whom a blade or an arrow killed (WarFight); null with --fight=old.
+## The blood under those whom a blade or an arrow killed (WarFight).
 var stains: WarStains
 var _body_layer: Layer
 var _crow_layer: Layer
@@ -98,9 +98,8 @@ func setup(f: WarField, d: MissionDirector, c: Crowd) -> WarScars:
 	_ground.name = "ground"
 	add_child(_ground)
 	_flat = _layer(&"flat")
-	if WarFight.on:
-		stains = WarStains.new()
-		add_child(stains)
+	stains = WarStains.new()
+	add_child(stains)
 	_body_layer = _layer(&"bodies")
 	_crow_layer = _layer(&"crows")
 	_crow_layer.z_index = 1
@@ -110,7 +109,7 @@ func setup(f: WarField, d: MissionDirector, c: Crowd) -> WarScars:
 	if is_instance_valid(crowd) and is_instance_valid(crowd._field):
 		crowd._field.enemy_killed.connect(_on_killed)
 		if crowd.remains != null:
-			crowd.remains.stirs = WarFight.on
+			crowd.remains.stirs = true
 	return self
 
 
@@ -324,7 +323,7 @@ func _remains() -> void:
 
 ## The world's light on the fallen, as the living have it (WarRankLayer): at night they do not lie there as by day.
 func _light() -> void:
-	if not WarFight.on or not is_instance_valid(crowd) or not is_instance_valid(crowd._field) or crowd._field.lights == null:
+	if not is_instance_valid(crowd) or not is_instance_valid(crowd._field) or crowd._field.lights == null:
 		return
 	var l: LightField = crowd._field.lights
 	var c := Color(l.ambient * l.tint.r, l.ambient * l.tint.g, l.ambient * l.tint.b)

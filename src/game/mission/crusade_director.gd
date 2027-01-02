@@ -160,10 +160,10 @@ var sanctum := WarSanctum.new()
 var ram: WarRam
 var marks: WarMarks
 var shots: WarShots
-## The loose horses and the helpers with stretchers (WarFight): null with --fight=old.
+## The loose horses and the helpers with stretchers (WarFight).
 var strays: WarStrays
 var dust: WarDust
-## The torches in the men's hands and every other small fire (WarNight): null by day and with --night=old.
+## The torches in the men's hands and every other small fire (WarNight): null by day.
 var torches: WarTorches
 ## The engine an arrow struck last (arrow_in_engine()). For the eye only.
 var struck_wood: WarEngineBody
@@ -353,9 +353,8 @@ func _begin() -> void:
 		shots.name = "WarShots"
 		shots.z_index = 1
 		_art.add_child(shots)
-		if WarFight.on:
-			strays = WarStrays.new().setup(self, _art.scars)
-			_art.add_child(strays)
+		strays = WarStrays.new().setup(self, _art.scars)
+		_art.add_child(strays)
 		dust = WarDust.new().setup(self, town.look != Town.Look.DAY, _art._ground)
 		dust.name = "WarDust"
 		dust.z_index = WarFieldArt.FLAT_Z + 1  # on the ground, under every figure
@@ -593,7 +592,7 @@ func _squad(side: int, unit: String, n: int, role: String, at: Vector2, kind: St
 func _dress_figure(sq: WarSquad, p: Person, unit: String, side: int) -> void:
 	var role := sq.role_of(p)
 	_fig[p] = true
-	p.war_fight = WarFight.on
+	p.war_fight = true
 	if p.fight_reach > 1.0 and shots != null:
 		p.shot_layer = shots
 		p.shot_kind = WarShots.Kind.BOLT if unit == WarUnits.H3 else WarShots.Kind.ARROW
@@ -608,7 +607,7 @@ func _dress_figure(sq: WarSquad, p: Person, unit: String, side: int) -> void:
 		else:
 			sanctum.protect(p)
 	if side == WarSquad.SIDE_HALCYON:
-		if WarFight.on and (unit == WarUnits.H4 or unit == WarUnits.H10) and strays != null:
+		if (unit == WarUnits.H4 or unit == WarUnits.H10) and strays != null:
 			p.unhorsed = strays.unhorse
 		if unit == WarUnits.H3:
 			_bolt_men[p] = true

@@ -3,8 +3,8 @@ extends RefCounted
 ## The Crusade's battle by night (docs/superpowers/specs/2027-01-02-kak-war-night-look-design.md): who carries a torch, in which hand, and which arrows burn. For the eye alone: nothing here is read by a
 ## rule, and no light of it is a light of the battle's (LightField).
 
-## `-- --night=old` shows the night as it was: nobody carries a light.
-static var on := not "--night=old" in OS.get_cmdline_user_args()
+## Without it nobody carries a light: a test fights the same battle with and without, and nothing of the battle may differ.
+static var on := true
 
 ## Everybody in the war has a number below this (WarRanks.look_for). BEARERS of them carry a torch: one man in ten.
 const NUMBERS := 240
@@ -56,7 +56,7 @@ static func hand(design: String, facing: int) -> Vector2:
 	return Vector2(float(reach[int((facing & 3) >= 2)]) * float((FREE_OF.get(kind, FREE) as Array)[facing & 3]), -(HIGH_RIDING if WarFight.rides(kind) else HIGH))
 
 
-## For what has the colour of fire and is none (war_cloth_night.gdshader): null by day, and with --night=old.
+## For what has the colour of fire and is none (war_cloth_night.gdshader): null by day.
 static func cloth() -> ShaderMaterial:
 	if not on or TownLook.active != Town.Look.NIGHT or DisplayServer.get_name() == "headless":
 		return null
